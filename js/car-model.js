@@ -90,13 +90,13 @@ function wheel(s) {
   return w.geo();
 }
 
-const mats = env => ({
+const mats = () => { const m = {
   paint: new T.MeshStandardMaterial({ roughness: .32, metalness: .15, envMapIntensity: .9 }),
   glass: new T.MeshStandardMaterial({ color: '#1b262c', roughness: .08, metalness: .4, envMapIntensity: 1.3 }),
   trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .35 }),
   head: new T.MeshStandardMaterial({ color: '#fff7dc', emissive: '#ffe9b0', emissiveIntensity: 0 }),
   tail: new T.MeshStandardMaterial({ color: '#7d1512', emissive: '#ff2a18', emissiveIntensity: 0 })
-});
+}; for (const k of ['paint', 'glass', 'trim']) Surface.shade(m[k]); return m; };
 
 // The player's car: body moves on its springs, wheels steer, spin and follow the road.
 function player(s) {
@@ -107,8 +107,7 @@ function player(s) {
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .012, 8, 28), new T.MeshStandardMaterial({ color: '#1b1714', roughness: .5 })), bar = new T.Mesh(new T.BoxGeometry(.37, .025, .012), ring.material), post = new T.Mesh(new T.BoxGeometry(.025, .19, .012), ring.material); post.position.y = -.095;
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; tilt.visible = false; body.add(tilt);
   const wg = wheel(s), wheels = [0,1,2,3].map(() => { const h = new T.Group, w = new T.Mesh(wg, m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
-  { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 8, 32, 32, 32); q.addColorStop(0, '#000000d8'); q.addColorStop(.6, '#00000088'); q.addColorStop(1, '#0000'); x.fillStyle = q; x.fillRect(0, 0, 64, 64);
-    const blob = new T.Mesh(new T.PlaneGeometry(s.width*1.5, s.length*1.2).rotateX(-Math.PI/2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); blob.position.set(0, .05-s.cgHeight, (g.z0+g.z1)/2); root.add(blob); }
+  { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
   return { root, body, wheels, mats: m, rim, spec: s, tail: g,
     cockpit(on) { dash.visible = tilt.visible = on; body.children.find(c => c.name === 'glass').visible = !on; },
@@ -129,6 +128,7 @@ function parked(list, specs, city) {
     all.wheels = w.geo();
     const place = p => { const e = .8, c = Math.cos(p.heading), n = Math.sin(p.heading), y = city.ground(p.x, p.z), a = (city.smooth(p.x+n*e, p.z-c*e)-city.smooth(p.x-n*e, p.z+c*e))/(2*e), b = (city.smooth(p.x+c*.5, p.z+n*.5)-city.smooth(p.x-c*.5, p.z-n*.5)); return new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan(a), -p.heading, Math.atan(b), 'YXZ')).setPosition(p.x, y, p.z); }, mats4 = mine.map(place), meshes = [];
     for (const [n, geo] of Object.entries(all)) { const im = new T.InstancedMesh(geo, m[n === 'wheels' ? 'trim' : n], mine.length); mats4.forEach((q, i) => { im.setMatrixAt(i, q); if (n === 'paint') im.setColorAt(i, new T.Color(mine[i].paint)); }); im.castShadow = n === 'paint' || n === 'wheels'; im.receiveShadow = true; im.frustumCulled = false; meshes.push(im); group.add(im); }
+    { const u = Surface.under(s.width*1.45, s.length*1.16), im = new T.InstancedMesh(u.geo.translate(0, 0, (g.z0+g.z1)/2), u.mat, mine.length); mats4.forEach((q, i) => im.setMatrixAt(i, q)); im.frustumCulled = false; meshes.push(im); group.add(im); }
     kinds.push({ mine, place, meshes });
   }
   // Follow the physics: "now" is the city whose obstacles hold each car's current place.
@@ -138,9 +138,10 @@ function parked(list, specs, city) {
 // A car driven by someone else: shared shapes, own paint, turning axles.
 const made = {};
 function mover(s, paint, dark) {
-  const kit = made[s.name] ??= (() => { const g = build(s), w = wheel(s), axle = new Parts; for (const x of [-1, 1]) { const q = w.clone(); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), m: mats() }; })();
-  const g = new T.Group, p = kit.m.paint.clone(); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
+  const kit = made[s.name] ??= (() => { const g = build(s), w = wheel(s), axle = new Parts; for (const x of [-1, 1]) { const q = w.clone(); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), m: mats(), under: Surface.under(s.width*1.45, s.length*1.16) }; })();
+  const g = new T.Group, p = Surface.shade(kit.m.paint.clone()); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
   for (const [n, m] of [['paint', p], ['glass', kit.m.glass], ['trim', kit.m.trim], ['head', head], ['tail', tail]]) { const x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
+  { const x = new T.Mesh(kit.under.geo, kit.under.mat); x.userData.shared = true; x.position.z = (kit.g.z0+kit.g.z1)/2; g.add(x); }
   const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
   return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); for (const a of axles) a.rotation.x = -turn/s.radius; } };
 }

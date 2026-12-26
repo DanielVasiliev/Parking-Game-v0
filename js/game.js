@@ -3,16 +3,25 @@
 const T = THREE, $ = i => document.getElementById(i), { Vehicle, clamp, rot } = Physics, sc = City.SCENARIOS[0], DT = 1/300;
 // Faded, slightly yellow film look, added to the end of every material.
 T.ShaderChunk.colorspace_fragment += `
-{ vec3 k = gl_FragColor.rgb; float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.1,.99,.8), .32); k = mix(k, k*k*(3.-2.*k), .22); k = k*vec3(1.01,.96,.87)*.96+vec3(.05,.04,.024); gl_FragColor.rgb = k; }`;
+{ vec3 k = min(gl_FragColor.rgb, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.1,.99,.8), .32); k = mix(k, k*k*(3.-2.*k), .22); k = k*vec3(1.01,.96,.87)*.96+vec3(.05,.04,.024); gl_FragColor.rgb = k; }`;
 
-let save = { pick: { car: sc.car, weather: sc.weather, time: sc.time }, best: 0, mute: false };
+let save = { pick: { car: sc.car, weather: sc.weather, time: sc.time }, best: 0, mute: false, level: 'auto' };
 try { const s = JSON.parse(localStorage.getItem('parking-sim')||'{}'); save = { ...save, ...s, pick: { ...save.pick, ...s.pick } }; } catch {}
 if (!sc.cars.includes(save.pick.car)) save.pick.car = sc.car;
 const store = () => { try { localStorage.setItem('parking-sim', JSON.stringify(save)); } catch {} };
 
 const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
-let quality = Math.min(devicePixelRatio||1, 1.75);
+// Graphics levels. "ratio" caps how many real pixels are drawn per screen pixel.
+const LEVELS = {
+  auto: { name: 'Auto', note: 'Sharp, and eases off if your device slows down', ratio: 1.75, relief: true, shadow: 2048, sharp: 8, eases: true },
+  low: { name: 'Low', note: 'Flat surfaces and simple shadows, for older phones', ratio: 1, relief: false, shadow: 1024, sharp: 2 },
+  medium: { name: 'Medium', note: 'Cracks and stones catch the light', ratio: 1.5, relief: true, shadow: 2048, sharp: 8 },
+  high: { name: 'High', note: 'Full screen sharpness and the finest shadows', ratio: 3, relief: true, shadow: 4096, sharp: 16 }
+};
+let quality, tired = false; // tired: Auto has found this device too slow for the full look
+function setLevel() { const { ratio, relief, shadow, sharp } = LEVELS[save.level === 'auto' && tired ? 'low' : save.level]; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
+if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
 let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
@@ -21,7 +30,7 @@ function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(qualit
 addEventListener('resize', size); size();
 
 function setup() { // (re)build the street when the conditions change, and put the car at the light
-  const p = save.pick, key = p.weather+p.time;
+  const p = save.pick, key = p.weather+p.time+save.level+tired;
   city = City.makeCity(sc.city, WEATHER[p.weather]);
   if (key !== built || world?.used) {
     if (world) { scene.remove(world.root); world.dispose(); env?.dispose(); }
@@ -129,9 +138,9 @@ function hud() {
 // ---------- screens
 const show = (bar, sheet) => { $('bar').hidden = $('controls').hidden = !bar; $('sheet').hidden = !sheet; };
 function menu() {
-  mode = 'menu'; Sound.quiet(); show(false, true); $('toast').hidden = true; const p = save.pick;
+  mode = 'menu'; Sound.quiet(); show(false, true); $('toast').hidden = true; const p = { ...save.pick, level: save.level };
   const group = (name, title, all, ids) => `<fieldset><legend>${title}</legend><div class="opts">${ids.map(i => `<button data-set="${name}" data-v="${i}" class="${p[name] === i ? 'on' : ''}" aria-pressed="${p[name] === i}">${all[i].name}</button>`).join('')}</div>${all[p[name]].note ? `<p class="note">${all[p[name]].note}</p>` : ''}</fieldset>`;
-  $('card').innerHTML = `<h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}<div class="acts"><button class="go" data-do="drive">Drive</button></div>${save.best ? `<p class="note">Best score ${save.best}</p>` : ''}`;
+  $('card').innerHTML = `<h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts"><button class="go" data-do="drive">Drive</button></div>${save.best ? `<p class="note">Best score ${save.best}</p>` : ''}`;
 }
 function drive() { setup(); mode = 'drive'; Sound.start(); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
 function end() {
@@ -140,18 +149,18 @@ function end() {
   $('card').innerHTML = `<div id="total">${r.total}<small> / 100</small></div><p>${run.time > sc.limit ? 'Out of time. ' : ''}${r.notes.length ? r.notes.join('. ')+'.' : 'Clean drive, tidy parking.'}${best ? ' Your best so far.' : ''}</p>${row('Parking', 'park', 40)}${row('Clean drive', 'clean', 30)}${row('Time', 'time', 20)}${row('Smoothness', 'smooth', 10)}<p class="note">${run.time.toFixed(1)} s from green. Full time points under ${sc.par} s.</p><div class="acts"><button data-do="menu">Change setup</button><button class="go" data-do="drive">Again</button></div>`;
   show(false, true); window.game.result = r;
 }
-$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { save.pick[b.dataset.set] = b.dataset.v; store(); setup(); menu(); } else if (b.dataset.do === 'menu') { setup(); menu(); } else drive(); });
+$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { if (b.dataset.set === 'level') { save.level = b.dataset.v; setLevel(); size(); } else save.pick[b.dataset.set] = b.dataset.v; store(); setup(); menu(); } else if (b.dataset.do === 'menu') { setup(); menu(); } else drive(); });
 
 // ---------- main loop
 let last = 0, acc = 0, slow = 0, frames = 0;
 function frame(now) {
   requestAnimationFrame(frame); if (window.game.paused) { last = now; return; }
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
-  if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (frames > 90 && slow > .027 && quality > .8) { quality *= .82; frames = 0; size(); } }
+  if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
 function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') Sound.update(car, save.pick.weather === 'rain'); } }
 function draw(dt) { model.update(car); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); hot?.ready ? hot.ready(begin) : begin(hot?.data);
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();

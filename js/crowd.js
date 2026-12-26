@@ -19,6 +19,7 @@ function person(i, mat) {
   const body = new T.Mesh(b.geo(), mat); body.castShadow = true; g.add(body);
   const limb = (x, y, parts) => { const k = new Parts; for (const [r0, r1, l, dy, c] of parts) k.add(new T.CylinderGeometry(r0, r1, l, 7), c, M(0, dy, 0)); if (y < 1) k.add(new T.BoxGeometry(.085, .065, .23), '#2a211b', M(0, -.84, -.045)); const m = new T.Mesh(k.geo(), mat); m.position.set(x, y, 0); m.castShadow = y < 1; g.add(m); return m; };
   const leg = x => limb(x, .87, lady ? [[.055, .04, .84, -.42, SKIN]] : [[.078, .055, .84, -.42, low]]), arm = x => limb(x, 1.4, bare ? [[.048, .042, .28, -.13, coat], [.036, .03, .32, -.42, SKIN]] : [[.052, .042, .54, -.26, coat], [.032, .03, .08, -.57, SKIN]]);
+  const u = Surface.under(.75, .6, .03, .8); g.add(new T.Mesh(u.geo, u.mat));
   const legs = [leg(-.085), leg(.085)], arms = [arm(lady ? -.175 : -.215), arm(lady ? .175 : .215)]; g.scale.setScalar(.95+(i*37%10)/90);
   return { g, legs, arms };
 }
@@ -33,7 +34,7 @@ const bar = (k, y0, z0, y1, z1, c, x = 0) => { const l = Math.hypot(y1-y0, z1-z0
 function bike(paint) { const k = new Parts; wheelRing(k, -.52, .33); wheelRing(k, .52, .33); bar(k, .33, .52, .82, .18, paint); bar(k, .3, .06, .82, .18, paint); bar(k, .3, .06, .85, -.36, paint); bar(k, .8, .16, .84, -.36, paint); bar(k, .33, .52, .3, .06, paint); bar(k, .33, -.52, .98, -.36, paint); k.box(0, .87, .2, .13, .05, .24, '#3a2a20').box(0, 1, -.36, .52, .025, .025, '#c9ccd0'); return k; }
 
 function view(traffic, city, dark) {
-  const root = new T.Group, mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), all = [];
+  const root = new T.Group, mat = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 'plain'), all = [];
   const people = traffic.people.map((p, i) => { const f = person(p.look??i, mat); root.add(f.g); return { p, f }; });
   const riders = traffic.riders.map((a, i) => {
     if (a.spec) { const m = CarModel.mover(a.spec, a.paint, dark); root.add(m.g); return { a, m }; }
