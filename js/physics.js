@@ -188,7 +188,7 @@ class Vehicle {
       const tx = -nz, tz = nx, vt = vx*tx+vz*tz; impulse(tx, tz, -Math.sign(vt)*Math.min(Math.abs(vt), -vn*.35));
       if (vn < -.15) this.hits.push({ speed: -vn, x: c.x, z: c.z, kind: o.kind });
     }
-    slideLoose(this.world, this.dt);
+    if (this.world.loose) this.world.loose.step(this.dt, this); else slideLoose(this.world, this.dt);
   }
 }
 
@@ -229,5 +229,6 @@ function slideLoose(world, dt) {
     o.moved = true; if (!pushed && Math.hypot(b.vx, b.vz) < .01 && Math.abs(b.w) < .01) { b.awake = false; b.vx = b.vz = b.w = 0; }
   }
 }
-root.Physics = { Vehicle, rot, clamp, curve, G };
+const touches = (a, b) => !!touch(boxCorners(a), a.a||0, boxCorners(b), b.a||0);
+root.Physics = { Vehicle, rot, clamp, curve, G, touches };
 })(typeof module === 'undefined' ? window : module.exports);

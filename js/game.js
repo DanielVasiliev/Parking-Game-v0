@@ -31,7 +31,7 @@ addEventListener('resize', size); size();
 
 function setup() { // (re)build the street when the conditions change, and put the car at the light
   const p = save.pick, key = p.weather+p.time+save.level+tired;
-  city = City.makeCity(sc.city, WEATHER[p.weather]);
+  city?.loose?.free(); city = City.makeCity(sc.city, WEATHER[p.weather]);
   if (key !== built || world?.used) {
     if (world) { scene.remove(world.root); world.dispose(); env?.dispose(); }
     built = key; world = World.build(city, WEATHER[p.weather], TIMES[p.time], p.weather); scene.add(world.root);
@@ -39,7 +39,7 @@ function setup() { // (re)build the street when the conditions change, and put t
     const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
-  others.follow(city, true);
+  Crash.start(city); others.follow(city, true);
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (model) scene.remove(model.root);
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
@@ -162,5 +162,5 @@ function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >
 function draw(dt) { model.update(car); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();

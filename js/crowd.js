@@ -49,7 +49,7 @@ function view(traffic, city, dark) {
       const o = r.a.o; if (r.m) { r.m.update(city, o, r.a.turn); continue; }
       if (r.a.gone && o.gone) { // the machine falls over, the rider hops off
         const k = o.gone, e = Math.exp(-k.t*3), was = k.t; k.t += dt; if (!r.off) { r.off = { x: o.x, z: o.z, state: 'jump', jump: 0, pace: 0 }; const v = Math.hypot(k.vx, k.vz)||1; r.dir = [-k.vz/v, k.vx/v]; if (city.inside(o.x+r.dir[0]*1.3, o.z+r.dir[1]*1.3)) r.dir = r.dir.map(q => -q); r.g.remove(r.who); root.add(r.who); }
-        const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ');
+        if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); } else { const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ'); }
         const q = r.off, t = Math.min(1, (q.jump += dt)/.42), x = q.x+r.dir[0]*1.25*t, z = q.z+r.dir[1]*1.25*t; r.f.g.position.set(0, 0, 0); r.who.position.set(x, city.ground(x, z)+Math.sin(t*Math.PI)*.4, z); r.who.rotation.y = -Math.atan2(o.x-x, z-o.z); pose(r.f, q); continue;
       }
       const s = Math.sin(o.a)*.5, c = Math.cos(o.a)*.5, y0 = city.ground(o.x-s, o.z+c), y1 = city.ground(o.x+s, o.z-c); r.g.position.set(o.x, (y0+y1)/2, o.z); r.g.rotation.set(Math.atan2(y1-y0, 1), -o.a, 0, 'YXZ');

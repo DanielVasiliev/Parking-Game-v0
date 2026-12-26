@@ -14,7 +14,7 @@ class Traffic {
     const def = city.def.traffic; this.city = city; this.rand = rand; this.t = 0; this.tick = 0; this.scared = 0; this.honk = false; this.events = [];
     this.lines = {}; for (const k in def.lines) this.lines[k] = new Line(def.lines[k]);
     this.riders = def.riders.map(r => {
-      const line = this.lines[r.line], spec = cars[r.type], o = { a: 0, kind: r.type in SIZE ? r.type : 'car' };
+      const line = this.lines[r.line], spec = cars[r.type], o = { a: 0, kind: r.type in SIZE ? r.type : 'car', driven: true };
       if (spec) Object.assign(o, { hx: spec.width/2, hz: spec.length/2, body: { m: spec.mass, I: spec.mass*(spec.length**2+spec.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); else Object.assign(o, SIZE[r.type]);
       const a = { ...r, line, spec, o, s: r.s, v: r.wait ? 0 : r.speed, gap: 99, turn: 0, stuck: 0, gone: false }; this.place(a); city.obstacles.push(o); return a;
     });

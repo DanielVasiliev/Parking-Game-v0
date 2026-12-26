@@ -132,7 +132,7 @@ function parked(list, specs, city) {
     kinds.push({ mine, place, meshes });
   }
   // Follow the physics: "now" is the city whose obstacles hold each car's current place.
-  group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
+  group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = o.pose ? new T.Matrix4().compose(new T.Vector3(...o.pose.p), new T.Quaternion(...o.pose.q), new T.Vector3(1, 1, 1)) : k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
   return group;
 }
 // A car driven by someone else: shared shapes, own paint, turning axles.
@@ -143,7 +143,7 @@ function mover(s, paint, dark) {
   for (const [n, m] of [['paint', p], ['glass', kit.m.glass], ['trim', kit.m.trim], ['head', head], ['tail', tail]]) { const x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
   { const x = new T.Mesh(kit.under.geo, kit.under.mat); x.userData.shared = true; x.position.z = (kit.g.z0+kit.g.z1)/2; g.add(x); }
   const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
-  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); for (const a of axles) a.rotation.x = -turn/s.radius; } };
+  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } for (const a of axles) a.rotation.x = -turn/s.radius; } };
 }
 window.CarModel = { player, parked, mover, Parts };
 })();
