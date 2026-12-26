@@ -3,7 +3,7 @@
 class Pilot {
   constructor(sc) { this.sc = sc; this.i = 0; const p = sc.path, d = this.d = [0]; for (let k = 1; k < p.length; k++) d.push(d[k-1]+Math.hypot(p[k][0]-p[k-1][0], p[k][1]-p[k-1][1])); this.s = 0; }
   at(s) { const p = this.sc.path, d = this.d; let k = 1; while (k < p.length-1 && d[k] < s) k++; const t = (s-d[k-1])/(d[k]-d[k-1]); return [p[k-1][0]+(p[k][0]-p[k-1][0])*t, p[k-1][1]+(p[k][1]-p[k-1][1])*t]; }
-  update(car, dt, grip, green) {
+  update(car, dt, grip, green, traffic) {
     let best = 1e9, bs = this.s; for (let s = this.s; s < this.s+4; s += .1) { const q = this.at(s), e = Math.hypot(q[0]-car.p[0], q[1]-car.p[2]); if (e < best) { best = e; bs = s; } } this.s = bs;
     const v = car.speed, end = this.d[this.d.length-1], left = end-this.s, look = 2.6+v*.42, t = this.at(this.s+look), h = car.heading;
     const L = car.spec.wheelbase, rear = L*car.spec.frontWeight, rx = car.p[0]-Math.sin(h)*rear, rz = car.p[2]+Math.cos(h)*rear, dx = t[0]-rx, dz = t[1]-rz;
@@ -14,6 +14,7 @@ class Pilot {
     const a = 9.81*grip*.32; let target = grip < .4 ? 5.5 : 10.5;
     for (let s = this.s; s < this.s+45; s += 1.5) { const p = this.at(s-3), q = this.at(s), r = this.at(s+3), a1 = Math.atan2(q[0]-p[0], p[1]-q[1]), a2 = Math.atan2(r[0]-q[0], q[1]-r[1]), k = Math.abs(Math.atan2(Math.sin(a2-a1), Math.cos(a2-a1)))/3; target = Math.min(target, Math.sqrt(a/Math.max(k, .004)+2*a*.55*Math.max(0, s-this.s))); }
     target = Math.min(target, Math.sqrt(2*a*.6*Math.max(0, left-.1)));
+    if (traffic) { if (!this.path) this.path = { at: s => this.at(s) }; if (!(this.n = (this.n||0)+1) || this.n%10 === 1) this.gap = traffic.gapAhead(this.path, this.s+car.spec.length/2+(car.spec.centre||0), car.spec.width/2, null, null, 16).d; target = Math.min(target, Math.sqrt(2*a*.6*Math.max(0, this.gap-1.6))); }
     if (!green) { car.throttle = 0; car.brake = 1; return false; }
     car.hold = false; this.I = Math.max(0, Math.min(.5, (this.I||0)+(target-v)*dt*.25));
     const u = (target-v)*.45+this.I; const th = u > 0 ? Math.min(grip < .4 ? .4 : 1, u) : 0, br = target-v < -.25 ? Math.min(1, (v-target)*.32) : 0;

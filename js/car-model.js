@@ -135,5 +135,14 @@ function parked(list, specs, city) {
   group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
   return group;
 }
-window.CarModel = { player, parked, Parts };
+// A car driven by someone else: shared shapes, own paint, turning axles.
+const made = {};
+function mover(s, paint, dark) {
+  const kit = made[s.name] ??= (() => { const g = build(s), w = wheel(s), axle = new Parts; for (const x of [-1, 1]) { const q = w.clone(); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), m: mats() }; })();
+  const g = new T.Group, p = kit.m.paint.clone(); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
+  for (const [n, m] of [['paint', p], ['glass', kit.m.glass], ['trim', kit.m.trim], ['head', head], ['tail', tail]]) { const x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
+  const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
+  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); for (const a of axles) a.rotation.x = -turn/s.radius; } };
+}
+window.CarModel = { player, parked, mover, Parts };
 })();

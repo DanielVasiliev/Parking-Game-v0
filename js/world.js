@@ -26,6 +26,8 @@ class Skin { // quads with colour and texture coordinates
   mesh(mat, shadow = true) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.t, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m; }
 }
 
+function scooter(k, p) { k.disc(0, .2, -.6, .2, .09, '#18181a', 'x').disc(0, .2, .55, .2, .1, '#18181a', 'x').box(0, .3, 0, .3, .06, .75, p.paint).box(0, .6, -.42, .42, .62, .05, p.paint).box(0, .48, .5, .4, .4, .62, p.paint).box(0, .74, .42, .27, .1, .62, '#3a2a20').box(0, .98, -.42, .6, .035, .035, '#b9bcc0').disc(0, .96, -.48, .08, .08, '#e8e2cc').box(0, .33, -.6, .16, .16, .34, p.paint); }
+
 function build(city, weather, time, wkey) {
   const root = new T.Group, def = city.def, rnd = city.random(def.seed), snow = wkey === 'snow', wet = wkey === 'rain', dark = !!time.dark;
   const pick = a => a[Math.floor(rnd()*a.length)], col = (h, v = 0) => new T.Color(h).offsetHSL((rnd()-.5)*.012, 0, (rnd()-.5)*v);
@@ -70,7 +72,7 @@ function build(city, weather, time, wkey) {
   // flat shapes painted on the ground
   const paint = new Skin, flat = (x, z, w, l, a, color, lift = .02) => { const c = Math.cos(a), s = Math.sin(a), k = col(color), n = Math.max(1, Math.ceil(l)); for (let i = 0; i < n; i++) { const f0 = -l/2+l*i/n, f1 = f0+l/n, q = [[-w/2,f0],[w/2,f0],[w/2,f1],[-w/2,f1]].map(([u, f]) => { const X = x+u*c+f*s, Z = z+u*s-f*c; return [X, city.smooth(X, Z)+lift, Z]; }); paint.quad(...q, up(x, z), k); } };
   const mark = snow ? '#aeb4ba' : '#d9d5c8';
-  flat(2.3, -7.1, 3.6, .35, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) flat(x, -11.5, .12, 2, Math.PI/2, mark);
+  flat(2.3, -7.1, 3.6, .35, 0, mark); flat(-5.6, -9.4, .35, 2.7, 0, mark); flat(5.9, -12.35, .35, 2.7, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) Math.abs(x) > 5 && flat(x, -10.9, .12, 2, Math.PI/2, mark);
   for (let x = -3.6; x < 4.5; x += 1) flat(x, -6, .5, 1.4, 0, mark);
   // sewer caps and potholes, drawn as textured patches that follow the slope
   const cap = canvas(256, (c, n) => { c.translate(128, 128); const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
@@ -146,7 +148,7 @@ function build(city, weather, time, wkey) {
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
   const make = {
-    scooter(k, p) { k.disc(0, .2, -.6, .2, .09, '#18181a', 'x').disc(0, .2, .55, .2, .1, '#18181a', 'x').box(0, .3, 0, .3, .06, .75, p.paint).box(0, .6, -.42, .42, .62, .05, p.paint).box(0, .48, .5, .4, .4, .62, p.paint).box(0, .74, .42, .27, .1, .62, '#3a2a20').box(0, .98, -.42, .6, .035, .035, '#b9bcc0').disc(0, .96, -.48, .08, .08, '#e8e2cc').box(0, .33, -.6, .16, .16, .34, p.paint); },
+    scooter,
     pot(k) { k.add(new T.CylinderGeometry(.24, .17, .42, 12), '#b0623f', new T.Matrix4().setPosition(0, .21, 0)); for (let i = 0; i < 9; i++) k.add(new T.IcosahedronGeometry(.16+rnd()*.12, 0), pick(['#4f7a42','#5f8a4a','#406a3a']), new T.Matrix4().setPosition((rnd()-.5)*.34, .55+rnd()*.5, (rnd()-.5)*.34)); },
     table(k) { k.disc(0, .73, 0, .38, .03, '#d8d0bd', 'y').disc(0, .36, 0, .025, .72, '#3b3a38', 'y').disc(0, .02, 0, .2, .03, '#3b3a38', 'y'); for (const [x, z, a] of [[.62,.1,1.4],[-.55,.3,-2]]) k.box(x, .44, z, .36, .04, .36, '#8a5f3a', a).box(x*1.28, .66, z*1.2, .04, .44, .34, '#8a5f3a', a > 0 ? 0 : 0).box(x, .22, z, .28, .42, .03, '#7a5232', a); k.disc(0, 1.5, 0, .025, 2.2, '#8a6a48', 'y').add(new T.ConeGeometry(1.35, .42, 4, 1), '#ece2c8', new T.Matrix4().makeRotationY(.5).setPosition(0, 2.55, 0)); },
     fountain(k) { k.disc(0, .22, 0, 1.25, .5, '#b9ac93', 'y', 28).disc(0, .485, 0, 1.08, .02, '#4f7077', 'y', 28).disc(0, .8, 0, .2, 1, '#c4b79d', 'y').disc(0, 1.3, 0, .52, .12, '#c4b79d', 'y', 22).disc(0, 1.37, 0, .44, .02, '#5d8088', 'y', 22).disc(0, 1.55, 0, .1, .4, '#c4b79d', 'y'); },
@@ -214,5 +216,5 @@ function build(city, weather, time, wkey) {
     },
     dispose() { root.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.bumpMap?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); } };
 }
-window.World = { build };
+window.World = { build, scooter };
 })();

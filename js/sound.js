@@ -20,6 +20,7 @@ function update(car, wet) {
   set(e.squeal.g.gain, Math.min(.09, Math.max(0, slip-1.4)*.03)*(wet ? .35 : 1)); set(e.squeal.b.frequency, 760+slip*40); set(e.road.g.gain, Math.min(.32, v*.03*(car.wheels[0].surface === 'asphalt' ? .35 : 1))); set(e.rain.g.gain, wet ? .035 : 0);
 }
 function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(.9, .2+power*.18), t); g.exponentialRampToValueAtTime(.001, t+.28); }
+function horn() { if (!e) return; for (const f of [392, 494]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0, t); for (const d of [0, .24]) { g.gain.setValueAtTime(.035, t+d); g.gain.setValueAtTime(0, t+d+.16); } o.connect(g).connect(e.low); g.connect(e.out); o.start(t); o.stop(t+.5); } }
 function quiet() { if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, horn, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

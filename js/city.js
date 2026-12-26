@@ -62,7 +62,27 @@ function makeCity(def, weather) {
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
 const E = Math.PI/2; // heading east
 
+const uphill = [[1.8,40],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5)], eastward = [[15,-54],[25,-53.1],[36,-52.6],[48,-52.7],[70,-53],[78,-55.2],[88,-59],[121,-59]];
 const alleys = {
+  traffic: {
+    lines: { // a line along the road; everyone drives on the right
+      east: [[-51,-9.4],[121,-9.4]], west: [[121,-12.35],[-51,-12.35]], follow: [...uphill, ...eastward],
+      down: [[-.4,-99],[.3,-84],[.35,-61],...arc(4.7,-59.3,4.4,Math.PI,Math.PI/2),[9,-54.6],...eastward],
+      scooter: [[121,-97.8],[104,-97.6],[86,-92.9],[72,-92.5],[60,-92.7],[50,-92.6],...arc(49.6,-88.2,4.6,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,40]]
+    },
+    riders: [ // "s" metres along the line at the start, "light" where it stops for red, "wait" seconds after green
+      { line: 'east', type: 'saloon66', paint: '#7f8d92', s: 33, speed: 8, light: 45.2 }, { line: 'east', type: 'city65', paint: '#b7a98a', s: 20, speed: 7.5, light: 45.2 }, { line: 'east', type: 'city65', paint: '#5f7466', s: 6, speed: 8, light: 45.2 },
+      { line: 'west', type: 'city65', paint: '#a24a3a', s: 104, speed: 7.5, light: 114.9 }, { line: 'west', type: 'bike', paint: '#39453f', look: 1, s: 113, speed: 3.6, light: 114.9 }, { line: 'west', type: 'saloon66', paint: '#ded8c6', s: 84, speed: 8, light: 114.9 },
+      { line: 'follow', type: 'saloon66', paint: '#4e5f73', s: 6, speed: 6 }, { line: 'down', type: 'city65', paint: '#c9b26a', s: 3, speed: 4.6, wait: 1.5 }, { line: 'scooter', type: 'scooter', paint: '#9fb4a6', look: 0, s: 34, speed: 5.4, wait: 1 }
+    ],
+    people: [ // "path" is walked back and forth, or once; "when" = [x, z, distance of the player that sets them off]
+      { path: [[4.7,-5.65],[-4.8,-5.65],[-5.3,2],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.3],[4.9,-6.3],[5.3,0],[5.3,30]], once: true, look: 2, speed: 1.55 },
+      { path: [[-5.3,28],[-5.3,-4]], look: 3 }, { path: [[5.3,24],[5.3,6]], look: 6 }, { path: [[9,-14.4],[44,-14.4]], look: 5 }, { path: [[-9,-14.4],[-42,-14.4]], look: 4 }, { path: [[10,-7.2],[46,-7.2]], look: 7 },
+      { path: [[2.3,-30],[2.72,-40.5]], look: 9 }, { x: -1.95, z: -39.5, face: 1.9, look: 8 }, { path: [[26.6,-55.28],[26.3,-51.1]], when: [26,-53,19], once: true, look: 7, speed: 1.7 },
+      { path: [[48.65,-68],[48.75,-81]], look: 4 }, { x: 38.62, z: -84.3, face: -1.45, pose: 'sit', look: 0 }, { x: 39.75, z: -83.5, face: 1.4, pose: 'sit', look: 2 }, { x: 41.6, z: -82.6, face: 2.6, look: 1 },
+      { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { path: [[62,-94.05],[83,-94.2]], look: 5 }
+    ]
+  },
   rough: 1, // 0 is a billiard table, 1.5 is punishing
   sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035]], // x, z, half-sizes, depth
   seed: 77, bounds: [-52, -106, 122, 42],
@@ -95,7 +115,7 @@ const alleys = {
     { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.7, z: -66, heading: Math.PI, type: 'city65', paint: '#4d6076' }
   ],
   props: [
-    { type: 'scooter', x: -1.55, z: -28, heading: .12, paint: '#b9c8bd' }, { type: 'scooter', x: 2.35, z: -43, heading: Math.PI-.1, paint: '#c0473a' }, { type: 'scooter', x: 34, z: -54.6, heading: E+.05, paint: '#d8cfb4' }, { type: 'scooter', x: 60.2, z: -88.5, heading: E, paint: '#5f7f8c' },
+    { type: 'scooter', x: -1.72, z: -28, heading: .06, paint: '#b9c8bd' }, { type: 'scooter', x: 2.35, z: -43, heading: Math.PI-.1, paint: '#c0473a' }, { type: 'scooter', x: 34, z: -54.93, heading: E+.02, paint: '#d8cfb4' }, { type: 'scooter', x: 60.2, z: -88.5, heading: E, paint: '#5f7f8c' },
     { type: 'pot', x: -1.75, z: -20 }, { type: 'pot', x: -1.7, z: -21 }, { type: 'pot', x: 9.5, z: -52.4 }, { type: 'pot', x: 44.4, z: -67 }, { type: 'pot', x: 44.4, z: -68 }, { type: 'pot', x: 48.6, z: -66.5 },
     { type: 'pot', x: 2.6, z: -27.2 }, { type: 'pot', x: 2.55, z: -28 }, { type: 'pot', x: 29.4, z: -55 }, { type: 'pot', x: 30.3, z: -55 }, { type: 'pot', x: 64, z: -94.5 }, { type: 'pot', x: 65, z: -94.5 }, { type: 'pot', x: 72, z: -94.5 }, { type: 'pot', x: -2.2, z: -47 },
     { type: 'table', x: 38, z: -84.4 }, { type: 'table', x: 40.4, z: -83.8 }, { type: 'table', x: 36.6, z: -86.4 }, { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 51.5, z: -99 },

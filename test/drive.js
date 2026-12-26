@@ -1,5 +1,5 @@
 // node test/drive.js : checks the physics, then drives every car in every weather.
-const { Vehicle } = require('../js/physics.js').Physics, { CARS, WEATHER } = require('../js/cars.js'), { makeCity, SCENARIOS } = require('../js/city.js').City, { score } = require('../js/score.js').Score, { Pilot } = require('../js/pilot.js');
+const { Vehicle } = require('../js/physics.js').Physics, { CARS, WEATHER } = require('../js/cars.js'), { makeCity, SCENARIOS } = require('../js/city.js').City, { score } = require('../js/score.js').Score, { Traffic } = require('../js/traffic.js').Traffic, { Pilot } = require('../js/pilot.js');
 const dt = 1/300; let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ')+text); };
 const flat = (slope, mu) => ({ height: (x, z) => -z*slope, surface: () => ({ mu, type: 'asphalt', drag: 0 }), obstacles: [] });
 for (const [id, spec] of Object.entries(CARS)) {
@@ -23,10 +23,20 @@ for (const [id, spec] of Object.entries(CARS)) {
   check(b.moved > a.moved, `heavier car pushes it further: ${b.moved.toFixed(2)} m`); check(Math.abs(a.share-1) < .03, `momentum kept in the impact (${a.share.toFixed(3)})`);
   check(d.o.z-1.48 > -12.1 && d.c.p[2] > d.o.z+1, 'a car pushed against a wall stops there');
 }
+{ // run the red light without braking: people get out of the way, a crossing car is knocked aside, nobody is touched
+  const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.saloon66, city, sc.start.x, sc.start.z, 0), traffic = new Traffic(city, CARS, city.random(5)), run = { go: false, wait: 0, green: 5, time: 0 }; car.hold = false; let touched = 0;
+  for (let t = 0; t < 5; t += dt) { car.throttle = t > 1 && !car.hits.length ? 1 : 0; car.brake = t < 1 || car.hits.length ? 1 : 0; car.step(dt); traffic.step(dt, car, run); run.wait += dt; const h = car.heading; for (const p of traffic.people) { const x = p.x-car.p[0], z = p.z-car.p[2]; if (p.state !== 'jump' && Math.abs(x*Math.cos(h)+z*Math.sin(h)) < CARS.saloon66.width/2 && Math.abs(x*Math.sin(h)-z*Math.cos(h)) < CARS.saloon66.length/2) touched++; } }
+  check(traffic.scared > 0 && !touched, `${traffic.scared} people jumped clear, none touched`); check(traffic.riders.some(r => r.gone && r.spec), 'a crossing car that is hit leaves its lane and stays there');
+}
+{ // everyone in traffic gets to where they are going when the player stays put
+  const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.city65, city, 70, -89.2, Math.PI/2), traffic = new Traffic(city, CARS, city.random(5)), run = { go: true, wait: 9, green: 5, time: 0 }, far = traffic.riders.map(() => 0);
+  for (let t = 0; t < 50; t += dt*4) { run.time = t; traffic.step(dt*4, car, run); traffic.riders.forEach((r, i) => far[i] = Math.max(far[i], r.s/r.line.len)); }
+  check(far.every(f => f > .95), `all ${far.length} drivers and riders finish their route`);
+}
 for (const sc of SCENARIOS) for (const id of sc.cars) for (const wk of Object.keys(WEATHER)) {
-  const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], rough: 0, walkTime: 0, time: 0 };
-  let done = false, maxDisp = 0; while (!done && run.time < 90) { done = pilot.update(car, dt, wx.grip.cobble*CARS[id].tyreGrip, true); car.step(dt); run.time += dt; if (car.wheels.some(w => w.surface === 'pavement')) run.walkTime += dt; if (Math.hypot(car.accel[0], car.accel[2]) > 4.5) run.rough += dt; for (const w of car.wheels) maxDisp = Math.max(maxDisp, w.disp); }
-  run.finished = done; run.hits = car.hits; const r = score(run, car, sc);
-  check(done && r.total >= 70, `${sc.id} ${id} ${wk}: ${r.total}/100 in ${run.time.toFixed(1)} s ${JSON.stringify(r.parts)} side ${r.error.side.toFixed(2)} along ${r.error.along.toFixed(2)} ang ${r.error.angle.toFixed(1)} bump ${(maxDisp*100).toFixed(0)}cm ${r.notes.join('; ')}`);
+  const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 }, traffic = new Traffic(city, CARS, city.random(5));
+  let done = false, maxDisp = 0; while (!done && run.time < 90) { done = pilot.update(car, dt, wx.grip.cobble*CARS[id].tyreGrip, run.go, traffic); car.step(dt); traffic.step(dt, car, run); if (run.go) run.time += dt; else if ((run.wait += dt) > run.green) run.go = true; if (car.wheels.some(w => w.surface === 'pavement')) run.walkTime += dt; if (Math.hypot(car.accel[0], car.accel[2]) > 4.5) run.rough += dt; for (const w of car.wheels) maxDisp = Math.max(maxDisp, w.disp); }
+  run.finished = done; run.scared = traffic.scared; run.hits = car.hits; const r = score(run, car, sc);
+  check(done && r.total >= 70 && !run.scared && !run.hits.length, `${sc.id} ${id} ${wk}: ${r.total}/100 in ${run.time.toFixed(1)} s ${JSON.stringify(r.parts)} side ${r.error.side.toFixed(2)} along ${r.error.along.toFixed(2)} ang ${r.error.angle.toFixed(1)} bump ${(maxDisp*100).toFixed(0)}cm ${r.notes.join('; ')}`);
 }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
