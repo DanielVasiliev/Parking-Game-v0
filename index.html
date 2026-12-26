@@ -1,233 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Parking game</title>
-<meta name="claude:search" content="A top-down car parking game for phones and computers. The player turns a steering wheel and holds Drive or Reverse to get a red car into the yellow bay without bumping anything, over ten levels with up to three stars each. It shows a sunny car park with trees above a dark dashboard. Also called a parking simulator, driving puzzle or park the car game.">
+<meta name="claude:search" content="A realistic 3D driving and parking game for phones and computers. The player waits at a red light, drives a small old car up narrow cobbled alleys, takes three turns and parks by a wall, then gets a score out of 100. Springs, tyre grip, gears, slopes and weather are simulated. Warm, faded film colours. Also called a parking simulator or car simulation.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;800;900&display=swap">
-<style>
-:root{color-scheme:dark;--dash:#2a2433;--dash2:#3b3347;--ink:#fff6e6;--sun:#ffcf33;--red:#f2452d}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#5f9e4a;color:var(--ink);font:600 16px/1.35 Overpass,"Trebuchet MS",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-header{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--dash)}
-h1{flex:1;margin:0;font-size:17px;font-weight:800;line-height:1.15}
-h1 small{display:block;font-size:13px;font-weight:600;opacity:.8}
-#time{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
-#lives{display:flex;gap:4px}
-#lives i{width:12px;height:18px;border-radius:4px;background:var(--red)}
-#lives i.off{background:#57496a}
-button{font:inherit;font-weight:800;color:var(--ink);background:var(--dash2);border:0;border-radius:12px;min-height:44px;min-width:44px;padding:4px 14px;cursor:pointer;touch-action:manipulation}
-button:focus-visible,#wheel:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-header button{padding:0;display:grid;place-items:center}
-header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-main{position:relative;pointer-events:none}
-#tip{position:absolute;left:16px;right:16px;top:56%;margin:auto;width:fit-content;max-width:340px;padding:10px 16px;border-radius:12px;background:var(--dash);text-align:center;z-index:1}
-[hidden]{display:none!important}
-footer{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px 18px;background:linear-gradient(var(--dash2),var(--dash) 30%);touch-action:none}
-#wheel{width:clamp(120px,38vw,156px);aspect-ratio:1;flex:none;touch-action:none;cursor:grab;border-radius:50%}
-#wheel svg{width:100%;height:100%;display:block;pointer-events:none}
-#pedals{display:flex;gap:12px}
-#pedals button{width:clamp(76px,22vw,96px);height:128px;border-radius:18px;font-size:16px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;touch-action:none;background:#574b69;box-shadow:inset 0 -8px 0 #0004}
-#pedals button::before{content:"";width:60%;height:56px;border-radius:8px;background:repeating-linear-gradient(#0005 0 5px,transparent 5px 12px)}
-#pedals #gas{background:var(--red)}
-#pedals button.on{transform:translateY(4px);box-shadow:inset 0 -3px 0 #0004;filter:brightness(1.15)}
-#sheet{position:fixed;inset:0;z-index:3;background:#1d1826cc;display:grid;place-items:center;padding:16px;overflow:auto}
-#card{width:min(100%,420px);background:var(--dash);border-radius:22px;padding:22px;text-align:center}
-#card h2{margin:0 0 6px;font-size:32px;line-height:1.05;font-weight:900}
-#card p{margin:0 0 16px}
-.stars{display:flex;justify-content:center;gap:3px}
-.stars svg{width:14px;height:14px;fill:#5d5070}.stars svg.y{fill:var(--sun)}
-.big{gap:10px;margin:14px 0}.big svg{width:58px;height:58px}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px;margin-bottom:16px}
-#grid button{padding:10px 4px 9px;font-size:22px;line-height:1.1}
-#grid button.cur{box-shadow:0 0 0 3px var(--sun)}
-.acts{display:flex;gap:10px}.acts button{flex:1}
-.acts .go{background:var(--sun);color:#2a2433}
-@media(min-aspect-ratio:1/1){
-body{grid-template-rows:auto minmax(0,1fr)}
-footer{position:fixed;left:0;right:0;bottom:0;background:none;pointer-events:none;padding:16px max(16px,4vw)}
-footer>*{pointer-events:auto}
-#wheel{width:clamp(110px,18vw,190px);background:var(--dash);box-shadow:0 0 0 10px var(--dash)}
-#pedals{background:var(--dash);padding:12px;border-radius:24px}
-#pedals button{width:clamp(66px,8vw,96px);height:clamp(100px,26vh,140px)}
-}
-</style></head><body>
-<canvas id="cv" aria-label="Car park seen from above"></canvas>
-<header>
-<button id="menu" aria-label="Choose a level"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
-<h1><small id="num"></small><span id="name"></span></h1>
-<div id="lives" role="img"></div><div id="time">0.0</div>
-<button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 8.5a5 5 0 0 1 0 7"/></svg></button>
-<button id="again" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="view" aria-label="The street ahead"></canvas>
+<header id="bar" hidden>
+<button id="menu" aria-label="Back to the start"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
+<div id="turn"><svg viewBox="0 0 24 24"><path id="arrow" d=""/></svg><div><b id="turnText"></b><span id="turnDist"></span></div></div>
+<div id="clock">0.0</div>
+<button id="cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 8h11v9H3zM14 11l6-3v9l-6-3"/></svg></button>
+<button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z"/><path id="wave" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
 </header>
-<main id="stage"><div id="tip"></div></main>
-<footer>
-<div id="wheel" role="slider" tabindex="0" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-60 -60 120 120"><g id="rim"><circle r="48" fill="none" stroke="#15111c" stroke-width="15"/><circle r="50" fill="none" stroke="#6b5e80" stroke-width="3"/><path d="M-44-7Q0-20 44-7L42 8Q18 6 9 20V45H-9V20Q-18 6-42 8Z" fill="#15111c"/><circle r="14" fill="#f2452d"/><path d="M-4 7V-7H1.5a4 4 0 0 1 0 8H-4" fill="none" stroke="#fff6e6" stroke-width="3"/><path d="M0-56V-41" stroke="#ffcf33" stroke-width="7"/></g></svg></div>
-<div id="pedals"><button id="rev">Reverse</button><button id="gas">Drive</button></div>
+<div id="toast" role="status" hidden></div>
+<footer id="controls" hidden>
+<div id="left">
+<div id="gauge"><svg viewBox="0 0 120 74"><path d="M14 66A48 48 0 0 1 106 66" fill="none" stroke="#fff3" stroke-width="5"/><path id="rev" d="M14 66A48 48 0 0 1 106 66" fill="none" stroke="#e9c46a" stroke-width="5" pathLength="100" stroke-dasharray="0 100"/><text id="kmh" x="60" y="54">0</text><text id="gear" x="60" y="70">1</text></svg>
+<div id="tyres" role="img" aria-label="Grip in use at each tyre"><i></i><i></i><i></i><i></i></div></div>
+<div id="wheel" role="slider" tabindex="0" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="-60 -60 120 120"><g id="rim"><circle r="51" fill="none" stroke="#2a211a" stroke-width="8"/><circle r="53" fill="none" stroke="#7b624b" stroke-width="1.500"/><path d="M-48 2-12-3M48 2 12-3M0 12V48" stroke="#cfc6b3" stroke-width="5"/><circle r="15" fill="#2a211a"/><circle r="11" fill="none" stroke="#cfc6b3" stroke-width="1.500"/><path d="M0-56v9" stroke="#e9c46a" stroke-width="5"/></g></svg></div>
+</div>
+<div id="right">
+<div id="gears" role="group" aria-label="Gear"><button data-g="P">P</button><button data-g="R">R</button><button data-g="D" class="on">D</button></div>
+<div id="pedals"><button id="brake">Brake</button><button id="gas">Gas</button></div>
+</div>
 </footer>
-<div id="sheet" hidden><div id="card" role="dialog" aria-modal="true"></div></div>
-<script>
-{
-const $=i=>document.getElementById(i),W=360,H=540,CL=46,CW=23,WB=26,MAXS=.62,R=Math.PI/180;
-const PAINT=['#f4ead7','#2f7fb8','#7a4a8c','#e8a13a','#2b9c97','#c9ced6','#38435c','#d9708f'];
-// A row paints n bays from (x,y), stepping (dx,dy). Every bay holds a car except those listed in "empty".
-const top=(...empty)=>({x:27,y:39,dx:34,dy:0,n:10,deg:90,empty}),bottom=(...empty)=>({x:27,y:501,dx:34,dy:0,n:10,deg:-90,empty});
-const left=(y,n,...empty)=>({x:39,y,dx:0,dy:34,n,deg:0,empty}),right=(y,n,...empty)=>({x:321,y,dx:0,dy:34,n,deg:180,empty});
-// Positions are centres, angles are degrees (0 right, -90 up). Blocks are [x,y,width,height] planters.
-const LEVELS=[
-{name:'Easy does it',par:12,start:[197,470,-90],bay:[197,39,90],rows:[top(4,5,6)]},
-{name:'Neighbours',par:15,start:[70,470,-90],bay:[231,39,90],rows:[top(6)]},
-{name:'The island',par:18,start:[300,480,-90],bay:[39,197,0],rows:[left(129,8,2)],blocks:[[215,300,60,210]]},
-{name:'Back it in',par:18,start:[110,110,-90],bay:[231,501,-90],rows:[bottom(6),top()]},
-{name:'Parallel lines',par:20,start:[280,480,-90],bay:[334,250,90,30,68],cars:[[334,190,90],[334,130,-90],[334,310,90],[334,370,90],[334,430,-90]],blocks:[[110,270,120,300]]},
-{name:'Cone zone',par:24,start:[50,490,-90],bay:[299,39,90],rows:[top(8)],cones:[[20,390],[95,390],[120,390],[145,390],[170,390],[195,390],[220,390],[245,390],[270,390],[115,240],[140,240],[165,240],[190,240],[215,240],[240,240],[265,240],[290,240],[315,240],[340,240]]},
-{name:'On a slant',par:20,start:[40,490,-90],bay:[214,55,60],rows:[{x:58,y:55,dx:52,dy:0,n:6,deg:60,empty:[3]}],blocks:[[200,250,170,40]],cars:[[250,480,0],[320,480,180]]},
-{name:'Narrow aisle',par:20,start:[330,490,-90],bay:[93,320,90],rows:[{x:59,y:320,dx:34,dy:0,n:6,deg:90,empty:[1]},top()],blocks:[[143,366,204,20]],cars:[[60,470,0],[120,470,180]]},
-{name:'Courtyard',par:20,start:[262,490,-90],bay:[39,95,0],rows:[right(265,8),left(61,7,1)],blocks:[[190,190,130,40],[190,340,40,190]],cones:[[250,95],[110,430]]},
-{name:'Full house',par:28,start:[180,490,-90],bay:[26,180,90,30,62],rows:[top(),right(129,10)],cars:[[26,124,90],[26,236,-90],[26,292,90],[26,348,90]],blocks:[[170,310,50,180]],cones:[[95,300],[245,190]]}
-];
-const box=(x,y,deg,l,w)=>({x,y,a:deg*R,l,w});
-function build(L){
- const cars=[],lines=[];let k=LEVELS.indexOf(L);
- for(const r of L.rows||[])for(let i=0;i<r.n;i++){const x=r.x+r.dx*i,y=r.y+r.dy*i;lines.push([x,y,r.deg,34,58]);if(!r.empty.includes(i))cars.push({...box(x,y,r.deg,CL,CW),c:PAINT[k++*5%8]})}
- for(const c of L.cars||[])cars.push({...box(...c,CL,CW),c:PAINT[k++*5%8]});
- const [bx,by,bd,bw=34,bl=58]=L.bay;
- return{cars,lines,blocks:(L.blocks||[]).map(b=>box(b[0],b[1],0,b[2],b[3])),cones:(L.cones||[]).map(c=>box(c[0],c[1],0,9,9)),bay:box(bx,by,bd,bl,bw)};
-}
-const corners=(b,g=0)=>{const c=Math.cos(b.a),s=Math.sin(b.a),l=b.l/2+g,w=b.w/2+g;return[[l,w],[l,-w],[-l,-w],[-l,w]].map(([u,v])=>[b.x+u*c-v*s,b.y+u*s+v*c])};
-function apart(p,q,a){for(const t of[a,a+Math.PI/2]){const c=Math.cos(t),s=Math.sin(t),f=k=>k.map(([x,y])=>x*c+y*s),m=f(p),n=f(q);if(Math.max(...m)<=Math.min(...n)||Math.max(...n)<=Math.min(...m))return true}return false}
-function hits(p,S,g=0){
- const me={...p,l:CL,w:CW},c=corners(me,g);
- if(c.some(([x,y])=>x<6||x>W-6||y<6||y>H-6))return true;
- for(const o of S.cars.concat(S.blocks,S.cones))if(Math.hypot(o.x-p.x,o.y-p.y)<(Math.hypot(o.l,o.w)+52)/2+g){const d=corners(o);if(!apart(c,d,p.a)&&!apart(c,d,o.a))return true}
- return false;
-}
-const move=(p,d,st)=>{let x=p.x-WB/2*Math.cos(p.a)+d*Math.cos(p.a),y=p.y-WB/2*Math.sin(p.a)+d*Math.sin(p.a),a=p.a+d*Math.tan(st)/WB;return{x:x+WB/2*Math.cos(a),y:y+WB/2*Math.sin(a),a}};
-const inBay=(p,b,m=1.5)=>corners({...p,l:CL,w:CW}).every(([x,y])=>{const c=Math.cos(b.a),s=Math.sin(b.a),u=(x-b.x)*c+(y-b.y)*s,v=-(x-b.x)*s+(y-b.y)*c;return Math.abs(u)<=b.l/2+m&&Math.abs(v)<=b.w/2+m});
-
-let lv=0,S,car,v=0,steer=0,time=0,bumps=0,cool=0,hold=0,state='play',begun=false,trail=[],shake=0;
-const keys=new Set,press={gas:new Set,rev:new Set};
-let wheel=0,grab=null;
-let save={stars:{},mute:false};try{Object.assign(save,JSON.parse(localStorage.getItem('parking-game')||'{}'))}catch{}
-const store=()=>{try{localStorage.setItem('parking-game',JSON.stringify(save))}catch{}};
-let ac;
-function tone(f,at,len,type='sine',g=.12){if(save.mute)return;try{ac??=new AudioContext;ac.resume();const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(type==='square')o.frequency.exponentialRampToValueAtTime(40,t+len);q.gain.setValueAtTime(g,t);q.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+len)}catch{}}
-const STAR='<path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.900l-6.400 3.500L7 14.300l-5.300-5 7.200-.9z"/>';
-const stars=(n,big)=>`<div class="stars ${big?'big':''}" role="img" aria-label="${n} of 3 stars">${[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<n?'y':''}">${STAR}</svg>`).join('')}</div>`;
-function hud(){$('num').textContent=`Level ${lv+1} of ${LEVELS.length}`;$('name').textContent=LEVELS[lv].name;$('lives').innerHTML=[0,1,2].map(i=>`<i class="${i<3-bumps?'':'off'}"></i>`).join('');$('lives').setAttribute('aria-label',`${3-bumps} bumps left`);$('wave').style.display=save.mute?'none':''}
-const TIPS=['Hold Drive and stop inside the yellow bay. Let go to brake.','Drag the wheel to steer while you hold Drive.','','Some spots are easier backwards.','Pull past the gap, then reverse in.'];
-function load(i,from){
- lv=i;S=build(LEVELS[i]);const s=LEVELS[i].start;car={x:s[0],y:s[1],a:s[2]*R};
- v=wheel=time=bumps=cool=hold=shake=0;state='play';begun=false;trail=[];release();
- if(from){car=from.car;time=from.time;bumps=from.bumps;begun=true}
- $('tip').textContent=TIPS[i]||'';$('tip').hidden=!TIPS[i]||begun;$('sheet').hidden=true;hud();paint();
-}
-function release(){keys.clear();press.gas.clear();press.rev.clear();grab=null;$('gas').classList.remove('on');$('rev').classList.remove('on')}
-function sheet(html){release();$('card').innerHTML=html;$('sheet').hidden=false;$('card').querySelector('.go')?.focus()}
-function done(win){
- state='over';v=0;
- if(!win){sheet(`<h2>Too many bumps</h2><p>Three bumps and the level ends. Try it a bit slower.</p><div class="acts"><button data-do="menu">Levels</button><button class="go" data-do="again">Try again</button></div>`);return}
- const par=LEVELS[lv].par,n=1+(bumps===0)+(time<=par),last=lv===LEVELS.length-1;
- save.stars[lv]=Math.max(save.stars[lv]||0,n);store();[523,659,784].forEach((f,i)=>tone(f,i*.12,.35));
- sheet(`<h2>Parked!</h2>${stars(n,1)}<p>${time.toFixed(1)} seconds, ${bumps===0?'no bumps':bumps===1?'1 bump':bumps+' bumps'}.<br>${n===3?'A perfect park.':[bumps?'Avoid every bump':'',time>par?`Finish within ${par} seconds`:''].filter(Boolean).join('. ')+' for another star.'}</p><div class="acts"><button data-do="again">Replay</button><button class="go" data-do="${last?'menu':'next'}">${last?'All levels':'Next level'}</button></div>`);
-}
-function menu(){if(state==='play')state='pause';const t=Object.values(save.stars).reduce((a,b)=>a+b,0);sheet(`<h2>Pick a level</h2><p>${t} of ${LEVELS.length*3} stars so far</p><div id="grid">${LEVELS.map((L,i)=>`<button data-lv="${i}" class="${i===lv?'cur':''}" aria-label="Level ${i+1}, ${L.name}">${i+1}${stars(save.stars[i]||0)}</button>`).join('')}</div>${state==='pause'?'<div class="acts"><button class="go" data-do="back">Keep playing</button></div>':''}`)}
-$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lv)load(+b.dataset.lv);else({menu,again:()=>load(lv),next:()=>load(lv+1),back:()=>{state='play';$('sheet').hidden=true}})[b.dataset.do]()});
-$('menu').onclick=menu;$('again').onclick=()=>load(lv);$('mute').onclick=()=>{save.mute=!save.mute;store();hud()};
-
-for(const id of['gas','rev']){const b=$(id);
- b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press[id].add(e.pointerId);b.classList.add('on')});
- for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{press[id].delete(e.pointerId);if(!press[id].size)b.classList.remove('on')});
-}
-const angle=e=>{const r=$('wheel').getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
-$('wheel').addEventListener('pointerdown',e=>{if(grab)return;e.preventDefault();$('wheel').setPointerCapture(e.pointerId);grab={id:e.pointerId,a:angle(e)}});
-$('wheel').addEventListener('pointermove',e=>{if(!grab||grab.id!==e.pointerId)return;const a=angle(e);let d=a-grab.a;d-=2*Math.PI*Math.round(d/(2*Math.PI));grab.a=a;wheel=Math.max(-1,Math.min(1,wheel+d/(130*R)))});
-for(const t of['pointerup','pointercancel','lostpointercapture'])$('wheel').addEventListener(t,e=>{if(grab?.id===e.pointerId)grab=null});
-addEventListener('contextmenu',e=>e.preventDefault());
-const MAP={ArrowUp:'u',w:'u',ArrowDown:'d',s:'d',ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r'},key=e=>MAP[e.key.length===1?e.key.toLowerCase():e.key];
-addEventListener('keydown',e=>{if(!$('sheet').hidden)return;if(key(e)){e.preventDefault();keys.add(key(e))}else if(e.key==='r'&&!e.ctrlKey&&!e.metaKey)load(lv)});
-addEventListener('keyup',e=>keys.delete(key(e)));
-addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
-
-function step(dt){
- const g=press.gas.size||keys.has('u'),b=press.rev.size||keys.has('d'),k=keys.has('r')-keys.has('l');
- if(k)wheel=Math.max(-1,Math.min(1,wheel+k*dt*2.6));else if(!grab)wheel-=Math.sign(wheel)*Math.min(Math.abs(wheel),dt*3.2);
- steer=wheel*MAXS;
- if(state!=='play')return;
- if(!begun&&(g||b)){begun=true;$('tip').hidden=true}
- if(begun)time+=dt;
- const want=g&&!b?85:b&&!g?-55:0,rate=want&&want*v>=0?75:190;
- v+=Math.sign(want-v)*Math.min(Math.abs(want-v),rate*dt);
- cool-=dt;shake=Math.max(0,shake-dt*3);
- if(v){const n=move(car,v*dt,steer);
-  if(hits(n,S)){if(cool<=0&&Math.abs(v)>4){bumps++;shake=1;cool=.7;tone(150,0,.25,'square',.15);try{navigator.vibrate?.(60)}catch{}hud();if(bumps>=3){done(false);return}}v=0}
-  else{car=n;const t=trail.at(-1);if(!t||Math.hypot(t.x-n.x,t.y-n.y)>5){trail.push(n);if(trail.length>90)trail.shift()}}
- }
- hold=inBay(car,S.bay)&&Math.abs(v)<2&&!g&&!b?hold+dt:0;
- if(hold>.7)done(true);
-}
-
-const cv=$('cv'),cx=cv.getContext('2d'),bg=document.createElement('canvas');let sc=1,ox=0,oy=0,dpr=1;
-const rr=(c,x,y,w,h,r,f)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill()};
-const at=(c,b,f)=>{c.save();c.translate(b.x,b.y);c.rotate(b.a);f();c.restore()};
-function drawCar(c,b,col,st=0,lamp=''){
- at(c,{...b,x:b.x+4,y:b.y+5},()=>rr(c,-CL/2,-CW/2,CL,CW,7,'#0004'));
- at(c,b,()=>{
-  for(const[x,y,t]of[[-13,-11,0],[-13,11,0],[13,-11,st],[13,11,st]]){c.save();c.translate(x,y);c.rotate(t);rr(c,-5,-2.5,10,5,1.5,'#17141c');c.restore()}
-  rr(c,-CL/2,-CW/2,CL,CW,7,col);
-  rr(c,-CL/2+2,-CW/2,CL-6,3,2,'#fff5');rr(c,-CL/2+2,CW/2-3.500,CL-6,3.500,2,'#0003');
-  c.fillStyle='#22303f';c.beginPath();c.moveTo(11,-9);c.quadraticCurveTo(14,0,11,9);c.lineTo(4,7.500);c.lineTo(4,-7.500);c.fill();
-  c.beginPath();c.moveTo(-16,-8.500);c.lineTo(-11,-7);c.lineTo(-11,7);c.lineTo(-16,8.500);c.fill();
-  c.fillRect(-9,-9.800,11,1.800);c.fillRect(-9,8,11,1.800);
-  rr(c,-10.500,-7.500,14,15,3,'#ffffff30');
-  c.fillStyle='#ffffff55';c.beginPath();c.moveTo(6,-7);c.lineTo(9,-7.500);c.lineTo(7,2);c.lineTo(5,2);c.fill();
-  rr(c,19.500,-9.500,3,5,1.500,'#fff3b8');rr(c,19.500,4.500,3,5,1.500,'#fff3b8');
-  const q=lamp==='rev'?'#fff':lamp==='stop'?'#ff2f2f':'#8f1d1d';rr(c,-22.500,-9.500,2.500,5,1,q);rr(c,-22.500,4.500,2.500,5,1,q);
- });
-}
-function bush(c,x,y,r,a='#3f8a45',b='#62ad55'){c.fillStyle='#0003';c.beginPath();c.arc(x+r*.25,y+r*.3,r,0,7);c.fill();c.fillStyle=a;c.beginPath();for(let i=0;i<7;i++){const t=i*.9;c.moveTo(x,y);c.arc(x+Math.cos(t)*r*.45,y+Math.sin(t)*r*.45,r*.6,0,7)}c.fill();c.fillStyle=b;c.beginPath();for(const[u,w,q]of[[-.3,-.35,.38],[.2,-.3,.26],[-.35,.15,.24]]){c.moveTo(x+u*r,y+w*r);c.arc(x+u*r,y+w*r,r*q,0,7)}c.fill()}
-function paint(){
- if(!S)return;const r=$('stage').getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);
- const w=innerWidth,h=innerHeight;cv.width=bg.width=w*dpr;cv.height=bg.height=h*dpr;
- sc=Math.min((r.width-16)/W,(r.height-16)/H);ox=r.left+(r.width-W*sc)/2;oy=r.top+(r.height-H*sc)/2;
- const c=bg.getContext('2d');c.fillStyle='#6fb052';c.fillRect(0,0,bg.width,bg.height);
- c.setTransform(sc*dpr,0,0,sc*dpr,ox*dpr,oy*dpr);
- const x0=-ox/sc,x1=(w-ox)/sc,y0=-oy/sc,y1=(h-oy)/sc;
- c.fillStyle='#7abb5b';for(let x=Math.floor(x0/80)*80;x<x1;x+=80)c.fillRect(x,y0,40,y1-y0);
- let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
- for(let y=-120;y<H+140;y+=58)for(let x=-960;x<W+960;x+=62){const q=17+rnd()*13,X=x+rnd()*26,Y=y+rnd()*24;if(X>-q-16&&X<W+q+16&&Y>-q-16&&Y<H+q+16)continue;if(X<x0-40||X>x1+40)continue;bush(c,X,Y,q)}
- rr(c,-6,-6,W+12,H+12,14,'#e9dfcf');rr(c,0,0,W,H,9,'#8d8794');rr(c,4,4,W-8,H-8,6,'#4d4a58');
- c.fillStyle='#575463';for(let i=0;i<420;i++)c.fillRect(8+rnd()*(W-18),8+rnd()*(H-18),1.500,1.500);
- c.strokeStyle='#ffffffc0';c.lineWidth=2;
- for(const[x,y,d,bw,bl]of S.lines)at(c,box(x,y,d,0,0),()=>{c.beginPath();for(const s of[-1,1]){c.moveTo(-bl/2+2,s*bw/2);c.lineTo(bl/2-4,s*bw/2)}c.stroke()});
- for(const b of S.blocks){const x=b.x-b.l/2,y=b.y-b.w/2;rr(c,x+4,y+5,b.l,b.w,8,'#0004');rr(c,x,y,b.l,b.w,8,'#e9dfcf');rr(c,x+4,y+4,b.l-8,b.w-8,5,'#6fb052');
-  const m=Math.min(b.l,b.w),q=Math.min(m*.36,24),L=Math.max(b.l,b.w),k=Math.max(1,Math.floor((L-6)/(q*2.300)));for(let i=0;i<k;i++){const t=(i+.5)/k*(L-8)-(L-8)/2;b.l>b.w?bush(c,b.x+t,b.y,q):bush(c,b.x,b.y+t,q)}}
- for(const o of S.cars)drawCar(c,o,o.c);
- for(const o of S.cones){c.fillStyle='#0004';c.beginPath();c.ellipse(o.x+4,o.y+4,6,4,.7,0,7);c.fill();rr(c,o.x-5.500,o.y-5.500,11,11,2,'#d9541e');for(const[q,f]of[[4.500,'#ff7a2e'],[3.200,'#fff6e6'],[1.800,'#ff7a2e']]){c.fillStyle=f;c.beginPath();c.arc(o.x,o.y,q,0,7);c.fill()}}
- c.setTransform(1,0,0,1,0,0);
-}
-const calm=matchMedia('(prefers-reduced-motion:reduce)');
-function draw(now){
- cx.setTransform(1,0,0,1,0,0);cx.drawImage(bg,0,0);
- const j=calm.matches?0:Math.sin(now/18)*shake*4;cx.setTransform(sc*dpr,0,0,sc*dpr,(ox+j)*dpr,oy*dpr);
- const b=S.bay,p=calm.matches?.5:.5+.5*Math.sin(now/320);
- at(cx,b,()=>{const ok=hold>0;cx.globalAlpha=ok?.75:.22+.16*p;rr(cx,-b.l/2+2,-b.w/2+2,b.l-4,b.w-4,4,'#ffcf33');cx.globalAlpha=1;cx.strokeStyle='#ffcf33';cx.lineWidth=3;cx.setLineDash(ok?[]:[9,6]);cx.strokeRect(-b.l/2+1.500,-b.w/2+1.500,b.l-3,b.w-3);cx.setLineDash([])});
- cx.fillStyle='#ffcf33';cx.font='900 24px Overpass,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('P',b.x,b.y+2);
- cx.strokeStyle='#0000002e';cx.lineWidth=3.500;for(const s of[-9,9]){cx.beginPath();trail.forEach((t,i)=>{const x=t.x-13*Math.cos(t.a)-s*Math.sin(t.a),y=t.y-13*Math.sin(t.a)+s*Math.cos(t.a);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}
- at(cx,car,()=>{const g=cx.createLinearGradient(20,0,75,0);g.addColorStop(0,'#fff3b850');g.addColorStop(1,'#fff3b800');cx.fillStyle=g;cx.beginPath();cx.moveTo(21,-8);cx.lineTo(75,-22);cx.lineTo(75,22);cx.lineTo(21,8);cx.fill()});
- const rv=press.rev.size||keys.has('d'),gs=press.gas.size||keys.has('u');
- drawCar(cx,car,'#f2452d',steer,rv?'rev':gs?'':'stop');
- $('rim').setAttribute('transform',`rotate(${(wheel*130).toFixed(1)})`);$('wheel').setAttribute('aria-valuenow',Math.round(wheel*100));
- $('time').textContent=time.toFixed(1);
-}
-let last=0,acc=0;
-function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=1/60){step(1/60);acc-=1/60}draw(now);requestAnimationFrame(frame)}
-new ResizeObserver(paint).observe($('stage'));addEventListener('resize',paint);
-// Small handle for automated tests.
-self.parkingGame={LEVELS,build,hits,move,inBay,MAXS,load,get state(){return{lv,car,v,time,bumps,state,sc,ox,oy}}};
-const start=d=>{const i=LEVELS[d?.lv]?d.lv:Math.max(0,LEVELS.findIndex((_,i)=>!save.stars[i]));load(i,d?.car?d:null);requestAnimationFrame(t=>{last=t;frame(t)})};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>state==='over'?{lv}:begun?{lv,car,time,bumps}:{lv});
-hot?.ready?hot.ready(start):start(hot?.data??{});
-}
-</script></body></html>
+<div id="sheet"><div id="card"><h1>Parking game</h1><p id="load">Building the street</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="js/physics.js"></script><script src="js/cars.js"></script><script src="js/city.js"></script><script src="js/score.js"></script><script src="js/car-model.js"></script><script src="js/world.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+</body></html>

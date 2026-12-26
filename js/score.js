@@ -1,0 +1,28 @@
+// 0-100: parking 40, clean driving 30, time 20, smooth ride 10.
+(function (root) {
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+function bayError(car, bay) {
+  const c = car.corners(), cx = (c[0][0]+c[2][0])/2, cz = (c[0][1]+c[2][1])/2, s = Math.sin(bay.heading), k = Math.cos(bay.heading), dx = cx-bay.x, dz = cz-bay.z;
+  let a = car.heading-bay.heading; a -= Math.PI*Math.round(a/Math.PI);
+  const local = c.map(([x, z]) => [(x-bay.x)*k+(z-bay.z)*s, (x-bay.x)*s-(z-bay.z)*k]);
+  return { side: dx*k+dz*s, along: dx*s-dz*k, angle: Math.abs(a)*180/Math.PI, inside: local.every(([u, f]) => Math.abs(u) <= bay.width/2+.08 && Math.abs(f) <= bay.length/2+.08), near: Math.hypot(dx, dz) < 2.2 };
+}
+function score(run, car, sc) {
+  const e = bayError(car, sc.bay), notes = [];
+  let park = 0;
+  if (run.finished && e.near) {
+    park = 40-clamp((Math.abs(e.side)-.1)*22, 0, 14)-clamp((Math.abs(e.along)-.35)*9, 0, 10)-clamp((e.angle-1.5)*1.1, 0, 14)-(e.inside ? 0 : 6);
+    if (!e.inside) notes.push('Part of the car is outside the bay');
+    else if (e.angle > 4) notes.push(`Parked ${e.angle.toFixed(0)} degrees off straight`);
+  } else notes.push('The car is not in the bay');
+  let clean = 30;
+  for (const h of run.hits) clean -= clamp(4+h.speed*4, 5, 25);
+  if (run.hits.length) notes.push(run.hits.length === 1 ? 'You hit something once' : `You hit something ${run.hits.length} times`);
+  if (run.redLight) { clean -= 15; notes.push('You ran the red light'); }
+const time = run.finished && park ? 20*clamp(1-(run.time-sc.par)/30, 0, 1) : 0;
+  const smooth = run.finished && park ? clamp(10-run.rough*2.5, 0, 10) : 0;
+  const parts = { park: Math.max(0, Math.round(park)), clean: park ? Math.max(0, Math.round(clean)) : 0, time: Math.round(time), smooth: Math.round(smooth) };
+  return { total: parts.park+parts.clean+parts.time+parts.smooth, parts, notes, error: e };
+}
+root.Score = { score, bayError };
+})(typeof module === 'undefined' ? window : module.exports);

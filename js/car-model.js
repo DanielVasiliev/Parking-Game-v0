@@ -1,0 +1,136 @@
+// Builds a car body from a few numbers in cars.js: a skin stretched over cross-sections, with real wheel arches.
+(function () {
+'use strict';
+const T = THREE, lerp = (a, b, t) => a+(b-a)*t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const soft = t => t*t*(3-2*t);
+
+class Parts { // collects simple shapes into one mesh
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  add(geo, color, m) {
+    const g = geo.index ? geo : geo, o = this.p.length/3, k = new T.Color(color); if (m) g.applyMatrix4(m);
+    this.p.push(...g.attributes.position.array); this.n.push(...g.attributes.normal.array);
+    for (let i = 0; i < g.attributes.position.count; i++) this.c.push(k.r, k.g, k.b);
+    if (g.index) for (const i of g.index.array) this.i.push(i+o); else for (let i = 0; i < g.attributes.position.count; i++) this.i.push(i+o);
+    return this;
+  }
+  box(x, y, z, w, h, d, color, ry = 0) { return this.add(new T.BoxGeometry(w, h, d), color, new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); }
+  disc(x, y, z, r, d, color, axis = 'z', seg = 18) { const m = new T.Matrix4(); if (axis === 'z') m.makeRotationX(Math.PI/2); else if (axis === 'x') m.makeRotationZ(Math.PI/2); return this.add(new T.CylinderGeometry(r, r, d, seg), color, m.setPosition(x, y, z)); }
+  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
+}
+
+function shell(s) {
+  const L = s.length, W = s.width/2, k = s.look, zf = -s.wheelbase*(1-s.frontWeight), zr = s.wheelbase*s.frontWeight;
+  const over = (L-s.wheelbase)/2, z0 = zf-over*.98, z1 = z0+L, R = s.radius*1.2, sill = s.radius*.72;
+  const deckAt = z => { // height of bonnet, waist and boot
+    const a = clamp((z-z0)/.55, 0, 1), b = clamp((z1-z)/.5, 0, 1), mid = lerp(k.hood, k.deck, clamp((z-k.ws[0])/(k.rw[1]-k.ws[0]), 0, 1));
+    const drop = k.square ? .35 : 1;
+    return mid-(k.hood-k.nose)*(1-Math.sqrt(1-(1-a)**2))*drop*1.6-(k.deck-k.tail)*(1-Math.sqrt(1-(1-b)**2))*drop*1.6;
+  };
+  const cabin = z => z < k.ws[0] || z > k.rw[1] ? 0 : z < k.ws[1] ? Math.sin((z-k.ws[0])/(k.ws[1]-k.ws[0])*Math.PI/2) : z > k.rw[0] ? Math.cos((z-k.rw[0])/(k.rw[1]-k.rw[0])*Math.PI/2) : 1;
+  const plan = z => { const a = clamp((z-z0)/.6, 0, 1), b = clamp((z1-z)/.6, 0, 1), r = k.square ? .13 : .24; return W*(1-r*(1-a)**2.2-r*(1-b)**2.2); };
+  const n = Math.round(L/.055), pos = [], rows = [], P = 10;
+  for (let i = 0; i <= n; i++) {
+    const z = lerp(z0, z1, i/n), w = plan(z), d = deckAt(z), f = cabin(z), roof = lerp(d+.02, k.roof, f), end = Math.min(i, n-i)/n*L, low = sill+.1*(1-soft(clamp(end/.3, 0, 1)));
+    let arch = 0; for (const c of [zf, zr]) if (Math.abs(z-c) < R) arch = s.radius*.96+Math.sqrt(R*R-(z-c)**2)*.97;
+    const bulge = .55, g = s.width*.5*.76, rw = lerp(w*.8, Math.min(g, w*.8), f), belt = k.square ? .95 : .9;
+    const prof = [[w*.9, low], [w*.985, low+.1], [w, lerp(low, d, bulge)], [w*.985, d-.07], [w*belt, d-.005],
+      [lerp(w*.82, rw*1.02, f), lerp(d+.008, roof-.13, f)], [lerp(w*.66, rw*.93, f), lerp(d+.014, roof-.045, f)], [lerp(w*.45, rw*.68, f), lerp(d+.018, roof-.008, f)], [lerp(w*.2, rw*.3, f), lerp(d+.02, roof, f)], [0, lerp(d+.021, roof+.004, f)]];
+    for (const q of prof) pos.push(q[0], Math.max(q[1], q[0] > w*.8 && q[1] < d-.02 ? Math.min(arch, d-.05) : 0), z);
+    rows.push({ z, f });
+  }
+  const paint = [], glass = [], half = (n+1)*P;
+  for (let i = 0; i < half; i++) pos.push(-pos[i*3], pos[i*3+1], pos[i*3+2]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < P-1; j++) {
+    const a = i*P+j, b = a+1, c = a+P, d = c+1, z = (rows[i].z+rows[i+1].z)/2, f = (rows[i].f+rows[i+1].f)/2;
+    const screen = z < k.ws[1] || z > k.rw[0], doorPost = Math.abs(z-lerp(k.ws[1], k.rw[0], .62)) < .045;
+    const isGlass = j === 4 ? !screen && f > .9 && !doorPost && z > k.ws[1]+.06 && z < k.rw[0]-.05 : j > 5 && screen && f > (z > k.rw[0] ? .42 : .14) && f < .93;
+    const t = isGlass ? glass : paint; t.push(a, b, c, b, d, c); const h = half; t.push(a+h, c+h, b+h, b+h, c+h, d+h);
+  }
+  for (const [r, flip] of [[0, false], [n, true]]) for (let j = 0; j < P-1; j++) { const a = r*P+j, b = a+1, c = a+half, d = b+half; flip ? paint.push(a, b, c, b, d, c) : paint.push(a, c, b, b, c, d); }
+  const mk = idx => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g; };
+  const whole = mk(paint.concat(glass)); whole.computeVertexNormals();
+  const out = [paint, glass].map(i => { const g = mk(i); g.setAttribute('normal', whole.attributes.normal); return g; });
+  return { paint: out[0], glass: out[1], z0, z1, zf, zr, deckAt, plan, W };
+}
+
+function build(s) {
+  const b = shell(s), k = s.look, trim = new Parts, head = new Parts, tail = new Parts, W = b.W, metal = k.chrome ? '#c9ccd0' : '#24262a', sill = s.radius*.72;
+  // Dark tub so nobody sees through the arches.
+  trim.box(0, sill+.22, (b.z0+b.z1)/2, s.width*.66, .34, s.length*.9, '#141416');
+  for (const z of [b.zf, b.zr]) trim.box(0, s.radius+.12, z, s.width*.8, s.radius*1.2, s.radius*1.5, '#0d0d0f');
+  const by = sill+.14;
+  for (const [z, e] of [[b.z0, -1], [b.z1, 1]]) {
+    const w = b.plan(z)*2; trim.box(0, by, z+e*.045, w*1.02, .075, .07, metal); for (const x of [-1, 1]) trim.box(x*w*.28, by+.02, z+e*.075, .05, .16, .05, metal);
+    trim.box(0, by+(e < 0 ? .13 : .16), z+e*.03, .36, .1, .02, e < 0 ? '#15161a' : '#e9e6da');
+  }
+  const hy = (b.deckAt(b.z0+.12)+by)/2+.1, lx = b.plan(b.z0+.05)*.74, r = Math.min(.1, s.width*.062);
+  for (const x of [-lx, lx]) {
+    if (k.lamps === 'round') { trim.disc(x, hy, b.z0+.03, r*1.2, .12, metal); head.disc(x, hy, b.z0-.035, r, .03, '#fff'); }
+    else head.box(x, hy, b.z0, .26, k.lamps === 'slim' ? .06 : .13, .06, '#fff');
+    tail.box(x*1.08, hy+.02, b.z1-.005, k.lamps === 'round' ? .08 : .2, .13, .05, '#fff');
+  }
+  if (k.square) { trim.box(0, hy, b.z0-.004, lx*1.35, .13, .03, '#17181b'); for (let i = -4; i < 5; i++) trim.box(i*lx*.15, hy, b.z0-.022, .012, .13, .012, metal); }
+  else trim.box(0, hy-.02, b.z0-.002, .2, .022, .03, metal);
+  if (s.engine.cylinders === 2) { const zl = b.z1-.012; for (let i = 0; i < 5; i++) trim.box(0, by+.36+i*.028, zl-.012*i, lx*.95, .01, .02, '#3a3a38'); trim.box(0, by+.27, zl+.012, .16, .035, .03, metal); }
+  else { trim.box(0, by+.36, b.z1-.03, lx*1.5, .012, .02, metal); trim.box(0, by+.27, b.z1+.004, .13, .03, .02, metal); }
+  const waist = (k.hood+k.deck)/2-.13;
+  for (const x of [-1, 1]) {
+    trim.box(x*(W+.002), waist, (k.ws[0]+k.rw[0])/2, .012, .014, s.length*.42, metal);
+    trim.box(x*W*1.005, waist+.045, lerp(k.ws[1], k.rw[0], .5), .02, .02, .13, metal);
+    if (x < 0 || !k.chrome) trim.box(x*(W+.06), waist+.17, k.ws[0]+.25, .12, .075, .03, metal);
+    for (const z of [k.ws[0]+.12, lerp(k.ws[1], k.rw[0], .62)]) trim.box(x*(W+.0005), waist-.12, z, .004, .42, .009, '#1a1a1c');
+  }
+  return { ...b, trim: trim.geo(), head: head.geo(), tail: tail.geo() };
+}
+
+function wheel(s) {
+  const w = new Parts, r = s.radius, t = s.width*.095, k = s.look;
+  w.disc(0, 0, 0, r, t, '#151517', 'x', 26); w.disc(0, 0, 0, r*.66, t*1.05, k.chrome ? '#d8d6cc' : '#8d9196', 'x', 22); w.disc(0, 0, 0, r*.36, t*1.2, k.chrome ? '#d5d8dc' : '#5c6066', 'x', 16);
+  for (let i = 0; i < 6; i++) { const a = i*Math.PI/3; for (const x of [-1, 1]) w.box(x*t*.53, Math.cos(a)*r*.5, Math.sin(a)*r*.5, .008, .035, .035, '#26272a'); }
+  return w.geo();
+}
+
+const mats = env => ({
+  paint: new T.MeshStandardMaterial({ roughness: .32, metalness: .15, envMapIntensity: .9 }),
+  glass: new T.MeshStandardMaterial({ color: '#1b262c', roughness: .08, metalness: .4, envMapIntensity: 1.3 }),
+  trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .35 }),
+  head: new T.MeshStandardMaterial({ color: '#fff7dc', emissive: '#ffe9b0', emissiveIntensity: 0 }),
+  tail: new T.MeshStandardMaterial({ color: '#7d1512', emissive: '#ff2a18', emissiveIntensity: 0 })
+});
+
+// The player's car: body moves on its springs, wheels steer, spin and follow the road.
+function player(s) {
+  const g = build(s), m = mats(), root = new T.Group, body = new T.Group; m.paint.color.set(s.look.paint);
+  for (const n of ['paint', 'glass', 'trim', 'head', 'tail']) { const x = new T.Mesh(g[n], m[n]); x.castShadow = n === 'paint' || n === 'trim' || n === 'glass'; x.receiveShadow = n === 'paint'; x.name = n; body.add(x); }
+  const inside = new Parts, y = s.look.hood; inside.box(0, y-.12, s.look.ws[0]+.32, s.width*.74, .16, .3, '#3a332c'); inside.disc(.0, y+.03, s.look.ws[0]+.3, .001, .001, '#000');
+  const dash = new T.Mesh(inside.geo(), m.trim); dash.visible = false; body.add(dash);
+  const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .012, 8, 28), new T.MeshStandardMaterial({ color: '#1b1714', roughness: .5 })), bar = new T.Mesh(new T.BoxGeometry(.37, .025, .012), ring.material), post = new T.Mesh(new T.BoxGeometry(.025, .19, .012), ring.material); post.position.y = -.095;
+  rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; tilt.visible = false; body.add(tilt);
+  const wg = wheel(s), wheels = [0,1,2,3].map(() => { const h = new T.Group, w = new T.Mesh(wg, m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
+  { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 8, 32, 32, 32); q.addColorStop(0, '#000000d8'); q.addColorStop(.6, '#00000088'); q.addColorStop(1, '#0000'); x.fillStyle = q; x.fillRect(0, 0, 64, 64);
+    const blob = new T.Mesh(new T.PlaneGeometry(s.width*1.5, s.length*1.2).rotateX(-Math.PI/2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); blob.position.set(0, .05-s.cgHeight, (g.z0+g.z1)/2); root.add(blob); }
+  body.position.y = -s.cgHeight; root.add(body);
+  return { root, body, wheels, mats: m, rim, spec: s, tail: g,
+    cockpit(on) { dash.visible = tilt.visible = on; body.children.find(c => c.name === 'glass').visible = !on; },
+    update(car) {
+      root.position.set(...car.p); root.quaternion.set(...car.q);
+      car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
+      rim.rotation.z = -car.steer*s.lockTurns*Math.PI/180;
+      m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .45 : 0;
+    } };
+}
+
+// Parked cars: one draw call per part, however many there are.
+function parked(list, specs, city) {
+  const group = new T.Group, m = mats();
+  for (const type of new Set(list.map(p => p.type))) {
+    const s = specs[type], g = build(s), mine = list.filter(p => p.type === type), all = { paint: g.paint, glass: g.glass, trim: g.trim, head: g.head, tail: g.tail }, wg = wheel(s);
+    const w = new Parts; for (const z of [g.zf, g.zr]) for (const x of [-1, 1]) { const q = wg.clone(); q.translate(x*s.track/2, s.radius, z); const o = w.p.length/3; w.p.push(...q.attributes.position.array); w.n.push(...q.attributes.normal.array); w.c.push(...q.attributes.color.array); for (const i of q.index.array) w.i.push(i+o); }
+    all.wheels = w.geo();
+    const mats4 = mine.map(p => { const e = .8, c = Math.cos(p.heading), n = Math.sin(p.heading), y = city.smooth(p.x, p.z), a = (city.smooth(p.x+n*e, p.z-c*e)-city.smooth(p.x-n*e, p.z+c*e))/(2*e), b = (city.smooth(p.x+c*.5, p.z+n*.5)-city.smooth(p.x-c*.5, p.z-n*.5)); return new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan(a), -p.heading, Math.atan(b), 'YXZ')).setPosition(p.x, y, p.z); });
+    for (const [n, geo] of Object.entries(all)) { const im = new T.InstancedMesh(geo, m[n === 'wheels' ? 'trim' : n], mine.length); mats4.forEach((q, i) => { im.setMatrixAt(i, q); if (n === 'paint') im.setColorAt(i, new T.Color(mine[i].paint)); }); im.castShadow = n === 'paint' || n === 'wheels'; im.receiveShadow = true; im.frustumCulled = false; group.add(im); }
+  }
+  return group;
+}
+window.CarModel = { player, parked, Parts };
+})();
