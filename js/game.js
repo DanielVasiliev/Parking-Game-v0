@@ -30,11 +30,12 @@ function setup() { // (re)build the street when the conditions change, and put t
     const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
+  others.follow(city, true);
   if (model) scene.remove(model.root);
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
-  run = { time: 0, wait: 0, green: 2.2+Math.random()*1.6, go: false, redLight: false, hits: [], rough: 0, finished: false, turn: 0, launched: false };
+  run = { time: 0, wait: 0, green: 2.2+Math.random()*1.6, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, turn: 0, launched: false };
   input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); model.update(car); hud();
 }
 
@@ -81,13 +82,14 @@ function step() {
     if (input.gas > .05 && car.hold) { car.hold = false; run.launched = true; }
   }
   const n = car.hits.length; car.step(DT);
-  for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else last.speed = Math.max(last.speed, h.speed); }
+  for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }
   if (run.go) run.time += DT;
   if (Math.hypot(car.accel[0], car.accel[2]) > 4.5 && clock-(run.hits.at(-1)?.t ?? -9) > .5) run.rough += DT;
   if (!run.go) { run.wait += DT; if (run.wait > run.green) { run.go = true; world.signal('green'); toast('Green. Off you go'); } else if (!run.redLight && Math.min(...car.corners().map(c => c[1])) < sc.stopLine-.3) { run.redLight = true; toast('That was red'); } }
+  if (car.wheels.some(w => w.surface === 'pavement')) run.walkTime += DT;
   if (run.time > sc.limit) end();
 }
-function marks() { car.wheels.forEach((w, i) => { const on = w.ground && w.slip > 1.7 && w.N > 200, s = Math.sin(car.heading), c = Math.cos(car.heading), y = city.smooth(w.px, w.pz)+.04, h = car.spec.width*.045, now = [w.px-c*h, y, w.pz-s*h, w.px+c*h, y, w.pz+s*h]; if (on && skids.last[i]) { skids.p.set([...skids.last[i], ...now], skids.at*12); skids.at = (skids.at+1)%skids.N; skids.g.attributes.position.needsUpdate = true; } skids.last[i] = on ? now : null; }); }
+function marks() { car.wheels.forEach((w, i) => { const b = w.ground ? city.bump(w.px, w.pz) : 0; if (b && !w.bump && Math.abs(car.speed) > .8) { Sound.knock(b*Math.min(1.4, Math.abs(car.speed)*.22)); if (b > 1) try { navigator.vibrate?.(25); } catch {} } w.bump = b; const on = w.ground && w.slip > 1.7 && w.N > 200, s = Math.sin(car.heading), c = Math.cos(car.heading), y = city.smooth(w.px, w.pz)+.04, h = car.spec.width*.045, now = [w.px-c*h, y, w.pz-s*h, w.px+c*h, y, w.pz+s*h]; if (on && skids.last[i]) { skids.p.set([...skids.last[i], ...now], skids.at*12); skids.at = (skids.at+1)%skids.N; skids.g.attributes.position.needsUpdate = true; } skids.last[i] = on ? now : null; }); }
 
 // ---------- camera
 const P = new T.Vector3, Q = new T.Vector3;
@@ -146,7 +148,7 @@ function frame(now) {
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (frames > 90 && slow > .027 && quality > .8) { quality *= .82; frames = 0; size(); } }
 }
 function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') Sound.update(car, save.pick.weather === 'rain'); } }
-function draw(dt) { model.update(car); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
+function draw(dt) { model.update(car); others.follow(city); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); hot?.ready ? hot.ready(begin) : begin(hot?.data);

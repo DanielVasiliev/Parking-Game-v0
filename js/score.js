@@ -19,7 +19,8 @@ function score(run, car, sc) {
   for (const h of run.hits) clean -= clamp(4+h.speed*4, 5, 25);
   if (run.hits.length) notes.push(run.hits.length === 1 ? 'You hit something once' : `You hit something ${run.hits.length} times`);
   if (run.redLight) { clean -= 15; notes.push('You ran the red light'); }
-const time = run.finished && park ? 20*clamp(1-(run.time-sc.par)/30, 0, 1) : 0;
+  if (run.walkTime > .15) { clean -= clamp(2+run.walkTime*3, 0, 12); notes.push('A wheel went up on the sidewalk'); }
+  const time = run.finished && park ? 20*clamp(1-(run.time-sc.par)/30, 0, 1) : 0;
   const smooth = run.finished && park ? clamp(10-run.rough*2.5, 0, 10) : 0;
   const parts = { park: Math.max(0, Math.round(park)), clean: park ? Math.max(0, Math.round(clean)) : 0, time: Math.round(time), smooth: Math.round(smooth) };
   return { total: parts.park+parts.clean+parts.time+parts.smooth, parts, notes, error: e };

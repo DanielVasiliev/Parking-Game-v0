@@ -44,10 +44,10 @@ root.CARS = {
 };
 // Grip by road surface; it multiplies the tyre's own grip.
 root.WEATHER = {
-  clear: { name: 'Clear', grip: { asphalt: 1, cobble: .92, gravel: .6, iron: .7 }, fog: .002, note: 'Dry stones, good grip' },
-  fog: { name: 'Fog', grip: { asphalt: .9, cobble: .78, gravel: .58, iron: .5 }, fog: .034, note: 'Damp stones, short view' },
-  rain: { name: 'Rain', grip: { asphalt: .72, cobble: .56, gravel: .52, iron: .3 }, fog: .01, note: 'Polished wet stones, long braking' },
-  snow: { name: 'Snow', grip: { asphalt: .38, cobble: .36, gravel: .4, iron: .25 }, fog: .02, note: 'Very little grip' }
+  clear: { name: 'Clear', grip: { asphalt: 1, cobble: .92, pavement: .95, gravel: .6, iron: .7 }, fog: .002, note: 'Dry stones, good grip' },
+  fog: { name: 'Fog', grip: { asphalt: .9, cobble: .78, pavement: .8, gravel: .58, iron: .5 }, fog: .034, note: 'Damp stones, short view' },
+  rain: { name: 'Rain', grip: { asphalt: .72, cobble: .56, pavement: .6, gravel: .52, iron: .3 }, fog: .01, note: 'Polished wet stones, long braking' },
+  snow: { name: 'Snow', grip: { asphalt: .38, cobble: .36, pavement: .36, gravel: .4, iron: .25 }, fog: .02, note: 'Very little grip' }
 };
 root.TIMES = {
   sunrise: { name: 'Sunrise', sun: [.85,.24,-.35], light: '#ffdcb8', power: 2, sky: '#8db0c6', low: '#f6e2cc', ambient: 1.35, ground: '#706660' },

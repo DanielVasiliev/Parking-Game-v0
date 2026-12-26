@@ -86,7 +86,7 @@ class Vehicle {
     const s = this.spec, W = this.wheels, up = rot(this.q, [0,1,0]);
     const F = [0, -s.mass*G, 0], T = [0,0,0];
     const push = (f, r) => { F[0] += f[0]; F[1] += f[1]; F[2] += f[2]; const t = cross(r, f); T[0] += t[0]; T[1] += t[1]; T[2] += t[2]; };
-    this.time += dt;
+    this.time += dt; this.dt = dt;
     const axleTorque = this.drive(dt), driven = this.driven();
     // Ackermann steering: the inner wheel turns more than the outer one.
     const d = this.steer*s.maxSteer;
@@ -160,44 +160,73 @@ class Vehicle {
     const cx = this.p[0]-s*o, cz = this.p[2]+c*o;
     return [[w,l],[-w,l],[-w,-l],[w,-l]].map(([u, f]) => [cx+u*c+f*s, cz+u*s-f*c]);
   }
-  // Seen from above: push out of boxes and lose speed in the impact.
+  // Seen from above: trade momentum with whatever the body touches.
   collide() {
-    const near = this.world.obstacles;
-    let mine;
-    for (const o of near) {
+    const M = this.spec.mass, Iy = this.I[1];
+    for (const o of this.world.obstacles) {
       if (o.gone) continue;
       const R = Math.hypot(o.hx, o.hz)+3;
       if (Math.abs(o.x-this.p[0]) > R || Math.abs(o.z-this.p[2]) > R) continue;
-      mine = this.corners();
-      const c = Math.cos(o.a||0), s = Math.sin(o.a||0);
-      const his = [[1,1],[-1,1],[-1,-1],[1,-1]].map(([i, j]) => [o.x+i*o.hx*c-j*o.hz*s, o.z+i*o.hx*s+j*o.hz*c]);
-      const h = this.heading; let best = 1e9, axis = null;
-      for (const t of [h, h+Math.PI/2, o.a||0, (o.a||0)+Math.PI/2]) {
-        const ax = Math.cos(t), az = Math.sin(t), f = k => { let a = 1e9, b = -1e9; for (const m of k) { const d = m[0]*ax+m[1]*az; if (d < a) a = d; if (d > b) b = d; } return [a, b]; };
-        const [a0, a1] = f(mine), [b0, b1] = f(his), over = Math.min(a1-b0, b1-a0);
-        if (over <= 0) { axis = null; break; }
-        if (over < best) { best = over; const sg = (a0+a1) > (b0+b1) ? 1 : -1; axis = [ax*sg, az*sg]; }
-      }
-      if (!axis) continue;
-      const inside = (m, k) => { const u = k[1][0]-k[0][0]; for (let i = 0; i < 4; i++) { const p = k[i], q = k[(i+1)%4]; if ((q[0]-p[0])*(m[1]-p[1])-(q[1]-p[1])*(m[0]-p[0]) < -1e-6) return false; } return true; };
-      const pts = [...mine.filter(m => inside(m, his)), ...his.filter(m => inside(m, mine.slice().reverse()) || inside(m, mine))];
-      const pt = pts.length ? [pts.reduce((a, m) => a+m[0], 0)/pts.length, pts.reduce((a, m) => a+m[1], 0)/pts.length] : [this.p[0], this.p[2]];
-      const rx = pt[0]-this.p[0], rz = pt[1]-this.p[2], wy = this.w[1];
-      const vx = this.v[0]+wy*rz, vz = this.v[2]-wy*rx, vn = vx*axis[0]+vz*axis[1];
-      this.p[0] += axis[0]*best; this.p[2] += axis[1]*best;
-      if (vn >= 0) continue;
+      const c = touch(this.corners(), this.heading, boxCorners(o), o.a||0); if (!c) continue;
+      const [nx, nz] = c.n, rx = c.x-this.p[0], rz = c.z-this.p[2], b = o.body, qx = c.x-o.x, qz = c.z-o.z;
+      const vx = this.v[0]+this.w[1]*rz-(b ? b.vx-b.w*qz : 0), vz = this.v[2]-this.w[1]*rx-(b ? b.vz+b.w*qx : 0), vn = vx*nx+vz*nz;
       if (o.mass) { // light things are knocked over; the car only loses the matching momentum
-        const k = -vn*o.mass/(o.mass+this.spec.mass); this.v[0] += axis[0]*k; this.v[2] += axis[1]*k;
-        o.gone = { vx: vx, vz: vz, t: 0 }; this.hits.push({ speed: Math.min(-vn, 2)*.6, x: pt[0], z: pt[1], kind: o.kind }); continue;
+        if (vn >= 0) continue;
+        const k = -vn*o.mass/(o.mass+M); this.v[0] += nx*k; this.v[2] += nz*k;
+        o.gone = { vx, vz, t: 0 }; this.hits.push({ speed: Math.min(-vn, 2)*.6, x: c.x, z: c.z, kind: o.kind }); continue;
       }
-      const M = this.spec.mass, Iy = this.I[1], hit = (nx, nz, dv) => {
-        const rn = rz*nx-rx*nz, j = dv/(1/M+rn*rn/Iy);
-        this.v[0] += nx*j/M; this.v[2] += nz*j/M; this.w[1] += rn*j/Iy;
+      const share = b ? b.m/(b.m+M) : 1;
+      this.p[0] += nx*c.depth*share; this.p[2] += nz*c.depth*share;
+      if (b) { o.x -= nx*c.depth*(1-share); o.z -= nz*c.depth*(1-share); b.awake = true; }
+      if (vn >= 0) continue;
+      const impulse = (ax, az, dv) => {
+        const rn = rz*ax-rx*az, on = b ? qx*az-qz*ax : 0, J = dv/(1/M+rn*rn/Iy+(b ? 1/b.m+on*on/b.I : 0));
+        this.v[0] += ax*J/M; this.v[2] += az*J/M; this.w[1] += rn*J/Iy;
+        if (b) { b.vx -= ax*J/b.m; b.vz -= az*J/b.m; b.w -= on*J/b.I; }
       };
-      hit(axis[0], axis[1], -vn*1.18);
-      const tx = -axis[1], tz = axis[0], vt = vx*tx+vz*tz; hit(tx, tz, -Math.sign(vt)*Math.min(Math.abs(vt), -vn*.35));
-      if (vn < -.15) this.hits.push({ speed: -vn, x: pt[0], z: pt[1], kind: o.kind });
+      impulse(nx, nz, -vn*1.15);
+      const tx = -nz, tz = nx, vt = vx*tx+vz*tz; impulse(tx, tz, -Math.sign(vt)*Math.min(Math.abs(vt), -vn*.35));
+      if (vn < -.15) this.hits.push({ speed: -vn, x: c.x, z: c.z, kind: o.kind });
     }
+    slideLoose(this.world, this.dt);
+  }
+}
+
+const boxCorners = o => { const c = Math.cos(o.a||0), s = Math.sin(o.a||0); return [[1,1],[-1,1],[-1,-1],[1,-1]].map(([i, j]) => [o.x+i*o.hx*c-j*o.hz*s, o.z+i*o.hx*s+j*o.hz*c]); };
+const holds = (m, k) => { let side = 0; for (let i = 0; i < 4; i++) { const p = k[i], q = k[(i+1)%4], d = (q[0]-p[0])*(m[1]-p[1])-(q[1]-p[1])*(m[0]-p[0]); if (Math.abs(d) < 1e-9) continue; if (side && Math.sign(d) !== side) return false; side = Math.sign(d); } return true; };
+// Overlap of two boxes: direction that pushes the first one out, depth and contact point; null when apart.
+function touch(A, a, B, b) {
+  let depth = 1e9, n = null;
+  for (const t of [a, a+Math.PI/2, b, b+Math.PI/2]) {
+    const ax = Math.cos(t), az = Math.sin(t); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const m of A) { const d = m[0]*ax+m[1]*az; if (d < a0) a0 = d; if (d > a1) a1 = d; }
+    for (const m of B) { const d = m[0]*ax+m[1]*az; if (d < b0) b0 = d; if (d > b1) b1 = d; }
+    const over = Math.min(a1-b0, b1-a0); if (over <= 0) return null;
+    if (over < depth) { depth = over; const s = a0+a1 > b0+b1 ? 1 : -1; n = [ax*s, az*s]; }
+  }
+  let pts = [...A.filter(m => holds(m, B)), ...B.filter(m => holds(m, A))]; if (!pts.length) pts = [...A, ...B];
+  return { n, depth, x: pts.reduce((k, m) => k+m[0], 0)/pts.length, z: pts.reduce((k, m) => k+m[1], 0)/pts.length };
+}
+// Parked cars stand on their handbrake. Once hit they slide and turn until the tyres stop them, and can hit walls or each other.
+function slideLoose(world, dt) {
+  for (const o of world.obstacles) {
+    const b = o.body; if (!b || !b.awake) continue;
+    o.x += b.vx*dt; o.z += b.vz*dt; o.a += b.w*dt;
+    const mu = world.surface(o.x, o.z).mu, s = Math.sin(o.a), c = Math.cos(o.a);
+    let f = b.vx*s-b.vz*c, u = b.vx*c+b.vz*s; // along and across the car
+    const slow = (v, k) => Math.sign(v)*Math.max(0, Math.abs(v)-k*mu*G*dt); f = slow(f, .45); u = slow(u, .85);
+    b.vx = f*s+u*c; b.vz = -f*c+u*s; b.w = Math.sign(b.w)*Math.max(0, Math.abs(b.w)-mu*G*.8*b.m*o.hz*.6/b.I*dt);
+    let pushed = false;
+    for (const k of world.obstacles) {
+      if (k === o || k.gone || k.mass) continue; const R = Math.hypot(k.hx, k.hz)+o.hz+.8; if (Math.abs(k.x-o.x) > R || Math.abs(k.z-o.z) > R) continue;
+      const t = touch(boxCorners(o), o.a, boxCorners(k), k.a||0); if (!t) continue;
+      const d = k.body, share = d ? .5 : 1, [nx, nz] = t.n; pushed = true;
+      o.x += nx*t.depth*share; o.z += nz*t.depth*share; if (d) { k.x -= nx*t.depth*.5; k.z -= nz*t.depth*.5; d.awake = true; }
+      const rx = t.x-o.x, rz = t.z-o.z, qx = t.x-k.x, qz = t.z-k.z, vn = (b.vx-b.w*rz-(d ? d.vx-d.w*qz : 0))*nx+(b.vz+b.w*rx-(d ? d.vz+d.w*qx : 0))*nz; if (vn >= 0) continue;
+      const rn = rx*nz-rz*nx, on = d ? qx*nz-qz*nx : 0, J = -vn*1.1/(1/b.m+rn*rn/b.I+(d ? 1/d.m+on*on/d.I : 0));
+      b.vx += nx*J/b.m; b.vz += nz*J/b.m; b.w += rn*J/b.I; if (d) { d.vx -= nx*J/d.m; d.vz -= nz*J/d.m; d.w -= on*J/d.I; }
+    }
+    o.moved = true; if (!pushed && Math.hypot(b.vx, b.vz) < .01 && Math.abs(b.w) < .01) { b.awake = false; b.vx = b.vz = b.w = 0; }
   }
 }
 root.Physics = { Vehicle, rot, clamp, curve, G };

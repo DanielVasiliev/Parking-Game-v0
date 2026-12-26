@@ -48,21 +48,49 @@ function build(city, weather, time, wkey) {
   for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? .9+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G.gravel, ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018); }
   for (const k in ground) { const m = G[k].mesh(ground[k]); m.castShadow = false; root.add(m); }
 
+  // ---------- sidewalks: worn slabs with a stone kerb
+  const slabs = tex(canvas(512, (c, n) => { c.fillStyle = snow ? '#b9bfc4' : '#6a6154'; c.fillRect(0, 0, n, n); for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { const l = snow ? 84+rnd()*9 : 56+rnd()*11; c.fillStyle = `hsl(38 ${snow ? 4 : 11}% ${l}%)`; c.fillRect(i*256+(j%2)*128+2, j*128+2, 252, 124); } speckle(c, n, rnd, 9000, ['#ffffff16','#00000018','#3a2f2016'], 3); }));
+  const slab = new Skin, kerb = new Skin, kc = [col(snow ? '#e3e7ea' : '#b9ae98'), col(snow ? '#c4c9cd' : '#978c78')];
+  for (const w of city.walks) {
+    const mix = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t], lift = (p, h) => [p[0], city.smooth(p[0], p[1])+h, p[1]]; let run = 0;
+    const side = (a, b, h, k) => { const l = Math.hypot(b[0]-a[0], b[1]-a[1])||1, n = [-(b[1]-a[1])/l, 0, (b[0]-a[0])/l]; kerb.quad(lift(a, -.06), lift(b, -.06), lift(b, h), lift(a, h), n, k); };
+    for (let i = 1; i < w.kerb.length; i++) {
+      const len = Math.hypot(w.kerb[i][0]-w.kerb[i-1][0], w.kerb[i][1]-w.kerb[i-1][1]), n = Math.max(1, Math.round(len));
+      for (let k = 0; k < n; k++) {
+        const o0 = mix(w.kerb[i-1], w.kerb[i], k/n), o1 = mix(w.kerb[i-1], w.kerb[i], (k+1)/n), i0 = mix(w.wall[i-1], w.wall[i], k/n), i1 = mix(w.wall[i-1], w.wall[i], (k+1)/n);
+        const d0 = Math.hypot(i0[0]-o0[0], i0[1]-o0[1]), d1 = Math.hypot(i1[0]-o1[0], i1[1]-o1[1]), m0 = mix(o0, i0, .17/d0), m1 = mix(o1, i1, .17/d1), u0 = run/2, u1 = (run+len/n)/2; run += len/n;
+        slab.quad(lift(m0, w.height), lift(m1, w.height), lift(i1, w.height), lift(i0, w.height), up(...m0), white, [u0, 0, u1, d0/2]);
+        kerb.quad(lift(o0, w.height), lift(o1, w.height), lift(m1, w.height), lift(m0, w.height), up(...o0), kc[Math.floor(run)%2]); side(o0, o1, w.height, kc[1]);
+      }
+    }
+    side(w.wall[0], w.kerb[0], w.height, kc[1]); side(w.kerb.at(-1), w.wall.at(-1), w.height, kc[1]);
+  }
+  for (const [s, m] of [[slab, { map: slabs, roughness: wet ? .35 : .88 }], [kerb, { roughness: wet ? .4 : .85 }]]) { const q = s.mesh(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, ...m })); q.castShadow = false; root.add(q); }
+
   // flat shapes painted on the ground
   const paint = new Skin, flat = (x, z, w, l, a, color, lift = .02) => { const c = Math.cos(a), s = Math.sin(a), k = col(color), n = Math.max(1, Math.ceil(l)); for (let i = 0; i < n; i++) { const f0 = -l/2+l*i/n, f1 = f0+l/n, q = [[-w/2,f0],[w/2,f0],[w/2,f1],[-w/2,f1]].map(([u, f]) => { const X = x+u*c+f*s, Z = z+u*s-f*c; return [X, city.smooth(X, Z)+lift, Z]; }); paint.quad(...q, up(x, z), k); } };
   const mark = snow ? '#aeb4ba' : '#d9d5c8';
   flat(2.3, -7.1, 3.6, .35, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) flat(x, -11.5, .12, 2, Math.PI/2, mark);
   for (let x = -3.6; x < 4.5; x += 1) flat(x, -6, .5, 1.4, 0, mark);
-  const round = (x, z, r, color, lift) => { const k = col(color), y = (X, Z) => [X, city.smooth(X, Z)+lift, Z], n = 14; for (let i = 0; i < n; i++) { const a = i/n*6.2832, b = (i+1)/n*6.2832; paint.quad(y(x, z), y(x+Math.cos(b)*r, z+Math.sin(b)*r), y(x+Math.cos(a)*r, z+Math.sin(a)*r), y(x, z), up(x, z), k); } };
-  for (const h of def.holes) { round(h[0], h[1], h[2]*1.1, snow ? '#9da3a8' : '#4a4035', .022); round(h[0], h[1], h[2]*.75, wet ? '#59636b' : snow ? '#7f868c' : '#332c25', .026); }
-  for (const d of def.drains) { round(d[0], d[1], .36, '#8b8375', .024); round(d[0], d[1], .3, '#33302d', .028); }
+  // sewer caps and potholes, drawn as textured patches that follow the slope
+  const cap = canvas(256, (c, n) => { c.translate(128, 128); const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
+    disc(126, snow ? '#c3c7ca' : '#a59a86'); disc(108, '#12100e'); disc(104, '#6b6660'); disc(94, '#2b2825'); disc(91, '#5b5650');
+    c.save(); c.beginPath(); c.arc(0, 0, 88, 0, 7); c.clip(); for (let y = -96; y < 96; y += 16) for (let x = -96; x < 96; x += 16) { const o = (y/16&1)*8; c.fillStyle = '#26231f'; c.fillRect(x+o, y, 14, 14); c.fillStyle = '#8b847a'; c.fillRect(x+o+1, y+1, 11, 10); } c.restore();
+    disc(27, '#26231f'); disc(24, '#77716a'); c.fillStyle = '#1b1917'; for (const x of [-60, 60]) c.fillRect(x-9, -4, 18, 8); if (snow) { c.fillStyle = '#f2f5f755'; c.beginPath(); c.arc(10, 8, 100, 0, 7); c.fill(); } });
+  const pit = canvas(256, (c, n) => { const edge = (f, dx = 0, dy = 0) => { c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i/40*Math.PI*2, r = f*(98+16*Math.sin(a*3+1)+9*Math.sin(a*5)+6*Math.sin(a*9)); c.lineTo(128+dx+Math.cos(a)*r, 128+dy+Math.sin(a)*r); } c.closePath(); };
+    edge(1.08); c.fillStyle = snow ? '#8f949880' : '#2a221a90'; c.fill(); edge(1); c.fillStyle = '#15100c'; c.fill(); c.save(); edge(1); c.clip(); edge(.9, 9, 11); c.fillStyle = wet ? '#6f7d84' : snow ? '#9a9890' : '#7a6448'; c.fill(); edge(.62, 13, 15); c.fillStyle = wet ? '#8b9aa1' : snow ? '#aba89f' : '#8d7654'; c.fill();
+    if (!wet) for (let i = 0; i < 260; i++) { c.fillStyle = ['#5a4733','#a08a68','#3b2e22','#6d5a42'][i%4]; const r = 1.5+rnd()*5; c.fillRect(40+rnd()*176, 44+rnd()*170, r, r); } c.restore(); });
+  const decal = (list, image, rough, metal) => { const sk = new Skin; for (const [x, z, r] of list) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const q = [[i,k],[i,k+1],[i+1,k+1],[i+1,k]].map(([a, b]) => { const X = x+(a/2-1)*r, Z = z+(b/2-1)*r; return [X, city.smooth(X, Z)+.03, Z]; }); const o = sk.p.length/3; q.forEach((p, m) => { sk.p.push(...p); sk.n.push(...up(p[0], p[2])); sk.c.push(1, 1, 1); const [a, b] = [[i,k],[i,k+1],[i+1,k+1],[i+1,k]][m]; sk.t.push(a/4, 1-b/4); }); sk.i.push(o, o+1, o+2, o, o+2, o+3); }
+    const t = tex(image); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; const m = sk.mesh(new T.MeshStandardMaterial({ map: t, transparent: true, roughness: rough, metalness: metal, depthWrite: false })); m.castShadow = false; m.renderOrder = 1; root.add(m); };
+  decal(def.drains.map(d => [...d, .42]), cap, wet ? .25 : .5, .35); decal(def.holes.map(h => [h[0], h[1], h[2]*1.25]), pit, wet ? .12 : .95, 0);
+  { const k = new Parts; for (const h of def.holes) for (let i = 0; i < 13; i++) { const a = rnd()*6.3, r = h[2]*(1.05+rnd()*.35), x = h[0]+Math.cos(a)*r, z = h[1]+Math.sin(a)*r, w = .05+rnd()*.055; k.box(x, city.smooth(x, z)+w*.3, z, w, w*.8, w, snow ? '#b9bcbd' : pick(['#5c5a58','#6d675e','#4b4744']), rnd()*3); } const m = new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); m.castShadow = m.receiveShadow = true; root.add(m); }
   const pm = paint.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: wet ? .35 : .85, side: T.DoubleSide })); pm.castShadow = false; root.add(pm);
 
   // ---------- houses
   const wall = new Skin, roof = new Skin, trim = new Skin, glow = new Skin, pane = new Skin, green = new Parts;
   const PLASTER = ['#c99a5b','#c08348','#b5735a','#c4a679','#d8c8a2','#b98468','#d2b574','#b59c78','#a8937a','#cdb08c'], SHUTTER = ['#5b3d2b','#6d4a33','#4a3427','#75553c','#4c5a4a'], STONE = '#cfc2a6';
   function house(e, s0, s1) {
-    const w = s1-s0, mid = (s0+s1)/2, gp = s => [e.a[0]+e.u[0]*s, e.a[1]+e.u[1]*s], gy = s => { const [x, z] = gp(s); return city.smooth(x+e.n[0]*.3, z+e.n[1]*.3); };
+    const w = s1-s0, mid = (s0+s1)/2, gp = s => [e.a[0]+e.u[0]*s, e.a[1]+e.u[1]*s], gy = s => { const [x, z] = gp(s); return city.ground(x+e.n[0]*.3, z+e.n[1]*.3); };
     const y0 = gy(mid), H = 7.6+rnd()*5.6, left = Math.sign(e.u[0]*e.n[1]-e.u[1]*e.n[0]) < 0; // keep faces turned outward
     const at = (s, v, o) => { const [x, z] = gp(s); return [x+e.n[0]*o, y0+v, z+e.n[1]*o]; };
     const N = [e.n[0], 0, e.n[1]], U = [e.u[0], 0, e.u[1]], neg = a => a.map(k => -k);
@@ -132,13 +160,13 @@ function build(city, weather, time, wkey) {
       if (!wet && !snow) for (let s = .5; s < L-.6;) { const w = .4+rnd()*.5, h = .5+rnd()*.6, q = new Parts; q.box(0, -h/2, 0, w, h, .012, pick(['#f1ece0','#e9e4d8','#c96f5c','#8ba6b5','#e2c88f','#f5f1e8'])); const m = new T.Mesh(q.geo(), stuff); m.position.x = s+w/2; m.castShadow = true; g.add(m); const o = rnd()*6; anim.push(t => m.rotation.x = Math.sin(t*1.3+o+s)*.13); s += w+.1; }
       root.add(g); continue;
     }
-    if (!make[p.type]) continue; const k = new Parts; make[p.type](k, p); const m = new T.Mesh(k.geo(), stuff); m.position.set(p.x, city.smooth(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
+    if (!make[p.type]) continue; const k = new Parts; make[p.type](k, p); const m = new T.Mesh(k.geo(), stuff); m.position.set(p.x, city.ground(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
   }
   root.add(new T.Mesh(green.geo(), std({ flatShading: true }))); root.children.at(-1).castShadow = true;
 
   // ---------- traffic lights
   const lamps = { red: [], amber: [], green: [] };
-  for (const s of def.signals) { const g = new T.Group, k = new Parts, y = city.smooth(s.x, s.z); if (s.hang) k.box(0, 3.24, 0, 11, .02, .02, '#2a2826'); else k.disc(0, 1.3, 0, .055, 2.6, '#6a675f', 'y', 10); k.box(0, 2.75, 0, .3, .88, .24, '#33403a'); g.add(new T.Mesh(k.geo(), stuff)); ['red', 'amber', 'green'].forEach((n, i) => { const m = new T.Mesh(new T.CircleGeometry(.105, 18), new T.MeshBasicMaterial({ color: '#111' })); m.position.set(0, 3.03-i*.28, .125); g.add(m); lamps[n].push(m); }); g.position.set(s.x, y+(s.hang ? s.hang-2.75 : 0), s.z); g.rotation.y = s.hang ? 0 : -.12; root.add(g); }
+  for (const s of def.signals) { const g = new T.Group, k = new Parts, y = city.ground(s.x, s.z); if (s.hang) k.box(0, 3.24, 0, 11, .02, .02, '#2a2826'); else k.disc(0, 1.3, 0, .055, 2.6, '#6a675f', 'y', 10); k.box(0, 2.75, 0, .3, .88, .24, '#33403a'); g.add(new T.Mesh(k.geo(), stuff)); ['red', 'amber', 'green'].forEach((n, i) => { const m = new T.Mesh(new T.CircleGeometry(.105, 18), new T.MeshBasicMaterial({ color: '#111' })); m.position.set(0, 3.03-i*.28, .125); g.add(m); lamps[n].push(m); }); g.position.set(s.x, y+(s.hang ? s.hang-2.75 : 0), s.z); g.rotation.y = s.hang ? 0 : -.12; root.add(g); }
   const COL = { red: ['#ff3b28', '#3a100c'], amber: ['#ffb52e', '#3a2a0c'], green: ['#3dffa0', '#0c3320'] };
   const signal = on => { for (const n in lamps) for (const m of lamps[n]) m.material.color.set(COL[n][on === n ? 0 : 1]); };
 

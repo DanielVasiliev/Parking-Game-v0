@@ -15,9 +15,17 @@ for (const [id, spec] of Object.entries(CARS)) {
   c = new Vehicle(spec, flat(0, 1), 0, 0, 0); c.hold = false; t = 0; while (c.speed < 12 && t < 20) { c.throttle = .7; c.step(dt); t += dt; } let roll = 0; c.steer = .22; for (t = 0; t < 2; t += dt) { c.step(dt); roll = Math.max(roll, Math.abs(c.wheels[0].disp-c.wheels[1].disp)); }
   check(roll > .015 && roll < .2, `${id}: leans ${(roll*100).toFixed(1)} cm across the front axle in a bend`);
 }
+{ // hit a parked car: momentum is shared, then it slides to a stop
+  const ram = (id, kmh, wall) => { const m = CARS.city65.mass, o = { x: .3, z: -9, hx: .66, hz: 1.48, a: 0, kind: 'car', body: { m, I: m*.9, vx: 0, vz: 0, w: 0, awake: false } }, w = flat(0, .92); w.obstacles = [o]; if (wall) w.obstacles.push({ x: 0, z: -12.5, hx: 5, hz: .5, a: 0, kind: 'wall' });
+    const c = new Vehicle(CARS[id], w, 0, 0, 0); c.hold = false; let t = 0, before = 0; while (!c.hits.length && t < 20) { c.throttle = c.speed*3.6 < kmh ? 1 : 0; before = c.v[2]; c.step(dt); t += dt; } const M = CARS[id].mass, share = (c.v[2]*M+o.body.vz*m)/(before*M); c.throttle = 0; c.brake = 1; for (t = 0; t < 4; t += dt) c.step(dt); return { o, moved: -9-o.z, share, c }; };
+  const a = ram('city65', 15), b = ram('saloon66', 15), d = ram('saloon66', 20, true);
+  check(a.moved > .15 && a.moved < 4 && !a.o.body.awake, `small car at 15 km/h pushes a parked car ${a.moved.toFixed(2)} m, turns it ${(a.o.a*57.3).toFixed(0)} degrees`);
+  check(b.moved > a.moved, `heavier car pushes it further: ${b.moved.toFixed(2)} m`); check(Math.abs(a.share-1) < .03, `momentum kept in the impact (${a.share.toFixed(3)})`);
+  check(d.o.z-1.48 > -12.1 && d.c.p[2] > d.o.z+1, 'a car pushed against a wall stops there');
+}
 for (const sc of SCENARIOS) for (const id of sc.cars) for (const wk of Object.keys(WEATHER)) {
-  const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], rough: 0, time: 0 };
-  let done = false, maxDisp = 0; while (!done && run.time < 90) { done = pilot.update(car, dt, wx.grip.cobble*CARS[id].tyreGrip, true); car.step(dt); run.time += dt; if (Math.hypot(car.accel[0], car.accel[2]) > 4.5) run.rough += dt; for (const w of car.wheels) maxDisp = Math.max(maxDisp, w.disp); }
+  const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], rough: 0, walkTime: 0, time: 0 };
+  let done = false, maxDisp = 0; while (!done && run.time < 90) { done = pilot.update(car, dt, wx.grip.cobble*CARS[id].tyreGrip, true); car.step(dt); run.time += dt; if (car.wheels.some(w => w.surface === 'pavement')) run.walkTime += dt; if (Math.hypot(car.accel[0], car.accel[2]) > 4.5) run.rough += dt; for (const w of car.wheels) maxDisp = Math.max(maxDisp, w.disp); }
   run.finished = done; run.hits = car.hits; const r = score(run, car, sc);
   check(done && r.total >= 70, `${sc.id} ${id} ${wk}: ${r.total}/100 in ${run.time.toFixed(1)} s ${JSON.stringify(r.parts)} side ${r.error.side.toFixed(2)} along ${r.error.along.toFixed(2)} ang ${r.error.angle.toFixed(1)} bump ${(maxDisp*100).toFixed(0)}cm ${r.notes.join('; ')}`);
 }

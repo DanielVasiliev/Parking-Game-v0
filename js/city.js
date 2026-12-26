@@ -15,18 +15,29 @@ const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length-
 function makeCity(def, weather) {
   const inside = (x, z) => def.blocks.some(b => within(b, x, z));
   const zone = (x, z) => { for (const s of def.surfaces) if (s.r ? Math.hypot((x-s.x)/s.r[0], (z-s.z)/s.r[1]) < 1 : x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s.type; return 'cobble'; };
-  const smooth = (x, z) => def.base(x, z)+.034*(noise(x*.55, z*.55)-.5);
+  // The slope plus unevenness you can see: long dips, shorter waves and patches that have sunk. "rough" scales it all.
+  const rough = def.rough, sunk = (x, z) => { let h = 0; for (const s of def.sunk) { const d = Math.hypot((x-s[0])/s[2], (z-s[1])/s[3]); if (d < 1) h += s[4]*(1-d*d)**2; } return h; };
+  const smooth = (x, z) => { const k = z > -15 ? .5 : 1; return def.base(x, z)+rough*k*(.1*(noise(x*.21+7, z*.21)-.5)+.06*(noise(x*.5, z*.5)-.5))-rough*sunk(x, z); };
+  // Raised sidewalks: a strip between a line along the houses and a kerb line.
+  const walks = def.walks.map(w => { const poly = [...w.wall, ...w.kerb.slice().reverse()], xs = poly.map(p => p[0]), zs = poly.map(p => p[1]); return { ...w, poly, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
+  const walkAt = (x, z) => { for (const w of walks) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && within(w.poly, x, z)) return w; return null; };
+  const kerbGap = (w, x, z) => { let d = 9; for (let i = 1; i < w.kerb.length; i++) { const [a, b] = w.kerb[i-1], [p, q] = w.kerb[i], l = (p-a)**2+(q-b)**2, t = clamp(((x-a)*(p-a)+(z-b)*(q-b))/l, 0, 1); d = Math.min(d, Math.hypot(x-a-(p-a)*t, z-b-(q-b)*t)); } return d; };
+  const ground = (x, z) => smooth(x, z)+(walkAt(x, z)?.height||0);
   const holes = def.holes, drains = def.drains;
   function height(x, z) {
+    const w = walkAt(x, z); if (w) return smooth(x, z)+w.height*Math.min(1, kerbGap(w, x, z)/.07)+.006*(noise(x*2, z*2)-.5);
     const t = zone(x, z);
     let h = smooth(x, z);
-    if (t === 'cobble') h += .013*(noise(x*2.3+40, z*2.3)-.5)+.009*(noise(x*8.5, z*8.5)-.5); // hand-laid stones
+    if (t === 'cobble') h += rough*(.021*(noise(x*2.3+40, z*2.3)-.5)+.012*(noise(x*8.5, z*8.5)-.5)); // hand-laid stones
     else if (t === 'gravel') h += .03*(noise(x*2.1, z*2.1)-.5)+.012*(noise(x*7, z*7)-.5);
     else h += .008*(noise(x*1.4, z*1.4)-.5);
     for (const o of holes) { const d = Math.hypot(x-o[0], z-o[1]); if (d < o[2]) h -= o[3]*(1-(d/o[2])**2); }
+    for (const d of drains) { const r = Math.hypot(x-d[0], z-d[1]); if (r < .36) h -= .022*Math.min(1, (.36-r)/.04); } // iron caps sit a little below the stones
     return h;
   }
+  const bump = (x, z) => holes.some(o => Math.hypot(x-o[0], z-o[1]) < o[2]*.8) ? 2 : drains.some(d => Math.hypot(x-d[0], z-d[1]) < .34) ? 1 : 0;
   function surface(x, z) {
+    if (walkAt(x, z)) return { mu: weather.grip.pavement, type: 'pavement', drag: weather.name === 'Snow' ? .02 : 0 };
     let type = zone(x, z);
     for (const d of drains) if (Math.hypot(x-d[0], z-d[1]) < .33) type = 'iron';
     return { mu: weather.grip[type], type, drag: (type === 'gravel' ? .035 : 0)+(weather.name === 'Snow' ? .02 : 0) };
@@ -43,20 +54,22 @@ function makeCity(def, weather) {
   }
   const MASS = { scooter: 95, pot: 22, table: 12 };
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], pole: [.09,.09], tree: [.3,.3] };
-  for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car' }); }
+  for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  return { def, inside, zone, base: def.base, smooth, height, surface, obstacles, walls, random, noise };
+  return { def, inside, zone, base: def.base, smooth, ground, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
 }
 
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
 const E = Math.PI/2; // heading east
 
 const alleys = {
+  rough: 1, // 0 is a billiard table, 1.5 is punishing
+  sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035]], // x, z, half-sizes, depth
   seed: 77, bounds: [-52, -106, 122, 42],
   base: (x, z) => 3.9*ease(-z, 12, 52)+2.3*ease(-z, 56, 84)+.016*x*ease(-z, 30, 50)-1.5*ease(x, 58, 100)*ease(-z, 68, 86),
   blocks: [
-    [[-4.5,-8],[-52,-8],[-52,42],[-4.5,42]],
-    [[4.5,-8],[122,-8],[122,42],[4.5,42]],
+    [[-6,-6.5],[-52,-6.5],[-52,42],[-6,42]],
+    [[6,-6.5],[122,-6.5],[122,42],[6,42]],
     [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-15]],
     [[2.4,-15],[3.1,-35],[2.9,-49.5],[5.2,-52.3],[25,-50.5],[43,-49.8],[70,-50],[90,-56],[122,-56],[122,-15]],
     [[2.2,-57.8],[25,-55.6],[42.5,-55],[44.2,-56.8],[43.6,-80],[34,-82],[33.5,-97],[1.5,-97],[1.6,-75]],
@@ -64,9 +77,18 @@ const alleys = {
     [[-52,-101],[34,-101.2],[56,-103],[58,-94.8],[85,-95],[105,-101],[122,-101],[122,-130],[-52,-130]],
     [[-70,-20],[-52,-20],[-52,-4],[-70,-4]], [[122,-20],[140,-20],[140,-4],[122,-4]], [[-20,42],[20,42],[20,56],[-20,56]]
   ],
+  walks: [
+    { height: .13, wall: [[6,42],[6,-5.6],[6,-6.5],[6.6,-6.5],[8,-6.5],[122,-6.5]], kerb: [[4.5,42],[4.5,-6.3],[4.75,-7.2],[5.3,-7.75],[6.2,-8],[122,-8]] },
+    { height: .13, wall: [[-122,-6.5],[-8,-6.5],[-6.6,-6.5],[-6,-6.5],[-6,-5.6],[-6,42]].map(p => [Math.max(p[0], -52), p[1]]), kerb: [[-52,-8],[-6.2,-8],[-5.3,-7.75],[-4.75,-7.2],[-4.5,-6.3],[-4.5,42]] },
+    { height: .13, wall: [[-52,-15],[-2.6,-15]], kerb: [[-52,-13.8],[-3.1,-13.8]] },
+    { height: .13, wall: [[2.4,-15],[122,-15]], kerb: [[3,-13.8],[122,-13.8]] },
+    { height: .09, wall: [[2.45,-16.4],[3.1,-35],[2.93,-47]], kerb: [[1.72,-16.4],[2.32,-35],[2.2,-47]] },
+    { height: .09, wall: [[49.55,-57.5],[49,-75],[49.2,-83.4]], kerb: [[48.7,-57.5],[48.15,-75],[48.35,-82.8]] },
+    { height: .1, wall: [[58.5,-94.81],[85,-95]], kerb: [[59.2,-93.6],[84.6,-93.75]] }
+  ],
   surfaces: [{ type: 'asphalt', x0: -52, x1: 122, z0: -15, z1: 42 }, { type: 'gravel', x: 24, z: -53, r: [4.6,2.1] }, { type: 'gravel', x: 47.4, z: -72, r: [1.7,3.4] }],
-  holes: [[.9,-24,.4,.04],[-.2,-41,.5,.045],[13.5,-54.8,.45,.045],[33.5,-52.1,.5,.05],[46,-64.5,.45,.04],[60.5,-91.4,.45,.04]],
-  drains: [[.4,-20.5],[.7,-37],[16.8,-53.6],[46.7,-77.5],[56,-91.2]],
+  holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08],[12.6,-54.9,.46,.075],[46,-66,.5,.08]], // x, z, radius, depth
+  drains: [[-.6,-11.6],[.95,-20.5],[-.15,-38.5],[17,-53.1],[33,-53.3],[46.1,-76.5],[56,-91.6]], // sewer caps
   parked: [
     { x: -3.6, z: 6, heading: Math.PI, type: 'city65', paint: '#e8e4d6' }, { x: -3.6, z: 11, heading: Math.PI, type: 'city65', paint: '#8c9a7c' }, { x: 3.7, z: 9, heading: 0, type: 'city65', paint: '#7e8f96' },
     { x: 75.3, z: -88.95, heading: E, type: 'city65', paint: '#e8dcb8' }, { x: 79.2, z: -88.9, heading: E, type: 'city65', paint: '#6f8f6b' },
@@ -77,12 +99,12 @@ const alleys = {
     { type: 'pot', x: -1.75, z: -20 }, { type: 'pot', x: -1.7, z: -21 }, { type: 'pot', x: 9.5, z: -52.4 }, { type: 'pot', x: 44.4, z: -67 }, { type: 'pot', x: 44.4, z: -68 }, { type: 'pot', x: 48.6, z: -66.5 },
     { type: 'pot', x: 2.6, z: -27.2 }, { type: 'pot', x: 2.55, z: -28 }, { type: 'pot', x: 29.4, z: -55 }, { type: 'pot', x: 30.3, z: -55 }, { type: 'pot', x: 64, z: -94.5 }, { type: 'pot', x: 65, z: -94.5 }, { type: 'pot', x: 72, z: -94.5 }, { type: 'pot', x: -2.2, z: -47 },
     { type: 'table', x: 38, z: -84.4 }, { type: 'table', x: 40.4, z: -83.8 }, { type: 'table', x: 36.6, z: -86.4 }, { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 51.5, z: -99 },
-    { type: 'bollard', x: 50.8, z: -88 }, { type: 'bollard', x: 43.2, z: -82.3 }, { type: 'bollard', x: -2, z: -15.6 }, { type: 'bollard', x: 1.95, z: -15.6 },
-    { type: 'pole', x: 3.4, z: -8.3 },
+    { type: 'bollard', x: 50.8, z: -88 }, { type: 'bollard', x: 43.2, z: -82.3 }, { type: 'bollard', x: -2, z: -15.6 },
+    { type: 'pole', x: 5, z: -7.15 },
     { type: 'line', a: [-1.9,-32], b: [3,-31.5] }, { type: 'line', a: [15,-51.4], b: [15.4,-56.5] }, { type: 'line', a: [43.8,-73], b: [49,-73.5] }, { type: 'line', a: [30,-50.3], b: [30.2,-55.4] }
   ],
   bay: { x: 70, z: -89.2, heading: E, length: 6.2, width: 2.2 },
-  signals: [{ x: 3.4, z: -8.3 }, { x: .5, z: -14.2, hang: 3.6 }]
+  signals: [{ x: 5, z: -7.15 }, { x: .5, z: -14.2, hang: 3.6 }]
 };
 const SCENARIOS = [{
   id: 'home', title: 'Home from work', brief: 'Wait for green. Up the alley, right, left, then right across the little square. Park along the wall.',

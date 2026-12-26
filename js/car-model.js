@@ -122,14 +122,17 @@ function player(s) {
 
 // Parked cars: one draw call per part, however many there are.
 function parked(list, specs, city) {
-  const group = new T.Group, m = mats();
+  const group = new T.Group, m = mats(), kinds = [];
   for (const type of new Set(list.map(p => p.type))) {
     const s = specs[type], g = build(s), mine = list.filter(p => p.type === type), all = { paint: g.paint, glass: g.glass, trim: g.trim, head: g.head, tail: g.tail }, wg = wheel(s);
     const w = new Parts; for (const z of [g.zf, g.zr]) for (const x of [-1, 1]) { const q = wg.clone(); q.translate(x*s.track/2, s.radius, z); const o = w.p.length/3; w.p.push(...q.attributes.position.array); w.n.push(...q.attributes.normal.array); w.c.push(...q.attributes.color.array); for (const i of q.index.array) w.i.push(i+o); }
     all.wheels = w.geo();
-    const mats4 = mine.map(p => { const e = .8, c = Math.cos(p.heading), n = Math.sin(p.heading), y = city.smooth(p.x, p.z), a = (city.smooth(p.x+n*e, p.z-c*e)-city.smooth(p.x-n*e, p.z+c*e))/(2*e), b = (city.smooth(p.x+c*.5, p.z+n*.5)-city.smooth(p.x-c*.5, p.z-n*.5)); return new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan(a), -p.heading, Math.atan(b), 'YXZ')).setPosition(p.x, y, p.z); });
-    for (const [n, geo] of Object.entries(all)) { const im = new T.InstancedMesh(geo, m[n === 'wheels' ? 'trim' : n], mine.length); mats4.forEach((q, i) => { im.setMatrixAt(i, q); if (n === 'paint') im.setColorAt(i, new T.Color(mine[i].paint)); }); im.castShadow = n === 'paint' || n === 'wheels'; im.receiveShadow = true; im.frustumCulled = false; group.add(im); }
+    const place = p => { const e = .8, c = Math.cos(p.heading), n = Math.sin(p.heading), y = city.ground(p.x, p.z), a = (city.smooth(p.x+n*e, p.z-c*e)-city.smooth(p.x-n*e, p.z+c*e))/(2*e), b = (city.smooth(p.x+c*.5, p.z+n*.5)-city.smooth(p.x-c*.5, p.z-n*.5)); return new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan(a), -p.heading, Math.atan(b), 'YXZ')).setPosition(p.x, y, p.z); }, mats4 = mine.map(place), meshes = [];
+    for (const [n, geo] of Object.entries(all)) { const im = new T.InstancedMesh(geo, m[n === 'wheels' ? 'trim' : n], mine.length); mats4.forEach((q, i) => { im.setMatrixAt(i, q); if (n === 'paint') im.setColorAt(i, new T.Color(mine[i].paint)); }); im.castShadow = n === 'paint' || n === 'wheels'; im.receiveShadow = true; im.frustumCulled = false; meshes.push(im); group.add(im); }
+    kinds.push({ mine, place, meshes });
   }
+  // Follow the physics: "now" is the city whose obstacles hold each car's current place.
+  group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
   return group;
 }
 window.CarModel = { player, parked, Parts };
