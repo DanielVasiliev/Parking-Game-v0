@@ -51,3 +51,4 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{padding:0;margin-bottom:5px;f
 @media(max-height:560px){#wheel{width:132px}#pedals button{height:92px}#pedals #gas{height:102px}#left{grid-template-columns:auto auto;align-items:end}#sheet{align-items:center}#right{gap:6px}}
 @media(min-width:800px){#controls{padding:0 32px 28px}#sheet{justify-items:start;padding:32px;align-items:center;background:linear-gradient(90deg,#2b211a99,#2b211a00 70%)}}
 @media(max-width:400px){#mute{display:none!important}}
+.credit{font-size:13px;margin:10px 0 0;opacity:.7}.credit a{color:inherit}

@@ -7,7 +7,7 @@ root.CARS = {
     rideHz: 1.55, damping: .24, travel: .075, antiRoll: .1, maxSteer: .56, lockTurns: 270, tyreGrip: .84, cornering: 20,
     brakeForce: 4700, brakeBias: .56, dragArea: .65,
     engine: { idle: 850, stall: 1900, redline: 4900, curve: [[800,20],[1800,28],[3000,31],[4000,29],[4900,23]], gears: [3.7,2.07,1.3,.88], reverse: 4.2, final: 5.1, multiply: 1.3, creep: 5, drag: 7, inertia: .06, shiftUp: [2500,4500], shiftDown: [1300,2300], shiftTime: .42, cylinders: 2 },
-    look: { paint: '#dcdccd', nose: .62, hood: .8, deck: .84, tail: .66, ws: [-.62,-.2], rw: [.55,1.12], roof: 1.31, chrome: true, lamps: 'round', square: 0 }
+    look: { model: 'fiat500', paint: '#dcdccd', nose: .62, hood: .8, deck: .84, tail: .66, ws: [-.62,-.2], rw: [.55,1.12], roof: 1.31, chrome: true, lamps: 'round', square: 0 }
   },
   saloon66: {
     name: 'Family saloon', note: 'Longer and wider, more power, soft springs that lean', drive: 'rear',
