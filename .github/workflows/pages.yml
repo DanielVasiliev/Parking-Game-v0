@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,4 +38,11 @@ jobs:
         with:
           path: _site
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      # GitHub sometimes can't find the files it was given a moment ago. Wait, then try once more.
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - if: steps.deploy.outcome == 'failure'
+        id: again
         uses: actions/deploy-pages@v5

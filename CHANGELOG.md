@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 47 · A second try at publishing
+
+- The website is published again after GitHub failed to put version 46 online. If its publish step fails, it now waits half a minute and tries once more.
+- Nothing changes in the game.
+
 ## 46 · Prosecco at the patio
 
 - Guests at the trattoria, on the market and on the church square now share a bottle of Prosecco. Every so often somebody calls out, the glasses meet with a clink, and everyone drinks.
