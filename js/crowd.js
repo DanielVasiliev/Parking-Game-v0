@@ -68,7 +68,7 @@ function driver(look, place, stick, level = 0) {
     at.t += dt; const go = ease(at.t/.17), move = ease((at.t-.17)/.26), back = ease((at.t-.45)/.22), away = stick ? go*(1-back) : 0; if (stick) { stick.rotation.z = at.from[0]+(at.to[0]-at.from[0])*move; stick.rotation.x = at.from[1]+(at.to[1]-at.from[1])*move; }
     for (const h of hands) { const other = hands[h.side < 0 ? 1 : 0], free = h.side > 0 && at.t < .5;
       if (h.t < 1) { h.t = Math.min(1, h.t+dt/.24); h.off = h.from+(h.to-h.from)*ease(h.t); } else if (free) { if (at.t > .2) h.off = 0; } else { h.off += turned; const far = Math.abs(h.off) > 55*DEG, idle = Math.abs(turned) < .002 && Math.abs(h.off) > 14*DEG; if ((far || idle) && other.t >= 1 && !(other.side > 0 && at.t < .7)) { h.from = h.off; h.to = far ? -Math.sign(h.off)*30*DEG : 0; h.t = 0; } h.off = Math.max(-2, Math.min(2, h.off)); } }
-    const calm = mood?.open && gear !== 'R' && Math.abs(hands[0].off) < .3 && hands[0].t >= 1 && Math.abs(steer) < .22; quiet = calm ? quiet+dt : 0; out += ((calm && (quiet > .6 || was0) ? 1 : 0)-out)*Math.min(1, dt*(calm ? 3.5 : 9)); was0 = false; // small corrections with the elbow out, real turns with both hands
+    const calm = mood?.dry && gear !== 'R' && Math.abs(hands[0].off) < .3 && hands[0].t >= 1 && Math.abs(steer) < .22; quiet = calm ? quiet+dt : 0; out += ((calm && (quiet > .6 || was0) ? 1 : 0)-out)*Math.min(1, dt*(calm ? 3.5 : 9)); was0 = false; // small corrections with the elbow out, real turns with both hands
     gaze += ((mood?.w > .3 ? mood.gaze : gear === 'R' ? -.9 : -steer*.55)-gaze)*Math.min(1, dt*(mood?.w > .3 ? 8 : 5));
     const Q = base.Q.slice(), turnHead = [0, Math.sin(gaze/2), 0, Math.cos(gaze/2)]; Q[2] = turnHead; let hip = base.root;
     if (out > .001) Q[1] = Doll.mul(quat(0, 0, .1*out), Q[1]);
@@ -76,7 +76,7 @@ function driver(look, place, stick, level = 0) {
     const P = Doll.places(hip, Q, 1, joints); nod.set(P[2][0]-rest[0], P[2][1]-rest[1], P[2][2]-rest[2]);
     Q.forEach((_, i) => bones[i].matrix.makeRotationFromQuaternion(q.set(...Q[i])).setPosition(...P[i])); if (inside) bones[2].matrix.makeScale(1e-4, 1e-4, 1e-4).setPosition(...P[2]);
     let knob = null; if (stick) { stick.updateMatrix(); knob = V(0, .3, 0).applyMatrix4(stick.matrix).add(V(.01, .035, .045)); }
-    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } if (h.side > 0 && mood?.horn > .001) hand.lerp(V(-place.x+.03, place.y-.02, place.wheel+.085), mood.horn); const speaks = mood?.w > .001 && (h.side < 0) === (mood.open && !inside); arm(P, h.side < 0 ? 3 : 4, hand, h.side, h.side < 0 ? { w: out } : null, speaks ? speech(mood, h.side, inside) : null); }
+    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } if (h.side > 0 && mood?.horn > .001) hand.lerp(V(-place.x+.03, place.y-.02, place.wheel+.085), mood.horn); const speaks = mood?.w > .001 && (h.side < 0) === !inside; arm(P, h.side < 0 ? 3 : 4, hand, h.side, h.side < 0 ? { w: out } : null, speaks ? speech(mood, h.side, inside) : null); }
   }
   return { g, nod, update };
 }

@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 58 · The window comes down
+
+- The hand gesture button now also works outside the car in rain and snow. The driver winds the window down, makes the gesture and winds it up again. Before, the gesture was made behind the shut window, where you could not see it.
+
 ## 57 · Bells and scaffolding
 
 - The church bells ring the first time you come up to the church in a drive, and you see the bell swing in the tower. They are a recording of real ones and carry across the town.
