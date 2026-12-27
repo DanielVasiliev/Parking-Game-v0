@@ -30,6 +30,62 @@ latest. Other cars, scooters and people on foot go about their day, and a parkin
 The map is drawn from the game's own street data. After changing `js/city.js` or `js/quarters.js`, draw it again with `node tools/map.js`
 (needs `npm install playwright` for the picture).
 
+## Versions
+
+The number on the start screen counts the changes on `main`. Each version since 40 is a [release](https://github.com/DanielVasiliev/Parking-Game-v0/releases) with notes,
+which come from [CHANGELOG.md](CHANGELOG.md).
+
+| Version | Date | What is new |
+|---|---|---|
+| 43 | 2026-12-27 | [Releases with notes for every change, and this list](https://github.com/DanielVasiliev/Parking-Game-v0/releases/tag/v43) |
+| 42 | 2026-12-27 | [Turn signals](https://github.com/DanielVasiliev/Parking-Game-v0/releases/tag/v42) |
+| 41 | 2026-12-27 | [A horn, and people who get upset by it](https://github.com/DanielVasiliev/Parking-Game-v0/releases/tag/v41) |
+| 40 | 2026-12-27 | [Winding streets, alleys for people on foot and a staircase](https://github.com/DanielVasiliev/Parking-Game-v0/releases/tag/v40) |
+| 39 | 2026-12-27 | Labels in the top 10, nickname box easier to see |
+| 38 | 2026-12-27 | No messages about knocks and red lights while you drive |
+| 37 | 2026-12-27 | Your best runs are kept in the browser, more grip in snow |
+
+<details><summary>Older versions</summary>
+
+| Version | Date | What is new |
+|---|---|---|
+| 36 | 2026-12-27 | Copies of the game without the score service hide the top 10 |
+| 35 | 2026-12-27 | Shared top 10 on the start screen and after each drive |
+| 34 | 2026-12-27 | Town four times larger, route twice as long |
+| 33 | 2026-12-27 | The score service goes online |
+| 32 | 2026-12-27 | Shared top 10 prepared |
+| 31 | 2026-12-27 | The parking officer waits for you and rides on, version number on the start screen |
+| 29 | 2026-12-27 | Elbow out of the window, hand gestures from a button |
+| 28 | 2026-12-27 | Softer potholes and puddles, map in the README |
+| 27 | 2026-12-27 | People run errands, road works, flags, a parking officer, recorded voices |
+| 26 | 2026-12-27 | The game is on GitHub Pages |
+| 25 | 2026-12-27 | Drivers are thrown about in a crash, wind in the leaves |
+| 24 | 2026-12-27 | Streets joined into a loop, an arch |
+| 23 | 2026-12-27 | Driver seated properly, dashboard closed |
+| 22 | 2026-12-27 | Water in some potholes |
+| 21 | 2026-12-27 | Wheels no longer missing on phones |
+| 20 | 2026-12-27 | Better plants, glass, car paint, wet and snowy streets |
+| 19 | 2026-12-27 | Rebuilt houses, saloon, scooters, fountain and weather |
+| 18 | 2026-12-27 | Quiet voices of people on foot |
+| 17 | 2026-12-27 | Real textures, drawn leaves, film look |
+| 16 | 2026-12-27 | Horns and shouts of other drivers |
+| 15 | 2026-12-27 | One soft line leads to the parking spot |
+| 14 | 2026-12-27 | People notice cars, traffic finds its way out of jams |
+| 13 | 2026-12-27 | Shops with rooms behind glass, street patio |
+| 12 | 2026-12-27 | R and D while rolling |
+| 11 | 2026-12-27 | Driver steers and shifts by hand, exhaust smoke, wipers |
+| 10 | 2026-12-27 | See-through windows, people get up again |
+| 9 | 2026-12-27 | Detailed people who fall like rag dolls |
+| 8 | 2026-12-26 | Detailed small car |
+| 7 | 2026-12-26 | Cars and props that move when hit |
+| 6 | 2026-12-26 | Photo surfaces, better light, graphics setting |
+| 5 | 2026-12-26 | Traffic and people on foot |
+| 4 | 2026-12-26 | Sidewalks, sewer caps, potholes, rougher roads |
+| 3 | 2026-12-26 | The game becomes 3D, in old cobbled alleys |
+| 2 | 2026-12-26 | First playable version, seen from above |
+
+</details>
+
 ## Run it
 
 You need any small web server, because browsers do not load the models from a file opened directly. From this folder:
@@ -83,6 +139,9 @@ the worker online again, then name the new board in `js/leaderboard.js`. Old and
 
 The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
 `sh tools/version.sh next` so that a copy run from the files shows the same number.
+
+Each version has a section in `CHANGELOG.md` and a line in the list of versions above. `sh tools/release.sh check` says whether the one
+you are about to commit has both. Once it is on `main`, GitHub makes the release by itself.
 
 ## Package it
 
