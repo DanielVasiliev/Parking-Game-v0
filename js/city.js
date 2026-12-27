@@ -24,16 +24,17 @@ function makeCity(def, weather) {
   const kerbGap = (w, x, z) => { let d = 9; for (let i = 1; i < w.kerb.length; i++) { const [a, b] = w.kerb[i-1], [p, q] = w.kerb[i], l = (p-a)**2+(q-b)**2, t = clamp(((x-a)*(p-a)+(z-b)*(q-b))/l, 0, 1); d = Math.min(d, Math.hypot(x-a-(p-a)*t, z-b-(q-b)*t)); } return d; };
   const ground = (x, z) => smooth(x, z)+(walkAt(x, z)?.height||0);
   const holes = def.holes, drains = def.drains;
+  const lumps = []; // people lying on the road, kept up to date by crash.js: line x0, z0, x1, z1, height, half width
   function height(x, z) {
-    const w = walkAt(x, z); if (w) return smooth(x, z)+w.height*Math.min(1, kerbGap(w, x, z)/.07)+.006*(noise(x*2, z*2)-.5);
-    const t = zone(x, z);
-    let h = smooth(x, z);
-    if (t === 'cobble') h += rough*(.021*(noise(x*2.3+40, z*2.3)-.5)+.012*(noise(x*8.5, z*8.5)-.5)); // hand-laid stones
+    const w = walkAt(x, z), t = w ? '' : zone(x, z); let h = smooth(x, z), most = 0;
+    if (w) h += w.height*Math.min(1, kerbGap(w, x, z)/.07)+.006*(noise(x*2, z*2)-.5);
+    else if (t === 'cobble') h += rough*(.021*(noise(x*2.3+40, z*2.3)-.5)+.012*(noise(x*8.5, z*8.5)-.5)); // hand-laid stones
     else if (t === 'gravel') h += .03*(noise(x*2.1, z*2.1)-.5)+.012*(noise(x*7, z*7)-.5);
     else h += .008*(noise(x*1.4, z*1.4)-.5);
-    for (const o of holes) { const d = Math.hypot(x-o[0], z-o[1]); if (d < o[2]) h -= o[3]*(1-(d/o[2])**2); }
-    for (const d of drains) { const r = Math.hypot(x-d[0], z-d[1]); if (r < .36) h -= .022*Math.min(1, (.36-r)/.04); } // iron caps sit a little below the stones
-    return h;
+    if (!w) for (const o of holes) { const d = Math.hypot(x-o[0], z-o[1]); if (d < o[2]) h -= o[3]*(1-(d/o[2])**2); }
+    if (!w) for (const d of drains) { const r = Math.hypot(x-d[0], z-d[1]); if (r < .36) h -= .022*Math.min(1, (.36-r)/.04); } // iron caps sit a little below the stones
+    for (const [a, b, c, d, up, r] of lumps) { const l = (c-a)**2+(d-b)**2, t = l ? clamp(((x-a)*(c-a)+(z-b)*(d-b))/l, 0, 1) : 0, q = Math.hypot(x-a-(c-a)*t, z-b-(d-b)*t)/r; if (q < 1) most = Math.max(most, up*(1-q*q)**2); }
+    return h+most;
   }
   const bump = (x, z) => holes.some(o => Math.hypot(x-o[0], z-o[1]) < o[2]*.8) ? 2 : drains.some(d => Math.hypot(x-d[0], z-d[1]) < .34) ? 1 : 0;
   function surface(x, z) {
@@ -56,7 +57,7 @@ function makeCity(def, weather) {
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], pole: [.09,.09], tree: [.3,.3] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  return { def, inside, zone, base: def.base, smooth, ground, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
+  return { def, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
 }
 
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });

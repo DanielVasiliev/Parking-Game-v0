@@ -45,7 +45,7 @@ function setup() { // (re)build the street when the conditions change, and put t
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
-  run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, turn: 0, launched: false };
+  run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, turn: 0, launched: false };
   input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); model.update(car); hud();
 }
 
@@ -91,8 +91,8 @@ function step() {
     car.throttle = input.gas; car.brake = input.brake; car.steer = input.steer;
     if (input.gas > .05 && car.hold) { car.hold = false; run.launched = true; }
   }
-  const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared;
-  for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(); else if (e.type === 'scare') toast('Careful! Someone had to jump'); else if (!e.a.spec) { run.scared = ++traffic.scared; toast('Careful! The rider jumped clear'); } }
+  const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared; run.struck = traffic.struck;
+  for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(); else if (e.type === 'scare') toast('Careful! Someone had to jump'); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} toast('You knocked someone over. They need a moment', 3); } }
   for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); if (was < .4) continue; try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }
   if (run.go) run.time += DT;
   if (Math.hypot(car.accel[0], car.accel[2]) > 4.5 && clock-(run.hits.at(-1)?.t ?? -9) > .5) run.rough += DT;
@@ -162,5 +162,5 @@ function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >
 function draw(dt) { model.update(car); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
-const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => CarModel.load()).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();
