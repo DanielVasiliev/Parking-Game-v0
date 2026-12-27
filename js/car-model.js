@@ -170,7 +170,7 @@ const mats = () => { const m = {
   seats: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
   head: new T.MeshStandardMaterial({ color: '#fff7dc', emissive: '#ffe9b0', emissiveIntensity: 0 }),
   tail: new T.MeshStandardMaterial({ color: '#7d1512', emissive: '#ff2a18', emissiveIntensity: 0 })
-}; for (const k of ['paint', 'glass', 'chrome', 'trim', 'seats']) Surface.shade(m[k], 'car', { dust: k === 'paint' }); lined(m.paint); clear(m.glass); return m; };
+}; for (const k of ['paint', 'glass', 'chrome', 'trim', 'seats']) { Surface.shade(m[k], 'car', { dust: k === 'paint' }); m[k].userData.shiny = k !== 'seats'; } lined(m.paint); clear(m.glass); return m; };
 // Seen from inside, the body is lined with dark cloth. Glass is clearest when you look straight at it and shows the sky at a slant.
 const also = (m, key, from, to) => { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first(s, r); s.fragmentShader = s.fragmentShader.replace(from, to); }; const was = m.customProgramCacheKey; m.customProgramCacheKey = () => was()+key; return m; };
 const lined = m => also(m, 'lined', '#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.13, .1, .075);');
@@ -220,8 +220,16 @@ function lenses(geo) {
   return [-1, 1].map(side => { const p = [], n = []; for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i+1], I[i+2]]; if (t.every(k => isLens(k) && P.getX(k)*side > 0)) for (const k of t) { p.push(P.getX(k)+N.getX(k)*.003, P.getY(k)+N.getY(k)*.003, P.getZ(k)+N.getZ(k)*.003); n.push(N.getX(k), N.getY(k), N.getZ(k)); } }
     if (!p.length) return null; const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); return g; });
 }
-let halo = null; // the haze around a lit bulb
-const haze = () => halo ??= (() => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,150,50,1)'); g.addColorStop(.25, 'rgba(255,120,30,.42)'); g.addColorStop(1, 'rgba(255,100,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+// The shine in the air in front of a pair of lamps, as strong as they burn.
+const HAZE = { head: ['#ffdf9c', .62, .5, 2.2], tail: ['#ff2a12', .42, .5, 1.1] };
+function shines(parent, geo, kind, mat) {
+  if (!geo) return () => {}; const P = geo.attributes.position, [color, size, strong, full] = HAZE[kind], dir = kind === 'head' ? -1 : 1, m = new T.SpriteMaterial({ map: haze(true), color, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }), all = [];
+  geo.computeBoundingBox(); const b = geo.boundingBox, one = b.max.x-b.min.x < .4; // a single lamp in the middle
+  for (const q of one ? [0] : [-1, 1]) { let n = 0, x = 0, y = 0, end = -1e9; for (let i = 0; i < P.count; i++) if (one || P.getX(i)*q > 0) { x += P.getX(i); y += P.getY(i); end = Math.max(end, P.getZ(i)*dir); n++; } if (!n) continue; const s = new T.Sprite(m); s.position.set(x/n, y/n, dir*(end+.05)); s.scale.setScalar(size); parent.add(s); all.push(s); }
+  return (off = false) => { const v = off ? 0 : Math.min(1, mat.emissiveIntensity/full)*strong; m.opacity = v; for (const s of all) s.visible = v > .01; };
+}
+let halo = null, pale = null; // the haze around a lit bulb
+const haze = white => white ? pale ??= ball('255,255,255') : halo ??= ball('255,125,35'), ball = tone => (() => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${tone},1)`); g.addColorStop(.25, `rgba(${tone},.36)`); g.addColorStop(1, `rgba(${tone},0)`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
 function blinkers(parent, geos) {
   const glows = geos.map((g, i) => { if (!g) return []; g.computeBoundingBox(); const P = g.attributes.position, b = g.boundingBox, m = new T.SpriteMaterial({ map: haze(), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }); return [[b.min.z, -1], [b.max.z, 1]].map(([end, dir]) => { let n = 0, x = 0, y = 0; for (let k = 0; k < P.count; k++) if (Math.abs(P.getZ(k)-end) < .1) { x += P.getX(k); y += P.getY(k); n++; } const q = new T.Sprite(m); q.position.set(x/n, y/n, end+dir*.05); q.scale.setScalar(.34); q.visible = false; parent.add(q); return q; }); });
   const relay = new Signals.Relay, all = geos.map(g => { if (!g) return null; const x = new T.Mesh(g, amber.clone()); x.userData.shared = true; x.visible = false; parent.add(x); return x; });
@@ -248,7 +256,7 @@ function player(s) {
   if (!bars) stick.add(new T.Mesh(rod.geo(), m.trim)); /* with handlebars the gears are in the left grip */ stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false; const jolt = new Jolt, back = new T.Quaternion, local = v => new T.Vector3(...v).applyQuaternion(back).toArray();
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .0115, 12, 64), new T.MeshStandardMaterial({ color: s.look.model === 'saloon' ? '#cfc5aa' : '#1b1714', roughness: .32 })), bar = new T.Mesh(new T.CylinderGeometry(.007, .007, .37, 8).rotateZ(Math.PI/2).translate(0, -.012, -.006), m.chrome), post = new T.Mesh(new T.CylinderGeometry(.034, .04, .03, 24).rotateX(Math.PI/2), ring.material); post.position.set(0, -.012, 0); { const horn = new T.Mesh(new T.CylinderGeometry(.02, .02, .008, 20).rotateX(Math.PI/2).translate(0, -.012, .017), ring.material), collar = new T.Mesh(new T.TorusGeometry(.0225, .0022, 8, 28).translate(0, -.012, .0165), m.chrome), low = new T.Mesh(new T.CylinderGeometry(.007, .007, .18, 8).translate(0, -.1, -.006), m.chrome); rim.add(horn, collar, low); }
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-seat.x, y, seat.wheel); tilt.rotation.x = -.45; if (!bars) body.add(tilt);
-  const blink = blinkers(body, lenses(g.trim)), wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); } { const x = lettering(s); if (x) body.add(x); }
+  const front = shines(body, g.head, 'head', m.head), rear = shines(body, g.tail, 'tail', m.tail), blink = blinkers(body, lenses(g.trim)), wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); } { const x = lettering(s); if (x) body.add(x); }
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); if (s.single && i === 1) h.visible = false; return { h, w }; });
   const load = window.Cargo ? Cargo.show(s, m) : null; if (load) body.add(load.g);
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
@@ -261,7 +269,7 @@ function player(s) {
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
       const wheel = car.steer*s.lockTurns*Math.PI/180; if (bars) gauge.turn.rotation.y = -car.steer*s.maxSteer; else rim.rotation.z = -wheel; load?.follow(car.cargo, root); wipe?.set(0); back.copy(root.quaternion).invert(); jolt.step(dt, car.v, -car.w[1], local); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside, jolt, mood);
-      m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .45 : 0;
+      m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .6 : 0; front(inside); rear(inside);
     } };
 }
 
@@ -292,7 +300,7 @@ const paper = new T.MeshStandardMaterial({ color: '#efe8d6', roughness: .9, side
 const made = {};
 function mover(s, paint, dark, look = 0) {
   const kit = made[s.name] ??= (() => { const g = build(s, 1), axle = new Parts; for (const x of [-1, 1]) { const q = wheelOf(s, 1, x); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), front: [-1, 1].map(x => wheelOf(s, 1, x)), lens: lenses(g.trim), m: mats(), under: Surface.under(s.width*1.45, s.length*1.16) }; })();
-  const g = new T.Group, p = Surface.shade(kit.m.paint.clone(), 'car', { dust: true }); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
+  const g = new T.Group, p = Surface.shade(kit.m.paint.clone(), 'car', { dust: true }); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .7 : 0; if (dark) { shines(g, kit.g.head, 'head', head)(); shines(g, kit.g.tail, 'tail', tail)(); }
   for (const n of PARTS) { if (!kit.g[n]) continue; const m = { ...kit.m, paint: p, head, tail }[n], x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
   const wipe = wipers(s, kit.g.glass, kit.m.trim), shift = look*.37; if (wipe) g.add(wipe.g);
   const who = Crowd.driver(look, place(s), null, 1), jolt = new Jolt, back = new T.Quaternion, local = v => new T.Vector3(...v).applyQuaternion(back).toArray(); if (who) { g.add(who.g); who.update(0, 0, 'N', 0, false, jolt); } { const x = signs(s, 5+look*3); if (x) g.add(x); }

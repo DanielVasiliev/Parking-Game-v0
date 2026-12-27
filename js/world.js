@@ -4,6 +4,7 @@
 const T = THREE, Parts = CarModel.Parts;
 const canvas = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return c; };
 const tex = (c, color = true) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (color) t.colorSpace = T.SRGBColorSpace; return t; };
+let soft = null; const aura = () => soft ??= tex(canvas(64, c => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#ffffffcc'); q.addColorStop(.25, '#ffffff55'); q.addColorStop(.6, '#ffffff14'); q.addColorStop(1, '#ffffff00'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); })); // the shine in the air around a light
 
 const { Skin } = Facade;
 
@@ -191,9 +192,10 @@ function* steps(city, weather, time, wkey) {
   yield .93;
   // ---------- traffic lights
   const lamps = { red: [], amber: [], green: [] };
-  for (const s of def.signals) { const g = new T.Group, k = new Parts, y = city.ground(s.x, s.z); if (s.hang) k.box(0, 3.24, 0, 11, .02, .02, '#2a2826'); else k.disc(0, 1.3, 0, .055, 2.6, '#6a675f', 'y', 10); k.box(0, 2.75, 0, .3, .88, .24, '#33403a'); g.add(new T.Mesh(k.geo(), stuff)); ['red', 'amber', 'green'].forEach((n, i) => { const m = new T.Mesh(new T.CircleGeometry(.105, 18), new T.MeshBasicMaterial({ color: '#111' })); m.position.set(0, 3.03-i*.28, .125); g.add(m); lamps[n].push(m); }); g.position.set(s.x, y+(s.hang ? s.hang-2.75 : 0), s.z); g.rotation.y = s.hang ? 0 : -.12; root.add(g); }
   const COL = { red: ['#ff3b28', '#3a100c'], amber: ['#ffb52e', '#3a2a0c'], green: ['#3dffa0', '#0c3320'] };
-  const signal = on => { for (const n in lamps) for (const m of lamps[n]) m.material.color.set(COL[n][on === n ? 0 : 1]); };
+  for (const s of def.signals) { const g = new T.Group, k = new Parts, y = city.ground(s.x, s.z); if (s.hang) k.box(0, 3.24, 0, 11, .02, .02, '#2a2826'); else k.disc(0, 1.3, 0, .055, 2.6, '#6a675f', 'y', 10); k.box(0, 2.75, 0, .3, .88, .24, '#33403a'); g.add(new T.Mesh(k.geo(), stuff)); ['red', 'amber', 'green'].forEach((n, i) => { const m = new T.Mesh(new T.CircleGeometry(.105, 18), new T.MeshBasicMaterial({ color: '#111' })); m.position.set(0, 3.03-i*.28, .125); g.add(m); lamps[n].push(m); const q = new T.Sprite(new T.SpriteMaterial({ map: aura(), color: COL[n][0], transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: dark ? .55 : wkey === 'clear' ? .16 : .3 })); q.position.set(0, 0, .06); q.scale.setScalar(dark ? .95 : .6); m.add(q); }); g.position.set(s.x, y+(s.hang ? s.hang-2.75 : 0), s.z); g.rotation.y = s.hang ? 0 : -.12; root.add(g); }
+  const signal = on => { for (const n in lamps) for (const m of lamps[n]) { m.material.color.set(COL[n][on === n ? 0 : 1]).multiplyScalar(on === n ? 1.5 : 1); m.children[0].visible = on === n; } showing = on; };
+  let showing = 'red'; const beam = { red: [1, .16, .08], amber: [1, .6, .16], green: [.14, .9, .5] };
 
   // ---------- the parking bay
   const bayMat = new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, side: T.DoubleSide }), fillMat = new T.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: .15, side: T.DoubleSide, depthWrite: false }); let marks = [];
@@ -226,7 +228,7 @@ function* steps(city, weather, time, wkey) {
   if (dark) {
     const g = canvas(128, (c, n) => { const q = c.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#ffffffff'); q.addColorStop(.35, '#ffffff66'); q.addColorStop(1, '#ffffff00'); c.fillStyle = q; c.fillRect(0, 0, n, n); }), gt = tex(g), add = { map: gt, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: true };
     for (const l of lit) if (!l.shop) { const h = new T.Sprite(new T.SpriteMaterial({ ...add, color: '#ffb45a', opacity: .75 })); h.position.set(...l.p); h.scale.setScalar(1.7); root.add(h); }
-    for (let i = 0; i < 4; i++) { const p = new T.PointLight('#ffb866', 16, 17, 1.6); root.add(p); spots.push(p); }
+    for (let i = 0; i < 4; i++) { const p = new T.PointLight('#ffb866', 13, 17, 1.6); root.add(p); spots.push(p); }
   }
 
   // ---------- rain and snow around the camera
@@ -244,15 +246,16 @@ function* steps(city, weather, time, wkey) {
   Leaves.wind.uWind.value = { clear: 1, fog: .45, rain: 1.5, snow: 1.15 }[wkey];
   signal('red');
   yield .95; const sight = Sight.make(city); yield .96; sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
-  Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
+  Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0)); Surface.uniforms.uSun.value.set(...sunDir, dark ? 0 : (1-grey)**2); const from = new T.Vector3;
   const entries = Street.doors(root, trade, homes);
   return { root, mark: outline, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
       Surface.uniforms.uClock.value = Leaves.wind.uAir.value = t; for (const f of anim) f(t); dome.position.copy(cam);
-      sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sunDir, 80); fallers?.(t, cam); splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
-      if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 16*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }
+      sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sunDir, 80); fallers?.(t, cam); if (wet) { const v = Surface.uniforms.uLamps.value[6]; let best = 40; v.w = 0; for (const m of lamps[showing]) { m.getWorldPosition(from); const far = Math.hypot(from.x-focus.x, from.z-focus.z); if (far < best && cam.z > from.z) { best = far; v.set(from.x, from.y, from.z, (dark ? .8 : .3)*Math.min(1, (40-far)/12)); } } Surface.uniforms.uTint.value[6].setRGB(...beam[showing]); } // the traffic light on the wet stones
+      splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
+      if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.slice(0, 6).forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.4; s.position.z += l.n[2]*.4; s.intensity = 13*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }
       for (const q of props) if (q.o?.pose) { if (q.o.dents && q.o.dents.length > (q.bent||0)) { crumple(q.m, q.o.dents.slice(q.bent||0)); q.bent = q.o.dents.length; } clearDots(q); q.m.position.set(...q.o.pose.p); q.m.quaternion.set(...q.o.pose.q); } else if (q.o?.gone && !city.loose) { clearDots(q); const k = q.o.gone; k.t += dt; const e = Math.exp(-k.t*3.2); q.m.position.x += k.vx*e*dt*.8; q.m.position.z += k.vz*e*dt*.8; if (!city.inside(q.m.position.x, q.m.position.z)) q.m.position.y = city.smooth(q.m.position.x, q.m.position.z)+.18*Math.min(1, k.t*4); else { q.m.position.x -= k.vx*e*dt*.8; q.m.position.z -= k.vz*e*dt*.8; } const a = Math.min(1.5, k.t*5), v = Math.hypot(k.vx, k.vz)||1; q.m.setRotationFromAxisAngle(new T.Vector3(k.vz/v, 0, -k.vx/v), a); }
     },
     // Lets go of the town. What it gives back lets go of the materials too: call that once the next town has been drawn, so that shaders both have in common need not be made again.

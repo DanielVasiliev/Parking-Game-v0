@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Reflections and glow
 - Three-wheeled pickup with loose boxes
 - Roof bug fix
 - Parked scooters tip over
 - New church windows
-- Map button
 
 <!-- /latest -->
 
@@ -135,12 +135,13 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/layout.js` | tools for curves, distances and lines beside a street |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
+| `js/shine.js` | the street that paint, chrome and glass mirror |
 | `js/cargo.js` | the loose boxes on the pickup |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
 | `js/signals.js` | turn signals: when a car blinks, and the relay |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
 | `js/world.js`, `js/facade.js`, `js/roofs.js`, `js/court.js`, `js/site.js`, `js/signs.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
-| `js/surface.js`, `js/post.js` | materials, light and the film look |
+| `js/surface.js`, `js/post.js` | materials, light, the glow and the film look |
 | `js/sound.js`, `js/motor.js`, `sounds/` | road, horns and voices; the engine, from recordings at several speeds |
 | `js/game.js`, `js/score.js`, `js/bests.js` | the game itself: controls, cameras, menu, score, the player's own best runs (kept in the browser) |
 | `js/leaderboard.js`, `server/` | the shared top 10, and the small online service that keeps it |

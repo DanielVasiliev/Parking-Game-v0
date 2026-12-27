@@ -28,7 +28,7 @@ const noise = (() => {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
 
-const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uTrench: { value: new T.Vector4(0, 0, -1, -1) }, uSnowy: { value: 0 }, uClock: { value: 0 }, uRain: { value: 0 }, uStir: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uTrench: { value: new T.Vector4(0, 0, -1, -1) }, uSnowy: { value: 0 }, uClock: { value: 0 }, uRain: { value: 0 }, uStir: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uLamps: { value: Array.from({ length: 8 }, () => new T.Vector4) }, uTint: { value: Array.from({ length: 8 }, () => new T.Color(1, .62, .3)) }, uSun: { value: new T.Vector4 } };
 // The ragged outline of a pothole, as a share of its radius. The shader below uses the same formula.
 const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.sin(a*9+x*3);
 
@@ -71,8 +71,11 @@ uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce; unifor
 #ifdef FLOOR
 uniform vec4 uHoles[6], uTrench; // a dug-up strip: x and z from, x and z to
 #endif
-#if (defined(WET) && defined(FLOOR)) || defined(DUST)
-uniform vec3 uMirrorSky, uMirrorWall; uniform vec4 uLamps[6]; // lamps nearby: place and brightness
+#ifdef DUST
+uniform vec4 uSun; // where the sun is, and whether it is out
+#endif
+#if defined(WET) && defined(FLOOR)
+uniform vec3 uMirrorSky, uMirrorWall, uTint[8]; uniform vec4 uLamps[8]; // lights nearby: place and brightness, and their colour. The last two are a traffic light and the player's tail lights
 // What a wet stone mirrors: walk along the reflected ray to the nearest house, then see whether it passes over the roof.
 vec3 street(vec3 from, vec3 dir, float soft) {
   float flat_ = max(.02, length(dir.xz)), slope = max(dir.y, .0)/flat_, go = .6; vec2 way = dir.xz/flat_; float gap = 0.;
@@ -236,9 +239,12 @@ open = mix(open, 1., smoothstep(1., 11., vShade.y)*.8); close = vShade.x;
 #ifdef FLOOR
 close *= mix(.5, 1., smoothstep(0., 1., spot.g));
 #endif
-reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedLight.indirectSpecular *= mix(uBounce*.45, vec3(1.), open)*close; reflectedLight.directDiffuse *= mix(1., close, .3);
-#ifdef DUST
-{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, up); float rim = .035+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 4.); vec3 seen = ray.y > .0 ? street(vPlace, ray, .25) : uMirrorWall*.25; reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular*.6, seen, rim)*(1.-dust)*(1.-lying)+seen*.05*(1.-dust); }
+reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedLight.indirectSpecular *= mix(${kind === 'car' ? 'vec3(.75)' : 'uBounce*.45'}, vec3(1.), open)*close; reflectedLight.directDiffuse *= mix(1., close, .3);
+#if defined(DUST) && defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
+{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, up); float rim = .07+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 3.5), lit = smoothstep(.1, .6, dot(reflectedLight.directDiffuse, vec3(1.))/max(.03, dot(diffuseColor.rgb, vec3(1.)))), sun = max(0., dot(ray, uSun.xyz));
+  ray.xz += vec2(sin(vPlace.z*.42+vPlace.x*.13), sin(vPlace.x*.42-vPlace.z*.13))*.3; vec3 seen = textureCubeUV(envMap, normalize(ray), .13).rgb; float out_ = smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); seen *= out_; reflectedLight.indirectSpecular *= mix(.3, 1., out_); // from the driver's seat you see the inside, where no sky is mirrored
+  // the houses slide over the paint as the car drives
+  reflectedLight.directSpecular += (pow(sun, 1600.)*14.+pow(sun, 70.)*.22)*uSun.w*lit*(1.-dust)*(1.-lying)*smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular*.6, seen, rim)*(1.-dust)*(1.-lying)+seen*.05*(1.-dust); }
 #endif
 #if defined(WET) && !defined(WALL)
 #ifdef FLOOR
@@ -248,7 +254,7 @@ ray = reflect(eye, ripples(vPlace.xz));
 #endif
 ray.y = abs(ray.y);
 float glance = pow(1.-clamp(-eye.y, 0., 1.), 4.); vec3 seen = street(vPlace, ray, 1.-pool); // a lamp draws out into a long streak
-for (int i = 0; i < 6; i++) if (uLamps[i].w > 0.) { vec3 to = uLamps[i].xyz-vPlace; float far = length(to); to /= far; vec2 a = normalize(ray.xz), b = normalize(to.xz); float aside = 1.-dot(a, b), rise = abs(ray.y-to.y); float wide = mix(.012, .0016, pool); seen += vec3(1., .62, .3)*uLamps[i].w*exp(-aside/wide)*exp(-rise*rise/mix(.06, .012, pool))*mix(2.2, 5., pool); }
+for (int i = 0; i < 8; i++) if (uLamps[i].w > 0.) { vec3 to = uLamps[i].xyz-vPlace; float far = length(to); to /= far; vec2 a = normalize(ray.xz), b = normalize(to.xz); float aside = 1.-dot(a, b), rise = abs(ray.y-to.y); float wide = mix(.012, .0016, pool); seen += uTint[i]*uLamps[i].w*exp(-aside/wide)*exp(-rise*rise/mix(.06, .012, pool))*mix(2.2, 5., pool); }
 reflectedLight.indirectSpecular = seen*level*mix(.05+.5*glance*(.35+.65*high), .1+.85*glance, pool);
 #ifdef POND
 glance = pow(1.-clamp(-eye.y, 0., 1.), 2.2); reflectedLight.indirectSpecular = seen*(.12+.88*glance);

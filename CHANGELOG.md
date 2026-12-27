@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 67 · Reflections and glow
+
+- Paint, chrome and car windows now mirror a street: sky, rooftops, windows and, at night, lanterns. It is one general picture for each time of day and weather, not the real houses around you, and it slides over the paint as you drive.
+- The sun glints on cars that stand in the light.
+- Headlights, tail lights and traffic lights have a soft shine around them, and bright spots glow wider at night.
+- On wet stones the traffic light and your own tail lights draw red and green streaks.
+- The walls right beside street lamps are no longer washed out.
+
 ## 66 · Three-wheeled pickup with loose boxes
 
 The delivery van is gone. The morning round is now driven in a small three-wheeled pickup.
