@@ -2,14 +2,15 @@
 (function () {
 'use strict';
 // Public addresses, not secrets. With "url" empty the game runs without a leaderboard and shows nothing of it.
+// The service answers only to "site", so other copies of the game hide the leaderboard too.
 // "board" is this version of the route. Change it here and in server/worker.js when the route or the scoring changes.
-const SERVICE = { url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-1' }, ...window.SCORE_SERVICE };
+const SERVICE = { site: 'danielvasiliev.github.io', url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-1' }, ...window.SCORE_SERVICE };
 const SAY = { name: 'Use 2 to 16 letters or numbers for the nickname, and keep it friendly.', human: 'The check that you are a person did not go through. Try again.', ticket: 'This drive is too old to post. Drive again and post right after.', run: 'This result was not accepted.', slow: 'Too many tries. Wait a minute and try again.' };
 let me = { player: '', name: '' }, ticket = null, posting = 0;
 try { me = { ...me, ...JSON.parse(localStorage.getItem('parking-board')||'{}') }; } catch {}
 const keep = () => { try { localStorage.setItem('parking-board', JSON.stringify(me)); } catch {} };
 const el = (tag, set = {}, ...inside) => { const e = Object.assign(document.createElement(tag), set); e.append(...inside); return e; }; // nicknames only ever go in as text
-const on = id => !!(SERVICE.url && SERVICE.boards[id]);
+const on = id => !!(SERVICE.url && SERVICE.site === location.hostname && SERVICE.boards[id]);
 
 async function ask(path, body) {
   let r, a; try { r = await fetch(SERVICE.url+path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000) }); a = await r.json(); } catch { throw new Error('away'); }
