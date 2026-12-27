@@ -67,7 +67,7 @@ uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce; unifor
 #ifdef FLOOR
 uniform vec4 uHoles[6];
 #endif
-#if defined(WET) && defined(FLOOR)
+#if (defined(WET) && defined(FLOOR)) || defined(DUST)
 uniform vec3 uMirrorSky, uMirrorWall; uniform vec4 uLamps[6]; // lamps nearby: place and brightness
 // What a wet stone mirrors: walk along the reflected ray to the nearest house, then see whether it passes over the roof.
 vec3 street(vec3 from, vec3 dir, float soft) {
@@ -75,7 +75,7 @@ vec3 street(vec3 from, vec3 dir, float soft) {
   for (int i = 0; i < 12; i++) { gap = texture2D(uSky, (from.xz+way*go-uArea.xy)/uArea.zw).b*20.; go += max(.25, gap*.9); if (gap < .45) break; }
   vec2 hit = from.xz+way*go; float high = slope*go, tone = texture2D(uNoise, floor(hit/5.)*.137).g, roof = 9.5+3.*tone, over = mix(smoothstep(.5, 5., high), smoothstep(roof-soft*5.-.4, roof+soft*3.+.4, high), smoothstep(1.6, .3, gap));
   float tone2 = texture2D(uNoise, hit*.021).g; tone = mix(tone, tone2, .6); float rows = fract(high/3.2+.1), cols = fract((abs(way.x) > abs(way.y) ? hit.y : hit.x)/2.4), pane = step(.3, rows)*step(rows, .78)*step(.3, cols)*step(cols, .68);
-  return mix(uMirrorWall*mix(vec3(1.25, 1.05, .8), vec3(1.05, .72, .55), smoothstep(.35, .65, tone))*(.75+.5*tone)*(1.-.22*pane*(1.-soft))*1.45, uMirrorSky*1.15, over);
+  return mix(mix(uMirrorWall, vec3(dot(uMirrorWall, vec3(.33))), .35)*mix(vec3(1.2, 1.05, .85), vec3(1.05, .8, .68), smoothstep(.35, .65, tone))*(.75+.5*tone)*(1.-.22*pane*(1.-soft))*1.45, uMirrorSky*1.15, over);
 }
 #endif
 #ifdef WALL
@@ -108,7 +108,8 @@ const COLOR = {
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.72, .69, .62), vec3(.70, .78, .52), smoothstep(.45, .7, patches.b)), near*.7); }
   #endif`,
   plain: `vec3 patches = texture2D(uNoise, (vPlace.xz+vPlace.yy*vec2(.7, .3))*.21).rgb; float fine = texture2D(uNoise, (vPlace.xz+vPlace.yy)*1.3).g;
-  float detail = detailOf(detailAt()); diffuseColor.rgb *= (.8+.2*patches.r+.18*fine)*mix(1., detail*2., vStuff > .5 ? .8 : 0.);`,
+  float detail = detailOf(detailAt()); diffuseColor.rgb *= (.8+.2*patches.r+.18*fine)*mix(1., detail*2., vStuff > .5 ? .8 : 0.);
+  if (abs(vStuff-3.) < .5) { float drip = texture2D(uNoise, vec2((vPlace.x+vPlace.z)*1.7, vPlace.y*.19)).r*.7+texture2D(uNoise, vPlace.xy*.8+vPlace.zz*.6).b*.45; diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .53, .44), smoothstep(.42, .85, drip)*.6*(1.-.7*max(0., vFacing.y))); } // rain and soot on old stone`,
   car: ''
 };
 // Old window glass: a dim room with curtains behind it, and the houses and sky across the street mirrored in it.
@@ -170,10 +171,15 @@ vShade = shade;
   if (o.dust || o.settle) f = f.replace('#include <color_fragment>', `#include <color_fragment>
 float dust = ${o.settle ? '0.*' : ''}(1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.5+.07*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);
 float lying = uSnowy*smoothstep(.62, .86, vFacing.y+(texture2D(uNoise, vOwn.zx*.8).r-.5)*.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .64), lying);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, max(dust, lying));');
+  // Shop glass: clear when you look straight in, and at a slant it holds the houses across the street and the sky.
+  if (kind === 'glass') f = f.replace('#include <opaque_fragment>', `{ vec3 eye = normalize(vPlace-cameraPosition), up = normalize(vFacing)*(gl_FrontFacing ? 1. : -1.); up = normalize(up+vec3(sin(vPlace.y*5.+vPlace.x*2.), sin(vPlace.x*4.+vPlace.z*3.), sin(vPlace.y*4.+vPlace.z*2.))*.006); vec3 ray = reflect(eye, up); float go = 5.5/max(.15, length(ray.xz)), high = vShadeless(vPlace, ray, go), rim = .1+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 3.);
+  vec3 hit = vPlace+ray*go; float cols = fract((abs(up.x) > abs(up.z) ? hit.z : hit.x)/2.6), rows = fract(high/3.2+.1), hole = smoothstep(.3, .34, cols)*smoothstep(.68, .64, cols)*smoothstep(.3, .34, rows)*smoothstep(.8, .76, rows), sky = smoothstep(9., 9.6, high), film = texture2D(uNoise, vPlace.xy*.9+vPlace.zz*.7).g;
+  outgoingLight = mix(mix(uMirrorWall*(1.3-.95*hole), vec3(.0), smoothstep(.2, -.6, high)*.7), uMirrorSky*1.1, sky)+.015*film+reflectedLight.directSpecular; diffuseColor.a = clamp(rim+.05*film, 0., 1.); }
+#include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform vec3 uMirrorSky, uMirrorWall; float vShadeless(vec3 p, vec3 d, float go) { return d.y*go+1.3; }');
   if (kind === 'pane') f = f.replace('#include <color_fragment>', ROOM).replace('#include <opaque_fragment>', `{ vec3 look = normalize(vViewPosition), wavy = normalize(normal+vec3(sin(vSheet.y*9.+vColor.b*40.), sin(vSheet.x*7.+vColor.b*70.), 0.)*.012), back = inverseTransformDirection(reflect(-look, wavy), viewMatrix); float slope = back.y/max(.05, length(back.xz)), rim = .06+.94*pow(1.-clamp(dot(look, wavy), 0., 1.), 4.), sky = smoothstep(.55, .72, slope+vShade.y*.09+.12*sin(vPlace.x*.9+vPlace.z*.7+back.x*6.));
   outgoingLight = outgoingLight*(1.-rim*.8)+room*lampOn*1.15+mix(uMirrorWall*(.8+.2*sin(back.x*17.)), uMirrorSky, sky)*rim*(1.-lampOn*.6); }
 #include <opaque_fragment>`);
-  else if (kind !== 'car') {
+  else if (kind !== 'car' && kind !== 'glass') {
     f = f.replace('#include <map_fragment>', COLOR[kind]+(kind === 'wall' ? '' : WEATHERED));
     if (kind !== 'plain') f = f.replace('#include <color_fragment>', '');
     else f = f.replace('#include <map_fragment>', '');
@@ -213,6 +219,9 @@ open = mix(open, 1., smoothstep(1., 11., vShade.y)*.8); close = vShade.x;
 close *= mix(.5, 1., smoothstep(0., 1., spot.g));
 #endif
 reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedLight.indirectSpecular *= mix(uBounce*.45, vec3(1.), open)*close; reflectedLight.directDiffuse *= mix(1., close, .3);
+#ifdef DUST
+{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, up); float rim = .035+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 4.); vec3 seen = ray.y > .0 ? street(vPlace, ray, .25) : uMirrorWall*.25; reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular*.6, seen, rim)*(1.-dust)*(1.-lying)+seen*.05*(1.-dust); }
+#endif
 #if defined(WET) && !defined(WALL)
 #ifdef FLOOR
 { vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, normalize(mix(up, vec3(0., 1., 0.), .45+.5*pool))); ray.y = abs(ray.y);
@@ -234,5 +243,7 @@ let spot; const under = (w, l, y = .045, strength = 1) => {
   spot ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, '#080604f4'); q.addColorStop(.5, '#080604c0'); q.addColorStop(1, '#0a070500'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
   const geo = new T.PlaneGeometry(w, l).rotateX(-Math.PI/2).translate(0, y, 0); return { geo, mat: new T.MeshBasicMaterial({ map: spot, transparent: true, opacity: strength, depthWrite: false }) };
 };
-window.Surface = { ragged, WHAT, guess, DETAIL, load, maps, quality, sharpen, survey, uniforms, shade, under };
+// Many small dark patches in one mesh: where feet, wheels and legs touch the ground. Each is [x, y, z, width, length, turn].
+const touches = (list, strength = .8) => { const p = [], t = [], n = [], ix = []; for (const [x, y, z, w, l, a = 0] of list) { const o = p.length/3, c = Math.cos(a), s = Math.sin(a), h = Array.isArray(y) ? y : [y, y, y, y]; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([i, j], q) => { p.push(x+i*w/2*c-j*l/2*s, h[q], z+i*w/2*s+j*l/2*c); t.push((i+1)/2, (j+1)/2); n.push(0, 1, 0); }); ix.push(o, o+2, o+1, o, o+3, o+2); } const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(t, 2)); geo.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); geo.setIndex(ix); under(1, 1).geo.dispose(); const m = new T.Mesh(geo, new T.MeshBasicMaterial({ map: spot, transparent: true, opacity: strength, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.userData.shared = 'map'; return m; };
+window.Surface = { touches, ragged, WHAT, guess, DETAIL, load, maps, quality, sharpen, survey, uniforms, shade, under };
 })();

@@ -14,7 +14,8 @@ async function load() {
     const geo = L => { const g = new T.BufferGeometry, v = L.vertices; g.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(bin, o+L.p, v*3), x => x/12000), 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(bin, o+L.n, v*4), 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin, o+L.u, v*2), 2, true));
       g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin, o+L.b, v*4), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin, o+L.w, v*4), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, o+L.i, L.indices), 1)); g.userData.cloth = new Uint8Array(bin, o+L.k, v); return g; };
     const people = head.people.map(p => ({ joints: p.joints, geos: p.levels.map(geo) }));
-    const looks = LOOKS.map(([k, dye]) => { const c = new T.Color(dye||'#ffffff'), geos = people[k].geos.map(g => { const q = new T.BufferGeometry; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); const n = g.userData.cloth.length, col = new Uint8Array(n*4).fill(255); g.userData.cloth.forEach((on, i) => { if (on) col.set([c.r*255, c.g*255, c.b*255], i*4); }); q.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true)); return q; }); return { joints: people[k].joints, geos }; });
+    const looks = LOOKS.map(([k, dye]) => { const c = new T.Color(dye||'#ffffff'), geos = people[k].geos.map(g => { const q = new T.BufferGeometry; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); const n = g.userData.cloth.length, col = new Uint8Array(n*4).fill(255), P = g.attributes.position, N = g.attributes.normal; g.userData.cloth.forEach((on, i) => { const y = P.getY(i), z = P.getZ(i), dark = (.74+.26*Math.min(1, Math.max(0, N.getY(i)+.85)))*(y > 1.36 && y < 1.5 && z < .02 && !on ? .72 : 1)*(Math.abs(P.getX(i)) > .13 && y > .85 && y < 1.32 ? .9 : 1), k = on ? [c.r, c.g, c.b] : [.86, .71, .6]; col.set(k.map(v => v*dark*255), i*4); }); // skin a little warmer, and shade under chins, arms and hems
+      q.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true)); return q; }); return { joints: people[k].joints, geos }; });
     kit = { map, looks, sex: head.people.map(p => p.sex) };
   } catch (e) { console.warn('People missing:', e); }
 }
@@ -59,13 +60,13 @@ class Figure {
   constructor(root, look, mat) {
     const { joints, geos } = kit.looks[look%LOOKS.length]; this.joints = joints; this.bones = joints.map(() => new T.Bone); this.root = root; for (const b of this.bones) { b.matrixAutoUpdate = false; root.add(b); }
     const rig = this.rig = new T.Skeleton(this.bones, joints.map(j => M(-j[0], -j[1], -j[2]))); this.levels = geos.map(g => { const m = new T.SkinnedMesh(g, mat); m.userData.shared = true; m.bind(rig, new T.Matrix4); m.castShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3, 1.5); m.visible = false; root.add(m); return m; });
-    const u = Surface.under(.75, .6, .03, .8); this.under = new T.Mesh(u.geo, u.mat); root.add(this.under);
+    const u = Surface.under(.95, .8, .03, .42); this.under = new T.Mesh(u.geo, u.mat); root.add(this.under); this.soles = Surface.touches([[0, 0, 0, .19, .36], [0, 0, 0, .19, .36]], .85); this.soles.frustumCulled = false; root.add(this.soles);
   }
-  hide() { for (const m of this.levels) m.visible = false; this.under.visible = false; }
+  hide() { for (const m of this.levels) m.visible = false; this.under.visible = this.soles.visible = false; }
   show(pose, far, ground, X) {
     const P = Doll.places(pose.root, pose.Q, 1, this.joints); // the limbs of this figure, at the angles of the pose
     const drop = ground === null ? 0 : lift(P, pose.Q, this.joints, ground); this.bones.forEach((b, i) => { const q = pose.Q[i]; b.matrix.makeRotationFromQuaternion(X.q.set(q[0], q[1], q[2], q[3])).setPosition(P[i][0], P[i][1]+drop, P[i][2]); });
-    this.levels.forEach((m, i) => { m.visible = i === far; m.boundingSphere.center.set(...pose.root); });
+    this.at = P; this.levels.forEach((m, i) => { m.visible = i === far; m.boundingSphere.center.set(...pose.root); });
   }
 }
 // A figure's legs differ a little from the model person's in doll.js: put the lower sole on the ground.
@@ -81,12 +82,12 @@ function view(traffic, city, dark) {
   const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
   const riders = traffic.riders.map((a, i) => {
     if (a.spec) { const m = CarModel.mover(a.spec, a.paint, dark, a.driver); root.add(m.g); return { a, m }; }
-    const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); const u = Surface.under(.75, .6, .03, .8); g.add(new T.Mesh(u.geo, u.mat));
+    const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); g.add(Surface.touches([[0, .015, -.55, .17, .5], [0, .015, .55, .17, .5], [0, .012, 0, .6, 1.9]], .6));
     return { a, g };
   });
   function draw(p, pose, eye, seated) {
     const f = figure(p); if (!f) return; const [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (d > 75) { f.hide(); return; }
-    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); f.under.visible = !seated; f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
+    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
   }
   function update(dt, eye) {
     for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && p.state === 'stay');

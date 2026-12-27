@@ -32,6 +32,15 @@ function standing(p, city) { // walking, waiting, sitting or leaping clear
   const w = Math.min(1, (p.pace||0)/1.2), a = p.phase||0, s = Math.sin(a)*w, c = Math.cos(a)*w, idle = 1-w, sway = Math.sin(a+(p.clock||0)*.9)*idle, hurt = p.sore ? .35 : 0;
   const leg = (s, c) => { const t = .43*s+.04*w, k = -.06-w*.1-.8*Math.max(0, c); return [t, k, clamp(-(t+k)*.75, -.5, .5)]; }, [tl, kl, fl] = leg(s, c), [tr, kr, fr] = leg(-s, -c);
   const Q = spread(base, bend({ chest: [-.04*w-hurt*.5, s*.12, sway*.012], head: [.03+hurt*.3, -s*.08+(p.glance||0)], armL: [-.42*s+.03, 0, -.05], foreL: .16+.22*w+.2*Math.max(0, -s), armR: [.42*s+.03-hurt*.6, 0, .05], foreR: .16+.22*w+.2*Math.max(0, s)+hurt*3.4, thighL: tl, calfL: kl, footL: fl, thighR: tr, calfR: kr, footR: fr }));
+  if (idle > 0 && !hurt) { // nobody waits like a tin soldier: weight on one leg, hands somewhere
+    const kind = Math.abs(p.look||0)%5, m = kind%2 ? 1 : -1, near = m > 0 ? 'R' : 'L', off = m > 0 ? 'L' : 'R', breath = Math.sin((p.clock||0)*1.3+a)*.012, o = { chest: [-.03+breath, m*.06, m*.035+sway*.02], head: [.04, (p.glance||0)-m*.12+Math.sin((p.clock||0)*.31+a)*.22, -m*.03], ['thigh'+off]: [.24, m*.12, 0], ['calf'+off]: -.42, ['foot'+off]: .16, ['thigh'+near]: [0, 0, m*.05], ['calf'+near]: -.03, ['foot'+near]: .02 };
+    if (kind === 0) Object.assign(o, { armL: [.12, 0, -.09], foreL: .5, armR: [-.3, .9, .5], foreR: 1.45 }); // hand on the hip
+    else if (kind === 1) Object.assign(o, { armL: [.5, -.55, .02], foreL: 1.55, armR: [.42, .55, -.02], foreR: 1.7 }); // arms folded
+    else if (kind === 2) Object.assign(o, { armL: [-.42, .5, -.12], foreL: .62, armR: [-.42, -.5, .12], foreR: .62 }); // hands behind the back
+    else if (kind === 3) Object.assign(o, { armL: [-.12, .3, -.2], foreL: .55, armR: [.1, 0, .06], foreR: .3 }); // one hand in a pocket
+    else Object.assign(o, { armL: [.12, 0, -.07], foreL: .3, armR: [.75, .5, .08], foreR: 1.5 });
+    const still = spread(base, bend(o)); for (let b = 0; b < 13; b++) Q[b] = slerp(Q[b], still[b], idle);
+  }
   return { root: [p.x, settle(p.x, p.z, Q, size, g), p.z], Q };
 }
 function riding(a, city) { // on a bicycle or scooter

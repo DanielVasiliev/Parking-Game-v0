@@ -3,7 +3,7 @@
 const T = THREE, $ = i => document.getElementById(i), { Vehicle, clamp, rot } = Physics, sc = City.SCENARIOS[0], DT = 1/300;
 // Faded, slightly yellow film look, added to the end of every material.
 T.ShaderChunk.colorspace_pars_fragment += `
-vec3 faded(vec3 c) { vec3 k = min(c, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.1,.99,.8), .32); k = mix(k, k*k*(3.-2.*k), .22); return k*vec3(1.01,.96,.87)*.96+vec3(.05,.04,.024); }`;
+vec3 faded(vec3 c) { vec3 k = min(c, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.085,.99,.83), .28); k = mix(k, k*k*(3.-2.*k), .22); return k*vec3(1.012,.966,.885)*.975+vec3(.032,.028,.021); }`;
 T.ShaderChunk.colorspace_fragment += '\ngl_FragColor.rgb = faded(gl_FragColor.rgb);';
 
 let save = { pick: { car: sc.car, weather: sc.weather, time: sc.time }, best: 0, mute: false, level: 'auto' };
@@ -169,8 +169,10 @@ function fumes() {
   for (const a of traffic.riders) if (a.spec && !a.gone) { const w = Math.min(1, Math.max(0, (a.v-(a.smoked??a.v))*40)); a.smoked = a.v; a.pull = (a.pull||0)+(w-(a.pull||0))*.1; add(a.spec, a.o.x, city.ground(a.o.x, a.o.z), a.o.z, a.o.a, [Math.sin(a.o.a)*a.v, -Math.cos(a.o.a)*a.v], a.pull, a); }
   return list;
 }
-function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
-window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
+// Soft leaf edges leave holes in the picture's alpha, through which the page would shine. Close them.
+function solid() { const c = gl.getContext(); c.colorMask(false, false, false, true); c.clearColor(0, 0, 0, 1); c.clear(c.COLOR_BUFFER_BIT); c.colorMask(true, true, true, true); }
+function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); solid(); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
+window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();

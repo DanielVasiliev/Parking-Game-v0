@@ -14,3 +14,8 @@ The maker's name and shape belong to the maker, who has nothing to do with this 
 (public domain). Copies used: https://github.com/NastyFFM/HumanGenWeb (`data`) and
 https://github.com/ffunch/vrm-avatar-maker (`web/assets`: dresses, shoes and hair by MRT (Toigo), CC0).
 CC0 asks for no credit; thanks all the same.
+
+## Own work
+
+- `saloon.bin`: the family saloon, sculpted in code by `tools/saloon.py` (with `tools/sculpt.py`). Not based on any downloaded model.
+- `scooter.bin`: the scooters, sculpted in code by `tools/scooter.py`.
