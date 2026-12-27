@@ -6,7 +6,7 @@ function go(seed, honks) {
   const out = { mad: new Set, shouts: 0, horns: 0, left: 0, inside: 0, far: 0 };
   for (let t = 0; t < 24; t += dt) {
     if (t > 5) { run.go = true; run.time += dt; } else run.wait += dt; if (honks && t > 3 && t < 7 && Math.floor(t) !== Math.floor(t-dt)) traffic.honk(car);
-    traffic.step(dt, car, run); for (const p of traffic.people) { if (p.mad > .5) { out.mad.add(p); out.far = Math.max(out.far, Math.hypot(p.x-car.p[0], p.z-car.p[2])); } if (p.floor == null && !p.mount && city.inside(p.x, p.z)) out.inside++; }
+    traffic.step(dt, car, run); for (const p of traffic.people) { if (p.mad > .5) { out.mad.add(p); out.far = Math.max(out.far, Math.hypot(p.x-car.p[0], p.z-car.p[2])); } if (p.floor == null && !p.mount && !p.rail && city.inside(p.x, p.z)) out.inside++; }
     for (const e of traffic.events.splice(0)) if (t < 10) { if (e.type === 'yell' && e.mood === 'angry') out.shouts++; if (e.type === 'horn') out.horns++; }
   }
   out.left = traffic.people.filter(p => p.ire > 0 || p.mad).length; return out;

@@ -106,6 +106,8 @@ function build(city, weather, time, wkey) {
   const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
   for (const l of def.landmarks||[]) root.add(...Landmark.build({ city, dark, lit, materials: skins }, l).children);
 
+  const rail = def.station ? Station.train({ city, dark, snow, wet }, def.station) : null; if (rail) root.add(rail.root);
+
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
   const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
@@ -213,7 +215,7 @@ function build(city, weather, time, wkey) {
   const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
   const entries = Street.doors(root, trade, homes);
-  return { root, signal, entries, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  return { root, signal, entries, rail, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof

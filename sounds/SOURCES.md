@@ -19,5 +19,6 @@ credit needed: "impactSoft_heavy" from [Impact Sounds](https://kenney.nl/assets/
 `engine-twin.*` and `engine-four.*` are real cars at several engine speeds, pulling and coasting, cut into loops by `tools/engines.py`.
 Both recordings are public domain (CC0), no credit needed: [a Fiat 500 of 1971 pulling away](https://freesound.org/people/martian/sounds/648365/)
 by martian for the small car, and [a Peugeot 404 of 1964](https://freesound.org/people/Sadiquecat/sounds/647562/) by Sadiquecat for the saloon.
+The railcar at the station is the Peugeot's engine at half speed, with rail joints made in code.
 
 Everything else is generated while you play, see `js/sound.js`.

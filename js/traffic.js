@@ -6,7 +6,7 @@
 (function (root) {
 'use strict';
 const Doll = root.Doll||require('./doll.js').Doll, SIZE_OF = [.99, 1.03, .94, 1.01, .93, 1.05, .9, 1.02, 1, .95]; // by "look", see crowd.js
-const Errands = root.Errands||require('./errands.js').Errands, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const Errands = root.Errands||require('./errands.js').Errands, clamp = (x, a, b) => x < a ? a : x > b ? b : x, Railway = root.Railway||require('./railway.js').Railway;
 class Line {
   constructor(p) { this.p = p; this.d = [0]; for (let i = 1; i < p.length; i++) this.d.push(this.d[i-1]+Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); this.len = this.d[p.length-1]; const a = p[0], b = p.at(-1); this.closed = p.length > 9 && Math.hypot(a[0]-b[0], a[1]-b[1]) < .01; }
   nearest([x, z]) { let best = 1e9, at = 0; for (let s = 0; s < this.len; s += .5) { const q = this.at(s), d = Math.hypot(q[0]-x, q[1]-z); if (d < best) { best = d; at = s; } } return at; }
@@ -32,6 +32,7 @@ class Traffic {
     this.parties = []; if (!['Rain', 'Snow'].includes(city.weather)) for (const q of this.people) if (q.toast) { const [x, z] = q.toast; let b = this.parties.find(b => b.x === x && b.z === z); if (!b) this.parties.push(b = { x, z, t: -4-this.parties.length*5, list: [], table: city.obstacles.find(o => o.kind === 'table' && o.x === x && o.z === z), late: p => b.list.indexOf(p)*.13 }); b.list.push(q); q.party = b; }
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
     if (def.rally) this.gather(def.rally);
+    if (city.def.station) this.rail = new Railway.Railway(this, city.def.station, Line, SIZE_OF);
   }
   person(p) { return { jump: 0, pace: 0, phase: 0, clock: this.rand()*9, size: SIZE_OF[p.look%10]*(p.officer ? 1.03 : 1), quick: .85+this.rand()*.3, wits: .35+this.rand()*1.1, notice: 0, saw: false, react: 0, ...p }; }
   place(a) { this.set(a); const r = a.rest; if (r) { a.o.x += r.x; a.o.z += r.z; a.o.a += r.a; const k = 1-Math.min(1, Math.abs(a.o.x-(a.lx??a.o.x))*.5+Math.abs(a.o.z-(a.lz??a.o.z))*.5); r.x *= k; r.z *= k; r.a *= k; a.lx = a.o.x; a.lz = a.o.z; if (Math.abs(r.x)+Math.abs(r.z)+Math.abs(r.a) < .004) a.rest = null; } }
@@ -172,7 +173,7 @@ class Traffic {
     const s = Math.sin(player.heading), c = Math.cos(player.heading), half = player.spec.width/2, reach = this.city.weather === 'Rain' ? 18 : 24, cross = [];
     const from = (x, z) => { const dx = x-player.p[0], dz = z-player.p[2], f = dx*s-dz*c, r = dx*c+dz*s, d = Math.hypot(dx, dz); return { f, r, d, far: d*(f > 0 ? 1 : 1.7)+Math.abs(r)*.3 }; };
     for (const p of this.people) {
-      if (p.floor != null || p.doll || p.mount > 0 || p.away || p.state === 'jump' || p.state === 'aside') continue; const at = from(p.x, p.z); if (at.d > reach) continue;
+      if (p.rail || p.floor != null || p.doll || p.mount > 0 || p.away || p.state === 'jump' || p.state === 'aside') continue; const at = from(p.x, p.z); if (at.d > reach) continue;
       p.heard = 1.6+this.odd(); p.notice = Math.min(1.6, (p.notice||0)+1.1); if (at.f > 0 && at.f < 11 && Math.abs(at.r) < half+.8) p.hurry = 2.4; if (at.far < 17) cross.push([at.far, p]);
     }
     cross.sort((a, b) => a[0]-b[0]).slice(0, 3).forEach(([, p], i) => {
@@ -250,8 +251,9 @@ class Traffic {
     if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
   }
   walk(dt, player, run) {
-    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt);
+    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt); this.rail?.step(dt, player);
     for (const p of this.people) {
+      if (p.rail) continue; // on the platform, see railway.js
       if (p.floor != null) { p.clock += dt; p.glance = 0; this.errands.step(p, dt, player); continue; } // indoors
       const dx = p.x-player.p[0]+sn*mid, dz = p.z-player.p[2]-cs*mid, ahead = dx*sn-dz*cs, side = dx*cs+dz*sn, dir = Math.sign(v)||1, front = ahead*dir-s.length/2; p.clock += dt;
       const upright = !p.doll || (p.doll.phase === 'rise' && p.doll.k > 2), pace = Math.hypot(player.v[0], player.v[2]);

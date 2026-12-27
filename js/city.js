@@ -124,13 +124,14 @@ const alleys = {
   // given they wait at the "post" until the player is within "near" metres, then ride on to the next stop and work there.
   officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 28, near: 13, stops: [{ cars: [[165.2,-60.2],[165.2,-56.3]], post: [167.6,-54.6,0] }, { line: 'beat', cars: [[38.6,-94.3],[36.2,-94.5]], beat: [[41.4,-93.4,E],[41,-86.6,E+.6],[48.4,-97,-2.2]] }] },
   trench: { x0: -2.02, z0: -71, x1: -1.02, z1: -66, deep: .62 }, // road works: the paving is up
+  station: Q.station,
   landmarks: [...Q.landmarks, { kind: 'office', x: -37.5, z: -29, w: 19, n: [0, 1], step: 1.6 }, { kind: 'bank', x: -20.5, z: -29, w: 15, n: [0, 1], step: 1.6 }],
   flags: [...Q.flags, { x: -41.9, z: -29, y: 7.3, kind: 'country', n: [0, 1] }, { x: -33.1, z: -29, y: 7.3, kind: 'town', n: [0, 1] }, { x: -2.35, z: -19.5, y: 4.5, kind: 'country' }, { x: 33, z: -50.2, y: 4.7, kind: 'town' }, { x: 38.3, z: -101.6, y: 4.5, kind: 'country' }, { x: 40.6, z: -101.8, y: 4.5, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, // 0 is a billiard table, 1.5 is punishing
   sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035],[-57.5,14,1.6,2,.05],[-35,46.6,2,1.4,.05],[126.6,-46,1.6,1.8,.05],[126,-84,1.6,2,.055],...Q.sunk], // x, z, half-sizes, depth
   zebras: [{ x: .4, z: -6, hx: 4.6, hz: .8 }, ...[-30, 30, 88].map(x => ({ x, z: -10.9, hx: 1.2, hz: 3.2 }))], // painted crossings: middle and half sizes
   tongue: 'it', // the language people call out in, see sounds/
-  seed: 77, bounds: [-72, -106, 354, 218],
+  seed: 77, bounds: [-72, -106, 354, 236],
   base: (x, z) => { const w = ease(x, 134, 172), s = -1.6*ease(z, 52, 112); if (w === 1) return s+hill(z); const h = near(x, z); return s+h+(hill(z)-h)*w;
     function hill(z) { return .6*ease(-z, 9, 24)+3.6*ease(-z, 22, 54)+.7*ease(-z, 80, 96); } // the church stands on a level terrace above the avenue
     function near(x, z) { const far = ease(x, 100, 122), up = 3.9*ease(-z, 12, 52), side = ease(-z, 30, 50), long = ease(-z, 9, 60); return up+(3.9*long-up)*far+2.3*ease(-z, 56, 84)+.016*(x-34*ease(x, 92, 128))*(side+(long-side)*far)-1.5*ease(x, 58, 100)*ease(-z, 68, 86); } }, // the far street climbs more evenly

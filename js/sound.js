@@ -19,9 +19,10 @@ function start() {
 const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, .035);
 // The recordings that belong to this engine. Until they are there, or for an engine without any, simple tones take their place.
 let motor = null; const banks = {}, BANK = { 2: 'twin', 4: 'four' };
+const recording = kind => banks[kind] ??= (() => { const b = {}; (async () => { try { const file = `sounds/engine-${kind}`, list = await (await fetch(fresh(file+'.json'))).json(); b.sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); b.list = list; } catch (x) { console.warn('No engine sound:', x); } })(); return b; })();
 function engine(car, inside) {
   const s = car.spec.engine, kind = s.electric ? null : BANK[s.cylinders]; if (motor && motor.kind !== kind) { motor.stop(); motor = null; } if (!kind) return false;
-  const bank = banks[kind] ??= (() => { const b = {}; (async () => { try { const file = `sounds/engine-${kind}`, list = await (await fetch(fresh(file+'.json'))).json(); b.sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); b.list = list; } catch (x) { console.warn('No engine sound:', x); } })(); return b; })(); if (!bank.list) return false;
+  const bank = recording(kind); if (!bank.list) return false;
   if (!motor) { motor = new Motor.Motor(ac, bank.sound, bank.list, e.out); motor.kind = kind; } motor.set(car.rpm, car.throttle, s.idle, s.redline, inside); return true;
 }
 function update(car, wet, inside) {
@@ -61,6 +62,22 @@ function horn(at) {
 function clink(at) { if (!e) return; const out = spot(at, .3); for (let i = 0; i < (at.many||2); i++) { const t = ac.currentTime+.01+i*.055+Math.random()*.02, k = .93+Math.random()*.16; for (const [f, v, l] of [[2650, .1, .34], [4180, .07, .24], [6050, .045, .15], [7900, .02, .08]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f*k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.0015); g.gain.exponentialRampToValueAtTime(.0003, t+l); o.connect(g).connect(out); o.start(t); o.stop(t+l+.02); } } }
 // The relay of the turn signals behind the dashboard: a small dry click, a shade lower when it lets go.
 function relay(on) { if (!e) return; const t = ac.currentTime+.005; for (const [f, v, l] of on ? [[1750, .05, .012], [620, .035, .02]] : [[1350, .038, .012], [520, .028, .018]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*.6, t+l); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.0012); g.gain.exponentialRampToValueAtTime(.0004, t+l); o.connect(g).connect(e.out); o.start(t); o.stop(t+l+.01); } }
+// The railcar: the recorded four-cylinder at half its pitch, which makes a big slow diesel of it, and the wheels on the joints of the rails.
+let rail = null;
+function train(r) {
+  if (!e) return; const d = r ? Math.hypot(r.x-ear.x, r.z-ear.z) : 999; if (d > 110) { if (rail) { const old = rail; rail = null; old.g.gain.setTargetAtTime(0, ac.currentTime, .2); for (const s of old.all) s.stop(ac.currentTime+1); } return; }
+  const bank = recording('four'); if (!bank.list) return; const t = ac.currentTime;
+  if (!rail) { const g = ac.createGain(), f = ac.createBiquadFilter(), pan = ac.createStereoPanner(), wet = ac.createGain(); g.gain.value = 0; f.type = 'lowpass'; wet.gain.value = .35; g.connect(f).connect(pan).connect(e.out); f.connect(wet).connect(e.echo); const loop = (l, rate) => { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = bank.sound; s.loop = true; s.loopStart = l.at; s.loopEnd = l.at+l.long; s.playbackRate.value = rate; v.gain.value = 0; s.connect(v).connect(g); s.start(t, l.at); return { s, v, rpm: l.rpm }; };
+    const by = load => bank.list.filter(l => l.load === load).sort((a, b) => a.rpm-b.rpm), idle = loop(by('off')[0], .5), pull = loop(by('on')[Math.min(2, by('on').length-1)], .5); rail = { g, f, pan, idle, pull, all: [idle.s, pull.s], joint: 0 }; }
+  const go = Math.min(1, r.v/8), on = r.pull ? 1 : 0, ms = .25, q = rail; q.g.gain.setTargetAtTime(1/(1+(d/13)**1.6), t, .1); q.f.frequency.setTargetAtTime(5200/(1+d/22), t, .1); q.pan.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, ((r.x-ear.x)*Math.cos(ear.a)+(r.z-ear.z)*Math.sin(ear.a))/(d+6))), t, .1);
+  q.idle.v.gain.setTargetAtTime(.42*(1-.8*on), t, ms); q.pull.v.gain.setTargetAtTime(on*(.34+.12*go), t, ms); q.idle.s.playbackRate.setTargetAtTime(.5+.12*go, t, ms); q.pull.s.playbackRate.setTargetAtTime(.42+.2*((r.v/2.6)%1)*(r.v < 7.8 ? 1 : .6), t, ms); // it changes up a gear every few metres per second
+  if (r.v > .8 && Math.floor(r.gone/12) !== q.joint) { q.joint = Math.floor(r.gone/12); for (const k of [0, 2.3/r.v]) tap(r, t+k); }
+}
+function tap(at, t) { if (!thumps) return; const s = ac.createBufferSource(), piece = thumps.list[Math.floor(Math.random()*thumps.list.length)]; s.buffer = thumps.sound; s.playbackRate.value = 1.35; s.connect(spot(at, .5)); s.start(t, piece.at, piece.long); }
+// The guard's whistle: a high note with a pea rattling in it. The railcar answers with two deep horns.
+function whistle(at) { if (!e) return; const t = ac.currentTime+.02, out = spot(at, .34), g = ac.createGain(), trill = ac.createOscillator(), deep = ac.createGain(), sway = ac.createGain(), L = .85; g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t+.03); g.gain.setValueAtTime(.3, t+L); g.gain.linearRampToValueAtTime(0, t+L+.07); trill.frequency.setValueAtTime(26, t); trill.frequency.linearRampToValueAtTime(37, t+.2); deep.gain.value = 120; sway.gain.value = .13; trill.connect(deep); trill.connect(sway).connect(g.gain);
+  for (const [f, v] of [[2780, 1], [3060, .5], [5560, .12]]) { const o = ac.createOscillator(), a = ac.createGain(); a.gain.value = v; o.frequency.setValueAtTime(f*.93, t); o.frequency.exponentialRampToValueAtTime(f, t+.06); deep.connect(o.frequency); o.connect(a).connect(g); o.start(t); o.stop(t+L+.1); } trill.start(t); trill.stop(t+L+.1); }
+function railhorn(at) { if (!e) return; const t = ac.currentTime+.02, out = spot(at, .5), low = ac.createBiquadFilter(), g = ac.createGain(); low.type = 'lowpass'; low.frequency.value = 1500; low.connect(g).connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t+.05); g.gain.setValueAtTime(.3, t+.5); g.gain.linearRampToValueAtTime(0, t+.68); for (const n of [277, 370]) for (const k of [1, 1.004, .997]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(n*k*.95, t); o.frequency.exponentialRampToValueAtTime(n*k, t+.09); const v = ac.createGain(); v.gain.value = .3; o.connect(v).connect(low); o.start(t); o.stop(t+.7); } }
 // The player's own horn sounds for as long as the button is held, from under the hood.
 let own = null;
 function hoot(kind) {
@@ -86,6 +103,6 @@ async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(fresh(file+'.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
-function quiet() { hoot(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+function quiet() { hoot(); train(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
+window.Sound = { train, whistle, railhorn, start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

@@ -94,6 +94,7 @@ function build(k, def) {
     quad('roof', at(-W, H+.5, -.6), at(W, H+.5, -.6), at(W, H+2.4, -D/2), at(-W, H+2.4, -D/2), dir(0, .9, .4), what(null, '#ffffff'), [0, 0, 4, 2]); quad('roof', at(-W, H+.5, -D), at(W, H+.5, -D), at(W, H+2.4, -D/2), at(-W, H+2.4, -D/2), dir(0, .9, -.4), what(null, '#ffffff'), [0, 0, 4, 2]); for (const q of [-1, 1]) { quad('wall', at(q*W, 2, 0), at(q*W, 2, -D), at(q*W, H+.5, -D), at(q*W, H+.5, 0), dir(q, 0, 0), wall, [0, 0, 2.2, 2]); tri('wall', [q*W, H+.4, -.4], [q*W, H+.4, -D], [q*W, H+2.4, -D/2], [q, 0, 0], wall, [0, 0, 2, .4]); }
     for (const s of [-1.75, 1.75]) lantern(s, F+3.2); box('trim', 1.55, 2.0, F+1.35, F+1.95, .1, .13, what('stone', '#e2dccd')); // a marble plate with the opening hours
     name('BANCO DEI COMMERCI', 8.6, .58, 0, H-.75, .125, { back: '#cfc3a6', metal: true });
+  } else if (def.kind === 'station') { soft(9); Station.raise({ at, dir, quad, tri, face, box, cornice, pilaster, arched, surround, door, ring, N, lantern, name, what, tone, glassy, W, dark, lit, stone, pale, grey, black, sk, y0, panel });
   } else if (def.kind === 'palazzo') {
     // A big plain palazzo: blocks of stone below, a portal between two columns, two rows of tall windows. The plaster has a past.
     const wall = what(null, '#c2a273'), block = what('stone', '#ab9c80'), iron = what('metal', '#25241f'), wood = what('wood', '#3a2a1e'), shade = what('wood', '#5d5a45'), D = 10, F = steps(1.9, 2, grey), LOW = F+5.7, H = LOW+8.3; soft(H+2); box('trim', -W, W, -.6, F, -.4, .16, tone(grey, .9), 'ftlr'); box('trim', -W, W, -.6, .07, -.4, def.step+.02, tone(grey, .95), 'ftlr');
@@ -161,6 +162,8 @@ function build(k, def) {
     g.globalCompositeOperation = 'destination-in'; g.drawImage(keep.canvas, 0, 0);
     const map = new T.CanvasTexture(g.canvas); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(b-a, v1-v0), new T.MeshStandardMaterial({ map, roughness: .95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.position.set(...at((a+b)/2, (v0+v1)/2, .006)); m.rotation.y = Math.atan2(nx, nz); m.receiveShadow = true; G.add(m);
   }
+  // A drawn picture as a flat sign; "f" is -1 when it looks away from the square.
+  function panel(c, w, h, s, v, o, f = 1) { const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: .6, emissive: '#fff', emissiveMap: map, emissiveIntensity: dark ? .07 : 0 })); m.position.set(...at(s, v, o)); m.rotation.y = Math.atan2(nx, nz)+(f < 0 ? Math.PI : 0); m.receiveShadow = true; G.add(m); }
   function lantern(s, v) { const iron = what('metal', '#201f1c'), o = .42; box('trim', s-.03, s+.03, v, v+.05, 0, o, iron); box('trim', s-.05, s+.05, v-.3, v+.15, 0, .03, iron); box('glow', s-.09, s+.09, v-.42, v-.08, o-.09, o+.09, new T.Color(dark ? '#ffcf85' : '#d8cfb4')); box('trim', s-.13, s+.13, v-.08, v-.02, o-.13, o+.13, iron); box('trim', s-.11, s+.11, v-.46, v-.42, o-.11, o+.11, iron); if (dark) lit.push({ p: at(s, v-.25, o), wall: at(s, v-.25, .02), n: dir(0, 0, 1) }); }
   for (const m in sk) if (sk[m].i.length) G.add(sk[m].mesh(k.materials[m], m !== 'pane' && m !== 'glow')); return G;
 }

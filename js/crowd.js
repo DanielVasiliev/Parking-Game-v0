@@ -98,7 +98,7 @@ class Figure {
   }
   // What someone carries or wears on top, tied to one limb.
   hold(name, make, limb) { const had = this.kit ??= {}; if (!had[name]) { had[name] = make(); had[name].castShadow = true; this.bones[limb].add(had[name]); } had[name].visible = true; this.used.add(name); }
-  hide() { for (const m of this.levels) m.visible = false; this.under.visible = this.soles.visible = false; }
+  hide() { for (const m of this.levels) m.visible = false; for (const n in this.kit) this.kit[n].visible = false; this.under.visible = this.soles.visible = false; }
   show(pose, far, ground, X) {
     const P = Doll.places(pose.root, pose.Q, 1, this.joints); // the limbs of this figure, at the angles of the pose
     const drop = this.drop = ground === null ? 0 : lift(P, pose.Q, this.joints, ground); this.pose = pose; this.bones.forEach((b, i) => { const q = pose.Q[i]; b.matrix.makeRotationFromQuaternion(X.q.set(q[0], q[1], q[2], q[3])).setPosition(P[i][0], P[i][1]+drop, P[i][2]); });
@@ -112,6 +112,7 @@ function lift(P, Q, J, ground) { let y = -1e9; for (const f of [11, 12]) for (co
 const HAND = -.3, goods = {
   bag(k) { k.of('cloth'); k.add(new T.CylinderGeometry(.115, .135, .25, 12, 1).scale(1.15, 1, .62), '#a8895c', M(0, HAND-.31, 0)); for (let i = 0; i < 5; i++) k.add(new T.IcosahedronGeometry(.045, 1), ['#c8732c','#7f9a4a','#b5483a'][i%3], M((i-2)*.045, HAND-.17+(i%2)*.012, (i%3-1)*.03)); k.of(); k.add(new T.TorusGeometry(.075, .006, 5, 14, Math.PI).rotateY(.1), '#7a5c38', M(0, HAND-.19, .03)).add(new T.TorusGeometry(.075, .006, 5, 14, Math.PI), '#7a5c38', M(0, HAND-.19, -.03)); },
   box(k) { k.box(0, HAND-.21, 0, .12, .13, .31, '#d5c6a2').box(0, HAND-.135, 0, .125, .035, .315, '#c6b48c').box(0, HAND-.2, 0, .008, .165, .322, '#a3492f').box(0, HAND-.06, 0, .004, .12, .004, '#a3492f'); },
+  suitcase(k) { k.of('cloth').box(0, HAND-.27, 0, .15, .36, .52, '#7a5236').box(0, HAND-.27, 0, .156, .03, .526, '#5a3a26').of('metal'); for (const z of [-.13, .13]) k.box(0, HAND-.27, z, .158, .366, .028, '#4a3222'); k.add(new T.TorusGeometry(.055, .009, 5, 12, Math.PI).rotateY(Math.PI/2), '#4a3222', M(0, HAND-.09, 0)).of(); },
   bread(k) { for (const [x, a] of [[-.03, -.1], [.03, .06]]) { const g = new T.CapsuleGeometry(.034, .4, 4, 9).rotateX(Math.PI/2); k.add(g, '#b9803f', M(x, HAND+.03, -.14)); k.box(x, HAND+.03, .02, .1, .085, .2, '#e4d9bd', a); } },
   flowers(k) { k.add(new T.ConeGeometry(.095, .3, 12, 1, true).rotateX(Math.PI/2), '#e6dcc4', M(0, HAND+.02, -.08)); const C = ['#c9474f','#e2b83f','#e9e0d2','#d8808c']; for (let i = 0; i < 15; i++) { const a = i*2.4, r = Math.sqrt(i/15)*.1; k.add(new T.IcosahedronGeometry(.027, 0), i%4 === 3 ? '#5f7d45' : C[i%3+(i%7 === 0 ? 1 : 0)], M(Math.cos(a)*r, HAND+.02+Math.sin(a)*r, -.25-(1-r*8)*.03)); } },
   // a pad of tickets in one hand, a pen in the other
@@ -207,5 +208,7 @@ function view(traffic, city, dark) {
   }
   return { root, update, dispose() { root.traverse(o => { if (!o.userData.shared) o.geometry?.dispose(); }); for (const f of figures.values()) f.rig.dispose(); mat.dispose(); } };
 }
-window.Crowd = { sex: look => kit?.sex[LOOKS[look%LOOKS.length][0]]||'m', view, load, seated, driver, cloth };
+// Somebody who sits on a bench in a train for good: facing -z, feet on the floor at 0.
+function sat(look) { const geo = seated(look, 1, Doll.standing({ x: 0, z: 0, face: 0, state: 'stay', pose: 'sit', look, phase: look, clock: look, pace: 0, jump: 0 }, { ground: () => 0, smooth: () => 0, base: () => 0 })); if (!geo) return null; const m = new T.Mesh(geo, cloth()); m.userData.shared = 'geometry'; return m; }
+window.Crowd = { sat, sex: look => kit?.sex[LOOKS[look%LOOKS.length][0]]||'m', view, load, seated, driver, cloth };
 })();
