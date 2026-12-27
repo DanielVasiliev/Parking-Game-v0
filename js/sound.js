@@ -21,7 +21,7 @@ const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, .035);
 let motor = null; const banks = {}, BANK = { 2: 'twin', 4: 'four' };
 function engine(car, inside) {
   const s = car.spec.engine, kind = s.electric ? null : BANK[s.cylinders]; if (motor && motor.kind !== kind) { motor.stop(); motor = null; } if (!kind) return false;
-  const bank = banks[kind] ??= (() => { const b = {}; (async () => { try { const file = `sounds/engine-${kind}`, list = await (await fetch(file+'.json')).json(); b.sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); b.list = list; } catch (x) { console.warn('No engine sound:', x); } })(); return b; })(); if (!bank.list) return false;
+  const bank = banks[kind] ??= (() => { const b = {}; (async () => { try { const file = `sounds/engine-${kind}`, list = await (await fetch(fresh(file+'.json'))).json(); b.sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); b.list = list; } catch (x) { console.warn('No engine sound:', x); } })(); return b; })(); if (!bank.list) return false;
   if (!motor) { motor = new Motor.Motor(ac, bank.sound, bank.list, e.out); motor.kind = kind; } motor.set(car.rpm, car.throttle, s.idle, s.redline, inside); return true;
 }
 function update(car, wet, inside) {
@@ -33,7 +33,7 @@ function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.current
 // A wheel over the edge of a hole or an iron cap: a dull thump from real recordings (sounds/bumps.*, see tools/bumps.py), felt more
 // than heard. "edge" is how hard, 0 to 1. No bright noise in here: on a phone, which has no bass, that turns into a snare drum.
 let thumps = null, lastThump = -1;
-async function fetchThumps() { try { const list = await (await fetch('sounds/bumps.json')).json(), sound = await ac.decodeAudioData(await (await fetch('sounds/bumps.mp3')).arrayBuffer()); thumps = { list, sound }; } catch (x) { console.warn('No bump sounds:', x); } }
+async function fetchThumps() { try { const list = await (await fetch(fresh('sounds/bumps.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh('sounds/bumps.mp3'))).arrayBuffer()); thumps = { list, sound }; } catch (x) { console.warn('No bump sounds:', x); } }
 function bump(edge, side = 0, iron = false) {
   if (!e || !thumps) return; const t = ac.currentTime+.004, v = Math.min(1, edge), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), pan = ac.createStereoPanner();
   let i = Math.floor(Math.random()*(thumps.list.length-1)); if (i >= lastThump) i++; lastThump = i; const piece = thumps.list[i % thumps.list.length];
@@ -84,7 +84,7 @@ function chant(at, sex) {
 }
 async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
-  await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
+  await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(fresh(file+'.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
 function quiet() { hoot(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
 window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };

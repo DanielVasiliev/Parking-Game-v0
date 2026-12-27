@@ -10,7 +10,7 @@ async function load(progress) {
   let done = 0; const files = NAMES.flatMap(n => [[n, `textures/${n}.webp`, true], [n+'Relief', `textures/${n}-relief.jpg`, false]]).concat([['detailA', 'textures/detail-a.jpg', false], ['detailB', 'textures/detail-b.jpg', false]]);
   await Promise.all(files.map(async ([key, url, color]) => {
     try {
-      const r = await fetch(url); if (!r.ok) throw new Error(r.status); const t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true;
+      const r = await fetch(fresh(url)); if (!r.ok) throw new Error(r.status); const t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true;
       t.wrapS = t.wrapT = T.RepeatWrapping; if (color) t.colorSpace = T.SRGBColorSpace; maps[key] = t;
     } catch (e) { console.warn('Texture missing:', url, e); maps[key] = key.startsWith('detail') ? dot(128, 128, 128) : color ? dot(...{ cobble: [70, 66, 60], slab: [125, 120, 108], asphalt: [130, 127, 124], gravel: [165, 160, 150], roof: [140, 78, 44], brick: [150, 130, 112] }[key]||[168, 168, 168], true) : dot(128, 128, 255); }
     progress?.(++done/files.length);

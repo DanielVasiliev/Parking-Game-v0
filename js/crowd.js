@@ -8,7 +8,7 @@ const LOOKS = [[0], [1], [2], [3], [4], [5], [6], [1, '#c9d2b4'], [7], [4, '#7d9
 let kit = null;
 async function load() {
   try {
-    const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f+' '+r.status); return r; }, [bin, img] = await Promise.all([CarModel.packed('people'), get('textures/people.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
+    const get = async f => { const r = await fetch(fresh(f)); if (!r.ok) throw new Error(f+' '+r.status); return r; }, [bin, img] = await Promise.all([CarModel.packed('people'), get('textures/people.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
     const n = new DataView(bin).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), o = 4+n;
     const map = new T.Texture(img); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
     const geo = L => { const g = new T.BufferGeometry, v = L.vertices; g.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(bin, o+L.p, v*3), x => x/12000), 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(bin, o+L.n, v*4), 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin, o+L.u, v*2), 2, true));

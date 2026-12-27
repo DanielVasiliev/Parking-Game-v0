@@ -78,7 +78,7 @@ async function load(progress) {
   await Promise.all(names.map(async name => { try { models[name] = unpack(await packed(name)); } catch (e) { console.warn('Car model missing:', name, e); } progress?.(++done/names.length); }));
 }
 // Models travel as text (see tools/pack.py).
-async function packed(name) { const r = await fetch(`models/${name}.json`); if (!r.ok) throw new Error(r.status); const s = atob((await r.json()).base64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer; }
+async function packed(name) { const r = await fetch(fresh(`models/${name}.json`)); if (!r.ok) throw new Error(r.status); const s = atob((await r.json()).base64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer; }
 function unpack(data) {
   const n = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), from = 4+n, levels = [{}, {}];
   for (const [part, list] of Object.entries(head.parts)) list.forEach((m, level) => { const g = new T.BufferGeometry, P = new Float32Array(m.vertices*3), N = new Float32Array(m.vertices*3), C = new Float32Array(m.vertices*3), p = new Int16Array(data, from+m.p, m.vertices*3), q = new Int8Array(data, from+m.n, m.vertices*4), c = new Uint8Array(data, from+m.c, m.vertices*4), k = new T.Color;
