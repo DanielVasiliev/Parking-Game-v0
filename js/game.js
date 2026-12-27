@@ -42,12 +42,12 @@ function setup() { // (re)build the street when the conditions change, and put t
   Crash.start(city); others.follow(city, true);
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
-  if (guide) { scene.remove(guide.mesh); guide.dispose(); } guide = Guide.make(city, sc, along, turnAt); scene.add(guide.mesh);
+  if (guide) { scene.remove(guide.mesh); guide.dispose(); } guide = Guide.make(city, sc, along, p.weather === 'snow' ? '#c9771e' : undefined); scene.add(guide.mesh);
   if (model) scene.remove(model.root);
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
-  run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, turn: 0, launched: false };
+  run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, launched: false };
   input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); model.update(car); hud();
 }
 
@@ -82,7 +82,6 @@ $('menu').onclick = () => { if (run.launched) setup(); menu(); };
 // ---------- one physics step
 const path = sc.path, along = [0]; for (let i = 1; i < path.length; i++) along.push(along[i-1]+Math.hypot(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]));
 const progress = (x, z) => { let best = 1e9, s = 0; for (let i = 1; i < path.length; i++) { const [a, b] = path[i-1], [c, d] = path[i], l = along[i]-along[i-1], t = clamp(((x-a)*(c-a)+(z-b)*(d-b))/(l*l), 0, 1), q = Math.hypot(x-a-(c-a)*t, z-b-(d-b)*t); if (q < best) { best = q; s = along[i-1]+l*t; } } return s; };
-const turnAt = sc.turns.map(t => progress(t.x, t.z));
 function step() {
   const hook = window.game.hook;
   if (hook) hook(car, DT, run); else {
@@ -125,8 +124,7 @@ function look(dt) {
 
 // ---------- instruments
 function hud() {
-  const s = progress(car.p[0], car.p[2]); while (run.turn < sc.turns.length-1 && s > turnAt[run.turn]+6) run.turn++;
-  const t = sc.turns[run.turn], d = Math.max(0, turnAt[run.turn]-s); $('turnText').textContent = run.go ? t.text : 'Wait for green'; $('turnDist').textContent = run.go ? (d < 4 ? 'now' : `${Math.round(d/5)*5||5} m`) : `then ${t.text.toLowerCase()}`;
+  $('turn').classList.toggle('off', run.go);
   const bay = Score.bayError(car, sc.bay), ready = bay.near && Math.abs(car.speed) < .3; $('gears').children[0].classList.toggle('call', ready); if (ready && !run.told && run.go) { run.told = true; toast('Tap P when you are happy with it', 4); }
   world.bayMat.color.set(bay.inside && bay.angle < 6 ? '#b9f0a0' : '#ffe08a'); world.fillMat.opacity = .12+.06*Math.sin(clock*3);
   $('clock').textContent = run.time.toFixed(1); $('kmh').textContent = Math.round(Math.abs(car.speed)*3.6); $('gear').textContent = input.gear === 'R' ? 'R' : car.gear+1;
@@ -167,7 +165,7 @@ function fumes() {
   for (const a of traffic.riders) if (a.spec && !a.gone) { const w = Math.min(1, Math.max(0, (a.v-(a.smoked??a.v))*40)); a.smoked = a.v; a.pull = (a.pull||0)+(w-(a.pull||0))*.1; add(a.spec, a.o.x, city.ground(a.o.x, a.o.z), a.o.z, a.o.a, [Math.sin(a.o.a)*a.v, -Math.cos(a.o.a)*a.v], a.pull, a); }
   return list;
 }
-function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), mode === 'drive' && run.go, world.dark ? .38 : save.pick.weather === 'snow' ? .65 : .5); if (mode === 'drive') hud(); gl.render(scene, camera); }
+function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));

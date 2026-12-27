@@ -1,22 +1,19 @@
-// Faint chevrons on the road, like the notes of a rally co-driver: they bend into the next turn and lead to the parking spot.
+// A soft line on the road from the car to the parking spot: the only hint about where to go.
 (function () {
 'use strict';
-const T = THREE, GAP = 1.7;
-function make(city, sc, along, turnAt) {
-  const pos = [], at = [], edge = [], idx = [], path = sc.path, last = along.at(-1);
+const T = THREE, STEP = .4, HALF = .2;
+function make(city, sc, along, tint = '#ffe3a0') {
+  const pos = [], at = [], side = [], idx = [], path = sc.path, end = along.at(-1)-2.6, n = Math.ceil(end/STEP);
   const point = s => { let k = 1; while (k < path.length-1 && along[k] < s) k++; const t = (s-along[k-1])/(along[k]-along[k-1]); return [path[k-1][0]+(path[k][0]-path[k-1][0])*t, path[k-1][1]+(path[k][1]-path[k-1][1])*t]; };
-  sc.turns.forEach((t, n) => { const from = turnAt[n]-(t.dir ? 9 : 10), to = t.dir ? turnAt[n]+9 : last-3.2;
-    for (let s = from; s <= to; s += GAP) {
-      const [x, z] = point(s), [a, b] = point(s-.9), [c, d] = point(s+.9), l = Math.hypot(c-a, d-b)||1, f = [(c-a)/l, (d-b)/l], r = [-f[1], f[0]], soft = Math.min(1, (s-from+GAP)/(GAP*3), (to-s+GAP)/(GAP*2)), o = pos.length/3;
-      for (let i = -4; i <= 4; i++) for (const w of [0, 1]) { const u = i/4*.46, v = -Math.abs(i)/4*.42+w*.2, X = x+r[0]*u+f[0]*v, Z = z+r[1]*u+f[1]*v; pos.push(X, city.smooth(X, Z)+.035, Z); at.push(s); edge.push(soft*(1-.35*Math.abs(i)/4)); }
-      for (let i = 0; i < 8; i++) idx.push(o+i*2, o+i*2+1, o+i*2+2, o+i*2+1, o+i*2+3, o+i*2+2);
-    } });
-  const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('at', new T.Float32BufferAttribute(at, 1)); geo.setAttribute('edge', new T.Float32BufferAttribute(edge, 1)); geo.setIndex(idx);
-  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { car: { value: 0 }, time: { value: 0 }, show: { value: 0 }, tint: { value: new T.Color('#ffe9b0') } },
-    vertexShader: 'attribute float at, edge; uniform float car, time; varying float vA; void main() { float d = at-car; float pulse = .72+.28*pow(.5+.5*sin(at*.75-time*4.), 3.); vA = edge*pulse*smoothstep(1.5, 5., d)*(1.-smoothstep(17., 27., d)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 tint; uniform float show; varying float vA; void main() { gl_FragColor = vec4(tint, vA*show);\n#include <colorspace_fragment>\n}' });
-  const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2;
-  return { mesh, update(dt, s, on, strong) { const u = mat.uniforms; u.car.value = s; u.time.value += dt; u.show.value += ((on ? strong : 0)-u.show.value)*Math.min(1, dt*3); mesh.visible = u.show.value > .01; }, dispose() { geo.dispose(); mat.dispose(); } };
+  const soft = s => { let x = 0, z = 0; for (let i = -3; i <= 3; i++) { const p = point(Math.min(along.at(-1), Math.max(0, s+i*.5))); x += p[0]/7; z += p[1]/7; } return [x, z]; }; // rounds the corners of the path
+  for (let i = 0; i <= n; i++) { const s = i/n*end, [x, z] = soft(s), [a, b] = soft(s-.4), [c, d] = soft(s+.4), l = Math.hypot(c-a, d-b)||1, r = [-(d-b)/l, (c-a)/l]; for (const u of [-1, 0, 1]) { const X = x+r[0]*u*HALF, Z = z+r[1]*u*HALF; pos.push(X, city.smooth(X, Z)+.035, Z); at.push(s); side.push(u); } if (i) for (const u of [0, 1]) { const o = i*3+u; idx.push(o-3, o-2, o, o-2, o+1, o); } }
+  const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('at', new T.Float32BufferAttribute(at, 1)); geo.setAttribute('side', new T.Float32BufferAttribute(side, 1)); geo.setIndex(idx);
+  // Near the car the line bends over to wherever the car is, so it always starts at the bonnet.
+  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { car: { value: 0 }, time: { value: 0 }, show: { value: 0 }, end: { value: end }, shift: { value: new T.Vector3 }, tint: { value: new T.Color(tint) } },
+    vertexShader: 'attribute float at, side; uniform float car, end; uniform vec3 shift; varying float vA, vS, vD; void main() { float d = at-car; vS = side; vD = at; vA = smoothstep(1.6, 4., d)*(1.-.6*smoothstep(15., 60., d))*(1.-smoothstep(55., 75., d)); vec3 p = position+shift*(1.-smoothstep(0., 9., d)); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.); }',
+    fragmentShader: 'uniform vec3 tint; uniform float show, time; varying float vA, vS, vD; void main() { float edge = 1.-smoothstep(.5, 1., abs(vS)); float flow = .82+.18*sin(vD*1.1-time*3.); gl_FragColor = vec4(tint, vA*edge*flow*show);\n#include <colorspace_fragment>\n}' });
+  const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2; const u = mat.uniforms;
+  return { mesh, update(dt, s, p, on, strong) { const [x, z] = soft(s); u.car.value = s; u.shift.value.set(p[0]-x, 0, p[2]-z).clampLength(0, 2.2); u.time.value += dt; u.show.value += ((on ? strong : 0)-u.show.value)*Math.min(1, dt*3); mesh.visible = u.show.value > .01; }, dispose() { geo.dispose(); mat.dispose(); } };
 }
 window.Guide = { make };
 })();

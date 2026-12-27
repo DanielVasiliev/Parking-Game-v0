@@ -142,10 +142,9 @@ const alleys = {
   signals: [{ x: 5, z: -7.15 }, { x: .5, z: -14.2, hang: 3.6 }]
 };
 const SCENARIOS = [{
-  id: 'home', title: 'Home from work', brief: 'Wait for green. Up the alley, right, left, then right across the little square. Park along the wall.',
+  id: 'home', title: 'Home from work', brief: 'Wait for green, follow the line through the alleys and park by the wall.',
   cars: ['city65','saloon66'], car: 'city65', weather: 'clear', time: 'sunset', city: alleys,
   start: { x: 1.8, z: -4.2, heading: 0 }, stopLine: -7.1, bay: alleys.bay,
-  turns: [{ x: .2, z: -49, text: 'Turn right', dir: 1 }, { x: 40.5, z: -52.5, text: 'Turn left', dir: -1 }, { x: 46.3, z: -84.2, text: 'Turn right', dir: 1 }, { x: 70, z: -89.2, text: 'Park by the wall', dir: 0 }],
   path: [[1.8,-4.2],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5),[15,-54],[25,-53.1],[36,-52.55],...arc(40.5,-58.7,6.2,Math.PI/2,0),[46.6,-70],[46.4,-79],...arc(53.2,-84.2,6.9,Math.PI,Math.PI*1.5),[58,-91],[61,-90.6],[64.5,-89.75],[67.5,-89.3],[70,-89.2],[70.4,-89.2]],
   par: 30, limit: 90
 }];
