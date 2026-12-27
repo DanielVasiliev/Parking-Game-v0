@@ -159,6 +159,7 @@ function* steps(city, weather, time, wkey) {
         for (let t = 0; t < 3; t++) { const b = a+(t-1)*1.1, C = V(E.x+Math.cos(b)*(.25+rnd()*.5), E.y+(rnd()-.3)*.6, E.z+Math.sin(b)*(.25+rnd()*.5)); bough([M2.clone().lerp(E, .6), E.clone().lerp(C, .4), C], .022, .008, 5); const R = .5+rnd()*.28, tone = pick(tones); for (let q = 0; q < 13; q++) { const n = V(rnd()-.5, (rnd()-.45)*.75, rnd()-.5).normalize().multiplyScalar(R*(.35+rnd()*.7)); leaves.add(C.x+n.x, C.y+n.y, C.z+n.z, .24+rnd()*.13, rnd() < .25 ? pick(tones) : tone, 'tree', 1, n.clone().normalize(), core); } } } k.of(); }
   };
   for (const q of city.sites) root.add(Site.build({ city, dark, snow, wet, stuff }, q));
+  root.add(...Street.signs(Signs.place(city, lit.filter(l => !l.shop)), city, stuff));
   const rnd2 = city.random(def.seed+31); { const t = Street.trench(city, earth, snow); if (t) root.add(t); } for (const f of def.flags||[]) { const g = Street.flag(city, f, stuff, rnd2); if (g) { root.add(g); if (!anim.includes(Water.breeze)) anim.push(Water.breeze); } }
   yield .86; let n = 0;
   for (const p of def.props) { if (++n%12 === 0) yield .86+.07*n/def.props.length;

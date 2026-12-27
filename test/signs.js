@@ -1,0 +1,9 @@
+// node test/signs.js : every direction sign has a place on a wall and its arrows point the way that is really shorter.
+const { makeCity, SCENARIOS } = require('../js/city.js').City, { WEATHER } = require('../js/cars.js'), { Signs } = require('../js/signs.js'), sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), list = Signs.place(city), { nodes } = Signs.streets();
+let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ')+text); };
+check(list.length > 18 && list.every(s => !s.lost && s.boards.length), `${list.length} signs, each with a wall and something to say`);
+const count = {}; for (const s of list) for (const b of s.boards) count[b.goal] = (count[b.goal]||0)+1; check(Object.values(count).length === 3 && Object.values(count).every(n => n > 7), Object.entries(count).map(([k, n]) => `${k} ${n} times`).join(', '));
+// Of all streets that leave the corner, the one with the shortest way must lie where the arrow points.
+let wrong = []; for (const s of list) for (const b of s.boards) { const { far } = Signs.towards(b.goal), c = s.corner, round = nodes.filter(n => { const d = Math.hypot(n.x-c.x, n.z-c.z); return d > 9 && d < 17; }), best = round.reduce((p, q) => far.get(q) < far.get(p) ? q : p), r = -(best.x-c.x)*s.to[1]+(best.z-c.z)*s.to[0], f = (best.x-c.x)*s.to[0]+(best.z-c.z)*s.to[1], a = Math.atan2(r, f); if (b.arrow === 'left' ? a > -.3 : b.arrow === 'right' ? a < .3 : Math.abs(a) > .85) wrong.push(`${s.way} at ${s.other}: ${b.goal} ${b.arrow} but ${(a*57.3).toFixed(0)}`); }
+check(!wrong.length, `all arrows point the right way${wrong.length ? ': '+wrong.join('; ') : ''}`);
+console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
