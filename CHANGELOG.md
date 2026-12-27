@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 68 · Parked scooters react like ridden ones
+
+- A parked scooter now takes a hit the way one with a rider does: it slows the car just as much, slides about as far, stays closer to the ground and always goes over when hit hard.
+- Scooters with riders are unchanged.
+
 ## 67 · Reflections and glow
 
 - Paint, chrome and car windows now mirror a street: sky, rooftops, windows and, at night, lanterns. It is one general picture for each time of day and weather, not the real houses around you, and it slides over the paint as you drive.

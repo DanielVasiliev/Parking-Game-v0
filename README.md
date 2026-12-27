@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Parked scooters react like ridden ones
 - Reflections and glow
 - Three-wheeled pickup with loose boxes
 - Roof bug fix
 - Parked scooters tip over
-- New church windows
 
 <!-- /latest -->
 
