@@ -1,8 +1,8 @@
 # Parking game
 
-**Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
+[![Latest version](https://img.shields.io/github/v/release/DanielVasiliev/Parking-Game-v0?label=version&color=c8923a)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-**Latest version:** [44 · The README names the latest version](https://github.com/DanielVasiliev/Parking-Game-v0/releases/tag/v44), 2026-12-27 ([all versions](CHANGELOG.md))
+**Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
 A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive up through the
 old alleys, past the fountain, and park at the marked spot on the church square. A run takes about a minute, in one of two small
@@ -86,8 +86,8 @@ the worker online again, then name the new board in `js/leaderboard.js`. Old and
 The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
 `sh tools/version.sh next` so that a copy run from the files shows the same number.
 
-Each version has a section in `CHANGELOG.md`. After writing it, run `sh tools/release.sh next`, which puts the version at the top of
-this page. Once the change is on `main`, GitHub makes the release by itself.
+Each version has a section in `CHANGELOG.md`, and `sh tools/release.sh check` says whether the one you are about to commit has it.
+Once the change is on `main`, GitHub makes the release, and the badge at the top of this page follows.
 
 ## Package it
 
