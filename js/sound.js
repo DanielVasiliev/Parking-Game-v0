@@ -50,6 +50,8 @@ function horn(at) {
   const [notes, loud] = HORN[at.kind]||HORN.city65, out = spot(at, loud), body = ac.createBiquadFilter(), off = 1+((at.x*7.3+at.z*3.1)%1)*.05; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 9; body.connect(out);
   for (const [s, l] of BEATS[at.style]||BEATS.tap) for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(), g = ac.createGain(), f = n*off*k; o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.93, t+s); o.frequency.exponentialRampToValueAtTime(f, t+s+.05); g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(.4, t+s+.018); g.gain.setValueAtTime(.4, t+s+l); g.gain.linearRampToValueAtTime(0, t+s+l+.05); o.connect(g).connect(body); o.start(t+s); o.stop(t+s+l+.07); }
 }
+// Glasses that touch: a few thin, high tones that ring for a moment, one glass after the other.
+function clink(at) { if (!e) return; const out = spot(at, .3); for (let i = 0; i < (at.many||2); i++) { const t = ac.currentTime+.01+i*.055+Math.random()*.02, k = .93+Math.random()*.16; for (const [f, v, l] of [[2650, .1, .34], [4180, .07, .24], [6050, .045, .15], [7900, .02, .08]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f*k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.0015); g.gain.exponentialRampToValueAtTime(.0003, t+l); o.connect(g).connect(out); o.start(t); o.stop(t+l+.02); } } }
 // The relay of the turn signals behind the dashboard: a small dry click, a shade lower when it lets go.
 function relay(on) { if (!e) return; const t = ac.currentTime+.005; for (const [f, v, l] of on ? [[1750, .05, .012], [620, .035, .02]] : [[1350, .038, .012], [520, .028, .018]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*.6, t+l); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.0012); g.gain.exponentialRampToValueAtTime(.0004, t+l); o.connect(g).connect(e.out); o.start(t); o.stop(t+l+.01); } }
 // The player's own horn sounds for as long as the button is held, from under the hood.
@@ -73,5 +75,5 @@ async function learn(language) {
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
 function quiet() { hoot(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, bump, splash, horn, hoot, relay, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

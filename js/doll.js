@@ -25,10 +25,27 @@ const bend = o => { const L = Array(13); for (let b = 1; b < 13; b++) L[b] = abo
 // Two bones that reach a point "f" ahead and "d" below. Returns both angles.
 const reach = (a, b, f, d, knee) => { const D = clamp(Math.hypot(f, d), Math.abs(a-b)+.01, a+b-.005), at = Math.atan2(f, d), k = Math.acos(clamp((a*a+D*D-b*b)/(2*a*D), -1, 1)), m = Math.PI-Math.acos(clamp((a*a+b*b-D*D)/(2*a*b), -1, 1)); return knee ? [at+k, -m] : [at-k, m]; };
 
+// The turn of a limb that hangs along -y, given where it points and which way is "right" for it.
+function along(d, x) { const y = d.map(v => -v), z = [x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2], x[0]*y[1]-x[1]*y[0]], m = [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]], w = Math.sqrt(Math.max(0, 1+m[0][0]+m[1][1]+m[2][2]))/2, q = [0, 1, 2].map(i => Math.sqrt(Math.max(0, 1+2*m[i][i]-m[0][0]-m[1][1]-m[2][2]))/2); return [Math.sign(m[2][1]-m[1][2]||1)*q[0], Math.sign(m[0][2]-m[2][0]||1)*q[1], Math.sign(m[1][0]-m[0][1]||1)*q[2], w]; }
+// Puts the right hand of a pose at a point in the world. The elbow goes down and a little out.
+function grasp(pose, to, size, face) {
+  const P = places(pose.root, pose.Q, size), S = P[4], A = UPPER*size, B = .3*size, v = to.map((x, i) => x-S[i]), l = Math.hypot(...v)||1, D = Math.min(l, A+B-.004), d = v.map(x => x/l), c = (A*A+D*D-B*B)/(2*A*D), high = A*Math.sqrt(Math.max(0, 1-c*c)), out = [Math.cos(face)*.45, -1, Math.sin(face)*.45], k = out[0]*d[0]+out[1]*d[1]+out[2]*d[2], o = out.map((x, i) => x-d[i]*k), n = Math.hypot(...o)||1;
+  const E = d.map((x, i) => x*A*c+o[i]/n*high), u = E.map(x => x/A), f = d.map((x, i) => (x*D-E[i])/B), x = [u[1]*f[2]-u[2]*f[1], u[2]*f[0]-u[0]*f[2], u[0]*f[1]-u[1]*f[0]], m = Math.hypot(...x); if (m < 1e-4) return; const X = x.map(q => q/m), g = Math.hypot(...f); pose.Q[4] = along(u, X); pose.Q[6] = along(f.map(q => q/g), X);
+}
+// A toast: raise the glass, let it touch the others, drink, put it down. The table keeps time, each hand a moment apart.
+const TOAST = 5.4;
+function cheers(p) { // how far the hand is on its way to the middle, how far at the lips
+  const t = p.party.t-p.party.late(p); if (t < 0 || t > TOAST) return [0, 0]; return [ease(t/.95)*(1-ease((t-1.9)/.85)), ease((t-1.95)/.9)*(1-ease((t-4.1)/1.1))];
+}
+function toasting(p, make, city) {
+  const [up, sip] = cheers(p), size = p.size||1, s = Math.sin(p.face), c = Math.cos(p.face), y = city.ground(p.x, p.z), pose = make({ chest: .06-up*.5+sip*.05, head: up*.3+sip*.16 });
+  const h = places(pose.root, pose.Q, size)[2], rest = [p.x+s*.37+c*.15, y+.82, p.z-c*.37+s*.15], mid = [p.party.x-s*.055, y+1.13+Math.sin(p.party.t*9)*.006*up, p.party.z+c*.055], lips = [h[0]+s*.235+c*.03, h[1]+.035, h[2]-c*.235+s*.03], w = 1-Math.max(up, sip), k = 1/(w+up+sip);
+  grasp(pose, rest.map((r, i) => (r*w+mid[i]*up+lips[i]*sip)*k), size, p.face); pose.tip = sip*1.15; return pose;
+}
 function standing(p, city) { // walking, waiting, sitting or leaping clear
   if (p.mount > 0) { const A = riding(p.ride, city), B = standing({ ...p, mount: 0 }, city), k = ease(1-p.mount), Q = A.Q.map((q, b) => slerp(q, B.Q[b], k)), up = Math.sin(k*Math.PI); Q[8] = mul(Q[8], about(.5*up, 0, -.35*up)); Q[10] = mul(Q[10], about(.25*up, 0, -.35*up)); return { root: A.root.map((v, i) => v+(B.root[i]-v)*k), Q }; }
   const size = p.size||1, base = heading(p.face), g = p.floor != null ? () => p.floor : (x, z) => city.ground(x, z);
-  if (p.pose === 'sit' && (p.state === 'stay' || p.sit > 0)) { const [t, k] = reach(THIGH, CALF, .36, .45, true), nod = Math.sin((p.phase||0)+(p.clock||0)*.7)*.05, up = { chest: .06, head: [-.05+nod, nod*4+(p.mad||p.heard > 0 ? p.glance||0 : 0)], armL: .55, foreL: 1, armR: .4, foreR: 1.15 }; if (p.mad) temper(p, up, p.clock||0); const Q = spread(base, bend({ ...up, thighL: [t, .1], thighR: [t, -.1], calfL: k, calfR: k-.12, footL: -t-k })), root = [p.x, g(p.x, p.z)+.55, p.z]; if (p.state === 'stay' || p.sit >= 1) return { root, Q }; const u = standing({ ...p, pose: '', sit: 0, act: '' }, city), k2 = ease(p.sit), lean = Math.sin(p.sit*Math.PI)*.42; const M = u.Q.map((q, b) => slerp(q, Q[b], k2)); for (const b of [1, 2]) M[b] = mul(M[b], about(-lean*(b === 1 ? 1 : .6))); return { root: [root[0], u.root[1]+(root[1]-u.root[1])*k2, root[2]], Q: M }; }
+  if (p.pose === 'sit' && (p.state === 'stay' || p.sit > 0)) { const [t, k] = reach(THIGH, CALF, .36, .45, true), nod = Math.sin((p.phase||0)+(p.clock||0)*.7)*.05, up = { chest: .06, head: [-.05+nod, nod*4+(p.mad||p.heard > 0 ? p.glance||0 : 0)], armL: .55, foreL: 1, armR: .4, foreR: 1.15 }; if (p.mad) temper(p, up, p.clock||0); const build = more => ({ root: [p.x, g(p.x, p.z)+.55, p.z], Q: spread(base, bend({ ...up, ...more,  thighL: [t, .1], thighR: [t, -.1], calfL: k, calfR: k-.12, footL: -t-k })) }); if (p.party) { const A = toasting(p, more => build({ ...more, head: [up.head[0]+more.head, up.head[1]*(1-cheers(p)[0]), 0] }), city); if (!p.mad) return A; const B = build({}), w = clamp(p.mad*3, 0, 1); return { root: A.root, tip: 0, Q: A.Q.map((q, b) => slerp(q, B.Q[b], w)) }; } const { Q, root } = build({}); if (p.state === 'stay' || p.sit >= 1) return { root, Q }; const u = standing({ ...p, pose: '', sit: 0, act: '' }, city), k2 = ease(p.sit), lean = Math.sin(p.sit*Math.PI)*.42; const M = u.Q.map((q, b) => slerp(q, Q[b], k2)); for (const b of [1, 2]) M[b] = mul(M[b], about(-lean*(b === 1 ? 1 : .6))); return { root: [root[0], u.root[1]+(root[1]-u.root[1])*k2, root[2]], Q: M }; }
   if (p.state === 'jump') { const t = Math.min(1, p.jump/(p.leap||.42)), k = Math.sin(t*Math.PI), up = t < 1 ? 1.5*Math.sin(t*Math.PI/2) : p.jump < 2.6 ? 1.45+Math.sin(p.jump*9)*.2 : 1.45*Math.max(0, 1-(p.jump-2.6)*2), Q = spread(base, bend({ chest: -.1*k, armL: [up, 0, -.3*k], foreL: up*.8, armR: [t < 1 ? up : .1, 0, .3*k], foreR: t < 1 ? .7 : .25, thighL: .9*k, calfL: -1.1*k, thighR: -.5*k, calfR: -.5*k })); return { root: [p.x, settle(p.x, p.z, Q, size, g)+k*.28, p.z], Q }; }
   const v = p.step ?? p.pace ?? 0, idle = 1-ease(v/.38), G = v > .01 ? gait(p, v, size) : null, hurt = p.sore ? .35 : 0; let Q = G?.Q, x = p.x, z = p.z; if (G) { x += Math.cos(p.face)*G.shift; z += Math.sin(p.face)*G.shift; }
   if (hurt && Q) { const L = bend({}); Q = Q.slice(); Q[6] = mul(Q[4], about(3.2*hurt)); Q[1] = mul(Q[1], about(-hurt*.5)); }
@@ -156,5 +173,5 @@ class Doll {
     const y = settle(x, z, Q, this.size, g); this.pose = { root: [x, this.k ? y : this.y0+(y-this.y0)*ease(this.t/key.s*2), z], Q };
   }
 }
-root.Doll = { Doll, stride, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
+root.Doll = { Doll, TOAST, stride, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
 })(typeof module === 'undefined' ? window : module.exports);
