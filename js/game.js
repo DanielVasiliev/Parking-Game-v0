@@ -28,7 +28,7 @@ let quality, film, tired = false; // tired: Auto has found this device too slow 
 function setLevel() { const l = LEVELS[save.level === 'auto' && tired ? 'low' : save.level], { ratio, relief, shadow, sharp } = l; film = l.film; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
-let crunch = 0, rattle = 0, busy = false, world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
+let crunch = 0, rattle = 0, busy = false, world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, shine, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
 
 function size() { if (busy) return; const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
@@ -40,13 +40,13 @@ function* rebuild() {
   const p = save.pick, key = p.weather+p.time+save.level+tired; choose(p.car);
   city?.loose?.free(); city = City.makeCity(sc.city, WEATHER[p.weather]);
   if (key !== built || world?.used) {
-    if (world) { scene.remove(world.root); paint.push(world.dispose()); env?.dispose(); }
+    if (world) { scene.remove(world.root); paint.push(world.dispose()); env?.dispose(); shine?.dispose(); }
     world = null; built = ''; yield 0; world = yield* World.steps(city, WEATHER[p.weather], TIMES[p.time], p.weather); built = key; scene.add(world.root); yield .97;
     scene.fog = new T.FogExp2(world.haze, world.density); scene.background = world.haze;
     const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); { // what shines also mirrors the street: houses around, stones below
       const wall = new T.CylinderGeometry(10, 10, 9, 24, 3, true), c = [], P = wall.attributes.position, tone = new T.Color; for (let i = 0; i < P.count; i++) { const k = Math.round(Math.atan2(P.getX(i), P.getZ(i))*3.8); tone.set(['#c79a62','#b5745c','#8d7355','#d6c8a6','#5d4c3a'][((k%5)+5)%5]).multiplyScalar(world.dark ? .05 : P.getY(i) < -1 ? .28 : .5); c.push(tone.r, tone.g, tone.b); } wall.setAttribute('color', new T.Float32BufferAttribute(c, 3));
       const floor = new T.Mesh(new T.CircleGeometry(10.5, 24).rotateX(-Math.PI/2).translate(0, -1.2, 0), new T.MeshBasicMaterial({ color: world.dark ? '#0b0c10' : p.weather === 'snow' ? '#c9ced4' : '#5b564e', toneMapped: false })); sky.add(new T.Mesh(wall, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, toneMapped: false })), floor); }
-    env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
+    shine = Shine.picture(pmrem, { dome: world.dome, clear: p.weather === 'clear' ? 1 : p.weather === 'snow' ? .2 : 0, dark: world.dark, wet: p.weather === 'rain', snow: p.weather === 'snow' }); env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
   if (guide) yield .98;
@@ -62,7 +62,7 @@ function* rebuild() {
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
   peal = new Bells.Peal(sc.city); if (world.bell) world.bell.quaternion.identity();
   run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, launched: false, lost: false }; $('tyres').classList.toggle('three', !!car.spec.single);
-  input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(Object.assign(new Traffic.Line(sc.path), { meets: sc.city.traffic.meets })); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); hud();
+  input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(Object.assign(new Traffic.Line(sc.path), { meets: sc.city.traffic.meets })); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); Shine.reflect(scene, shine.texture); hud();
 }
 function setup() { for (const _ of rebuild()); for (const drop of paint.splice(0)) drop(); }
 // The same in small bites with a loading bar, so that the page never stands still. Whoever asks again meanwhile starts it over with the new choice; what was to come next still comes.
@@ -214,8 +214,11 @@ function fumes() {
 }
 // Soft leaf edges leave holes in the picture's alpha, through which the page would shine. Close them.
 function solid() { const c = gl.getContext(); c.colorMask(false, false, false, true); c.clearColor(0, 0, 0, 1); c.clear(c.COLOR_BUFFER_BIT); c.colorMask(true, true, true, true); }
-function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); puddles(dt); model.update(car, dt, input.gear, temper); if (model.signal(dt, mode === 'drive' ? habit.step(dt, car) : 0)) Sound.relay(model.lamp = !model.lamp); others.follow(city); others.show(world.sees, camera.position); crowd.update(dt, camera.position, world.sees); world.entries.update(traffic.errands.places); look(dt); world.update(clock, dt, P, camera.position); world.rail?.update(traffic.rail, dt, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); solid(); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
-window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, get world() { return world; }, gl, save, setup, change, menu, drive, get busy() { return busy; }, end, tick, draw, setCam(i) { cam = i; applyCam(); }, get sc() { return sc; }, scene, camera };
+function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); puddles(dt); model.update(car, dt, input.gear, temper); if (model.signal(dt, mode === 'drive' ? habit.step(dt, car) : 0)) Sound.relay(model.lamp = !model.lamp); others.follow(city); others.show(world.sees, camera.position); crowd.update(dt, camera.position, world.sees); world.entries.update(traffic.errands.places); look(dt); tails(); world.update(clock, dt, P, camera.position); world.rail?.update(traffic.rail, dt, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); solid(); finish(); }
+// The tail lights of the player's car on wet stones.
+const rear = new T.Vector3, tails = () => { const u = Surface.uniforms, on = model.mats.tail.emissiveIntensity; const back = rear.set(0, 0, 1).applyQuaternion(model.root.quaternion), seen = Math.max(0, Math.min(1, (back.x*(camera.position.x-car.p[0])+back.z*(camera.position.z-car.p[2]))/2)); rear.set(0, .55-car.spec.cgHeight, car.spec.length*.42).applyQuaternion(model.root.quaternion).add(model.root.position); u.uLamps.value[7].set(rear.x, rear.y, rear.z, world.dark && save.pick.weather === 'rain' ? Math.min(.6, on*.35)*seen : 0); u.uTint.value[7].setRGB(1, .1, .05); };
+const finish = () => { if (film) Film.finish(gl, ...(world.dark ? [.3, .3, .76] : save.pick.weather === 'snow' ? [.05, .03, .8] : [.16, .1, .76])); };
+window.game = { solid, finish, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, get world() { return world; }, gl, save, setup, change, menu, drive, get busy() { return busy; }, end, tick, draw, setCam(i) { cam = i; applyCam(); }, get sc() { return sc; }, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sceneOf(d.pick.car)) save.pick = d.pick; $('load').textContent = 'Building the street'; change(() => { menu(); requestAnimationFrame(t => { last = t; frame(t); }); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();
