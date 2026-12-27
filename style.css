@@ -9,7 +9,7 @@ button:focus-visible,#wheel:focus-visible{outline:3px solid var(--gold);outline-
 svg{display:block}
 #bar{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:10px 12px}
 #bar button{display:grid;place-items:center;flex:none}
-#bar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#bar button svg,#horn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #turn{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;background:var(--panel);border-radius:10px;overflow:hidden}
 #turn{transition:opacity .4s}#turn.off{opacity:0}#turn b{display:block;font-weight:600;line-height:1.15;white-space:nowrap}#turn span{font-size:14px;opacity:.85;line-height:1.1;display:block}
 #clock{min-width:54px;height:48px;line-height:48px;text-align:center;font-size:19px;background:var(--panel);border-radius:10px;font-variant-numeric:tabular-nums}
@@ -24,8 +24,8 @@ svg{display:block}
 #wheel{width:clamp(132px,41vw,176px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;background:#2b211a59}
 #wheel svg{width:100%;pointer-events:none}
 #right{display:grid;gap:10px;justify-items:end}
-#hand{align-self:flex-end;font-size:25px;line-height:1;width:52px;height:48px}
-#hand:active{transform:scale(.92)}
+#calls{display:flex;gap:10px}#horn svg{margin:auto}#calls button{width:52px;height:48px;touch-action:none}#hand{font-size:25px;line-height:1}
+#hand:active,#horn.on{transform:scale(.92)}
 #gears{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:12px}
 #gears button{background:none;font-weight:600}
 #gears button.on{background:var(--ink);color:#2b211a}

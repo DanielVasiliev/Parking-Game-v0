@@ -5,7 +5,7 @@
 const T = THREE, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
 class Temper {
-  constructor(open) { Object.assign(this, { open, kind: 'wave', w: 0, beat: 0, gaze: 0, left: 0, who: null }); }
+  constructor(open) { Object.assign(this, { open, kind: 'wave', w: 0, beat: 0, gaze: 0, left: 0, who: null, horn: 0, honks: false }); }
   // The button was pressed: the other gesture than last time, at whoever is nearest in front.
   show(car, traffic) {
     let best = 16; this.who = null; for (const list of [traffic.people, traffic.riders.map(a => a.o)]) for (const q of list) { const [f, r] = this.seen(car, q), d = Math.hypot(f, r)*(q.doll ? .5 : 1); if (d < best && f > -.4*d) { best = d; this.who = q; } }
@@ -13,6 +13,7 @@ class Temper {
   }
   seen(car, q) { const s = Math.sin(car.heading), c = Math.cos(car.heading), x = q.x-car.p[0], z = q.z-car.p[2]; return [x*s-z*c, x*c+z*s]; } // how far ahead and to the right
   step(dt, car) {
+    this.horn += ((this.honks ? 1 : 0)-this.horn)*Math.min(1, dt*16);
     const on = this.left > .3; if (this.left > 0) { this.left -= dt; this.beat += dt; if (this.who) { const [f, r] = this.seen(car, this.who); this.gaze = clamp(-Math.atan2(r, f), -1.15, 1.15); } else this.gaze = 0; }
     this.w += ((on ? 1 : 0)-this.w)*Math.min(1, dt*(on ? 11 : 7));
   }

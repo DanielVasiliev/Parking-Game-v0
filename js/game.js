@@ -58,7 +58,7 @@ function setup() { // (re)build the street when the conditions change, and put t
 
 // ---------- controls
 const input = { gas: 0, brake: 0, steer: 0, gear: 'D' }, press = { gas: new Map, brake: new Map }, keys = new Set; let grab = null;
-function release() { keys.clear(); for (const k in press) { press[k].clear(); $(k).classList.remove('on'); } grab = null; }
+function release() { keys.clear(); hoot(false); for (const k in press) { press[k].clear(); $(k).classList.remove('on'); } grab = null; }
 for (const id of ['gas', 'brake']) {
   const b = $(id), force = e => { const r = b.getBoundingClientRect(); return clamp(1.15-(e.clientY-r.top)/r.height*.75, .45, 1); }; // press higher for more
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press[id].set(e.pointerId, force(e)); b.classList.add('on'); });
@@ -69,10 +69,13 @@ const W = $('wheel'), angle = e => { const r = W.getBoundingClientRect(); return
 W.addEventListener('pointerdown', e => { if (grab) return; e.preventDefault(); W.setPointerCapture(e.pointerId); grab = { id: e.pointerId, a: angle(e) }; });
 W.addEventListener('pointermove', e => { if (grab?.id !== e.pointerId) return; const a = angle(e); let d = a-grab.a; d -= 2*Math.PI*Math.round(d/(2*Math.PI)); grab.a = a; input.steer = clamp(input.steer+d/(car.spec.lockTurns*.62*Math.PI/180), -1, 1); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) W.addEventListener(t, e => { if (grab?.id === e.pointerId) grab = null; });
+// The horn sounds while it is held, and the street hears it again every second.
+let horn = 0; const hoot = on => { if (on ? mode !== 'drive' : !horn) return; $('horn').classList.toggle('on', on); if (on) { if (!horn) { horn = 1e-6; traffic.honk(car); Sound.hoot(car.spec.id||save.pick.car); } } else { horn = 0; Sound.hoot(); } };
+$('horn').addEventListener('pointerdown', e => { e.preventDefault(); $('horn').setPointerCapture(e.pointerId); hoot(true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('horn').addEventListener(t, () => hoot(false));
 addEventListener('contextmenu', e => e.preventDefault());
 const MAP = { ArrowUp: 'gas', w: 'gas', ArrowDown: 'brake', s: 'brake', ' ': 'brake', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r' }, key = e => MAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-addEventListener('keydown', e => { if (mode !== 'drive' || e.ctrlKey || e.metaKey) return; if (key(e)) { e.preventDefault(); keys.add(key(e)); } else if (!e.repeat) { if (e.key === 'r') gear(input.gear === 'R' ? 'D' : 'R'); if (e.key === 'p') gear('P'); if (e.key === 'c') nextCam(); if (e.key === 'g') temper.show(car, traffic); } });
-addEventListener('keyup', e => keys.delete(key(e))); addEventListener('blur', release);
+addEventListener('keydown', e => { if (mode !== 'drive' || e.ctrlKey || e.metaKey) return; if (key(e)) { e.preventDefault(); keys.add(key(e)); } else if (!e.repeat) { if (e.key === 'r') gear(input.gear === 'R' ? 'D' : 'R'); if (e.key === 'p') gear('P'); if (e.key === 'c') nextCam(); if (e.key === 'g') temper.show(car, traffic); if (e.key === 'h') hoot(true); } });
+addEventListener('keyup', e => { keys.delete(key(e)); if (e.key === 'h' || e.key === 'H') hoot(false); }); addEventListener('blur', release);
 function gear(g) {
   if (g === 'P') { if (mode !== 'drive') return; if (Math.abs(car.speed) > .3) { toast('Stop first, then choose P'); return; } if (!Score.bayError(car, sc.bay).near) { toast('You are not in the bay yet'); return; } run.finished = true; end(); return; }
   if (!car.select(g === 'R' ? -1 : 1)) { toast('Slow down to 10 km/h first'); return; }
@@ -98,7 +101,7 @@ function step() {
     if (input.gas > .05 && car.hold) { car.hold = false; run.launched = true; }
   }
   const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared; if (run.go && traffic.ownGreen !== run.lamp) { run.lamp = traffic.ownGreen; world.signal(run.lamp ? 'green' : 'red'); } run.struck = traffic.struck;
-  temper.step(DT, car);
+  temper.honks = horn > 0; temper.step(DT, car); if (horn && (horn += DT) > 1) { horn = 1e-6; traffic.honk(car); }
   // Scares, knocks and a red light are not announced while driving: they count, and the card at the end tells.
   for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(e); else if (e.type === 'yell') Sound.say(e.mood, Crowd.sex(e.look), e); else if (e.type === 'ticket') others.ticket(e.o); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} } }
   for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); if (was < .4) continue; traffic.gasp(car.p[0], car.p[2], h.speed); try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }

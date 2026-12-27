@@ -50,17 +50,26 @@ function horn(at) {
   const [notes, loud] = HORN[at.kind]||HORN.city65, out = spot(at, loud), body = ac.createBiquadFilter(), off = 1+((at.x*7.3+at.z*3.1)%1)*.05; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 9; body.connect(out);
   for (const [s, l] of BEATS[at.style]||BEATS.tap) for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(), g = ac.createGain(), f = n*off*k; o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.93, t+s); o.frequency.exponentialRampToValueAtTime(f, t+s+.05); g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(.4, t+s+.018); g.gain.setValueAtTime(.4, t+s+l); g.gain.linearRampToValueAtTime(0, t+s+l+.05); o.connect(g).connect(body); o.start(t+s); o.stop(t+s+l+.07); }
 }
+// The player's own horn sounds for as long as the button is held, from under the hood.
+let own = null;
+function hoot(kind) {
+  if (!e || !kind) { if (own) { const t = ac.currentTime; own.g.gain.cancelScheduledValues(t); own.g.gain.setTargetAtTime(0, t, .018); for (const o of own.all) { o.frequency.setTargetAtTime(o.frequency.value*.94, t, .03); o.stop(t+.2); } own = null; } return; }
+  if (own) return; const [notes, loud] = HORN[kind]||HORN.city65, t = ac.currentTime+.005, g = ac.createGain(), body = ac.createBiquadFilter(), low = ac.createBiquadFilter(), wet = ac.createGain(), all = []; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 8; low.type = 'lowpass'; low.frequency.value = 3600; wet.gain.value = .3;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud*.34, t+.02); body.connect(low).connect(g); g.connect(e.out); g.connect(wet).connect(e.echo);
+  for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(n*k*.92, t); o.frequency.exponentialRampToValueAtTime(n*k, t+.06); o.connect(body); o.start(t); all.push(o); }
+  own = { g, all };
+}
 // What people call out, in the language of the place: "drivers" shout from their cars, "people" on foot only mutter.
 // Each file is many short recordings in a row, sounds/<language>-<who>. See sounds/SOURCES.md.
 const LOUD = { drivers: .42, people: .26 }; let tongue = '';
 function say(mood, sex, at) {
   const set = words?.[at.on]; if (!e || !set || ac.currentTime-spoke < .9) return; const all = set.list.filter(w => w.mood.includes(mood)), fit = all.filter(w => w.sex === sex), free = (fit.length ? fit : all), pick = free.filter(w => !set.past.includes(w.word)), from = pick.length ? pick : free; if (!from.length) return;
-  const w = from[Math.floor(Math.random()*from.length)], s = ac.createBufferSource(); set.past = [w.word, ...set.past].slice(0, 3); spoke = ac.currentTime; s.buffer = set.sound; s.playbackRate.value = .96+Math.random()*.08; s.connect(spot(at, LOUD[at.on])); s.start(0, w.at, w.long);
+  const w = from[Math.floor(Math.random()*from.length)], s = ac.createBufferSource(); set.past = [w.word, ...set.past].slice(0, 3); spoke = ac.currentTime; s.buffer = set.sound; s.playbackRate.value = .96+Math.random()*.08; s.connect(spot(at, LOUD[at.on]*(at.soft||1))); s.start(0, w.at, w.long);
 }
 async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
-function quiet() { if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, bump, splash, horn, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+function quiet() { hoot(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
+window.Sound = { start, update, knock, bump, splash, horn, hoot, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();
