@@ -20,7 +20,9 @@ class Parts { // collects simple shapes into one mesh
     const o = this.p.length/3, k = new T.Color(tint||'#fff'), C = geo.attributes.color, n = C.count; for (const v of geo.attributes.position.array) this.p.push(v); for (const v of geo.attributes.normal.array) this.n.push(v);
     for (let i = 0; i < n; i++) { this.c.push(C.getX(i)*k.r, C.getY(i)*k.g, C.getZ(i)*k.b); this.s.push(0); } for (const i of geo.index.array) this.i.push(i+o); return this;
   }
-  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
+  // Every point needs a "stuff" value: a phone skips the whole part if the list is short. Points added without one are plain (0).
+  even() { while (this.s.length < this.p.length/3) this.s.push(0); return this; }
+  geo() { this.even(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
 }
 
 // What shows through the windows: dashboard, front seats and a bench, for bodies that come without them.
@@ -82,7 +84,7 @@ function unpack(data) {
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setIndex(new T.BufferAttribute(m.vertices > 65535 ? new Uint32Array(data, from+m.i, m.indices) : new Uint16Array(data, from+m.i, m.indices), 1)); levels[level][part] = g; });
   return levels;
 }
-const merged = (a, geo) => { const o = a.p.length/3; for (const v of geo.attributes.position.array) a.p.push(v); for (const v of geo.attributes.normal.array) a.n.push(v); for (const v of geo.attributes.color.array) a.c.push(v); for (const i of geo.index.array) a.i.push(i+o); return a; };
+const merged = (a, geo) => { const o = a.p.length/3; for (const v of geo.attributes.position.array) a.p.push(v); for (const v of geo.attributes.normal.array) a.n.push(v); for (const v of geo.attributes.color.array) a.c.push(v); for (const i of geo.index.array) a.i.push(i+o); return a.even(); };
 function fromModel(s, level) {
   const zf = -s.wheelbase*(1-s.frontWeight), zr = s.wheelbase*s.frontWeight, m = models[s.look.model][level], g = {}; for (const k in m) if (k !== 'wheel') g[k] = m[k].clone().translate(0, 0, zf);
   g.paint.computeBoundingBox(); const b = g.paint.boundingBox, tub = new Parts, sill = s.radius*.72; // dark panels hide the road through the wheel arches
