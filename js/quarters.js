@@ -30,7 +30,7 @@ const plain = [
   // the workshops
   [[-52.5,51],[-40,50.2],[-20,49.8],[-5,50],[-4.2,70],[-5.5,95],[-5,119],[-30,120],[-52.5,119.5],[-52,90]],
   [[5,50],[40,50.6],[80,51],[120,50],[121.5,75],[120,100],[121,118.5],[84,119.5],[40,119],[4.5,119.5],[3.6,95],[4.6,70]],
-  [[-52.5,128],[-30,128.5],[-5.5,127.6],[-4.5,150],[-5.6,196],[-30,197],[-52,196],[-51.6,160]],
+  [[-52.5,128],[-30,128.5],[-5.5,127.6],[-4.5,150],[-5.6,196],[-30,197],[-52,196],[-51.7,170],[-51.6,160]],
   [[4,127.8],[42,127.6],[42.5,145],[86,145.5],[86.5,127.8],[121,127],[120,160],[121.5,196],[60,197],[4.2,196.5],[3.8,160]],
   // the edge of town
   [[330,204.6],[336,200],[339,192],[340.2,160],[340,124],[338.8,90],[339,45],[340.4,10],[339.6,-20],[340.2,-60],[340,-79],[337,-86.5],[331,-90.5],[331,-140],[390,-140],[390,240],[330,240]],
@@ -57,6 +57,8 @@ const bent = bender([ // which streets wind, and how far
   { z: 46, from: 131, to: 232, by: 6, waves: 2 }, { z: 46, from: 237, to: 330, by: -8 }, { z: 123, from: 131, to: 206, by: 6 }, { z: 123, from: 260, to: 331, by: -7, waves: 2 }, { z: 201, from: -50, to: 330, by: 6, waves: 7 }, { z: -22, from: 236, to: 331, by: 6, waves: 2 }
 ]);
 
+// An alley that goes nowhere: it opens into a yard wide enough to turn a car. It takes the place of one point of a wall, and is not bent.
+const yard = { at: [-51.7,170], walls: [[-51.75,172.7],[-44.2,173],[-44.4,178.3],[-29.6,178.2],[-29.6,178.15],[-31.2,178.15],[-31.2,161.25],[-29.6,161.25],[-29.6,161.2],[-44.2,161.3],[-44,167.3],[-51.7,167]] };
 const mk = { nw: [208,119.5], n0: [208,100], n1: [228,99.5], n2: [236.4,99.6], n3: [258,100], ne: [258.5,119.4], se: [258.5,128], s3: [258,146], s2: [236.6,146.2], s1: [228.5,146], s0: [208,146.5], sw: [207.6,128] };
 const shops = [
   // round the market
@@ -123,10 +125,10 @@ const people = [
 // Now bend it all: walls in short pieces, everything that stands or moves along them, and its heading.
 const { bend, turn, line } = bent, put = p => { const [x, z] = bend(p.x, p.z), heading = p.heading ? turn(p.x, p.z, p.heading) : p.heading; return { ...p, x: +x.toFixed(2), z: +z.toFixed(2), ...(p.heading ? { heading } : {}), ...(p.face ? { face: turn(p.x, p.z, p.face) } : {}) }; }, spot = q => { const [x, z] = bend(q[0], q[1]); return [+x.toFixed(2), +z.toFixed(2), ...q.slice(2)]; };
 const along = (wall, w) => strip(beside(line(wall), -Math.sign(w)*.2), w+Math.sign(w)*.2); // reaches a little into the houses, whose walls are straight pieces
-root.Quarters = { loop, strip, blocks: blocks.map(b => pieces(b, shops).map(p => bend(...p))), shops: shops.map(put), props: props.map(p => p.type === 'line' ? { ...p, a: spot(p.a), b: spot(p.b) } : put(p)), parked: parked.map(put),
+root.Quarters = { loop, strip, blocks: blocks.map(b => pieces(b, shops).flatMap(p => p[0] === yard.at[0] && p[1] === yard.at[1] ? yard.walls : [bend(...p)])), shops: shops.map(put), props: props.map(p => p.type === 'line' ? { ...p, a: spot(p.a), b: spot(p.b) } : put(p)), parked: parked.map(put),
   lines: Object.fromEntries(Object.entries(lines).map(([k, l]) => [k, line(l)])), riders: riders.map(r => ({ ...r, at: spot(r.at) })), people: people.map(p => p.path ? { ...p, path: line(p.path) } : put(p)),
   walks: [along([[227.6,-17],[190,-17.4]], 1.2), along([[331,-27],[290,-27.5],[268,-27.1]], -1.2), along([[121,118.5],[84,119.5],[41,119]], -1.2), along([[-5,119],[-30,120],[-52.4,119.5]], -1.2)],
-  landmarks: [{ kind: 'church', x: 204.2, z: -67.5, w: 16, n: [-1, 0], step: 1.8 }, { kind: 'theatre', x: 71, z: 7, w: 18, n: [0, -1], step: 1.6 }], // the middle of the front, how wide it is and how far its steps come out
+  landmarks: [{ kind: 'church', x: 204.2, z: -67.5, w: 16, n: [-1, 0], step: 1.8 }, { kind: 'theatre', x: 71, z: 7, w: 18, n: [0, -1], step: 1.6 }, { kind: 'palazzo', x: -29.6, z: 169.7, w: 17, n: [-1, 0], step: 1.6 }], // the middle of the front, how wide it is and how far its steps come out
   flags: [{ x: 60.2, z: 7, y: 4.6, kind: 'country' }, { x: 81.8, z: 7, y: 4.6, kind: 'town' }, { x: 208, z: 143, y: 4.6, kind: 'town' }],
   surfaces: [{ type: 'cobble', x0: 57.9, x1: 84.1, z0: -6.4, z1: 8 }, { type: 'asphalt', x0: -52, x1: 131, z0: 118, z1: 128.6 }, { type: 'gravel', x0: 42, x1: 87, z0: 128.6, z1: 146 }],
   sunk: [[174,-88,1.5,1.3,.05],[205,-22,1.8,1.4,.05],[232,-50,1.5,1.8,.05],[214,136,1.6,1.6,.05],[232,72,1.6,1.8,.05],[60,134,2,2,.06],[78,132,1.6,1.4,.06],[-56,140,1.5,1.9,.05],[128,160,1.6,2,.05],[336,60,1.6,2,.05]].map(spot),
