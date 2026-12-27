@@ -4,10 +4,22 @@
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
+Latest updates:
+
+<!-- latest: written by tools/version.sh from CHANGELOG.md -->
+
+- Three-wheeled pickup with loose boxes
+- Roof bug fix
+- Parked scooters tip over
+- New church windows
+- Map button
+
+<!-- /latest -->
+
 A 3D driving and parking game that runs in the browser, on phones and computers. Each car has a job of its own:
 
 - **Home from work**, in a small runabout: up the winding alley, past the church, and into the marked spot on the small square at home.
-- **Morning round**, in a grocer's delivery van: along the main street, round by the wine shop, and up to the kerb in front of a shop on the market square.
+- **Morning round**, in a grocer's three-wheeled pickup with loose boxes in the back: along the main street, round by the wine shop, and up to the kerb in front of a shop on the market square.
 
 Both start at the red light and take about a minute, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
 
@@ -80,6 +92,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/signs.js        # every direction sign points the right way
     node test/gesture.js      # the hand gesture works in every weather
     node test/scooter.js      # parked scooters tip, slide, bend and can be driven over
+    node test/cargo.js        # the boxes on the pickup slide; only the top one can fall off
     node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
 
@@ -122,6 +135,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/layout.js` | tools for curves, distances and lines beside a street |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
+| `js/cargo.js` | the loose boxes on the pickup |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
 | `js/signals.js` | turn signals: when a car blinks, and the relay |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |

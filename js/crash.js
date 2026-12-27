@@ -9,7 +9,7 @@ const yaw = a => ({ x: 0, y: Math.sin(-a/2), z: 0, w: Math.cos(a/2) });
 const turned = q => Math.atan2(-2*(q.x*q.z+q.w*q.y), 1-2*(q.x*q.x+q.y*q.y)); // heading of a body, like car.heading
 const mul = (a, b) => ({ x: a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y, y: a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x, z: a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w, w: a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z });
 // Shapes of the light things: boxes [x, y, z, half sizes], or a cylinder [y, half height, radius].
-const SHAPES = { barrier: { boxes: [[0, .84, 0, .62, .09, .03], [-.47, .42, 0, .03, .42, .16], [.47, .42, 0, .03, .42, .16]] }, warning: { boxes: [[0, .9, 0, .28, .24, .02], [0, .4, -.05, .2, .4, .15]] }, barrow: { boxes: [[0, .5, -.05, .28, .14, .42], [0, .2, 0, .2, .2, .55]] }, chair: { boxes: [[0, .24, 0, .19, .23, .19], [0, .68, .18, .18, .24, .03]] }, crate: { boxes: [[0, .17, 0, .3, .17, .22]] }, board: { boxes: [[0, .45, 0, .27, .45, .18]] }, bicycle: { boxes: [[0, .5, 0, .08, .42, .8]] }, bench: { boxes: [[0, .22, 0, .74, .22, .2], [0, .66, .2, .74, .2, .03]] }, bin: { drum: [.36, .36, .19], boxes: [] }, scooter: { boxes: [[0, .45, .05, .2, .32, .72]], parts: 'scooter' }, bike: { boxes: [[0, .5, 0, .08, .42, .8]] }, pot: { drum: [.21, .21, .23], boxes: [[0, .78, 0, .16, .25, .16]] }, table: { boxes: [[0, .37, 0, .4, .37, .4], [0, 2.35, 0, .5, .22, .5]] } };
+const SHAPES = { parcel: { boxes: [[0, 0, 0, .2, .12, .15]] }, barrier: { boxes: [[0, .84, 0, .62, .09, .03], [-.47, .42, 0, .03, .42, .16], [.47, .42, 0, .03, .42, .16]] }, warning: { boxes: [[0, .9, 0, .28, .24, .02], [0, .4, -.05, .2, .4, .15]] }, barrow: { boxes: [[0, .5, -.05, .28, .14, .42], [0, .2, 0, .2, .2, .55]] }, chair: { boxes: [[0, .24, 0, .19, .23, .19], [0, .68, .18, .18, .24, .03]] }, crate: { boxes: [[0, .17, 0, .3, .17, .22]] }, board: { boxes: [[0, .45, 0, .27, .45, .18]] }, bicycle: { boxes: [[0, .5, 0, .08, .42, .8]] }, bench: { boxes: [[0, .22, 0, .74, .22, .2], [0, .66, .2, .74, .2, .03]] }, bin: { drum: [.36, .36, .19], boxes: [] }, scooter: { boxes: [[0, .45, .05, .2, .32, .72]], parts: 'scooter' }, bike: { boxes: [[0, .5, 0, .08, .42, .8]] }, pot: { drum: [.21, .21, .23], boxes: [[0, .78, 0, .16, .25, .16]] }, table: { boxes: [[0, .37, 0, .4, .37, .4], [0, 2.35, 0, .5, .22, .5]] } };
 
 // A scooter, part by part: [middle, half sizes, kilograms]; the two wheels are round. The engine sits low at the back, and a small stand keeps it upright until something bumps it.
 const SCOOTER = [[[0, .3, 0], [.15, .04, .35], 10], [[0, .6, -.42], [.2, .3, .04], 9], [[.02, .5, .5], [.19, .2, .32], 54], [[0, .76, .42], [.12, .05, .3], 3], [[0, .97, -.42], [.29, .02, .03], 3], [[0, .03, .2], [.14, .03, .04], 1]], ROUND = [[[0, .2, -.6], 6], [[0, .2, .55], 9]];
@@ -36,6 +36,8 @@ class Loose {
     else { const k = SHAPES[o.kind]||{ boxes: [[0, .4, 0, o.hx, .4, o.hz]] }; const each = Math.min(o.mass, 95)/(k.boxes.length+!!k.drum); if (k.drum) put(R.ColliderDesc.cylinder(k.drum[1], k.drum[2]).setTranslation(0, k.drum[0], 0), each, .6); for (const [x, y, z, a, h, l] of k.boxes) put(R.ColliderDesc.cuboid(a, h, l).setTranslation(x, y, z), each, .5); }
     const t = { o, b, heavy, vx: 0, vz: 0, w: 0, x: o.x, z: o.z, a: o.a||0 }; b.sleep(); this.items.push(t); o.loose = t; return t;
   }
+  // Something that fell off a truck: it comes with its own place, turn and speed.
+  toss(o, p, q, v, w) { this.city.obstacles.push(o); o.gone = { vx: v.x, vz: v.z, t: 0 }; const t = this.add(o); t.hit = true; t.b.setTranslation(p, true); t.b.setRotation(q, true); t.b.setLinvel(v, true); t.b.setAngvel(w, true); o.pose = { p: [p.x, p.y, p.z], q: [q.x, q.y, q.z, q.w] }; }
   // A driver takes over again: the car is no longer a loose thing.
   drop(o) { if (o.loose) { this.w.removeRigidBody(o.loose.b); this.items = this.items.filter(t => t !== o.loose); } o.loose = o.pose = null; }
   // Someone is hit: from here until they stand again they are a set of limbs. See doll.js.
@@ -94,5 +96,5 @@ class Loose {
   free() { this.w.free(); for (const t of this.items) t.o.loose = null; }
 }
 const start = city => { if (!R) return null; return city.loose = new Loose(city); };
-root.Crash = { use, start, get ready() { return !!R; } };
+root.Crash = { use, start, get lib() { return R; }, get ready() { return !!R; } };
 })(typeof module === 'undefined' ? window : Object.assign(module.exports, { Physics: require('./physics.js').Physics, Doll: require('./doll.js').Doll }));

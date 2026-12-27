@@ -33,7 +33,7 @@ class Vehicle {
     const zf = -L*(1-front), zr = L*front;
     this.wheels = [[-1, zf], [1, zf], [-1, zr], [1, zr]].map(([side, wz], i) => {
       const load = s.mass*G*(i < 2 ? front : 1-front)/2, k = load/G*(2*Math.PI*s.rideHz)**2;
-      return { x: side*s.track/2, z: wz, load0: load, k, c: 2*s.damping*Math.sqrt(k*load/G), sag: load/k,
+      return { x: s.single && i < 2 ? 0 : side*s.track/2, z: wz, /* a single front wheel is two halves in one place */ load0: load, k, c: 2*s.damping*Math.sqrt(k*load/G), sag: load/k,
         disp: 0, spin: 0, turn: 0, steer: 0, dx: 0, dy: 0, N: load, used: 0, slip: 0, surface: 'asphalt', ground: true };
     });
     this.p = [x, world.height(x, z)+s.cgHeight, z];
@@ -94,7 +94,7 @@ class Vehicle {
     const axleTorque = this.drive(dt), driven = this.driven();
     // Ackermann steering: the inner wheel turns more than the outer one.
     const d = this.steer*s.maxSteer;
-    if (Math.abs(d) < 1e-4) W[0].steer = W[1].steer = d;
+    if (Math.abs(d) < 1e-4 || s.single) W[0].steer = W[1].steer = d;
     else { const R = s.wheelbase/Math.tan(d); W[0].steer = Math.atan(s.wheelbase/(R+s.track/2)); W[1].steer = Math.atan(s.wheelbase/(R-s.track/2)); }
 
     for (const w of W) { // suspension travel at each wheel
@@ -125,7 +125,7 @@ class Vehicle {
       const vx = dot(pv, fwd), vy = dot(pv, side), sx = vx-w.spin*s.radius;
       const surf = this.world.surface(w.px, w.pz); w.surface = surf.type;
       const slide = Math.hypot(sx, vy);
-      const mu = s.tyreGrip*surf.mu*clamp(1.06-.1*N/w.load0, .7, 1.05)*(1-.16*clamp((slide-1)/3, 0, 1));
+      const mu = s.tyreGrip*(s.single && i < 2 ? .86 : 1)*surf.mu*clamp(1.06-.1*N/w.load0, .7, 1.05)*(1-.16*clamp((slide-1)/3, 0, 1));
       const kx = 34*w.load0*(N/w.load0), ky = s.cornering*w.load0*(N/w.load0), relax = .42, calm = clamp(1-Math.abs(vx)/3, .08, 1);
       w.dx += (sx-Math.abs(vx)/relax*w.dx)*dt; w.dy += (vy-Math.abs(vx)/relax*w.dy)*dt;
       let fx = -(kx*w.dx+700*calm*sx), fy = -(ky*w.dy+3200*calm*vy);
@@ -146,6 +146,8 @@ class Vehicle {
       const cut = b/inertia*dt; w.spin = Math.abs(w.spin) <= cut ? 0 : w.spin-Math.sign(w.spin)*cut;
       w.turn += w.spin*dt;
     }
+    if (s.single) { // a little help for three wheels: past ten degrees something pushes back, so it lifts a wheel but does not lie down
+      const side = rot(this.q, [1, 0, 0]), over = side[1], lean = Math.abs(over)-.17; if (lean > 0 && up[1] > -.2) { const f = rot(this.q, [0, 0, -1]), t = Math.sign(over)*Math.min(1, lean*7)*s.mass*4.4+dot(this.w, f)*-s.mass*.35; for (let i = 0; i < 3; i++) T[i] += f[i]*t; } }
     const sp = Math.hypot(...this.v), air = -.6*s.dragArea*sp;
     for (let i = 0; i < 3; i++) F[i] += this.v[i]*air;
     const old = this.v.slice();
@@ -157,7 +159,7 @@ class Vehicle {
     const [x, y, z, w] = this.q, [a, b, c] = this.w, h = dt/2;
     const q = [x+h*(a*w+b*z-c*y), y+h*(b*w+c*x-a*z), z+h*(c*w+a*y-b*x), w-h*(a*x+b*y+c*z)], l = Math.hypot(...q);
     this.q = q.map(k => k/l);
-    this.collide();
+    this.collide(); this.cargo?.step(dt, this);
   }
   corners(grow = 0) {
     const h = this.heading, s = Math.sin(h), c = Math.cos(h), l = this.spec.length/2+grow, w = this.spec.width/2+grow, o = this.spec.centre||0;

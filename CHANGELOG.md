@@ -3,26 +3,37 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
-## 65 · Roofs
+## 66 · Three-wheeled pickup with loose boxes
+
+The delivery van is gone. The morning round is now driven in a small three-wheeled pickup.
+
+- One wheel in front, handlebars instead of a steering wheel, the driver in the middle of a narrow cab. The view from the driver's seat is new.
+- It leans in bends and can lift a wheel when it is pushed, but it does not lie down.
+- Six boxes stand loose in the back. They slide, bump and knock when it brakes, turns or hits a hole.
+- The top box can fall off when the pickup is thrown about. That costs 10 points; the others always stay on.
+- The pickup has its own top 10 and personal bests.
+- The README lists the five latest updates.
+
+## 65 · Roof bug fix
 
 - Every house now has a whole roof: two slopes, a ridge with half-round tiles, and closed gables and back walls. Before, each roof was one open slab.
 - Roofs meet at street corners and bends, in a hip or a valley. The gaps and overlaps there are gone, and eaves, gutters and stone bands run around the corner.
 - A house on a sharp corner is one house, with the same height, floors and colour on each side.
 - Buildings on the big square: the railing on top of the bank no longer floats, and the back walls that were missing are there.
 
-## 64 · Parked scooters
+## 64 · Parked scooters tip over
 
 - Every parked scooter has a new place: along a wall or in pairs by the bar, the garage and the station, and no longer in front of doors and shop windows.
 - Hit one and it behaves like 95 kilos of metal: it tips off its stand, slides and spins depending on where and how fast it was hit, and the car feels the blow.
 - Push it against a wall and it bends while the car stops. Keep your foot down and the wheels climb over it, and it is flatter afterwards.
 - Things that already lie on the road can be hit again.
 
-## 63 · Church windows
+## 63 · New church windows
 
 - The church has proper windows: a wheel of twelve stone spokes with coloured glass over the door, two tall leaded windows and a leaded fanlight. They are dark by day and glow at night. The old round window was half hidden behind a wall.
 - The two saints in their niches are now carved figures instead of blocks, and gaps under the roof are closed.
 
-## 62 · A map
+## 62 · Map button
 
 - A new button at the top opens a paper map of the town. A blue triangle shows where your car is and which way it points, a red line the way to your parking spot.
 - Drag to look around, pinch or use the mouse wheel to zoom. Time stands still while the map is open. On a keyboard, M opens and closes it.

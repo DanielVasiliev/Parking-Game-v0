@@ -10,7 +10,8 @@
 const BOARDS = {
   'home-1': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }, // to the church square, up to version 54
   'home-2': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }, // the saloon only in copies older than the van
-  'delivery-1': { par: 60, limit: 600, fastest: 30, cars: ['van65'] }
+  'delivery-1': { par: 60, limit: 600, fastest: 30, cars: ['van65'] }, // the van, up to version 65
+  'delivery-2': { par: 60, limit: 600, fastest: 30, cars: ['truck64'] }
 };
 const WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
