@@ -72,7 +72,7 @@ uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce; unifor
 uniform vec4 uHoles[6], uTrench; // a dug-up strip: x and z from, x and z to
 #endif
 #ifdef DUST
-uniform vec4 uSun; // where the sun is, and whether it is out
+uniform vec3 uMirrorSky; uniform vec4 uSun; // where the sun is, and whether it is out
 #endif
 #if defined(WET) && defined(FLOOR)
 uniform vec3 uMirrorSky, uMirrorWall, uTint[8]; uniform vec4 uLamps[8]; // lights nearby: place and brightness, and their colour. The last two are a traffic light and the player's tail lights
@@ -190,15 +190,15 @@ vShade = shade;
   let f = shader.fragmentShader.replace('#include <common>', '#include <common>'+HEAD+(kind === 'plain' ? DETAIL : kind === 'pane' ? PANE : o.dust || o.settle ? '\nvarying vec3 vOwn;' : ''));
   // Road dust low on the paint of a car, thinning out towards the windows.
   if (o.dust || o.settle) f = f.replace('#include <color_fragment>', `#include <color_fragment>
-float dust = ${o.settle ? '0.*' : ''}(1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.5+.07*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);
+float dust = ${o.settle ? '0.*' : ''}(1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.24+.03*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);
 float lying = uSnowy*smoothstep(.62, .86, vFacing.y+(texture2D(uNoise, vOwn.zx*.8).r-.5)*.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .64), lying);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, max(dust, lying));');
   // Shop glass: clear when you look straight in, and at a slant it holds the houses across the street and the sky.
-  if (kind === 'glass') f = f.replace('#include <opaque_fragment>', `{ vec3 eye = normalize(vPlace-cameraPosition), up = normalize(vFacing)*(gl_FrontFacing ? 1. : -1.); up = normalize(up+vec3(sin(vPlace.y*5.+vPlace.x*2.), sin(vPlace.x*4.+vPlace.z*3.), sin(vPlace.y*4.+vPlace.z*2.))*.006); vec3 ray = reflect(eye, up); float go = 5.5/max(.15, length(ray.xz)), high = vShadeless(vPlace, ray, go), rim = .1+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 3.);
+  if (kind === 'glass') f = f.replace('#include <opaque_fragment>', `{ vec3 eye = normalize(vPlace-cameraPosition), up = normalize(vFacing)*(gl_FrontFacing ? 1. : -1.); up = normalize(up+vec3(sin(vPlace.y*5.+vPlace.x*2.), sin(vPlace.x*4.+vPlace.z*3.), sin(vPlace.y*4.+vPlace.z*2.))*.006); vec3 ray = reflect(eye, up); float go = 5.5/max(.15, length(ray.xz)), high = vShadeless(vPlace, ray, go), rim = .16+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 2.6), glide = ray.x*4.+ray.z*4.+ray.y*5.+dot(vPlace, vec3(.35, .5, .35)), gleam = smoothstep(.5, .95, sin(glide))*.34+smoothstep(.8, .98, sin(glide*2.3+1.))*.2;
   vec3 hit = vPlace+ray*go; float cols = fract((abs(up.x) > abs(up.z) ? hit.z : hit.x)/2.6), rows = fract(high/3.2+.1), hole = smoothstep(.3, .34, cols)*smoothstep(.68, .64, cols)*smoothstep(.3, .34, rows)*smoothstep(.8, .76, rows), sky = smoothstep(9., 9.6, high), film = texture2D(uNoise, vPlace.xy*.9+vPlace.zz*.7).g;
-  outgoingLight = mix(mix(uMirrorWall*(1.3-.95*hole), vec3(.0), smoothstep(.2, -.6, high)*.7), uMirrorSky*1.1, sky)+.015*film+reflectedLight.directSpecular; diffuseColor.a = clamp(rim+.05*film, 0., 1.); }
+  outgoingLight = mix(mix(uMirrorWall*(1.3-.95*hole), vec3(.0), smoothstep(.2, -.6, high)*.7), uMirrorSky*1.1, sky)+.015*film+reflectedLight.directSpecular; outgoingLight = mix(outgoingLight, uMirrorSky*1.5, gleam/(gleam+rim)); diffuseColor.a = clamp(rim+gleam+.05*film, 0., 1.); }
 #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform vec3 uMirrorSky, uMirrorWall; float vShadeless(vec3 p, vec3 d, float go) { return d.y*go+1.3; }');
-  if (kind === 'pane') f = f.replace('#include <color_fragment>', ROOM).replace('#include <opaque_fragment>', `{ vec3 look = normalize(vViewPosition), wavy = normalize(normal+vec3(sin(vSheet.y*9.+vColor.b*40.), sin(vSheet.x*7.+vColor.b*70.), 0.)*.012), back = inverseTransformDirection(reflect(-look, wavy), viewMatrix); float slope = back.y/max(.05, length(back.xz)), rim = .06+.94*pow(1.-clamp(dot(look, wavy), 0., 1.), 4.), sky = smoothstep(.55, .72, slope+vShade.y*.09+.12*sin(vPlace.x*.9+vPlace.z*.7+back.x*6.));
-  outgoingLight = outgoingLight*(1.-rim*.8)+room*lampOn*1.15+mix(uMirrorWall*(.8+.2*sin(back.x*17.)), uMirrorSky, sky)*rim*(1.-lampOn*.6); }
+  if (kind === 'pane') f = f.replace('#include <color_fragment>', ROOM).replace('#include <opaque_fragment>', `{ vec3 look = normalize(vViewPosition), wavy = normalize(normal+vec3(sin(vSheet.y*9.+vColor.b*40.), sin(vSheet.x*7.+vColor.b*70.), 0.)*.012), back = inverseTransformDirection(reflect(-look, wavy), viewMatrix); float slope = back.y/max(.05, length(back.xz)), rim = .2+.8*pow(1.-clamp(dot(look, wavy), 0., 1.), 3.), glide = back.x*5.+back.z*5.+back.y*4.+vSheet.x*1.2+vColor.b*9., gleam = (smoothstep(.55, .95, sin(glide))+.6*smoothstep(.8, .98, sin(glide*2.3+1.)))*(1.-lampOn), sky = smoothstep(.55, .72, slope+vShade.y*.09+.12*sin(vPlace.x*.9+vPlace.z*.7+back.x*6.));
+  outgoingLight = outgoingLight*(1.-rim*.8)+room*lampOn*1.15+mix(uMirrorWall*(.8+.2*sin(back.x*17.)), uMirrorSky*1.25, sky)*rim*(1.-lampOn*.6)+uMirrorSky*gleam*.42; }
 #include <opaque_fragment>`);
   else if (kind !== 'car' && kind !== 'glass') {
     f = f.replace('#include <map_fragment>', COLOR[kind]+(kind === 'wall' ? '' : WEATHERED));
@@ -241,10 +241,10 @@ close *= mix(.5, 1., smoothstep(0., 1., spot.g));
 #endif
 reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedLight.indirectSpecular *= mix(${kind === 'car' ? 'vec3(.75)' : 'uBounce*.45'}, vec3(1.), open)*close; reflectedLight.directDiffuse *= mix(1., close, .3);
 #if defined(DUST) && defined(USE_ENVMAP) && defined(ENVMAP_TYPE_CUBE_UV)
-{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, up); float rim = .07+.75*pow(1.-clamp(-dot(eye, up), 0., 1.), 3.5), lit = smoothstep(.1, .6, dot(reflectedLight.directDiffuse, vec3(1.))/max(.03, dot(diffuseColor.rgb, vec3(1.)))), sun = max(0., dot(ray, uSun.xyz));
-  ray.xz += vec2(sin(vPlace.z*.42+vPlace.x*.13), sin(vPlace.x*.42-vPlace.z*.13))*.3; vec3 seen = textureCubeUV(envMap, normalize(ray), .13).rgb; float out_ = smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); seen *= out_; reflectedLight.indirectSpecular *= mix(.3, 1., out_); // from the driver's seat you see the inside, where no sky is mirrored
+{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, up); float rim = mix(.2, 1., pow(1.-clamp(-dot(eye, up), 0., 1.), 2.6)), lit = .3+.7*smoothstep(.1, .6, dot(reflectedLight.directDiffuse, vec3(1.))/max(.03, dot(diffuseColor.rgb, vec3(1.)))), sun = max(0., dot(ray, uSun.xyz));
+  ray.xz += vec2(sin(vPlace.z*.42+vPlace.x*.13), sin(vPlace.x*.42-vPlace.z*.13))*.3; vec3 seen = textureCubeUV(envMap, normalize(ray), .09).rgb; float glide = ray.x*3.+ray.z*3.+ray.y*2.+vOwn.z*2.1+vOwn.y*1.3, sheen = smoothstep(.62, .97, sin(glide))+.55*smoothstep(.86, .99, sin(glide*1.7+2.)); seen += uMirrorSky*sheen*1.6*(1.-.6*abs(up.y)); /* the last part: flat sheet metal catches a band of light that wanders along */ float out_ = smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); seen *= out_; reflectedLight.indirectSpecular *= mix(.3, 1., out_); // from the driver's seat you see the inside, where no sky is mirrored
   // the houses slide over the paint as the car drives
-  reflectedLight.directSpecular += (pow(sun, 1600.)*14.+pow(sun, 70.)*.22)*uSun.w*lit*(1.-dust)*(1.-lying)*smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular*.6, seen, rim)*(1.-dust)*(1.-lying)+seen*.05*(1.-dust); }
+  reflectedLight.directSpecular += (pow(sun, 900.)*22.+pow(sun, 60.)*.5)*uSun.w*lit*(1.-dust)*(1.-lying)*smoothstep(1.1, 1.9, distance(vPlace, cameraPosition)); float coat = rim*(1.-dust*.75)*(1.-lying)*out_; vec3 deep = (1.-coat)*mix(vec3(.86-.26*dot(diffuseColor.rgb, vec3(.33))), diffuseColor.rgb/max(.05, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), .3); reflectedLight.directDiffuse *= deep; reflectedLight.indirectDiffuse *= deep; reflectedLight.indirectSpecular = reflectedLight.indirectSpecular*.4*(1.-coat)+seen*coat*1.15; } // a clear coat over the paint: what it mirrors it takes from the colour below
 #endif
 #if defined(WET) && !defined(WALL)
 #ifdef FLOOR

@@ -6,7 +6,7 @@ def sides(y, z): # half the width of the cab: narrow in front, leaning in above 
     w = .605-.150*np.clip((.42-z)/.86, 0, 1.1)**1.7-.105*np.clip((y-.96)/.6, 0, 1.2)**1.25; return w-.10*np.clip((.60-y)/.26, 0, 1.2)**2*np.clip((.35-z)/.5, 0, 1)
 def front(x, y): return NOSE+.26*np.abs(x/.5)**2.5+.30*np.clip(y-.99, 0, 1)**1.05+.10*np.clip((.62-y)/.28, 0, 1.2)**2+.02*np.clip((y-.66)/.34, 0, 1)**2
 def hull(p):
-    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; d = both(x-sides(y, z), y-(1.555-.05*(x/.5)**2-.045*np.clip((.3-z)/.5, 0, 1.2)**2-.012*np.clip((z-.5)/.4, 0, 1)**2), .13); d = both(d, (front(x, y)-z)*.93, .10); d = both(d, z-REAR, .05); return both(d, .345+.10*np.clip((.16-z)/.42, 0, 1)-y, .06)
+    x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; d = both(x-sides(y, z), y-(1.555-.05*(x/.5)**2-.045*np.clip((.3-z)/.5, 0, 1.2)**2-.012*np.clip((z-.5)/.4, 0, 1)**2), .13); d = both(d, (front(x, y)-z)*.93, .10); d = both(d, z-REAR, .09); return both(d, .345+.10*np.clip((.16-z)/.42, 0, 1)-y, .06)
 SIDE = [(-.10, 1.035), (.60, 1.035), (.60, 1.375), (.56, 1.41), (.075, 1.41), (.045, 1.395)]
 def window(x, y, half, low, high, lean, r): q = np.column_stack([np.abs(x)-(half-lean*(y-low))+r, np.abs(y-(low+high)/2)-(high-low)/2+r]); return np.linalg.norm(np.maximum(q, 0), axis=1)+np.minimum(q.max(1), 0)-r
 WIND, BACK = (.425, 1.045, 1.42, .12, .07), (.34, 1.09, 1.36, .06, .05)
@@ -31,7 +31,7 @@ FLOOR, SIDES, HALF, HEAD = .545, .85, .615, .985
 CHROME, DARK, STEEL, RUBBER, IVORY, WOOD, IRON = '#d9d7cf', '#12110f', '#b9b8b2', '#171614', '#d9d1bb', '#7d6348', '#2b2825'
 def make(level):
     fine = level == 0; few = lambda a, b: a if fine else b; sg = few(26, 12); W = '#ffffff'; box = lambda lot, c, h, col: lot.append((crate(c, h), col))
-    paint = [(surface(body, (0, .28, -.54), (.70, 1.64, .98), few(.0095, .018), goal=few(8000, 2000)), W)]
+    paint = [(surface(body, (0, .28, -.54), (.70, 1.64, .98), few(.0095, .018), goal=few(8000, 2000), skin=hull), W)]
     guard = lambda p: np.maximum(np.abs(drum(p, (0, R+.015, 0), .272, .082, 0, .05))-.006, .275+.35*np.clip(p[:, 2], -.3, .3)-p[:, 1]); paint.append((surface(guard, (0, .15, -.32), (.12, .54, .28), few(.0075, .014), goal=few(1500, 500)), W)) # the mudguard turns with nothing: it hangs from the cab
     chrome, trim, head, tail, seats = [], [], [], [], []; seam = lambda pts, n=22, r=.003: trim.append((tube(along(pts, few(n, 8)), r, 5), DARK))
     for s in (1, -1): paint.append((tube(along([(0, .985, NOSE), (s*.22, .985, NOSE), (s*.42, .985, -.25), (s*.52, .985, 0), (s*.60, .985, .5), (s*.60, .985, .86)], few(50, 18), -.002), .008, few(8, 5)), W)) # crease under the windows

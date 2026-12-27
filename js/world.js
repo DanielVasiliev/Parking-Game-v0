@@ -133,7 +133,7 @@ function* steps(city, weather, time, wkey) {
       if (cord) { const k = new Parts; k.box(L/2, 0, 0, L, .012, .012, '#cfc8b8'); g.add(new T.Mesh(k.geo(), stuff)); }
       for (let s = cord ? .9 : .06+own()*.15; s < L-.3;) { const kind = any(cord ? ['sheet', 'sheet', 'shirt', 'towel'] : ['shirt', 'towel', 'towel', 'socks', 'shirt']), w = Math.min(L-s-.04, kind === 'sheet' ? 1.1+own()*.4 : kind === 'shirt' ? .56 : kind === 'socks' ? .3 : .36+own()*.16); if (w < .25) break; const q = Water.cloth(kind, w, own, any(['#f0ebdf','#e8e2d2','#b9685a','#8398a4','#d3b77e','#efe9db','#7d8c74','#c9a09a'])); q.position.x = s; g.add(q); s += w+.03+own()*(cord ? .5 : .1); }
       root.add(g); } }
-  const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
+  const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .15, envMapIntensity: 1.5 }), 'car', { settle: true }); enamel.userData.shiny = true;
   const make = {
     scooter: (k, p) => scooter(k, p),
     pot(k, p, leaves) { k.of('stone').add(new T.CylinderGeometry(.24, .17, .42, 14), '#b0623f', new T.Matrix4().setPosition(0, .21, 0)).add(new T.CylinderGeometry(.255, .25, .06, 14), '#b86a46', new T.Matrix4().setPosition(0, .4, 0)).of(); const flower = rnd() < .4; for (let i = 0; i < 15; i++) leaves.add((rnd()-.5)*.36, .52+rnd()*.5, (rnd()-.5)*.36, .15+rnd()*.09, pick(['#5f8f4e','#6f9d58','#507d44']), 'broad', 3); if (flower) for (let i = 0; i < 7; i++) leaves.add((rnd()-.5)*.44, .7+rnd()*.42, (rnd()-.5)*.44, .08, '#d8505a', 'bloom', 2); },

@@ -266,7 +266,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 18. Picture
 
-- **18.1 Gloss and reflections.** Paint, chrome and car windows mirror a painted street that fits the time of day and weather, and it slides over the car as it drives.
+- **18.1 Gloss and reflections.** Paint has a clear coat: it, chrome and car windows mirror a painted street that fits the time of day and weather, with bright bands that slide over the car as it or the camera moves. Light also slides over house and shop windows.
 - **18.2 Sun glints.** Bright points on cars that stand in the light.
 - **18.3 Glow.** A soft shine around headlights, tail lights, traffic lights and other bright spots.
 - **18.4 Reflections on wet stones.** Street lamps, traffic lights and the player's tail lights draw streaks.

@@ -32,7 +32,7 @@ def outline(q, pts):  # signed distance to a closed polygon in 2D
 
 def gradient(f, p, e=1e-3):
     return np.stack([(f(p+d)-f(p-d))/(2*e) for d in np.eye(3)*e], 1)
-def surface(f, low, high, step, mirror=True, goal=None, keep=None):
+def surface(f, low, high, step, mirror=True, goal=None, keep=None, skin=None):
     """Mesh of f = 0 inside a box. mirror: only x >= 0 is made and copied over. keep(points) drops triangles."""
     low, high = np.array(low, float), np.array(high, float)
     if mirror: low[0] = -step*2
@@ -50,12 +50,16 @@ def surface(f, low, high, step, mirror=True, goal=None, keep=None):
         e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); b = np.unique(u[c == 1]); b = b[P[b, 0] < step*1.5]; P[b, 0] = 0; P[P[:, 0] < 1e-3, 0] = 0
     if keep is not None: F = F[keep(P[F].mean(1))]
     area = np.linalg.norm(np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]), axis=1); F = F[area > 1e-9]
-    return corners(f, P, F, mirror)
-def corners(f, P, F, mirror):
-    """Normals from the formula, but split where a face and the formula disagree, so creases stay sharp."""
+    return corners(f, P, F, mirror, skin)
+def corners(f, P, F, mirror, skin=None):
+    """Normals from the formula, but split where a face and the formula disagree, so creases stay sharp.
+    skin: the shape before anything was cut out of it. Faces on it take its normals, so reflections run smoothly up to an opening."""
     fn = np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]); fn /= np.linalg.norm(fn, axis=1, keepdims=True)+1e-12; mid = P[F].mean(1)
     V, N, I, seen = [], [], [], {}
     inward = P[F]*.93+mid[:, None]*.07; G = gradient(f, inward.reshape(-1, 3), 2e-3).reshape(-1, 3, 3); G /= np.linalg.norm(G, axis=2, keepdims=True)+1e-12
+    if skin is not None:
+        S = gradient(skin, P[F].reshape(-1, 3), 2e-3).reshape(-1, 3, 3); S /= np.linalg.norm(S, axis=2, keepdims=True)+1e-12
+        on = (np.abs(skin(P[F].reshape(-1, 3))).reshape(-1, 3) < .009).all(1) & ((S*fn[:, None]).sum(2) > .6).all(1); G[on] = S[on]
     for t in range(len(F)):
         for c in range(3):
             n = G[t, c] if G[t, c]@fn[t] > .55 else fn[t]; k = (int(F[t, c]), *np.round(n*7).astype(int)); 
