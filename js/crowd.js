@@ -76,7 +76,7 @@ function driver(look, place, stick, level = 0) {
     const P = Doll.places(hip, Q, 1, joints); nod.set(P[2][0]-rest[0], P[2][1]-rest[1], P[2][2]-rest[2]);
     Q.forEach((_, i) => bones[i].matrix.makeRotationFromQuaternion(q.set(...Q[i])).setPosition(...P[i])); if (inside) bones[2].matrix.makeScale(1e-4, 1e-4, 1e-4).setPosition(...P[2]);
     let knob = null; if (stick) { stick.updateMatrix(); knob = V(0, .3, 0).applyMatrix4(stick.matrix).add(V(.01, .035, .045)); }
-    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } const speaks = mood?.w > .001 && (h.side < 0) === (mood.open && !inside); arm(P, h.side < 0 ? 3 : 4, hand, h.side, h.side < 0 ? { w: out } : null, speaks ? speech(mood, h.side, inside) : null); }
+    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } if (h.side > 0 && mood?.horn > .001) hand.lerp(V(-place.x+.03, place.y-.02, place.wheel+.085), mood.horn); const speaks = mood?.w > .001 && (h.side < 0) === (mood.open && !inside); arm(P, h.side < 0 ? 3 : 4, hand, h.side, h.side < 0 ? { w: out } : null, speaks ? speech(mood, h.side, inside) : null); }
   }
   return { g, nod, update };
 }

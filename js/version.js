@@ -1,1 +1,1 @@
-window.VERSION = 40; // written by tools/version.sh
+window.VERSION = 41; // written by tools/version.sh

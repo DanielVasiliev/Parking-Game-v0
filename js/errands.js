@@ -109,7 +109,7 @@ class Errands {
     // Look a little ahead along the way and steer for that point.
     const ahead = .55+p.pace*.45, pt = this.along(p, a, ahead), dx = pt[0]-p.x, dz = pt[1]-p.z, l = Math.hypot(dx, dz)||1; a.side += clamp((a.shift||0)-a.side, -dt*.9, dt*.9); const k = last ? Math.min(1, left/1.2) : 1, want = Math.atan2(dx-dz/l*a.side*k, -(dz+dx/l*a.side*k)), off = this.turn(p, want, dt);
     a.sense -= dt; if (a.sense <= 0) { a.sense = .05; this.sense(p, a, dx/l, dz/l, left); }
-    let v = p.speed*(this.wet ? 1.12 : 1)*(1-.45*(p.sore||0))*(p.bag ? .94 : 1); v *= off > 1.1 ? .12 : 1-.45*off; if (last) v = Math.min(v, .25+left*1.3); v = Math.min(v, a.most??9); return Math.max(0, v);
+    let v = p.speed*(this.wet ? 1.12 : 1)*(1-.45*(p.sore||0))*(p.bag ? .94 : 1)*(p.hurry > 0 ? 1.6 : 1); v *= off > 1.1 ? .12 : 1-.45*off; if (last) v = Math.min(v, .25+left*1.3); v = Math.min(v, a.most??9); return Math.max(0, v);
   }
   along(p, a, d) { const w = a.way; let i = a.i, x = p.x, z = p.z; { const [u, v] = w[i-1], [s, t] = w[i], l = Math.hypot(s-u, t-v)||1, k = clamp(((p.x-u)*(s-u)+(p.z-v)*(t-v))/(l*l), 0, 1); x = u+(s-u)*k; z = v+(t-v)*k; } for (; i < w.length; i++) { const [u, v] = w[i], l = Math.hypot(u-x, v-z); if (l >= d) return [x+(u-x)*d/l, z+(v-z)*d/l]; d -= l; x = u; z = v; } return w[w.length-1]; }
   // What is in the way: people to pass, things to go round, cars to wait for.

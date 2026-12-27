@@ -47,6 +47,7 @@ Edit a file and reload the page to see the change. Every update of the `main` br
 | Park, which ends the run | P | P |
 | Camera | C | camera button |
 | Hand gesture at whoever is in front (two take turns) | G | 🤌🏼 button |
+| Horn, for as long as it is held (people do not like it) | H | Horn button |
 
 ## Test it
 
@@ -61,6 +62,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/bests.js        # which of your runs are kept as your best
+    node test/horn.js         # what your horn does to people and to other drivers
 
 All of them at once: `sh test/all.sh`
 

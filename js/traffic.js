@@ -151,7 +151,7 @@ class Traffic {
       if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = Math.atan2(Math.sin(o.a-h), Math.cos(o.a-h))/dt; this.point(a, dt); }
     }
     this.walk(dt, player, run);
-    this.soon = this.soon.filter(q => { if (q.t > this.t) return true; this.events.push({ type: 'yell', on: this.people.includes(q.at) ? 'people' : 'drivers', x: q.at.x, z: q.at.z, look: q.look, mood: q.mood }); return false; });
+    this.soon = this.soon.filter(q => { if (q.t > this.t) return true; if (q.horn) { if (!q.horn.gone) this.horn(q.horn, q.style); return false; } this.events.push({ type: 'yell', soft: q.soft||1, on: q.as||(this.people.includes(q.at) ? 'people' : 'drivers'), x: q.at.x, z: q.at.z, look: q.look, mood: q.mood }); return false; });
   }
   // Horns and shouts. "who" is what stands in the way, "gap" how far off it is.
   irk(a, dt, player, run, who, gap) {
@@ -164,6 +164,34 @@ class Traffic {
     this.horn(a, n < 4.5 ? 'tap' : n < 9 ? 'double' : this.rand() < .5 ? 'long' : 'double'); if (n > 6 && this.rand() < .6) this.yell(a.o, a.driver, 'angry', .7);
   }
   horn(a, style) { this.events.push({ type: 'horn', x: a.o.x, z: a.o.z, kind: a.type, style }); }
+  // The player's horn, once for every second it is held. Everybody near looks up. Whoever walks in front of the car hurries, and the
+  // nearest few stop to say what they think of it. Drivers answer in their own language: with the horn.
+  honk(player) {
+    const s = Math.sin(player.heading), c = Math.cos(player.heading), half = player.spec.width/2, reach = this.city.weather === 'Rain' ? 18 : 24, cross = [];
+    const from = (x, z) => { const dx = x-player.p[0], dz = z-player.p[2], f = dx*s-dz*c, r = dx*c+dz*s, d = Math.hypot(dx, dz); return { f, r, d, far: d*(f > 0 ? 1 : 1.7)+Math.abs(r)*.3 }; };
+    for (const p of this.people) {
+      if (p.floor != null || p.doll || p.mount > 0 || p.away || p.state === 'jump' || p.state === 'aside') continue; const at = from(p.x, p.z); if (at.d > reach) continue;
+      p.heard = 1.6+this.odd(); p.notice = Math.min(1.6, (p.notice||0)+1.1); if (at.f > 0 && at.f < 11 && Math.abs(at.r) < half+.8) p.hurry = 2.4; if (at.far < 17) cross.push([at.far, p]);
+    }
+    cross.sort((a, b) => a[0]-b[0]).slice(0, 3).forEach(([, p], i) => {
+      p.vexed = (p.vexed||0)+1; if (p.ire > 0) { p.ire = Math.max(p.ire, 1.6); return; } p.ire = 2.1+this.odd()*1.1; p.fuse = (p.hurry > 0 ? 1.2 : .3)+i*.45+this.odd()*.25; p.manner = Math.floor(this.odd()*3);
+      p.kept = 0; p.shout = !i || this.odd() < .4;
+    });
+    const back = this.riders.filter(a => !a.gone && !a.off && !a.wait && this.t > (a.reply||0)).map(a => [from(a.o.x, a.o.z), a]).filter(q => q[0].far < 19).sort((a, b) => a[0].far-b[0].far)[0];
+    if (back) { const a = back[1]; a.vexed = (a.vexed||0)+1; a.reply = this.t+2.5+this.odd()*2; if (this.odd() < .75) this.soon.push({ t: this.t+.7+this.odd()*.6, horn: a, style: ['tap', 'double', 'long'][Math.min(2, a.vexed-1)] }); if (this.odd() < .5) this.yell(a.o, a.spec ? a.driver : a.who.look, 'angry', 1.1+this.odd()*.6); }
+  }
+  // Upset by the horn: stop, face the car, let the hands speak. True while nothing else is on their mind. "mad" is how far the arms are up.
+  vent(p, dt, player) {
+    p.heard = Math.max(0, (p.heard||0)-dt); p.hurry = Math.max(0, (p.hurry||0)-dt); if (!(p.ire > 0) && !p.mad) return false; if (p.fuse > 0) { p.fuse -= dt; return false; }
+    if (!p.mad && p.pace > .2 && p.kept < 3.5 && this.errands.town.isRoad(p.x, p.z)) { p.kept += dt; return false; } // off the road first
+    const a = p.plan, busy = p.act === 'dig' || p.act === 'lean' || p.act === 'write' || p.act === 'place', sits = p.pose === 'sit', still = p.state === 'stay', free = still || p.state === 'walk' && (!a || a.phase !== 'do' || ['window', 'fountain', 'beat'].includes(a.place?.type));
+    if (busy || !sits && !free || sits && !still && a?.k !== 2) { p.ire = p.mad = 0; return false; }
+    if (p.shout) { p.shout = false; this.soon.push({ t: this.t+.15, at: p, look: p.look, mood: 'angry', as: 'drivers', soft: p.vexed > 2 ? 1 : .7 }); }
+    p.ire -= dt; p.mad = clamp((p.mad||0)+(p.ire > .3 ? dt*4.5 : -dt*3), 0, 1); if (p.ire <= 0 && !p.mad) { p.ire = 0; return false; }
+    if (sits) return false; if (still && p.faced === undefined) p.faced = p.face;
+    const want = p.ire > .3 || !still ? Math.atan2(player.p[0]-p.x, p.z-player.p[2]) : p.faced; p.rate ??= 0; this.errands.turn(p, want, dt, 5); p.pace = Math.max(0, p.pace-3.2*dt); p.step = (p.step||0)+(Math.max(p.pace, Math.min(.42, Math.abs(p.rate)*.2))-(p.step||0))*Math.min(1, dt*10); p.phase += p.step*dt*2*Math.PI/Doll.stride(p.step, p.size);
+    p.vx = Math.sin(p.face)*p.pace; p.vz = -Math.cos(p.face)*p.pace; const x = p.x+p.vx*dt, z = p.z+p.vz*dt; if (!this.city.inside(x+p.vx*.12, z+p.vz*.12)) { p.x = x; p.z = z; } return true;
+  }
   yell(at, look, mood, wait = 0) { this.soon.push({ t: this.t+wait, at, look, mood }); }
   // Something banged at [x, z]: whoever stands close and is on their feet may gasp.
   gasp(x, z, speed) { if (speed < 1.2 || this.t < (this.hush||0)) return; const p = this.people.filter(q => !q.doll && Math.hypot(q.x-x, q.z-z) < 15).sort((a, b) => Math.hypot(a.x-x, a.z-z)-Math.hypot(b.x-x, b.z-z))[0]; if (p && this.odd() < .75) { this.hush = this.t+5; this.yell(p, p.look, 'shock', .3+this.odd()*.35); } }
@@ -189,7 +217,7 @@ class Traffic {
         const loud = (player.spec.engine.electric ? .1 : .3+.5*player.throttle)+Math.min(.6, v*.03)+(player.wheels.some(w => w.slip > 2 && w.N > 200) ? .6 : 0), far = (4+7*loud)*(this.city.weather === 'Rain' ? .65 : 1); if (d < far) rate += 4*p.wits*(1-d/far); }
       p.notice = rate ? Math.min(1.6, (p.notice||0)+rate*.06) : Math.max(0, (p.notice||0)-.03); }
     if (!p.saw && p.notice >= 1) { p.saw = true; const behind = -dx*Math.sin(p.face)+dz*Math.cos(p.face) < 0; p.react = (.14+this.rand()*.2+(behind ? .18 : 0)+(p.pose === 'sit' ? .35 : 0))/p.quick; } else if (p.saw && p.notice < .4) p.saw = false;
-    if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
+    if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
   }
   walk(dt, player, run) {
     const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player);
@@ -218,6 +246,7 @@ class Traffic {
       if (p.state === 'jump') { p.jump += dt; const t = Math.min(1, p.jump/p.leap), u = sure ? t : Math.max(0, (t-.15)/.85); p.x = p.fx+p.jx*u; p.z = p.fz+p.jz*u; p.pace = 0; if (t === 1) { p.vx = p.vz = 0; if (!sure) p.face += wrap(Math.atan2(-dx, dz)-p.face)*Math.min(1, dt*3); } if (p.jump > 3.4) this.resume(p); continue; }
       if (p.state === 'aside') { // hurry out of the way, then watch the car go by
         const clear = Math.abs(side) > half+.62 || !inWay, [ux, uz] = p.way1, go = !clear && !this.city.inside(p.x+ux*.35, p.z+uz*.35); p.pace = go ? 2.3*p.quick : 0; p.x += ux*p.pace*dt; p.z += uz*p.pace*dt; p.step = p.pace; p.phase += p.pace*dt*2*Math.PI/Doll.stride(p.pace, p.size); p.face += wrap((go ? Math.atan2(ux, -uz) : Math.atan2(-dx, dz))-p.face)*Math.min(1, dt*(go ? 9 : 3)); p.idle = go ? 0 : p.idle+dt; if (p.idle > (fast > .7 && front > -s.length ? 3 : 1.1)) { if (this.odd() < .4) this.yell(p, p.look, 'relief', .1); this.resume(p); } continue; }
+      if (this.vent(p, dt, player)) continue; if (p.faced !== undefined && p.state === 'stay') { if (this.errands.turn(p, p.faced, dt, 2.5) < .03) p.faced = undefined; continue; }
       if (p.state === 'stay') continue;
       if (p.plan && p.state !== 'wait') { this.errands.step(p, dt, player); continue; }
       if (p.state === 'wait') { const w = p.when; if (run.go && Math.hypot(player.p[0]-w[0], player.p[2]-w[1]) < w[2]) p.state = 'walk'; if (p.plan || p.state === 'wait') continue; }
