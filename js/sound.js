@@ -12,7 +12,7 @@ function start() {
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
     e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1) };
     const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
-    e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out); learn();
+    e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out);
   } catch { ac = null; }
 }
 const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, .035);
@@ -37,12 +37,17 @@ function horn(at) {
   const [notes, loud] = HORN[at.kind]||HORN.city65, out = spot(at, loud), body = ac.createBiquadFilter(), off = 1+((at.x*7.3+at.z*3.1)%1)*.05; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 9; body.connect(out);
   for (const [s, l] of BEATS[at.style]||BEATS.tap) for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(), g = ac.createGain(), f = n*off*k; o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.93, t+s); o.frequency.exponentialRampToValueAtTime(f, t+s+.05); g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(.4, t+s+.018); g.gain.setValueAtTime(.4, t+s+l); g.gain.linearRampToValueAtTime(0, t+s+l+.05); o.connect(g).connect(body); o.start(t+s); o.stop(t+s+l+.07); }
 }
-// Short Italian words, one recording cut into pieces. See sounds/SOURCES.md.
+// What people call out, in the language of the place: "drivers" shout from their cars, "people" on foot only mutter.
+// Each is one recording cut into pieces, sounds/<language>-<who>. See sounds/SOURCES.md.
+const LOUD = { drivers: .5, people: .3 }; let tongue = '';
 function say(mood, sex, at) {
-  if (!e || !words || ac.currentTime-spoke < .9) return; const all = words.list.filter(w => w.mood.includes(mood)), fit = all.filter(w => w.sex === sex), pick = (fit.length ? fit : all).filter(w => w !== words.last); if (!pick.length) return;
-  const w = words.last = pick[Math.floor(Math.random()*pick.length)], s = ac.createBufferSource(); spoke = ac.currentTime; s.buffer = words.sound; s.playbackRate.value = .97+Math.random()*.07; s.connect(spot(at, .62)); s.start(0, w.at, w.long);
+  const set = words?.[at.on]; if (!e || !set || ac.currentTime-spoke < .9) return; const all = set.list.filter(w => w.mood.includes(mood)), fit = all.filter(w => w.sex === sex), free = (fit.length ? fit : all), pick = free.filter(w => !set.past.includes(w.word)), from = pick.length ? pick : free; if (!from.length) return;
+  const w = from[Math.floor(Math.random()*from.length)], s = ac.createBufferSource(); set.past = [w.word, ...set.past].slice(0, 3); spoke = ac.currentTime; s.buffer = set.sound; s.playbackRate.value = .96+Math.random()*.08; s.connect(spot(at, LOUD[at.on])); s.start(0, w.at, w.long);
 }
-async function learn() { try { const list = await (await fetch('sounds/voices.json')).json(), sound = await ac.decodeAudioData(await (await fetch('sounds/voices.mp3')).arrayBuffer()); words = { list, sound }; } catch (x) { console.warn('No voices:', x); } }
+async function learn(language) {
+  if (!ac || !language || language === tongue) return; tongue = language; const all = {};
+  await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
+}
 function quiet() { if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, horn, say, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, horn, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

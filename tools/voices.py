@@ -1,4 +1,4 @@
-"""Builds sounds/voices.mp3 and voices.json from single Italian words of the Multilingual Spoken Words Corpus.
+"""Builds sounds/it-drivers.mp3 and .json from single Italian words of the Multilingual Spoken Words Corpus.
 
   python3 -I tools/voices.py <folder with clips/ and it_splits.csv> <output folder>
 
@@ -44,5 +44,5 @@ gap, out, listing = np.zeros(int(.25*SR), np.float32), [], []; at = 0
 for word, x in found:
     y = call(x['y']); out += [gap, y]; at += len(gap); listing.append({'word': word, 'mood': MOOD[word].split(), 'sex': x['sex'], 'at': round(at/SR-.02, 3), 'long': round(len(y)/SR+.08, 3)}); at += len(y)
 OUT.mkdir(exist_ok=True); sf.write('/tmp/voices.wav', np.concatenate(out+[gap]), SR)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/voices.wav', '-b:a', '56k', '-map_metadata', '-1', str(OUT/'voices.mp3')], check=True); (OUT/'voices.json').write_text(json.dumps(listing).replace('}, {', '},\n {')+'\n')
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/voices.wav', '-b:a', '56k', '-map_metadata', '-1', str(OUT/'it-drivers.mp3')], check=True); (OUT/'it-drivers.json').write_text(json.dumps(listing).replace('}, {', '},\n {')+'\n')
 print(len(listing), 'words', round(at/SR, 1), 's')
