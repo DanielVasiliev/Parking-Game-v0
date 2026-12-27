@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 54 · Real horns
+
+- The horns are now recordings of real ones instead of tones made in code: a bleat for the small car, two notes for the saloon, a thin croak for scooters.
+- Your horn sounds for as long as you hold the button, and ends the way the real one did.
+- Other cars each have a slightly different pitch.
+
 ## 53 · The station
 
 - The outer street in the south now opens onto a small square with a railway station: a waiting room, a ticket window, a clock and a covered platform.
