@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 70 · Glossier cars and glass
+
+- Paint now looks freshly polished: a clear coat with bright bands and sun glints that slide over the car as it or the camera moves, by day too. On every car, the pickup and the scooters.
+- Chrome and car windows shine more, and light slides over the panes of houses and shops.
+- Less dust on the paint, and the pickup's panels are smoother, so that highlights run clean up to the windows.
+
 ## 69 · List of all features
 
 - `FEATURES.md` lists every feature of the game, in groups and with numbers, and says which ones an automatic test covers.

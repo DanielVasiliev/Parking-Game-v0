@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Glossier cars and glass
 - List of all features
 - Parked scooters react like ridden ones
 - Reflections and glow
 - Three-wheeled pickup with loose boxes
-- Roof bug fix
 
 <!-- /latest -->
 

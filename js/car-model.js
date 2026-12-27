@@ -164,8 +164,8 @@ function wheel(s) {
 
 const mats = () => { const m = {
   paint: new T.MeshStandardMaterial({ roughness: .32, metalness: .15, envMapIntensity: .9, side: T.DoubleSide }),
-  glass: new T.MeshStandardMaterial({ color: '#2a3a38', roughness: .06, metalness: .1, envMapIntensity: 1.6, transparent: true, opacity: .2, depthWrite: false }),
-  chrome: new T.MeshStandardMaterial({ color: '#d8d6cf', roughness: .16, metalness: 1, envMapIntensity: 1.25 }),
+  glass: new T.MeshStandardMaterial({ color: '#2a3a38', roughness: .03, metalness: .25, envMapIntensity: 2.6, transparent: true, opacity: .2, depthWrite: false }),
+  chrome: new T.MeshStandardMaterial({ color: '#d8d6cf', roughness: .11, metalness: 1, envMapIntensity: 1.75 }),
   trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .35 }),
   seats: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
   head: new T.MeshStandardMaterial({ color: '#fff7dc', emissive: '#ffe9b0', emissiveIntensity: 0 }),
@@ -174,7 +174,7 @@ const mats = () => { const m = {
 // Seen from inside, the body is lined with dark cloth. Glass is clearest when you look straight at it and shows the sky at a slant.
 const also = (m, key, from, to) => { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first(s, r); s.fragmentShader = s.fragmentShader.replace(from, to); }; const was = m.customProgramCacheKey; m.customProgramCacheKey = () => was()+key; return m; };
 const lined = m => also(m, 'lined', '#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.13, .1, .075);');
-const clear = m => also(m, 'clear', '#include <opaque_fragment>', `{ float slant = pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 3.), shine = dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular, vec3(.33)); diffuseColor.a = clamp(mix(opacity, .75, slant)+shine*.5, 0., .92); }
+const clear = m => also(m, 'clear', '#include <opaque_fragment>', `{ float slant = pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 3.), shine = dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular, vec3(.33)); diffuseColor.a = clamp(mix(opacity, .75, slant)+shine*.85, 0., .94); }
 #include <opaque_fragment>`);
 
 // The face of the speedometer, and the angle of its hand at each speed.
