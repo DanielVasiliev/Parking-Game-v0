@@ -1,4 +1,4 @@
-// Sound: engine firing pulses, tyre squeal, stones, rain and horns are generated; voices are short recordings.
+// Sound: tyre squeal, stones, rain and horns are generated; the engine (motor.js), voices and thumps are recordings.
 (function () {
 let ac, e, on = true;
 function start() {
@@ -17,9 +17,16 @@ function start() {
   } catch { ac = null; }
 }
 const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, .035);
-function update(car, wet) {
-  if (!e) return; const s = car.spec.engine, f = Math.max(12, car.rpm/60*(s.cylinders||2)/2), slip = Math.max(...car.wheels.map(w => w.ground ? w.slip : 0)), v = Math.abs(car.speed);
-  set(e.a.o.frequency, f); set(e.b.o.frequency, f/2); set(e.c.o.frequency, f*2.01); set(e.low.frequency, 220+car.rpm*.13+car.throttle*650); set(e.eng.gain, .05+car.throttle*.075+car.rpm/s.redline*.03);
+// The recordings that belong to this engine. Until they are there, or for an engine without any, simple tones take their place.
+let motor = null; const banks = {}, BANK = { 2: 'twin', 4: 'four' };
+function engine(car, inside) {
+  const s = car.spec.engine, kind = s.electric ? null : BANK[s.cylinders]; if (motor && motor.kind !== kind) { motor.stop(); motor = null; } if (!kind) return false;
+  const bank = banks[kind] ??= (() => { const b = {}; (async () => { try { const file = `sounds/engine-${kind}`, list = await (await fetch(file+'.json')).json(); b.sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); b.list = list; } catch (x) { console.warn('No engine sound:', x); } })(); return b; })(); if (!bank.list) return false;
+  if (!motor) { motor = new Motor.Motor(ac, bank.sound, bank.list, e.out); motor.kind = kind; } motor.set(car.rpm, car.throttle, s.idle, s.redline, inside); return true;
+}
+function update(car, wet, inside) {
+  if (!e) return; const s = car.spec.engine, real = engine(car, inside), f = Math.max(12, car.rpm/60*(s.cylinders||2)/2), slip = Math.max(...car.wheels.map(w => w.ground ? w.slip : 0)), v = Math.abs(car.speed);
+  set(e.a.o.frequency, f); set(e.b.o.frequency, f/2); set(e.c.o.frequency, f*2.01); set(e.low.frequency, 220+car.rpm*.13+car.throttle*650); set(e.eng.gain, real ? 0 : .05+car.throttle*.075+car.rpm/s.redline*.03);
   set(e.squeal.g.gain, Math.min(.09, Math.max(0, slip-1.4)*.03)*(wet ? .35 : 1)); set(e.squeal.b.frequency, 760+slip*40); set(e.road.g.gain, Math.min(.32, v*.03*(car.wheels[0].surface === 'asphalt' ? .35 : 1))); set(e.rain.g.gain, wet ? .035 : 0);
 }
 function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(.9, .2+power*.18), t); g.exponentialRampToValueAtTime(.001, t+.28); }
@@ -79,6 +86,6 @@ async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
-function quiet() { hoot(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
+function quiet() { hoot(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
 window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

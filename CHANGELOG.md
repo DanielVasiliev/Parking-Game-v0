@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 50 · Real engines
+
+- The engine is no longer a set of tones. The small car now sounds like a real Fiat 500 from 1971, the saloon like a Peugeot 404 from 1964.
+- The sound follows the engine speed through ten recordings per car, and changes when you press the pedal, let go, or change gear.
+- From the driver's seat it is more muffled.
+
 ## 49 · A badge that always shows
 
 - The version badge in the README came from another website and often failed to load. It is now a small picture in the repository, drawn anew for each release.

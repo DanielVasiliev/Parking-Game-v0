@@ -16,4 +16,8 @@ Do not try to find out who the speakers are. For another city, make files with i
 credit needed: "impactSoft_heavy" from [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney, and "Big Thump" (saved as
 `toolbox.wav`) from Toolbox Rummaging by [Ben Burnes](https://abstractionmusic.com).
 
+`engine-twin.*` and `engine-four.*` are real cars at several engine speeds, pulling and coasting, cut into loops by `tools/engines.py`.
+Both recordings are public domain (CC0), no credit needed: [a Fiat 500 of 1971 pulling away](https://freesound.org/people/martian/sounds/648365/)
+by martian for the small car, and [a Peugeot 404 of 1964](https://freesound.org/people/Sadiquecat/sounds/647562/) by Sadiquecat for the saloon.
+
 Everything else is generated while you play, see `js/sound.js`.
