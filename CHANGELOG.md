@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 63 · Church windows
+
+- The church has proper windows: a wheel of twelve stone spokes with coloured glass over the door, two tall leaded windows and a leaded fanlight. They are dark by day and glow at night. The old round window was half hidden behind a wall.
+- The two saints in their niches are now carved figures instead of blocks, and gaps under the roof are closed.
+
 ## 62 · A map
 
 - A new button at the top opens a paper map of the town. A blue triangle shows where your car is and which way it points, a red line the way to your parking spot.
