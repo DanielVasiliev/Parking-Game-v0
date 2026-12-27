@@ -43,6 +43,12 @@ function riding(a, city) { // on a bicycle or scooter
   return { root: [o.x+d[0], (y0+y1)/2+d[1], o.z+d[2]], Q };
 }
 
+// At the wheel of a car: "at" is the hip, "wheel" the height and place of the steering wheel, both in the car's own space.
+function driving(at, wheel) {
+  const back = .2, sy = at[1]+Math.cos(back)*.41, sz = at[2]+Math.sin(back)*.41, [u, e] = reach(UPPER, LOWER, sz-wheel[1]-.03, sy-wheel[0], false), [t, k] = reach(THIGH, CALF, .7, at[1]-.27, true), Q = spread(about(back), bend({ chest: 0, head: -back, armL: [u-back, 0, -.06], armR: [u-back, 0, .06], foreL: e, foreR: e, thighL: [t-back, .1], thighR: [t-back+.05, -.08], calfL: k, calfR: k-.05, footL: .5, footR: .4 }));
+  return { root: at, Q };
+}
+
 // Limbs as bodies: shape, half sizes, where its middle is from the joint, kilograms.
 const LIMB = [['box', [.09, .05, .04], [0, .02, 0], 13], ['box', [.1, .12, .045], [0, .18, 0], 24], ['ball', [.1], [0, .13, -.015], 5], ...[0, 1].map(() => ['rod', [.08, .045], [0, -.12, 0], 2.3]), ...[0, 1].map(() => ['rod', [.1, .036], [0, -.15, 0], 1.7]), ...[0, 1].map(() => ['rod', [.13, .065], [0, -.19, 0], 8]), ...[0, 1].map(() => ['rod', [.16, .045], [0, -.21, 0], 3.8]), ...[0, 1].map(() => ['box', [.02, .01, .09], [0, -.055, -.05], 1.1])];
 // How far each joint gives before it holds: [free angle, stiffness, damping]. Knees and elbows are hinges with hard stops.
@@ -52,13 +58,13 @@ const HOLD = { 1: [.45, 60, 3], 2: [.5, 14, .5], 3: [1.7, 14, .25], 4: [1.7, 14,
 const SIT = { tilt: .2, chest: -.35, head: -.1, armL: [-.75, 0, -.3], armR: [-.65, 0, .3], foreL: .25, foreR: .25, thighL: 1.9, calfL: -.98, thighR: 1.55, calfR: -.35, footR: -.2 }, FOURS = { tilt: -1.3, chest: .1, head: .45, armL: 1.25, armR: 1.35, foreL: .2, foreR: .1, thighL: 1.35, thighR: 1.2, calfL: -1.55, calfR: -1.5, footL: -.6, footR: -.6 };
 const SQUAT = { tilt: -.55, chest: -.25, head: .35, armL: [.7, 0, -.1], armR: [1.1, 0, .1], foreL: .7, foreR: .3, thighL: 1.95, calfL: -2, footL: .6, thighR: .75, calfR: -1.9, footR: -.3 }, BENT = { tilt: -.6, chest: -.3, head: .3, armL: [.85, 0, -.12], armR: [.85, 0, .12], foreL: .35, foreR: .35, thighL: 1, calfL: -.75, footL: .35, thighR: .95, calfR: -.7, footR: .35 };
 const RUB = { tilt: -.04, chest: -.12, head: [-.15, .2], armL: .08, foreL: .25, armR: [1.7, 0, .45], foreR: 2.25, thighL: .06, calfL: -.1, thighR: .1, calfR: -.16, footL: .08, footR: .1 }, STAND = { tilt: 0, foreL: .16, foreR: .16, armL: [.03, 0, -.05], armR: [.03, 0, .05], calfL: -.06, calfR: -.06, thighL: .04, thighR: .04 };
-const rise = first => [[1.6, first], [.9, first], [1.4, SQUAT], [1.2, BENT], [1, BENT], [1.1, RUB], [1, RUB], [.7, STAND]];
+const DOWN = 4, rise = first => [[.9, first], [.1, first], [.8, SQUAT], [.6, BENT], [.15, BENT], [.5, RUB], [.2, RUB], [.4, STAND]]; // DOWN: seconds from the hit until they start to get up
 
 class Doll {
   // "pose" is how the person was standing, "push" the speed [x, z] of what hit them.
   constructor(R, w, city, p, pose, push, rand = Math.random) { this.R = R; this.w = w; this.city = city; this.p = p; this.size = p.size||1; this.rand = rand; this.pose = pose; this.fall(push, p.vx||0, p.vz||0); }
   fall([vx, vz], ux = 0, uz = 0) {
-    const { R, w, size } = this, { root, Q } = this.pose, P = places(root, Q, size), v = Math.hypot(vx, vz); this.phase = 'fall'; this.t = 0; this.still = 0; this.lie = 1+this.rand()*1.4;
+    const { R, w, size } = this, { root, Q } = this.pose, P = places(root, Q, size), v = Math.hypot(vx, vz); this.phase = 'fall'; this.t = 0; this.still = 0; this.lie = DOWN;
     const share = [.6, .2, .05, .2, .2, .2, .2, .9, .9, 1, 1, 1, 1], spin = (this.rand()-.5)*Math.min(3, v*.4), up = Math.min(1.6, v*.13);
     this.b = LIMB.map(([kind, h, c, m], i) => {
       const b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(P[i][0], P[i][1]+.01, P[i][2]).setRotation({ x: Q[i][0], y: Q[i][1], z: Q[i][2], w: Q[i][3] }).setLinvel(ux+(vx-ux)*share[i], up, uz+(vz-uz)*share[i]).setAngvel({ x: 0, y: spin, z: 0 }).setAngularDamping(.9).setLinearDamping(.05).setAdditionalSolverIterations(6)), k = h.map(x => x*size);
@@ -88,13 +94,13 @@ class Doll {
       if (!this.b) return; const v = this.b[0].linvel(), u = this.b[1].linvel(), lost = !Number.isFinite(this.pose.root[1]) || this.pose.root[1] < this.city.ground(this.pose.root[0], this.pose.root[2])-1.5; if (lost) { this.free(); this.phase = 'done'; return; }
       this.still = Math.hypot(v.x, v.y, v.z)+Math.hypot(u.x, u.y, u.z) < .5 ? this.still+dt : 0;
       this.under = this.near(car, .35) && Math.abs(car.speed) < .3 ? (this.under||0)+dt : 0; // the car stands over them: they crawl out from under it
-      if ((this.still > this.lie || this.t > 11) && (!this.near(car, .35) || this.under > 1.5)) this.wake(car);
+      if (this.t > this.lie && (this.still > .15 || this.t > this.lie+3) && (!this.near(car, .35) || this.under > .3)) this.wake(car);
     } else if (this.phase === 'rise') this.rise(car);
   }
   wake(car) {
     const trapped = this.near(car, .35); this.free(); const { Q, root } = this.pose, f = turn(Q[0], [0, 0, -1]), u = turn(Q[0], [0, 1, 0]), back = f[1] > -.1, way = back ? -1 : 1, city = this.city; let hx = u[0]*way, hz = u[2]*way; if (Math.hypot(hx, hz) < .3) { hx = f[0]; hz = f[2]; }
     this.face = Math.atan2(hx, -hz); this.keys = rise(back ? SIT : FOURS).map(([s, o]) => ({ s, base: mul(heading(this.face), about(o.tilt)), L: bend(o) })); this.from = { base: Q[0], L: Q.map((q, b) => b ? mul(inv(Q[PARENT[b]]), q) : 0) }; this.k = 0; this.t = 0; this.phase = 'rise'; this.y0 = root[1]; this.feet = null;
-    if (trapped) this.keys[0].s = 3;
+    if (trapped) this.keys[0].s = 1.8;
     this.shift = [0, 0]; const [x, z] = [root[0], root[2]], bad = (x, z) => city.inside(x, z) || city.inside(x+.3, z) || city.inside(x-.3, z) || city.inside(x, z+.3) || city.inside(x, z-.3) || (trapped && this.near(car, .45, [[x, 0, z]])); if (bad(x, z)) out: for (let r = .2; r < 5; r += .2) for (let a = 0; a < 6.28; a += .5) if (!bad(x+Math.cos(a)*r, z+Math.sin(a)*r)) { this.shift = [Math.cos(a)*r, Math.sin(a)*r]; break out; } // ended up against a wall or under the car: get up beside it
   }
   rise(car) {
@@ -104,5 +110,5 @@ class Doll {
     const y = settle(x, z, Q, this.size, g); this.pose = { root: [x, this.k ? y : this.y0+(y-this.y0)*ease(this.t/key.s*2), z], Q };
   }
 }
-root.Doll = { Doll, standing, riding, places, turn, NAMES, PARENT, TALL };
+root.Doll = { Doll, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
 })(typeof module === 'undefined' ? window : module.exports);
