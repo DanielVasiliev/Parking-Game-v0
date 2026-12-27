@@ -46,6 +46,18 @@ something is wrong. Each takes from a few seconds to a few minutes.
 
 All of them at once: `sh test/all.sh`
 
+## The shared top 10
+
+GitHub Pages only serves files, so scores live in a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a
+D1 database: `server/worker.js` and `server/schema.sql`. It keeps each player's best run under a nickname and checks that a result
+is possible: a signed start time, points that fit the driving time, and Turnstile's check for robots. A browser game cannot rule
+out cheating completely. Test it with `cd server && npm install && npm test`.
+
+The service's address and the public Turnstile key are at the top of `js/leaderboard.js`. With an empty address the game hides the
+top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Cloudflare and never in this repository.
+**When the route or the scoring changes**, add a new board in `server/worker.js` (with its `par`, `limit` and `fastest` time), put
+the worker online again, then name the new board in `js/leaderboard.js`. Old and new scores then stay apart.
+
 ## Version number
 
 The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
@@ -71,6 +83,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `sounds/` | engine, road, horns and voices |
 | `js/game.js`, `js/score.js` | the game itself: controls, cameras, menu, score |
+| `js/leaderboard.js`, `server/` | the shared top 10, and the small online service that keeps it |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 
 Models, textures and recordings come from others under free licenses. Keep the credits on the start screen. Details:
