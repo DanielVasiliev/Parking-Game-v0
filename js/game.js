@@ -24,18 +24,20 @@ let quality, film, tired = false; // tired: Auto has found this device too slow 
 function setLevel() { const l = LEVELS[save.level === 'auto' && tired ? 'low' : save.level], { ratio, relief, shadow, sharp } = l; film = l.film; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
-let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
+let busy = false, world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
 
-function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
+function size() { if (busy) return; const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
-function setup() { // (re)build the street when the conditions change, and put the car at the light
+// (Re)builds the street when the conditions change, and puts the car at the light. It can stop between two steps, and then says how far it has come.
+let paint = []; // materials of towns that are gone
+function* rebuild() {
   const p = save.pick, key = p.weather+p.time+save.level+tired;
   city?.loose?.free(); city = City.makeCity(sc.city, WEATHER[p.weather]);
   if (key !== built || world?.used) {
-    if (world) { scene.remove(world.root); world.dispose(); env?.dispose(); }
-    built = key; world = World.build(city, WEATHER[p.weather], TIMES[p.time], p.weather); scene.add(world.root);
+    if (world) { scene.remove(world.root); paint.push(world.dispose()); env?.dispose(); }
+    world = null; built = ''; yield 0; world = yield* World.steps(city, WEATHER[p.weather], TIMES[p.time], p.weather); built = key; scene.add(world.root); yield .97;
     scene.fog = new T.FogExp2(world.haze, world.density); scene.background = world.haze;
     const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); { // what shines also mirrors the street: houses around, stones below
       const wall = new T.CylinderGeometry(10, 10, 9, 24, 3, true), c = [], P = wall.attributes.position, tone = new T.Color; for (let i = 0; i < P.count; i++) { const k = Math.round(Math.atan2(P.getX(i), P.getZ(i))*3.8); tone.set(['#c79a62','#b5745c','#8d7355','#d6c8a6','#5d4c3a'][((k%5)+5)%5]).multiplyScalar(world.dark ? .05 : P.getY(i) < -1 ? .28 : .5); c.push(tone.r, tone.g, tone.b); } wall.setAttribute('color', new T.Float32BufferAttribute(c, 3));
@@ -43,6 +45,7 @@ function setup() { // (re)build the street when the conditions change, and put t
     env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
+  if (guide) yield .98;
   Crash.start(city); others.follow(city, true); others.clear(); world.entries.close(); city.doors = world.doors;
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); if (world.dark) traffic.people = traffic.people.filter(p => !p.day); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
@@ -55,6 +58,16 @@ function setup() { // (re)build the street when the conditions change, and put t
   peal = new Bells.Peal(sc.city); if (world.bell) world.bell.quaternion.identity();
   run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, launched: false };
   input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(Object.assign(new Traffic.Line(sc.path), { meets: sc.city.traffic.meets })); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); hud();
+}
+function setup() { for (const _ of rebuild()); for (const drop of paint.splice(0)) drop(); }
+// The same in small bites with a loading bar, so that the page never stands still. Whoever asks again meanwhile starts it over with the new choice; what was to come next still comes.
+let turn = 0, after = null;
+const pause = () => new Promise(r => { if (document.hidden) return setTimeout(r); requestAnimationFrame(() => setTimeout(r)); });
+async function change(then) {
+  after = then; busy = true; const mine = ++turn, bar = $('busy'), fill = bar.querySelector('i'); let t = performance.now(), shown = 0;
+  for (const k of rebuild()) if (k !== undefined && performance.now()-t > 28) { bar.hidden = false; shown = Math.max(shown, k); fill.style.transform = `scaleX(${shown*.9})`; await pause(); if (mine !== turn) return; t = performance.now(); }
+  if (!bar.hidden) { fill.style.transform = 'scaleX(.92)'; await pause(); if (mine !== turn) return; world.update(clock, 0, P, camera.position); try { await Promise.race([gl.compileAsync(scene, camera), new Promise(r => setTimeout(r, 6000))]); } catch (e) { console.warn('Shaders come later', e); } if (mine !== turn) return; fill.style.transform = 'scaleX(1)'; }
+  busy = false; size(); const next = after; after = null; next?.(); draw(.001); for (const drop of paint.splice(0)) drop(); frames = 0; last = performance.now(); bar.hidden = true;
 }
 
 // ---------- controls
@@ -86,7 +99,7 @@ $('gears').onclick = e => { const g = e.target.dataset.g; if (g) gear(g); };
 let toastEnd = 0; function toast(t, s = 2.4) { $('toast').textContent = t; $('toast').hidden = false; toastEnd = clock+s; }
 const nextCam = () => { cam = (cam+1)%3; applyCam(); }, applyCam = () => { model.cockpit(cam === 1); };
 $('cam').onclick = nextCam; $('hand').onclick = () => { if (mode === 'drive') temper.show(car, traffic); }; $('mute').onclick = () => { save.mute = !save.mute; store(); mute(); }; const mute = () => { Sound.on = !save.mute; $('wave').style.display = save.mute ? 'none' : ''; }; mute();
-$('menu').onclick = () => { if (run.launched) setup(); menu(); };
+$('menu').onclick = () => { if (run.launched) change(); menu(); };
 
 // ---------- one physics step
 const path = sc.path, along = [0]; for (let i = 1; i < path.length; i++) along.push(along[i-1]+Math.hypot(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]));
@@ -158,7 +171,8 @@ function menu() {
   const group = (name, title, all, ids) => `<fieldset><legend>${title}</legend><div class="opts">${ids.map(i => `<button data-set="${name}" data-v="${i}" class="${p[name] === i ? 'on' : ''}" aria-pressed="${p[name] === i}">${all[i].name}</button>`).join('')}</div>${all[p[name]].note ? `<p class="note">${all[p[name]].note}</p>` : ''}</fieldset>`;
   $('card').innerHTML = `<p class="version">Version ${window.VERSION||'?'}</p><h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts">${Leaderboard.on(sc.id) ? '<button data-do="top">Top 10</button>' : ''}<button class="go" data-do="drive">Drive</button></div>${bests()}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Voices: <a href="https://mlcommons.org/en/multilingual-spoken-words" target="_blank" rel="noopener">Multilingual Spoken Words Corpus</a>, MLCommons, cut to single words, CC BY 4.0, and <a href="https://github.com/fredbuhl/emogator" target="_blank" rel="noopener">EmoGator</a> by Fred Buhl, Apache 2.0</p>`;
 }
-function drive() { setup(); mode = 'drive'; Leaderboard.start(sc.id); Sound.start(); Sound.learn(city.def.tongue); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
+function drive() { setup(); go(); }
+function go() { mode = 'drive'; Leaderboard.start(sc.id); Sound.start(); Sound.learn(city.def.tongue); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
 function end() {
   mode = 'over'; Sound.quiet(); $('toast').hidden = true; const r = Score.score(run, car, sc), best = Bests.add(save, sc, save.pick, { score: r.total, time: run.time }); if (best.fresh) store();
   const row = (n, k, m) => `<div class="row"><span>${n}</span><u><i style="width:${r.parts[k]/m*100}%"></i></u><span>${r.parts[k]}/${m}</span></div>`;
@@ -166,12 +180,12 @@ function end() {
   Leaderboard.offer($('card'), sc.id, { total: r.total, parts: r.parts, time: run.time, car: save.pick.car, weather: save.pick.weather, light: save.pick.time });
   show(false, true); window.game.result = r;
 }
-$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { if (b.dataset.set === 'level') { save.level = b.dataset.v; setLevel(); size(); } else save.pick[b.dataset.set] = b.dataset.v; store(); setup(); menu(); } else if (b.dataset.do === 'menu') { setup(); menu(); } else if (b.dataset.do === 'top') Leaderboard.show($('card'), sc.id); else drive(); });
+$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { if (b.dataset.set === 'level') { save.level = b.dataset.v; setLevel(); } else save.pick[b.dataset.set] = b.dataset.v; store(); menu(); change(); } else if (b.dataset.do === 'menu') { menu(); change(); } else if (b.dataset.do === 'top') Leaderboard.show($('card'), sc.id); else { Sound.start(); change(go); } });
 
 // ---------- main loop
 let last = 0, acc = 0, slow = 0, frames = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (window.game.paused) { last = now; return; }
+  requestAnimationFrame(frame); if (window.game.paused || busy) { last = now; return; } // the old picture stays while the town is being rebuilt
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
@@ -192,7 +206,7 @@ function fumes() {
 // Soft leaf edges leave holes in the picture's alpha, through which the page would shine. Close them.
 function solid() { const c = gl.getContext(); c.colorMask(false, false, false, true); c.clearColor(0, 0, 0, 1); c.clear(c.COLOR_BUFFER_BIT); c.colorMask(true, true, true, true); }
 function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); puddles(dt); model.update(car, dt, input.gear, temper); if (model.signal(dt, mode === 'drive' ? habit.step(dt, car) : 0)) Sound.relay(model.lamp = !model.lamp); others.follow(city); others.show(world.sees, camera.position); crowd.update(dt, camera.position, world.sees); world.entries.update(traffic.errands.places); look(dt); world.update(clock, dt, P, camera.position); world.rail?.update(traffic.rail, dt, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); solid(); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
-window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, gl, save, setup, menu, drive, end, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
-const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
+window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, gl, save, setup, change, menu, drive, get busy() { return busy; }, end, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
+const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; $('load').textContent = 'Building the street'; change(() => { menu(); requestAnimationFrame(t => { last = t; frame(t); }); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();

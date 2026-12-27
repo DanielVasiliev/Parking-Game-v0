@@ -9,10 +9,11 @@ class Skin { // quads with colour, texture coordinates and a soft shade by heigh
   constructor() { this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; this.s = []; this.w = []; }
   // Dark where a wall meets the street and under the eaves. foot and top are set by house().
   dim(y) { if (this.foot === undefined) return [1, 0]; const v = y-this.foot, soft = t => { t = Math.min(1, Math.max(0, t)); return t*t*(3-2*t); }; return [(.5+.5*soft(v/1.5))*(.45+.55*soft((this.top-v)/1.3)), Math.max(0, v)]; }
+  guess(c) { if (c !== this.lately || c.r !== this.red) { this.lately = c; this.red = c.r; this.kind = Surface.guess(c)||3; } return this.kind; } // most faces have the colour of the one before
   // n is one normal for the face, or four for a round shape.
   quad(a, b, c, d, n, col, uv = [0, 0, 1, 1]) {
-    const o = this.p.length/3, w = col.what ?? (Surface.guess(col)||3), many = Array.isArray(n[0]); this.w.push(w, w, w, w);
-    [a, b, c, d].forEach((q, i) => { this.p.push(...q); this.n.push(...(many ? n[i] : n)); this.c.push(col.r, col.g, col.b); this.s.push(...this.dim(q[1])); });
+    const o = this.p.length/3, w = col.what ?? this.guess(col), many = Array.isArray(n[0]); this.w.push(w, w, w, w);
+    for (let i = 0; i < 4; i++) { const q = i === 0 ? a : i === 1 ? b : i === 2 ? c : d, m = many ? n[i] : n, s = this.dim(q[1]); this.p.push(q[0], q[1], q[2]); this.n.push(m[0], m[1], m[2]); this.c.push(col.r, col.g, col.b); this.s.push(s[0], s[1]); }
     this.t.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); this.i.push(o, o+1, o+2, o, o+2, o+3);
   }
   mesh(mat, shadow = true) {
@@ -180,7 +181,8 @@ function builder(k) {
   }
   // One piece of town is finished before the next is begun, so the long lists behind it can go.
   const cellOf = (e, s0, s1) => { const s = (s0+s1)/2; return Math.floor((e.a[0]+e.u[0]*s)/CELL)+','+Math.floor((e.a[1]+e.u[1]*s)/CELL); };
-  function* all(list, mats) { const by = new Map; for (const h of list) { const id = cellOf(...h); if (!by.has(id)) by.set(id, []); by.get(id).push(h); } for (const l of by.values()) { for (const h of l) house(...h); yield* meshes(mats); cells.clear(); } }
+  // Gives back meshes, and between them how far it has come, from 0 to 1.
+  function* all(list, mats) { let done = 0; const by = new Map; for (const h of list) { const id = cellOf(...h); if (!by.has(id)) by.set(id, []); by.get(id).push(h); } for (const l of by.values()) { for (const h of l) { house(...h); if (++done%4 === 0) yield done/list.length; } for (const m of meshes(mats)) yield m; cells.clear(); } }
   const meshes = mats => [...cells.values()].flatMap(c => Object.entries(c).filter(([, sk]) => sk.i.length).map(([n, sk]) => sk.mesh(mats[n], n !== 'pane' && n !== 'glow')));
   return { all };
 }

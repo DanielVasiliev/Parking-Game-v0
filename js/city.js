@@ -13,6 +13,7 @@ function noise(x, z) { // smooth value noise, 0..1
 }
 const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length-1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if ((b > z) !== (q > z) && x < (p-a)*(z-b)/(q-b)+a) c = !c; } return c; };
 
+const known = new WeakMap; // what is street and what is house, for each town
 function makeCity(def, weather) {
   const boxes = def.blocks.map(b => [Math.min(...b.map(p => p[0])), Math.max(...b.map(p => p[0])), Math.min(...b.map(p => p[1])), Math.max(...b.map(p => p[1])), b]);
   // A coarse grid that knows which blocks and sidewalks are worth asking about, so a big town costs no more per question than a small one.
@@ -20,9 +21,16 @@ function makeCity(def, weather) {
   const sorted = (list, box) => { const out = Array.from({ length: gw*gh }, () => []); for (const q of list) { const [a, b, c, d] = box(q), at = v => clamp(Math.floor((v-gx)/GRID)+1, 0, gw-1), to = v => clamp(Math.floor((v-gz)/GRID)+1, 0, gh-1); for (let j = to(c); j <= to(d); j++) for (let i = at(a); i <= at(b); i++) out[i+j*gw].push(q); } return out; };
   const near = sorted(boxes, b => b);
   // Most squares of that grid are all street or all houses (0 or 1); only those a wall runs through (2) need the exact shape.
-  const crosses = (a, b, X, Z) => { let t0 = 0, t1 = 1; for (const [p, d, lo] of [[a[0], b[0]-a[0], X], [a[1], b[1]-a[1], Z]]) { const u = lo-.01, v = lo+GRID+.01; if (Math.abs(d) < 1e-9) { if (p < u || p > v) return false; continue; } const m = (u-p)/d, n = (v-p)/d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); } return t0 <= t1; };
+  const crosses = (a, b, X, Z, SIZE = GRID) => { let t0 = 0, t1 = 1; for (const [p, d, lo] of [[a[0], b[0]-a[0], X], [a[1], b[1]-a[1], Z]]) { const u = lo-.01, v = lo+SIZE+.01; if (Math.abs(d) < 1e-9) { if (p < u || p > v) return false; continue; } const m = (u-p)/d, n = (v-p)/d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); } return t0 <= t1; };
   const full = near.map((list, k) => { const i = k%gw, j = Math.floor(k/gw), X = gx+(i-1)*GRID, Z = gz+(j-1)*GRID; if (!i || !j || i === gw-1 || j === gh-1) return 2; if (list.some(b => b[4].some((a, n) => crosses(a, b[4][(n+1)%b[4].length], X, Z)))) return 2; return list.some(b => within(b[4], X+GRID/2, Z+GRID/2)) ? 1 : 0; });
-  const inside = (x, z) => { const k = slot(x, z); if (full[k] < 2) return full[k] === 1; for (const b of near[k]) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && within(b[4], x, z)) return true; return false; };
+  const exact = (k, x, z) => { for (const b of near[k]) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && within(b[4], x, z)) return true; return false; };
+  // Those squares are looked at again metre by metre, each when somebody first asks: 1 is street, 2 is house, 3 has a wall in it. The answers are kept for the next time this town is made.
+  const fw = gw*GRID, fh = gh*GRID, fine = known.get(def.blocks) ?? new Uint8Array(fw*fh); known.set(def.blocks, fine);
+  const inside = (x, z) => {
+    const k = slot(x, z); if (full[k] < 2) return full[k] === 1; const u = Math.floor(x-gx), v = Math.floor(z-gz); if (u < 0 || v < 0 || u >= fw || v >= fh) return exact(k, x, z);
+    const c = u+v*fw; if (!fine[c]) fine[c] = near[k].some(b => b[4].some((a, n) => crosses(a, b[4][(n+1)%b[4].length], gx+u, gz+v, 1))) ? 3 : exact(k, gx+u+.5, gz+v+.5) ? 2 : 1;
+    return fine[c] === 3 ? exact(k, x, z) : fine[c] === 2;
+  };
   // Tarred streets: a strip along a line, "wide" metres across.
   const tar = def.surfaces.filter(s => s.path).map(s => { const a = beside(s.path, -s.wide/2), b = beside(s.path, s.wide/2); return a.slice(1).map((p, i) => { const poly = [a[i], p, b[i+1], b[i]], xs = poly.map(q => q[0]), zs = poly.map(q => q[1]); return { poly, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; }); }).flat();
   const black = tar.length ? sorted(tar, t => [t.x0, t.x1, t.z0, t.z1]) : null, tarred = (x, z) => !!black && black[slot(x, z)].some(t => x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && within(t.poly, x, z));

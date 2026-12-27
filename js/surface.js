@@ -33,7 +33,9 @@ const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }
 const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.sin(a*9+x*3);
 
 // How open the sky is above each half metre of street, and how close the nearest wall is.
+const surveyed = new WeakMap; // it takes a while and is the same at any hour, so each town is done once
 function survey(city) {
+  const had = surveyed.get(city.def); if (had) { uniforms.uSky.value = had[0]; uniforms.uArea.value.copy(had[1]); return; }
   const [x0, z0, x1, z1] = city.def.bounds, C = .5, w = Math.ceil((x1-x0)/C), h = Math.ceil((z1-z0)/C), solid = new Uint8Array(w*h), d = new Uint8Array(w*h*4), HIGH = 8, FAR = 40;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) solid[i+j*w] = city.inside(x0+(i+.5)*C, z0+(j+.5)*C) && !Court.open(city, x0+(i+.5)*C, z0+(j+.5)*C);
   const rays = Array.from({ length: 16 }, (_, k) => [Math.cos(k*Math.PI/8), Math.sin(k*Math.PI/8)]);
@@ -44,7 +46,7 @@ function survey(city) {
   for (const q of city.def.arches||[]) { const L = Math.hypot(q.b[0]-q.a[0], q.b[1]-q.a[1]), u = [(q.b[0]-q.a[0])/L, (q.b[1]-q.a[1])/L]; // under an arch only the light from its two ends arrives
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0+(i+.5)*C-q.a[0], z = z0+(j+.5)*C-q.a[1], s = x*u[0]+z*u[1], o = Math.abs(z*u[0]-x*u[1])-q.deep/2; if (s > -1 && s < L+1 && o < 1) d[(i+j*w)*4] *= o < -.5 ? .4 : .4+.6*(o+.5)/1.5; } }
   const t = new T.DataTexture(d, w, h); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
-  uniforms.uSky.value.dispose(); uniforms.uSky.value = t; uniforms.uArea.value.set(x0, z0, w*C, h*C);
+  uniforms.uSky.value = t; uniforms.uArea.value.set(x0, z0, w*C, h*C); surveyed.set(city.def, [t, uniforms.uArea.value.clone()]);
 }
 
 // Close-up detail for things coloured by the game. "stuff" says what a face is made of:
