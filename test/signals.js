@@ -1,7 +1,7 @@
 // node test/signals.js : cars blink before and during a turn into another street, on the right side, and never on a street that only bends.
 const { CARS, WEATHER } = require('../js/cars.js'), { makeCity, SCENARIOS } = require('../js/city.js').City, { Traffic, Line } = require('../js/traffic.js').Traffic, { corners, due, Habit, Relay } = require('../js/signals.js').Signals, sc = SCENARIOS[0];
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ')+text); };
-const home = new Line(sc.path); check(corners(home).map(c => c.side).join() === '1,-1,1,1', `the way home: ${corners(home).map(c => (c.side > 0 ? 'right' : 'left')+' at '+c.from+' m').join(', ')}`);
+const home = Object.assign(new Line(sc.path), { meets: sc.city.traffic.meets }); check(corners(home).map(c => c.side).join() === '1,-1', `the way home: ${corners(home).map(c => (c.side > 0 ? 'right' : 'left')+' at '+c.from+' m').join(', ')}`);
 const traffic = new Traffic(makeCity(sc.city, WEATHER.clear), CARS, () => .5), share = Object.entries(traffic.lines).map(([k, l]) => { let on = 0; for (let s = 0; s < l.len; s++) if (due(l, s)) on++; return [k, on/l.len, corners(l).length]; });
 check(share.every(([, on, n]) => n > 0 && on < .75), `share of each line with a signal on: ${share.map(([k, on, n]) => `${k} ${(on*100).toFixed(0)}% (${n})`).join(', ')}`);
 const bend = new Line([...Array(60)].map((_, i) => [30*Math.sin(i/20), -30*Math.cos(i/20)])); check(!corners(bend).length, 'a wide bend of 30 m radius is no turn');

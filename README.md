@@ -4,8 +4,8 @@
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
-A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive up through the
-old alleys, past the fountain, and park at the marked spot on the church square. A run takes about a minute, in one of two small
+A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive up the
+winding alley, past the church, and park at the marked spot on the small square at home. A run takes about a minute, in one of two small
 cars, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
 
 Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
@@ -16,22 +16,26 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 
 ## The town
 
-![Map of the town seen from above: four quarters (fountain, church, market and workshops), and the route from the red light through the alleys to the parking spot on the church square](docs/map.png)
+![Map of the town seen from above: an irregular old town with a main street from west to east, a church hill, an upper town, a market, workshops and a station, and the route from the red light up a winding alley and past the church to the parking spot on a small square](docs/map.png)
 
-The town has four quarters. Its streets wind, curve and cut across the blocks, and lead back into one another. Narrow alleys are
-for people on foot, but a small car fits through, and one street is a staircase that you can drive.
+An old town without a plan: the streets follow the hills and the old edge of the town, no two blocks are alike, and nearly every
+street leads back into another. One main street crosses it. Narrow alleys are for people on foot, but a small car fits through,
+and one street is a staircase that you can drive.
 
-- **Old town:** the start, the alleys, the fountain, shops, the restaurant with its terrace, the theatre,
-  and a square with the tax office and a bank, where people are protesting
-- **Church hill:** the hill with the church and its square, where the run ends
-- **Market:** rows of stalls, with food shops around them
+- **Along the main street:** the start, most of the shops, the theatre, and a square with the tax office and a bank, where people
+  are protesting
+- **Church hill:** a winding alley under an arch leads up to the church and its square
+- **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square where the
+  run ends
+- **Market:** rows of stalls with food shops around them, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
-The marked route is about 280 meters. You can also ignore it and drive around the whole town: a run ends after 10 minutes at the
+The marked route is about 310 meters. You can also ignore it and drive around the whole town: a run ends after 10 minutes at the
 latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket.
 
-The map is drawn from the game's own street data. After changing `js/city.js` or `js/quarters.js`, draw it again with `node tools/map.js`
-(needs `npm install playwright` for the picture).
+The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The
+streets and squares are written down in `js/plan.js`. After changing it, run `npm install polygon-clipping` once and then
+`node tools/blocks.js`, which cuts the houses out between the streets and writes `js/blocks.js`. Then draw the map again.
 
 ## Run it
 
@@ -104,9 +108,9 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 
 | | |
 |---|---|
-| `js/city.js` | the place as data: streets, houses, shops, traffic lines, parked cars, road works, flags, the bay |
-| `js/quarters.js` | the same for the outer quarters: church, theatre, market, garages |
-| `js/layout.js` | tools that bend streets and cut new ones through the blocks |
+| `js/city.js` | the ground, the walls and the scene: start, brief, route, time limit |
+| `js/plan.js`, `js/blocks.js`, `js/town.js` | the town: the plan of its streets, the houses cut out between them (made by `tools/blocks.js`), and what stands and moves in it |
+| `js/layout.js` | tools for curves, distances and lines beside a street |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |

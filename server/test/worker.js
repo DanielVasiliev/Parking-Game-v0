@@ -47,6 +47,9 @@ try {
   const good = verify; verify = () => ({ success: true, action: 'score', hostname: 'elsewhere.example' }); await refused('human check from another site', run(A), 403, 'human'); verify = good;
   await refused('another website', run(A), 403, 'origin', { origin: 'https://elsewhere.example' });
   await refused('not JSON', '{', 400, 'run'); await refused('too long', '"'+'x'.repeat(6000), 413, 'run');
+  // each version of the route has its own list
+  r = await call('/score', run(A, { ticket: ticket(A, 90, 'home-2'), name: 'Fresh' })); assert.deepEqual([r.status, r.rank, r.top.length], [200, 1, 1]);
+  assert.ok(!(await call('/top?board=home-1')).top.some(x => x.name === 'Fresh'));
   // the list stops at ten
   for (let i = 0; i < 12; i++) await call('/score', run(randomUUID(), { name: `P${i}x`, parts: { park: 10+i, clean: 30, time: 20, smooth: 9 } }));
   r = await call('/top?board=home-1'); assert.equal(r.top.length, 10); assert.ok(r.top.every((x, i) => !i || x.score <= r.top[i-1].score));

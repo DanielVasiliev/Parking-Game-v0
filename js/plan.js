@@ -1,0 +1,76 @@
+// The street plan of the town, as someone would draw it on paper: where the ways lead, how wide they are, and the squares they
+// meet on. Whatever is left between them is houses: tools/blocks.js cuts those out and writes js/blocks.js. Run it after a change here.
+(function (root) {
+'use strict';
+const { curve, beside } = root.Layout||require('./layout.js').Layout;
+
+// Corners where ways meet.
+const J = {
+  largo: [14,180], bend: [19,106], finanza: [79,185], light: [127,175], corner: [180,180], books: [235,170], // along the main street, from west to east
+  well: [228,113], ridge: [223,36], north: [182,24], top: [295,41], hill: [314,106], garden: [283,115], east: [336,139], line: [348,175], // the hill in the north-east
+  smith: [74,238], wool: [149,240], bridge: [180,250], south: [146,295], dock: [180,288], gate: [26,250], path: [86,211], bow: [36,221], mill: [133,212], half: [180,84], yardway: [7,144], lane: [322,70]
+};
+// Ways: the points they run through, how wide from house to house, "walk" where there is a sidewalk (l, r or both, seen in the direction they run) and how far the kerb is from the wall.
+const ways = {
+  corso: { via: [J.largo, [46,190], J.finanza, [108,177], J.light, [146,175], J.corner, [210,177], J.books, [268,174]], wide: 10.4, walk: 'lr', tar: true }, // the only long, fairly straight one
+  mura: { via: [J.largo, J.yardway, J.bend, [43,76], [79,74]], wide: 6.8 }, // follows the old edge of the town up to the church
+  nord: { via: [[116,68], [127,48], [147,32], J.north, J.ridge, [257,26], J.top], wide: 6.8 },
+  colle: { via: [J.top, J.lane, J.hill, J.east], wide: 6.8 },
+  ferrovia: { via: [J.east, J.line, [341,211], [350,247], [334,287]], wide: 8, walk: 'r' },
+  scalo: { via: [[296,290], [257,283], [221,296], J.dock, J.south], wide: 7.2 },
+  officine: { via: [J.south, [110,300], [72,286], [41,278], J.gate], wide: 7 },
+  porta: { via: [J.gate, J.bow, [22,199], J.largo], wide: 6.8 },
+  campana: { via: [J.light, [127,158], [133,143], [124,126], [130,108], [115,92]], wide: 5.6 }, // up to the church, under the arch
+  fontana: { via: [J.corner, [175,158], [181,134]], wide: 7 },
+  forno: { via: [[180,113], [180,98], J.half, [189,55], J.north], wide: 6 },
+  vino: { via: [[196,121], J.well, [254,125], J.garden, J.hill], wide: 7.8, walk: 'r' },
+  libri: { via: [J.books, [241,149], [236,130], J.well], wide: 6.8 },
+  casa: { via: [J.well, [236,79], [229,56], J.ridge], wide: 6.8 },
+  orto: { via: [[293,160], [288,137], J.garden], wide: 6.6 },
+  est: { via: [[316,177], J.line], wide: 7.4 },
+  stazione: { via: [[297,202], [304,235], [297,260], [308,288]], wide: 9, walk: 'lr' },
+  tintori: { via: [[270,199], [237,214], [211,238], J.bridge, J.wool], wide: 6.6 },
+  ponte: { via: [J.corner, [189,209], J.bridge, [180,262], [180,276], J.dock], wide: 7 },
+  fabbri: { via: [J.finanza, J.path, J.smith, [69,262], [72,286]], wide: 7 },
+  sarti: { via: [J.light, [127,190], J.mill, J.wool, [153,268], J.south], wide: 11, walk: 'lr' },
+  cardatori: { via: [J.smith, [110,246], J.wool], wide: 6.8 },
+  monte: { via: [[64,154], [41,134], J.bend], wide: 5.6 },
+  // for people on foot: a small car fits through, and nobody else drives here
+  vicolo: { via: [[251,72], [268,81], [292,67], J.lane], wide: 3.3, foot: true }, gatti: { via: [J.path, [108,217], J.mill], wide: 3.3, foot: true }, corda: { via: [J.bow, [55,226], J.smith], wide: 3.3, foot: true }, panni: { via: [J.half, [205,88], [236,79]], wide: 3.3, foot: true }, fieno: { via: [[237,214], [250,229], [243,250], [258,268], [257,283]], wide: 3.3, foot: true }, orti: { via: [[41,278], [52,258], [74,238]], wide: 3.3, foot: true }
+};
+const steps = { a: [167,121], b: [119.5,82], wide: 4.6, rise: .13, tread: .85, flights: 4 }; // the stairs from the fountain to the church
+// Squares, as outlines.
+const squares = {
+  largo: [[5,172],[14,169],[24,172],[27,182],[22,191],[11,192],[3,184]],
+  finanza: [[60.2,150],[61.4,147],[95.6,147],[97.4,150],[98.6,178],[80,184],[57,186],[58.4,158]],
+  chiesa: [[78,68],[84.6,62],[104.4,58.8],[116,60],[121,72],[123.5,88],[116,99],[98,101],[82,97],[75.5,84]],
+  fontana: [[165,113],[176,107],[191,108.5],[201,116],[200,128],[189,139],[173,137.5],[163.5,127]],
+  svolta: [[207,34],[226,38],[230.5,55]], // the corner house is set back where the street turns down
+  casa: [[233,66],[249.5,61.5],[255,82],[237,87.5]],
+  mercato: [[266,161],[291,156],[318,154],[321,180],[322,203],[297,207],[268,206]],
+  teatro: [[143,172],[165.4,174],[165.4,196],[143,196]],
+  officine: [[91,242],[132,242],[133,267.5],[90.5,267]],
+  stazione: [[292,284],[336,284],[336,307],[292,307]]
+};
+// A walled yard behind the street along the old edge, with just enough room to turn a car.
+const yard = [[6,140.6],[-7.9,141],[-15.4,140.7],[-15.2,135.4],[-30,135.5],[-30,152.5],[-15.4,152.4],[-15.6,146.4],[6,146.9]];
+// Big buildings: the middle of the front, its width, which way it looks and how far its steps come out.
+const lean = (x, z, w, a, step, kind) => ({ kind, x, z, w, n: [+Math.sin(a).toFixed(4), +(-Math.cos(a)).toFixed(4)], step });
+const landmarks = [lean(94.5, 60.4, 16, Math.PI-.162, 1.8, 'church'), lean(71, 147, 19, Math.PI, 1.6, 'office'), lean(88, 147, 15, Math.PI, 1.6, 'bank'), lean(154.2, 196, 18, 0, 1.6, 'theatre'), { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 }, { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: .4 }];
+// Shops: the way or square, how far along it (0 to 1; round the outline for a square), the side for a way, the trade and the width of the front.
+const trades = [
+  ['corso', .1, 'l', 'vino'], ['corso', .145, 'r', 'alimentari'], ['corso', .37, 'l', 'bar'], ['corso', .4, 'r', 'sartoria'], ['corso', .475, 'l', 'fiori'], ['corso', .62, 'l', 'libri'], ['corso', .655, 'r', 'trattoria', 5], ['corso', .71, 'l', 'scarpe'], ['corso', .76, 'r', 'alimentari'], ['corso', .84, 'l', 'bar'], ['corso', .925, 'r', 'fiori'],
+  ['campana', .24, 'l', 'sartoria'], ['campana', .3, 'r', 'libri'], ['campana', .72, 'r', 'forno'], ['fontana', .4, 'r', 'vino'], ['fontana', .5, 'l', 'scarpe'], ['vino', .14, 'l', 'alimentari'], ['vino', .42, 'r', 'vino'], ['vino', .62, 'l', 'forno'], ['libri', .45, 'r', 'libri'], ['nord', .5, 'r', 'alimentari'], ['sarti', .2, 'r', 'bar'], ['sarti', .3, 'l', 'sartoria'],
+  [[99.6,101], 'bar'], [[78,91.5], 'fiori'], [[196,112.2], 'trattoria', 5], [[194.6,133.4], 'bar'], [[172.9,108.7], 'forno'], [[168,111.4], 'frutta'],
+  [[279,158.6], 'forno'], [[304,155], 'alimentari'], [[319.6,166], 'bar'], [[321.6,194], 'trattoria', 5], [[309,205.2], 'pesce', 4.4], [[284,206.4], 'macelleria', 4.4], [[267,184], 'trattoria', 5], [[276,206.2], 'frutta'],
+  [[98,267.2], 'officina', 5], [[106.6,267.3], 'gommista', 4.8], [[115.6,267.3], 'officina', 5], [[124.6,267.4], 'falegname', 4.8], [[90.8,254], 'fabbro', 4.6], [[132.6,256], 'gommista', 4.6], ['cardatori', .3, 'l', 'officina', 5], ['cardatori', .62, 'l', 'falegname', 4.8], ['fabbri', .4, 'r', 'fabbro', 4.6], ['fabbri', .74, 'l', 'officina', 5], ['officine', .3, 'r', 'falegname', 4.8],
+  ['stazione', .4, 'l', 'bar'], ['stazione', .55, 'r', 'libri'], ['tintori', .3, 'r', 'sartoria'], ['ponte', .3, 'l', 'alimentari']
+];
+const path = {}; for (const k in ways) path[k] = curve(ways[k].via);
+// A place beside a way: "t" along it from 0 to 1, "off" metres to the right of the middle. Gives x, z and the heading of the way there.
+function on(name, t, off = 0) {
+  const p = path[name], d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i-1]+Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); const s = t*d.at(-1); let i = 1; while (i < p.length-1 && d[i] < s) i++;
+  const k = (s-d[i-1])/(d[i]-d[i-1]), [a, b] = p[i-1], [c, e] = p[i], l = Math.hypot(c-a, e-b), u = [(c-a)/l, (e-b)/l]; return { x: a+(c-a)*k-u[1]*off, z: b+(e-b)*k+u[0]*off, heading: Math.atan2(u[0], -u[1]), u };
+}
+root.Plan = { J, ways, steps, squares, yard, landmarks, trades, path, on, bounds: [-46, 4, 366, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
+})(typeof module === 'undefined' ? window : module.exports);

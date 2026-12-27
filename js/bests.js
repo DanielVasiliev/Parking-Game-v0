@@ -1,6 +1,6 @@
 // The player's own best runs, kept in this browser: one for each car, weather and time of day. A run is { score, time }.
 (function (root) {
-const ROUTE = { home: 2 }; // raise a scene's number when its route changes, so that old scores are not compared with new ones
+const ROUTE = { home: 3 }; // raise a scene's number when its route changes, so that old scores are not compared with new ones
 const scene = sc => sc.id+(ROUTE[sc.id]||1), slot = p => [p.car, p.weather, p.time].join(' ');
 const good = r => !!r && Number.isFinite(r.score) && Number.isFinite(r.time) && r.score > 0;
 const beats = (a, b) => !good(b) || a.score > b.score || a.score === b.score && a.time < b.time;

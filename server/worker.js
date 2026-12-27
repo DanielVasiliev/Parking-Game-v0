@@ -8,7 +8,8 @@
 // js/leaderboard.js at it, so old scores are not compared with new ones. par and limit repeat js/city.js.
 // fastest: quicker than anybody could drive it, in seconds from green.
 const BOARDS = {
-  'home-1': { par: 60, limit: 600, fastest: 32 }
+  'home-1': { par: 60, limit: 600, fastest: 32 }, // to the church square, up to version 54
+  'home-2': { par: 60, limit: 600, fastest: 32 }
 };
 const CARS = ['city65', 'saloon66', 'coupe68', 'hatch94', 'ev23'], WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
