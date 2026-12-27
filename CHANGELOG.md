@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 45 · A version badge in the README
+
+- A badge at the top of the README shows the latest release by itself and links to all of them.
+
 ## 44 · The README names the latest version
 
 - The top of the README shows the latest version and links to its notes. All earlier versions are listed here.
