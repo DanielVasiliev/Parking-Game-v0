@@ -32,11 +32,11 @@ for (const id of ['city65', 'saloon66', 'ev23']) for (const [name, mu] of [['dry
 { // run the red light without braking: people get out of the way, a crossing car is knocked aside, nobody is touched
   const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.saloon66, city, sc.start.x, sc.start.z, 0), traffic = new Traffic(city, CARS, city.random(5)), run = { go: false, wait: 0, green: 5, time: 0 }; car.hold = false; let touched = 0;
   for (let t = 0; t < 5; t += dt) { car.throttle = t > 1 && !car.hits.length ? 1 : 0; car.brake = t < 1 || car.hits.length ? 1 : 0; car.step(dt); traffic.step(dt, car, run); run.wait += dt; const h = car.heading; for (const p of traffic.people) { const x = p.x-car.p[0], z = p.z-car.p[2]; if (p.state !== 'jump' && Math.abs(x*Math.cos(h)+z*Math.sin(h)) < CARS.saloon66.width/2 && Math.abs(x*Math.sin(h)-z*Math.cos(h)) < CARS.saloon66.length/2) touched++; } }
-  check(traffic.scared > 0 && !touched, `${traffic.scared} people jumped clear, none touched`); check(traffic.riders.some(r => r.gone && r.spec), 'a crossing car that is hit leaves its lane and stays there');
+  check(!touched, `people on the crossing stop for the car or get clear (${traffic.scared} had to jump), none touched`); check(traffic.riders.some(r => r.gone && r.spec), 'a crossing car that is hit leaves its lane and stays there');
 }
 { // everyone in traffic gets to where they are going when the player stays put
-  const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.city65, city, 70, -89.2, Math.PI/2), traffic = new Traffic(city, CARS, city.random(5)), run = { go: true, wait: 9, green: 5, time: 0 }, far = traffic.riders.map(() => 0);
-  for (let t = 0; t < 130; t += dt*4) { run.time = t; traffic.step(dt*4, car, run); traffic.riders.forEach((r, i) => far[i] = r.trip/r.speed); }
+  const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.city65, city, 70, -89.2, Math.PI/2), traffic = new Traffic(city, CARS, city.random(5)), run = { go: true, wait: 9, green: 5, time: 0 }, all = traffic.riders.filter(r => !r.duty), far = all.map(() => 0);
+  for (let t = 0; t < 130; t += dt*4) { run.time = t; traffic.step(dt*4, car, run); all.forEach((r, i) => far[i] = r.trip/r.speed); }
   check(far.every(f => f > 45), `all ${far.length} drivers and riders keep moving round the town: ${far.map(f => f.toFixed(0)).join(' ')} s of driving in 130 s`);
 }
 for (const sc of SCENARIOS) for (const id of sc.cars) for (const wk of Object.keys(WEATHER)) {

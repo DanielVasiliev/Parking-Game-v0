@@ -28,7 +28,7 @@ const noise = (() => {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
 
-const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uSnowy: { value: 0 }, uClock: { value: 0 }, uRain: { value: 0 }, uStir: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uTrench: { value: new T.Vector4(0, 0, -1, -1) }, uSnowy: { value: 0 }, uClock: { value: 0 }, uRain: { value: 0 }, uStir: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
 // The ragged outline of a pothole, as a share of its radius. The shader below uses the same formula.
 const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.sin(a*9+x*3);
 
@@ -67,7 +67,7 @@ varying vec2 vShade;
 #endif
 uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce; uniform float uSnowy;
 #ifdef FLOOR
-uniform vec4 uHoles[6];
+uniform vec4 uHoles[6], uTrench; // a dug-up strip: x and z from, x and z to
 #endif
 #if (defined(WET) && defined(FLOOR)) || defined(DUST)
 uniform vec3 uMirrorSky, uMirrorWall; uniform vec4 uLamps[6]; // lamps nearby: place and brightness
@@ -139,6 +139,7 @@ const ROOM = `vec3 room; float lampOn = vColor.r;
 diffuseColor.rgb = room*(1.-lampOn);`;
 const WEATHERED = `
   #if defined(FLOOR) && !defined(POND)
+  if (uTrench.z > uTrench.x) { vec2 q = max(uTrench.xy-vPlace.xz, vPlace.xz-uTrench.zw), cell = floor(vPlace.xz*8.5); float side = max(q.x, q.y)+.075*(fract(sin(dot(cell, vec2(12.9, 78.2)))*43758.5)-.5); if (side < 0.) discard; diffuseColor.rgb = mix(diffuseColor.rgb*.62, diffuseColor.rgb, smoothstep(0., .5, side+(patches.b-.5)*.3)); } // whole stones are missing along the edge, dirt lies around it
   for (int i = 0; i < 6; i++) { vec4 h = uHoles[i]; vec2 q = vPlace.xz-h.xy; float r = length(q); if (h.z > 0. && r < h.z*2.4) { float a = atan(q.y, q.x), edge = h.z*(1.+.13*sin(a*3.+h.x)+.08*sin(a*5.+h.x*1.7)+.05*sin(a*9.+h.x*3.)); 
     #if defined(RELIEF) && defined(USE_NORMALMAP)
     edge *= 1.18-.34*texture2D(normalMap, vNormalMapUv).b;

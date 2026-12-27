@@ -56,8 +56,8 @@ function build(city, weather, time, wkey) {
   // flat shapes painted on the ground
   const paint = new Skin, flat = (x, z, w, l, a, color, lift = .02) => { const c = Math.cos(a), s = Math.sin(a), k = col(color), n = Math.max(1, Math.ceil(l)); for (let i = 0; i < n; i++) { const f0 = -l/2+l*i/n, f1 = f0+l/n, q = [[-w/2,f0],[w/2,f0],[w/2,f1],[-w/2,f1]].map(([u, f]) => { const X = x+u*c+f*s, Z = z+u*s-f*c; return [X, city.smooth(X, Z)+lift, Z]; }); paint.quad(...q, up(x, z), k); } };
   const mark = snow ? '#aeb4ba' : '#d9d5c8';
-  flat(2.3, -7.1, 3.6, .35, 0, mark); flat(-5.6, -9.4, .35, 2.7, 0, mark); flat(5.9, -12.35, .35, 2.7, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) Math.abs(x) > 5 && flat(x, -10.9, .12, 2, Math.PI/2, mark);
-  for (let x = -3.6; x < 4.5; x += 1) flat(x, -6, .5, 1.4, 0, mark);
+  flat(2.3, -7.1, 3.6, .35, 0, mark); flat(-5.6, -9.4, .35, 2.7, 0, mark); flat(5.9, -12.35, .35, 2.7, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) Math.abs(x) > 5 && !def.zebras.some(q => Math.abs(x-q.x) < 2.4) && flat(x, -10.9, .12, 2, Math.PI/2, mark);
+  for (let x = -3.6; x < 4.5; x += 1) flat(x, -6, .5, 1.4, 0, mark); for (const q of def.zebras) if (q.hz > q.hx) for (let z = q.z-2.4; z < q.z+2.6; z += 1) flat(q.x, z, .5, 2.2, Math.PI/2, mark);
   // sewer caps and potholes, drawn as textured patches that follow the slope
   const cap = canvas(256, (c, n) => { c.translate(128, 128); const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
     disc(126, snow ? '#c3c7ca' : '#a59a86'); disc(108, '#12100e'); disc(104, '#6b6660'); disc(94, '#2b2825'); disc(91, '#5b5650');
@@ -67,7 +67,8 @@ function build(city, weather, time, wkey) {
     const t = tex(image); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; const m = sk.mesh(new T.MeshStandardMaterial({ map: t, transparent: true, roughness: rough, metalness: metal, depthWrite: false })); m.castShadow = false; m.renderOrder = 1; root.add(m); };
   decal(def.drains.map(d => [...d, .42]), cap, wet ? .25 : .5, .35);
   // Potholes: the road is cut open (see the ground shader) and a bowl of dirt and gravel lies underneath. Rain fills them all; some hold water in any weather, and it freezes in the snow.
-  { const bowl = new Skin, pond = new Skin, n = 36, k = new Parts, earth = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, map: M.gravel, normalMap: relief ? M.gravelRelief : null, normalScale: new T.Vector2(1.6, 1.6), color: new T.Color(.42, .37, .31), roughness: 1, side: T.DoubleSide }), 'ground', { skin: true, snow, wet });
+  let earth; { const t = def.trench; Surface.uniforms.uTrench.value.set(...(t ? [t.x0, t.z0, t.x1, t.z1] : [0, 0, -1, -1])); }
+  { const bowl = new Skin, pond = new Skin, n = 36, k = new Parts; earth = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, map: M.gravel, normalMap: relief ? M.gravelRelief : null, normalScale: new T.Vector2(1.6, 1.6), color: new T.Color(.42, .37, .31), roughness: 1, side: T.DoubleSide }), 'ground', { skin: true, snow, wet });
     for (const [x, z, r, deep, full] of def.holes) {
       const water = wet || full, level = (X, Z) => Math.min(city.smooth(x, z)*.25+city.smooth(X, Z)*.75-(wet ? .026 : .03+deep*.12), city.smooth(X, Z)-.018);
       const at = (f, i) => { const a = i/n*Math.PI*2, R = r*1.3*Surface.ragged(a, x)*f, X = x+Math.cos(a)*R, Z = z+Math.sin(a)*R; return [X, city.smooth(X, Z)-.03-deep*(1-f*f)*(.8+.4*city.noise(X*9, Z*9)), Z]; }, rings = [0, .35, .62, .82, 1];
@@ -82,7 +83,7 @@ function build(city, weather, time, wkey) {
   const pm = paint.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: wet ? .35 : .85, side: T.DoubleSide })); pm.castShadow = false; root.add(pm);
 
   // ---------- houses
-  const green = new Grove(city.random(def.seed+5), snow), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green });
+  const homes = [], green = new Grove(city.random(def.seed+5), snow), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes });
   let sinceLamp = 9;
   for (const e of city.walls) {
     let s = .05; const end = e.len-.05, own = (def.shops||[]).map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
@@ -108,6 +109,7 @@ function build(city, weather, time, wkey) {
     bicycle(k, p) { for (const z of [-.54, .54]) { k.add(new T.TorusGeometry(.32, .017, 6, 24), '#201e1c', new T.Matrix4().makeRotationY(Math.PI/2).setPosition(0, .34, z)); for (let i = 0; i < 6; i++) k.add(new T.BoxGeometry(.005, .62, .005), '#a8a8a2', Shops.M(0, .34, z, i*Math.PI/6)); k.disc(0, .34, z, .03, .08, '#8f8f88', 'x', 8); } const bar = (y0, z0, y1, z1) => k.add(new T.CylinderGeometry(.016, .016, Math.hypot(y1-y0, z1-z0), 6), p.paint, Shops.M(0, (y0+y1)/2, (z0+z1)/2, Math.atan2(z1-z0, y1-y0))); bar(.34, -.54, .9, -.38); bar(.86, -.4, .32, .06); bar(.82, -.38, .82, .22); bar(.32, .06, .92, .26); bar(.34, .54, .32, .06); bar(.34, .54, .82, .22); k.box(0, .96, .27, .15, .06, .25, '#4a2c1c').box(0, .98, -.38, .5, .025, .025, '#a8a8a2').box(.24, .98, -.32, .03, .03, .12, '#2a211c').box(-.24, .98, -.32, .03, .03, .12, '#2a211c').disc(.04, .32, .06, .09, .02, '#77766f', 'x', 12); },
     bench(k) { for (let i = 0; i < 3; i++) k.box(0, .45, -.14+i*.13, 1.5, .035, .11, '#7d5a36').box(0, .62+i*.13, .2+i*.02, 1.5, .1, .03, '#7d5a36'); for (const x of [-.6, .6]) k.box(x, .22, -.12, .05, .44, .05, '#2f302c').box(x, .45, .2, .05, .9, .05, '#2f302c'); },
     bin(k) { k.add(new T.CylinderGeometry(.2, .16, .66, 12), '#77807a', Shops.M(0, .35, 0)); k.disc(0, .69, 0, .215, .04, '#8d958e', 'y', 12).disc(0, .74, 0, .03, .06, '#5d645f', 'y', 6); },
+    ...Street.make,
     basin(k) { k.disc(0, .5, 0, .17, 1, '#4a5049', 'y', 12).disc(0, 1.03, 0, .2, .06, '#4a5049', 'y', 12).add(new T.SphereGeometry(.16, 12, 6, 0, 6.3, 0, 1.6), '#4a5049', Shops.M(0, 1.05, 0)); k.add(new T.CylinderGeometry(.018, .018, .2, 6), '#8d8264', Shops.M(0, .84, .24, 1.2)); k.disc(0, .02, .3, .24, .06, '#a0957f', 'y', 14).disc(0, .055, .3, .15, .01, '#4b5a5c', 'y', 12); },
     cat(k, p) { const c = p.paint||'#4a4640', b = (x, y, z, r, sx, sy, sz) => Shops.ball(k, x, y, z, r, c, sx, sy, sz, 2); b(0, .1, .02, .12, .9, .8, 1.6); b(0, .16, -.2, .068, 1, 1, 1); for (const s of [-1, 1]) { k.add(new T.ConeGeometry(.022, .05, 4), c, Shops.M(s*.035, .235, -.2)); b(s*.05, .035, -.15, .03, 1, .8, 2.4); } b(.1, .035, .17, .022, 1.2, 1, 5); },
     fountain(k) { // a moulded basin on two steps, a baluster and an upper bowl
@@ -130,6 +132,7 @@ function build(city, weather, time, wkey) {
       const tones = ['#5d7a45','#688750','#56723f','#759459'], core = V(.1, 3.9, 0); for (let i = 0; i < 11; i++) { const a = i*2.4+.3, from = stem.getPointAt(.52+.44*i/11), out = i > 8 ? .5 : 1.15+rnd()*1.05, E = V(from.x+Math.cos(a)*out, from.y+.75+rnd()*.9, from.z+Math.sin(a)*out), M2 = from.clone().lerp(E, .5).add(V(0, -.14+rnd()*.1, 0)); bough([from, M2, E], .062, .018, 6);
         for (let t = 0; t < 3; t++) { const b = a+(t-1)*1.1, C = V(E.x+Math.cos(b)*(.25+rnd()*.5), E.y+(rnd()-.3)*.6, E.z+Math.sin(b)*(.25+rnd()*.5)); bough([M2.clone().lerp(E, .6), E.clone().lerp(C, .4), C], .022, .008, 5); const R = .5+rnd()*.28, tone = pick(tones); for (let q = 0; q < 13; q++) { const n = V(rnd()-.5, (rnd()-.45)*.75, rnd()-.5).normalize().multiplyScalar(R*(.35+rnd()*.7)); leaves.add(C.x+n.x, C.y+n.y, C.z+n.z, .24+rnd()*.13, rnd() < .25 ? pick(tones) : tone, 'tree', 1, n.clone().normalize(), core); } } } k.of(); }
   };
+  const rnd2 = city.random(def.seed+31); { const t = Street.trench(city, earth, snow); if (t) root.add(t); } for (const f of def.flags||[]) { const g = Street.flag(city, f, stuff, rnd2); if (g) { root.add(g); if (!anim.includes(Water.breeze)) anim.push(Water.breeze); } }
   for (const p of def.props) {
     if (p.type === 'line') { // washing across the alley
       const y = city.smooth(p.a[0], p.a[1])+5.4, L = Math.hypot(p.b[0]-p.a[0], p.b[1]-p.a[1]), g = new T.Group; g.position.set(p.a[0], y, p.a[1]); g.rotation.y = -Math.atan2(p.b[1]-p.a[1], p.b[0]-p.a[0]);
@@ -138,11 +141,11 @@ function build(city, weather, time, wkey) {
       g.add(new T.Mesh(k.geo(), stuff)); anim.push(Water.breeze);
       root.add(g); continue;
     }
-    if (!make[p.type]) continue; const k = new Parts, leaves = new Leaves(rnd, snow); make[p.type](k, p, leaves); const m = new T.Mesh(k.geo(), p.type === 'scooter' ? enamel : stuff); { const l = leaves.mesh(); if (l) m.add(l); } if (p.type === 'fountain') { const w = Water.fountain(city.ground(p.x, p.z), snow, dark); m.add(w.g); anim.push(w.update); } if (p.type === 'bicycle') m.geometry.rotateZ(.11); m.position.set(p.x, city.ground(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
+    if (!make[p.type]) continue; const k = new Parts, leaves = new Leaves(rnd, snow); make[p.type](k, p, leaves, city.noise, rnd2); const m = new T.Mesh(k.geo(), p.type === 'scooter' ? enamel : stuff); { const l = leaves.mesh(); if (l) m.add(l); } if (p.lamp) m.add(Street.lantern(dark)); if (p.type === 'fountain') { const w = Water.fountain(city.ground(p.x, p.z), snow, dark); m.add(w.g); anim.push(w.update); } if (p.type === 'bicycle') m.geometry.rotateZ(.11); m.position.set(p.x, city.ground(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
   }
   root.add(...green.meshes());
   // Dark where things stand on the ground, so nothing seems to float.
-  { const FEET = { pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bed: [[0,0,4.5,4.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
+  { const FEET = { barrier: [[-.47,0,.12,.5],[.47,0,.12,.5],[0,0,1.4,.5]], warning: [[0,0,.6,.5]], barrow: [[0,-.6,.12,.3],[0,0,.7,1.3]], sand: [[0,0,2.3,2]], stones: [[0,0,1.3,1.2]], pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bed: [[0,0,4.5,4.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
     for (const q of props) { const p = q.p, h = p.heading||0, c = Math.cos(h), s = Math.sin(h); q.dots = [list.length, 0]; for (const [x, z, w, l] of FEET[p.type]||[]) { const X = p.x+x*c-z*s, Z = p.z+x*s+z*c; list.push([X, [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i, j]) => { const a = i*w/2, b = j*l/2, gx = X+a*c-b*s, gz = Z+a*s+b*c; return (Math.hypot(w, l) > 1.2 ? city.smooth(gx, gz)+Math.max(0, city.ground(X, Z)-city.smooth(X, Z)) : city.ground(X, Z)+(city.smooth(gx, gz)-city.smooth(X, Z)))+.012; }), Z, w, l, h]); } q.dots[1] = list.length; }
     const m = Surface.touches(list, .62), P = m.geometry.attributes.position; root.add(m); clearDots = q => { if (!q.dots) return; for (let i = q.dots[0]*4; i < q.dots[1]*4; i++) P.setY(i, -50); P.needsUpdate = true; q.dots = null; }; }
 
@@ -197,7 +200,8 @@ function build(city, weather, time, wkey) {
   signal('red');
   const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
-  return { root, signal, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  const entries = Street.doors(root, trade, homes);
+  return { root, signal, entries, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof

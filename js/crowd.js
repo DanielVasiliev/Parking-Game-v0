@@ -2,9 +2,9 @@
 // each with a near and a far version. doll.js says where every limb is.
 (function () {
 'use strict';
-const T = THREE, Parts = CarModel.Parts, M = (x, y, z) => new T.Matrix4().setPosition(x, y, z);
+const T = THREE, Parts = CarModel.Parts, M = (x, y, z, rx = 0, ry = 0, rz = 0) => new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z);
 // The figure and the dye on its clothes for each "look" in city.js. Sizes are in traffic.js.
-const LOOKS = [[0], [1], [2], [3], [4], [5], [6], [1, '#c9d2b4'], [7], [4, '#7d9cb0']];
+const LOOKS = [[0], [1], [2], [3], [4], [5], [6], [1, '#c9d2b4'], [7], [4, '#7d9cb0'], [5, '#566a94', 'officer']]; // the last one is in uniform
 let kit = null;
 async function load() {
   try {
@@ -14,7 +14,7 @@ async function load() {
     const geo = L => { const g = new T.BufferGeometry, v = L.vertices; g.setAttribute('position', new T.BufferAttribute(Float32Array.from(new Int16Array(bin, o+L.p, v*3), x => x/12000), 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(bin, o+L.n, v*4), 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(bin, o+L.u, v*2), 2, true));
       g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin, o+L.b, v*4), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin, o+L.w, v*4), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, o+L.i, L.indices), 1)); g.userData.cloth = new Uint8Array(bin, o+L.k, v); return g; };
     const people = head.people.map(p => ({ joints: p.joints, geos: p.levels.map(geo) }));
-    const looks = LOOKS.map(([k, dye]) => { const c = new T.Color(dye||'#ffffff'), geos = people[k].geos.map(g => { const q = new T.BufferGeometry; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); const n = g.userData.cloth.length, col = new Uint8Array(n*4).fill(255), P = g.attributes.position, N = g.attributes.normal; g.userData.cloth.forEach((on, i) => { const y = P.getY(i), z = P.getZ(i), dark = (.74+.26*Math.min(1, Math.max(0, N.getY(i)+.85)))*(y > 1.36 && y < 1.5 && z < .02 && !on ? .72 : 1)*(Math.abs(P.getX(i)) > .13 && y > .85 && y < 1.32 ? .9 : 1), k = on ? [c.r, c.g, c.b] : [.86, .71, .6]; col.set(k.map(v => v*dark*255), i*4); }); // skin a little warmer, and shade under chins, arms and hems
+    const looks = LOOKS.map(([k, dye, duty]) => { const c = new T.Color(dye||'#ffffff'), geos = people[k].geos.map(g => { const q = new T.BufferGeometry; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); const n = g.userData.cloth.length, col = new Uint8Array(n*4).fill(255), P = g.attributes.position, N = g.attributes.normal; g.userData.cloth.forEach((on, i) => { const y = P.getY(i), z = P.getZ(i), dark = (.74+.26*Math.min(1, Math.max(0, N.getY(i)+.85)))*(y > 1.36 && y < 1.5 && z < .02 && !on ? .72 : 1)*(Math.abs(P.getX(i)) > .13 && y > .85 && y < 1.32 ? .9 : 1), k = on ? [c.r, c.g, c.b] : duty && y < .92 && y > .6 && Math.abs(P.getX(i)) > .13 ? [1.6, 1.75, 1.9] : [.86, .71, .6]; col.set(k.map(v => v*dark*255), i*4); }); // skin a little warmer, and shade under chins, arms and hems
       q.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true)); return q; }); return { joints: people[k].joints, geos }; });
     kit = { map, looks, sex: head.people.map(p => p.sex) };
   } catch (e) { console.warn('People missing:', e); }
@@ -67,22 +67,39 @@ class Figure {
     const rig = this.rig = new T.Skeleton(this.bones, joints.map(j => M(-j[0], -j[1], -j[2]))); this.levels = geos.map(g => { const m = new T.SkinnedMesh(g, mat); m.userData.shared = true; m.bind(rig, new T.Matrix4); m.castShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3, 1.5); m.visible = false; root.add(m); return m; });
     const u = Surface.under(.95, .8, .03, .42); this.under = new T.Mesh(u.geo, u.mat); root.add(this.under); this.soles = Surface.touches([[0, 0, 0, .19, .36], [0, 0, 0, .19, .36]], .85); this.soles.frustumCulled = false; root.add(this.soles);
   }
+  // What someone carries or wears on top, tied to one limb.
+  hold(name, make, limb) { const had = this.kit ??= {}; if (!had[name]) { had[name] = make(); had[name].castShadow = true; this.bones[limb].add(had[name]); } had[name].visible = true; this.used.add(name); }
   hide() { for (const m of this.levels) m.visible = false; this.under.visible = this.soles.visible = false; }
   show(pose, far, ground, X) {
     const P = Doll.places(pose.root, pose.Q, 1, this.joints); // the limbs of this figure, at the angles of the pose
-    const drop = ground === null ? 0 : lift(P, pose.Q, this.joints, ground); this.bones.forEach((b, i) => { const q = pose.Q[i]; b.matrix.makeRotationFromQuaternion(X.q.set(q[0], q[1], q[2], q[3])).setPosition(P[i][0], P[i][1]+drop, P[i][2]); });
+    const drop = this.drop = ground === null ? 0 : lift(P, pose.Q, this.joints, ground); this.pose = pose; this.bones.forEach((b, i) => { const q = pose.Q[i]; b.matrix.makeRotationFromQuaternion(X.q.set(q[0], q[1], q[2], q[3])).setPosition(P[i][0], P[i][1]+drop, P[i][2]); });
     this.at = P; this.levels.forEach((m, i) => { m.visible = i === far; m.boundingSphere.center.set(...pose.root); });
   }
 }
 // A figure's legs differ a little from the model person's in doll.js: put the lower sole on the ground.
 function lift(P, Q, J, ground) { let y = -1e9; for (const f of [11, 12]) for (const z of [.06, -.14]) { const d = Doll.turn(Q[f], [0, -J[f][1], z]); y = Math.max(y, ground(P[f][0]+d[0], P[f][2]+d[2])-P[f][1]-d[1]); } return y; }
 
+// ---------- things in their hands and on their heads, in the space of the limb: the forearm hangs down along -y, the hand is at -.29
+const HAND = -.3, goods = {
+  bag(k) { k.of('cloth'); k.add(new T.CylinderGeometry(.115, .135, .25, 12, 1).scale(1.15, 1, .62), '#a8895c', M(0, HAND-.31, 0)); for (let i = 0; i < 5; i++) k.add(new T.IcosahedronGeometry(.045, 1), ['#c8732c','#7f9a4a','#b5483a'][i%3], M((i-2)*.045, HAND-.17+(i%2)*.012, (i%3-1)*.03)); k.of(); k.add(new T.TorusGeometry(.075, .006, 5, 14, Math.PI).rotateY(.1), '#7a5c38', M(0, HAND-.19, .03)).add(new T.TorusGeometry(.075, .006, 5, 14, Math.PI), '#7a5c38', M(0, HAND-.19, -.03)); },
+  box(k) { k.box(0, HAND-.21, 0, .12, .13, .31, '#d5c6a2').box(0, HAND-.135, 0, .125, .035, .315, '#c6b48c').box(0, HAND-.2, 0, .008, .165, .322, '#a3492f').box(0, HAND-.06, 0, .004, .12, .004, '#a3492f'); },
+  bread(k) { for (const [x, a] of [[-.03, -.1], [.03, .06]]) { const g = new T.CapsuleGeometry(.034, .4, 4, 9).rotateX(Math.PI/2); k.add(g, '#b9803f', M(x, HAND+.03, -.14)); k.box(x, HAND+.03, .02, .1, .085, .2, '#e4d9bd', a); } },
+  flowers(k) { k.add(new T.ConeGeometry(.095, .3, 12, 1, true).rotateX(Math.PI/2), '#e6dcc4', M(0, HAND+.02, -.08)); const C = ['#c9474f','#e2b83f','#e9e0d2','#d8808c']; for (let i = 0; i < 15; i++) { const a = i*2.4, r = Math.sqrt(i/15)*.1; k.add(new T.IcosahedronGeometry(.027, 0), i%4 === 3 ? '#5f7d45' : C[i%3+(i%7 === 0 ? 1 : 0)], M(Math.cos(a)*r, HAND+.02+Math.sin(a)*r, -.25-(1-r*8)*.03)); } },
+  // a pad of tickets in one hand, a pen in the other
+  pad(k) { k.box(0, HAND-.03, -.045, .095, .15, .012, '#e8e0cc').box(0, HAND+.045, -.045, .1, .02, .02, '#3a2c22').box(0, HAND-.03, -.037, .1, .155, .006, '#5a3a28'); },
+  pen(k) { k.add(new T.CylinderGeometry(.005, .005, .13, 6).rotateX(.9), '#1d1b1a', M(0, HAND-.05, -.03)); },
+  helmet(k) { k.of('plain'); const lathe = p => new T.LatheGeometry(p.map(([r, y]) => new T.Vector2(r, y)), 28); k.add(lathe([[.152, .0], [.150, -.012], [.118, .014], [.116, .05], [.108, .09], [.085, .125], [.05, .145], [.018, .152], [.018, .165], [0, .167]].map(([r, y]) => [r, y])).scale(.93, .95, 1.1), '#e9e6dc', M(0, .178, -.018, .07)); k.add(new T.CylinderGeometry(.1185, .1195, .02, 28, 1, true).scale(.93, 1, 1.1), '#2b3550', M(0, .206, -.018, .07)); k.add(new T.CylinderGeometry(.016, .016, .006, 10).rotateX(Math.PI/2), '#c9a24a', M(0, .245, -.142)); k.of(); },
+  paper(k) { const g = new T.CylinderGeometry(.001, .115, .11, 4, 1).rotateY(Math.PI/4).scale(.98, 1.1, 1.32); k.add(g, '#d9d2bf', M(0, .272, -.012)); k.box(0, .212, -.012, .172, .045, .235, '#cdc6b3'); } // a mason's hat, folded from yesterday's news
+};
+const LIMB_OF = { pad: 5, helmet: 2, paper: 2 }, shapes = {};
+function shovel() { const k = new Parts; k.of('wood').add(new T.CylinderGeometry(.015, .017, 1.12, 8), '#9a7547', M(0, -.56, 0)).add(new T.CylinderGeometry(.014, .014, .13, 8).rotateZ(Math.PI/2), '#9a7547', M(0, 0, 0)).of('metal'); const b = new T.CylinderGeometry(.12, .1, .3, 9, 1, true, -.95, 1.9), P = b.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) P.setY(i, P.getY(i)-.06*Math.cos(P.getX(i)*14)); b.computeVertexNormals(); k.add(b, '#6f6c66', M(0, -1.24, -.1)).add((() => { const q = b.clone(), n = q.attributes.normal; q.setIndex([...q.index.array].reverse()); for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return q; })(), '#57544f').of(); return k; }
+
 const wheelRing = (k, z, r) => { k.add(new T.TorusGeometry(r, .016, 5, 20).rotateY(Math.PI/2), '#1c1b1b', M(0, r, z)); k.add(new T.TorusGeometry(r*.93, .006, 4, 18).rotateY(Math.PI/2), '#c9ccd0', M(0, r, z)); for (let i = 0; i < 4; i++) k.add(new T.BoxGeometry(.004, r*1.86, .006).rotateX(i*Math.PI/4), '#b9bcc0', M(0, r, z)); };
 const bar = (k, y0, z0, y1, z1, c, x = 0) => { const l = Math.hypot(y1-y0, z1-z0); k.add(new T.BoxGeometry(.028, l, .028).rotateX(Math.atan2(z1-z0, y1-y0)), c, M(x, (y0+y1)/2, (z0+z1)/2)); };
 function bike(paint) { const k = new Parts; wheelRing(k, -.52, .33); wheelRing(k, .52, .33); bar(k, .33, .52, .82, .18, paint); bar(k, .3, .06, .82, .18, paint); bar(k, .3, .06, .85, -.36, paint); bar(k, .8, .16, .84, -.36, paint); bar(k, .33, .52, .3, .06, paint); bar(k, .33, -.52, .98, -.36, paint); k.box(0, .87, .2, .13, .05, .24, '#3a2a20').box(0, 1, -.36, .52, .025, .025, '#c9ccd0'); return k; }
 
 function view(traffic, city, dark) {
-  const root = new T.Group, mat = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 'plain'), X = { q: new T.Quaternion }, figures = new Map, ground = (x, z) => city.ground(x, z);
+  const root = new T.Group, mat = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 'plain'), X = { q: new T.Quaternion }, figures = new Map, ground = (x, z) => city.ground(x, z), street = ground;
   const figure = p => { if (!kit) return null; if (!figures.has(p)) figures.set(p, new Figure(root, p.look, cloth())); return figures.get(p); };
   const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
   const riders = traffic.riders.map((a, i) => {
@@ -90,21 +107,29 @@ function view(traffic, city, dark) {
     const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); g.add(Surface.touches([[0, .015, -.55, .17, .5], [0, .015, .55, .17, .5], [0, .012, 0, .6, 1.9]], .6));
     return { a, g };
   });
-  let hidden;
+  let hidden; const thing = name => () => new T.Mesh(shapes[name] ??= (() => { const k = new Parts; goods[name](k); return k.geo(); })(), mat), spades = new Map, U = new T.Vector3, D = new T.Vector3;
+  // Everything they have on them right now.
+  function belongings(p, f, d) {
+    f.used = new Set; const near = d < 32, give = n => f.hold(n, () => { const m = thing(n)(); m.userData.shared = true; return m; }, LIMB_OF[n]||6); if (p.officer) give('helmet'); if (p.act === 'dig' || p.act === 'lean') { if (p.act === 'dig') give('paper'); }
+    if (near && p.bag && !p.doll) give(p.bag); if (near && p.officer && !p.doll && (p.act === 'write' || p.act === 'place')) { give('pad'); if (p.act === 'write') give('pen'); } for (const n in f.kit) if (!f.used.has(n)) f.kit[n].visible = false;
+    if (p.act !== 'dig' && p.act !== 'lean') return; let s = spades.get(p); if (!s) { s = new T.Mesh((shapes.shovel ??= shovel().geo()), mat); s.userData.shared = s.castShadow = true; root.add(s); spades.set(p, s); }
+    if (p.doll) return; const hand = b => { const v = Doll.turn(f.pose.Q[b], [0, HAND, -.02]); return [f.at[b][0]+v[0], f.at[b][1]+v[1]+f.drop, f.at[b][2]+v[2]]; }, R = hand(6), L = hand(5); // the shaft runs through both hands; or it stands on its blade and they rest on it
+    if (p.act === 'dig') { D.set(R[0]-L[0], R[1]-L[1], R[2]-L[2]).normalize(); s.position.set(...R); s.quaternion.setFromUnitVectors(U.set(0, 1, 0), D); s.rotateY(-p.face); } else { const x = (R[0]+L[0])/2, z = (R[2]+L[2])/2; s.position.set(x, ground(x, z)+1.36, z); s.rotation.set(0, -p.face+2.8, 0); }
+  }
   function draw(p, pose, eye, seated) {
-    const f = figure(p); if (!f) return; const [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (hidden(x, z)) { f.hide(); return; }
-    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
+    const f = figure(p); if (!f) return; if (p.away) { f.hide(); return; } const ground = p.floor != null ? () => p.floor : street, [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (hidden(x, z)) { f.hide(); return; }
+    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); belongings(p, f, d); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
   }
   function update(dt, eye, sees = () => true) {
     hidden = (x, z) => Math.hypot(x-eye.x, z-eye.z) > 75 || !sees(x, z);
-    for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && p.state === 'stay');
+    for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && (p.state === 'stay' || p.sit > .4) || p.mount > .5);
     for (const r of riders) {
-      const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn, dt, r.m.g.visible && Math.hypot(o.x-eye.x, o.z-eye.z) < 34); continue; } r.g.visible = sees(o.x, o.z);
+      const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn, dt, r.m.g.visible && Math.hypot(o.x-eye.x, o.z-eye.z) < 34, r.a.steer); continue; } r.g.visible = sees(o.x, o.z);
       if (r.a.gone && o.gone) { // the machine falls over
         if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); } else { const k = o.gone, e = Math.exp(-k.t*3); k.t += dt; const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ'); }
         continue;
       }
-      const s = Math.sin(o.a)*.5, c = Math.cos(o.a)*.5, y0 = city.ground(o.x-s, o.z+c), y1 = city.ground(o.x+s, o.z-c); r.g.position.set(o.x, (y0+y1)/2, o.z); r.g.rotation.set(Math.atan2(y1-y0, 1), -o.a, 0, 'YXZ'); draw(r.a.who, Doll.riding(r.a, city), eye, true);
+      const s = Math.sin(o.a)*.5, c = Math.cos(o.a)*.5, y0 = city.ground(o.x-s, o.z+c), y1 = city.ground(o.x+s, o.z-c); r.g.position.set(o.x, (y0+y1)/2, o.z); r.g.rotation.set(Math.atan2(y1-y0, 1), -o.a, 0, 'YXZ'); if (!r.a.off) draw(r.a.who, Doll.riding(r.a, city), eye, true);
     }
   }
   return { root, update, dispose() { root.traverse(o => { if (!o.userData.shared) o.geometry?.dispose(); }); for (const f of figures.values()) f.rig.dispose(); mat.dispose(); } };

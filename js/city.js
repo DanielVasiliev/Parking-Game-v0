@@ -24,7 +24,7 @@ function makeCity(def, weather) {
   const walkAt = (x, z) => { for (const w of walks) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && within(w.poly, x, z)) return w; return null; };
   const kerbGap = (w, x, z) => { let d = 9; for (let i = 1; i < w.kerb.length; i++) { const [a, b] = w.kerb[i-1], [p, q] = w.kerb[i], l = (p-a)**2+(q-b)**2, t = clamp(((x-a)*(p-a)+(z-b)*(q-b))/l, 0, 1); d = Math.min(d, Math.hypot(x-a-(p-a)*t, z-b-(q-b)*t)); } return d; };
   const ground = (x, z) => smooth(x, z)+(walkAt(x, z)?.height||0);
-  const holes = def.holes, drains = def.drains;
+  const holes = def.holes, drains = def.drains, dug = def.trench;
   const lumps = []; // people lying on the road, kept up to date by crash.js: line x0, z0, x1, z1, height, half width
   function height(x, z) {
     const w = walkAt(x, z), t = w ? '' : zone(x, z); let h = smooth(x, z), most = 0;
@@ -34,6 +34,7 @@ function makeCity(def, weather) {
     else h += .008*(noise(x*1.4, z*1.4)-.5);
     if (!w) for (const o of holes) { const d = Math.hypot(x-o[0], z-o[1]); if (d < o[2]) h -= o[3]*(1-(d/o[2])**2); }
     if (!w) for (const d of drains) { const r = Math.hypot(x-d[0], z-d[1]); if (r < .36) h -= .022*Math.min(1, (.36-r)/.04); } // iron caps sit a little below the stones
+    if (dug && x > dug.x0 && x < dug.x1 && z > dug.z0 && z < dug.z1) h -= .14*Math.min(1, Math.min(x-dug.x0, dug.x1-x, z-dug.z0, dug.z1-z)/.15); // a wheel sinks in, but gets out again
     for (const [a, b, c, d, up, r] of lumps) { const l = (c-a)**2+(d-b)**2, t = l ? clamp(((x-a)*(c-a)+(z-b)*(d-b))/l, 0, 1) : 0, q = Math.hypot(x-a-(c-a)*t, z-b-(d-b)*t)/r; if (q < 1) most = Math.max(most, up*(1-q*q)**2); }
     return h+most;
   }
@@ -55,8 +56,8 @@ function makeCity(def, weather) {
     walls.push({ a, b, u, n, len });
     for (let s = 0; s < len; s += 12) { const l = Math.min(12, len-s), c = s+l/2; obstacles.push({ x: a[0]+u[0]*c-n[0]*.3, z: a[1]+u[1]*c-n[1]*.3, hx: l/2, hz: .3, a: Math.atan2(u[1], u[0]), kind: 'wall' }); }
   }
-  const MASS = { scooter: 95, pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9 };
-  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6] };
+  const MASS = { scooter: 95, pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9, barrier: 13, warning: 8, barrow: 32 };
+  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6], barrier: [.62,.17], warning: [.26,.16], barrow: [.3,.62], sand: [.78,.68], stones: [.45,.4] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
   return { def, weather: weather.name, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
@@ -77,8 +78,9 @@ const alleys = {
       // Three closed circuits. "avenue" runs up and down the wide street and round the trees at its ends, "round" and "back" go around the whole town, one each way.
       avenue: [[-51,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-2.55,17),[122,-12.35],[-52,-12.35],...arc(-61,-10.9,4.9,-.59,-5.69,17),[-51,-9.4]],
       round: [...uphill, ...eastward.slice(0, -1),[118,-59],...arc(121.1,-54.8,4.2,-Math.PI/2,0,7),[125.6,-42],[125.9,-35],[125.8,-24],...arc(120.6,-17.4,5.1,0,Math.PI/2,8),[100,-12.35],[-52,-12.35],...arc(-61,-10.9,4.9,-.59,-Math.PI-.7,11),[-62.5,-4.7],[-60.2,-1.2],[-58.7,3],[-58.3,8],[-58.3,36],...arc(-53.8,43.8,4.5,Math.PI,Math.PI/2,7),[-30,48.3],...arc(-2.7,43.8,4.5,Math.PI/2,0,7),[1.8,40]],
-      down: [[-.4,-99],[.3,-84],[.35,-61],...arc(4.7,-59.3,4.4,Math.PI,Math.PI/2),[9,-54.6],...eastward.slice(0, 4)], // joins "round" at its end
-      back: [[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[86,-92.9],[72,-92.5],[60,-92.7],[50,-92.6],...arc(49.6,-88.2,4.6,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,38],...arc(-6,41,4.2,0,Math.PI/2,7),[-30,45.2],...arc(-50.9,41,4.2,Math.PI/2,Math.PI,7),[-55.1,20],...arc(-50.9,-5.2,4.2,Math.PI,Math.PI*1.5,7),[-30,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-.7,12),[131.2,-19],[129,-24],[128.4,-32],[129,-42],[128.4,-56],[128.2,-64]]
+      down: [[-.4,-99],[.1,-84],[.6,-77],[.95,-72.5],[.98,-62.5],[1.05,-60.2],...arc(5.2,-59.1,4.1,Math.PI,Math.PI/2),[9,-54.7],...eastward.slice(0, 4)], // joins "round" at its end
+      patrol: [[128.4,-55],[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[94,-94.9],[88,-92.4],[84.6,-90.8],[82.2,-90]],
+      back: [[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[86,-92.9],[72,-92.6],[62,-93.1],[54,-93.3],[50,-93.2],...arc(49.6,-88.4,4.8,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,38],...arc(-6,41,4.2,0,Math.PI/2,7),[-30,45.2],...arc(-50.9,41,4.2,Math.PI/2,Math.PI,7),[-55.1,20],...arc(-50.9,-5.2,4.2,Math.PI,Math.PI*1.5,7),[-30,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-.7,12),[131.2,-19],[129,-24],[128.4,-32],[129,-42],[128.4,-56],[128.2,-64]]
     },
     lights: { avenue: [{ at: [-5.8,-9.4] }, { at: [6.1,-12.35] }], round: [{ at: [1.8,-6.6], own: true }, { at: [6.1,-12.35] }], back: [{ at: [-1.72,-15.2], own: true }, { at: [-5.8,-9.4] }] }, // where they stop for red; "own" is the player's street
     riders: [ // "at" is where they start, "wait" seconds after green, "then" the line they take when theirs ends
@@ -88,16 +90,21 @@ const alleys = {
       { line: 'round', type: 'city65', paint: '#8a5a4a', at: [-58.3,20], speed: 6.4 }, { line: 'back', type: 'scooter', paint: '#b5483a', look: 6, at: [128.4,-34], speed: 6 }
     ],
     people: [ // "path" is walked back and forth, or once; "when" = [x, z, distance of the player that sets them off]
-      { path: [[4.7,-5.65],[-4.8,-5.65],[-5.3,2],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.3],[4.9,-6.3],[5.3,0],[5.3,30]], once: true, look: 2, speed: 1.55 },
+      { path: [[4.7,-6.5],[-4.8,-6.5],[-5.3,-4],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.75],[4.9,-6.75],[5.3,-4],[5.3,30]], once: true, look: 2, speed: 1.55 },
       { path: [[-5.3,28],[-5.3,-4]], look: 3 }, { path: [[5.3,24],[5.3,6]], look: 6 }, { path: [[9,-14.4],[44,-14.4]], look: 5 }, { path: [[-9,-14.4],[-42,-14.4]], look: 4 }, { path: [[10,-7.2],[46,-7.2]], look: 7 },
       { path: [[2.3,-30],[2.72,-40.5]], look: 9 }, { x: -1.95, z: -39.5, face: 1.9, look: 8 }, { path: [[26.6,-55.28],[26.3,-51.1]], when: [26,-53,19], once: true, look: 7, speed: 1.7 },
       { path: [[48.65,-68],[48.75,-81]], look: 4 }, ...cafe.concat(patio).flatMap(t => t.people), { x: 41.6, z: -82.6, face: 2.6, look: 1 },
-      { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { path: [[62,-94.05],[83,-94.2]], look: 5 },
+      { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { x: -.62, z: -67.7, face: -E, look: 3, act: 'dig' }, { x: -.72, z: -69.9, face: -.5+Math.PI, look: 8, act: 'lean' }, { path: [[62,-94.05],[83,-94.2]], look: 5 },
       { path: [[-52.8,-2],[-52.8,38]], look: 6 }, { path: [[-48,42.8],[-10,42.8]], look: 9 }, { path: [[122.9,-18],[123.6,-34],[122.7,-53]], look: 4 }, { path: [[62,-14.4],[118,-14.4]], look: 2 }, ...corner.flatMap(t => t.people)
     ]
   },
+  // Someone in uniform rides in from the far street, stops by the parked cars at second "arrive" of the run and writes them up.
+  officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 14, cars: [[75.3,-88.95],[79.2,-88.9]], beat: [[64.5,-94.25,Math.PI],[82.5,-94.4,Math.PI-.3],[84.4,-88.75,-1.2]] },
+  trench: { x0: -2.02, z0: -71, x1: -1.02, z1: -66, deep: .62 }, // road works: the paving is up
+  flags: [{ x: -2.35, z: -19.5, y: 4.5, kind: 'country' }, { x: 33, z: -50.2, y: 4.7, kind: 'town' }, { x: 38.3, z: -101.6, y: 4.5, kind: 'country' }, { x: 40.6, z: -101.8, y: 4.5, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, // 0 is a billiard table, 1.5 is punishing
   sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035],[-57.5,14,1.6,2,.05],[-35,46.6,2,1.4,.05],[126.6,-46,1.6,1.8,.05],[126,-84,1.6,2,.055]], // x, z, half-sizes, depth
+  zebras: [{ x: .4, z: -6, hx: 4.6, hz: .8 }, ...[-30, 30, 88].map(x => ({ x, z: -10.9, hx: 1.2, hz: 3.2 }))], // painted crossings: middle and half sizes
   tongue: 'it', // the language people call out in, see sounds/
   seed: 77, bounds: [-72, -106, 142, 56],
   base: (x, z) => { const far = ease(x, 100, 122), up = 3.9*ease(-z, 12, 52), side = ease(-z, 30, 50), long = ease(-z, 9, 60); return up+(3.9*long-up)*far+2.3*ease(-z, 56, 84)+.016*(x-34*ease(x, 92, 128))*(side+(long-side)*far)-1.5*ease(x, 58, 100)*ease(-z, 68, 86); }, // the far street climbs more evenly
@@ -127,7 +134,7 @@ const alleys = {
   parked: [
     { x: -3.6, z: 6, heading: Math.PI, type: 'city65', paint: '#e8e4d6' }, { x: -3.6, z: 11, heading: Math.PI, type: 'city65', paint: '#8c9a7c' }, { x: 3.7, z: 9, heading: 0, type: 'city65', paint: '#7e8f96' },
     { x: 75.3, z: -88.95, heading: E, type: 'city65', paint: '#e8dcb8' }, { x: 79.2, z: -88.9, heading: E, type: 'city65', paint: '#6f8f6b' },
-    { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.7, z: -66, heading: Math.PI, type: 'city65', paint: '#4d6076' },
+    { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.75, z: -78.5, heading: Math.PI, type: 'city65', paint: '#4d6076' },
     { x: -68.4, z: -18.6, heading: .1, type: 'city65', paint: '#c98f4e' }, { x: 138.6, z: -17.2, heading: Math.PI+.1, type: 'city65', paint: '#5f7a86' }, { x: 126.6, z: -99.4, heading: E+.4, type: 'saloon66', paint: '#7d8a74' }
   ],
   arches: [{ a: [-1.8,-36.9], b: [3.05,-36.9], deep: 3.3 }], // a room built across the street, from wall to wall
@@ -151,6 +158,8 @@ const alleys = {
     { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 54.4, z: -99.6 },
     { type: 'bollard', x: 50.8, z: -88 }, { type: 'bollard', x: 43.2, z: -82.3 }, { type: 'bollard', x: -2, z: -15.6 },
     { type: 'pole', x: 5, z: -7.15 },
+    { type: 'barrier', x: -2, z: -62.4, heading: .05, lamp: true }, { type: 'barrier', x: -.82, z: -62.55, heading: -.08 }, { type: 'warning', x: -1.35, z: -61.6, heading: Math.PI-.08 }, { type: 'barrier', x: -.2, z: -64.9, heading: E+.04, lamp: true }, { type: 'barrier', x: -.18, z: -71.2, heading: E-.05 }, { type: 'barrier', x: -.75, z: -73, heading: .06, lamp: true }, { type: 'barrier', x: -2.1, z: -72.9, heading: -.05 },
+    { type: 'sand', x: -1.85, z: -64.15 }, { type: 'stones', x: -.78, z: -64.75 }, { type: 'barrow', x: -.72, z: -71.6, heading: 1.35 },
     { type: 'line', a: [-2.2,-21.6], b: [2.6,-21.2] }, { type: 'line', a: [15,-51.4], b: [15.4,-56.5] }, { type: 'line', a: [43.8,-73], b: [49,-73.5] }, { type: 'line', a: [30,-50.3], b: [30.2,-55.4] }
   ],
   bay: { x: 70, z: -89.2, heading: E, length: 6.2, width: 2.2 },

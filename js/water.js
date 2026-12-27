@@ -36,15 +36,20 @@ function fountain(ground, snow, dark) {
 }
 // Washing: cloth that hangs in folds from its pegs. The breeze is added in the shader, stronger towards the hem.
 let linen = null;
-function cloth(kind, w, rnd, color) {
+function fabric() {
   linen ??= (() => { const m = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: T.DoubleSide }), 'plain'), was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = s => { was(s); s.uniforms.uTime = clock; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
 { float hang = clamp(uv.y, 0., 1.5), at = modelMatrix[3].x*1.7+modelMatrix[3].z*2.3+position.x*2.2; float gust = .6+.4*sin(uTime*.37+modelMatrix[3].z); transformed.z += hang*hang*(.07*sin(uTime*1.35+at)+.03*sin(uTime*2.7+at*2.1+position.y*3.))*gust+hang*.03*gust; }`); }; m.customProgramCacheKey = () => key()+'linen'; return m; })();
+  return linen;
+}
+// A piece of cloth from ready lists: places, [across, length hanging free], colours, material numbers, corners.
+function sheet(p, u, c, s, ix) { const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(s, 1)); g.setIndex(ix); g.computeVertexNormals(); const m = new T.Mesh(g, fabric()); m.castShadow = m.receiveShadow = true; return m; }
+function cloth(kind, w, rnd, color) {
   const h = { sheet: 1.05+rnd()*.35, shirt: .74, towel: .72+rnd()*.25, socks: .36 }[kind], nx = kind === 'sheet' ? 22 : 12, ny = 10, p = [], u = [], c = [], s = [], ix = [], k = new T.Color(color), trim = new T.Color(color).multiplyScalar(kind === 'towel' ? .62 : 1), f1 = 3+rnd()*2, f2 = 7+rnd()*3, o1 = rnd()*6, cut = (x, y) => { // which bits of the rectangle belong to the thing
     const a = Math.abs(x-.5)*2; if (kind === 'shirt') return y < .36 ? true : a < .60; if (kind === 'socks') return a > .12; return true; };
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = i/nx, y = j/ny, deep = .012+.05*y, fold = Math.sin(x*f1*6.283+o1)*.7+Math.sin(x*f2*6.283+o1*2)*.35, pinch = .05*(1-y)*Math.sin(x*Math.PI); p.push(x*w+(kind === 'shirt' && y > .36 ? 0 : 0), -y*h-pinch, fold*deep); u.push(x, y*h); const l = .88+.12*fold-(y > .97 || y < .03 ? .08 : 0), q = kind === 'towel' && ((y > .8 && y < .86) || (y > .89 && y < .92)) ? trim : k; c.push(q.r*l, q.g*l, q.b*l); s.push(5); }
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (cut((i+.5)/nx, (j+.5)/ny)) { const a = j*(nx+1)+i, b = a+nx+1; ix.push(a, b, a+1, a+1, b, b+1); }
-  const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(s, 1)); g.setIndex(ix); g.computeVertexNormals(); const m = new T.Mesh(g, linen); m.castShadow = m.receiveShadow = true; return m;
+  return sheet(p, u, c, s, ix);
 }
 const breeze = t => { clock.value = t; };
-window.Water = { fountain, cloth, breeze };
+window.Water = { fountain, cloth, linen: sheet, breeze };
 })();

@@ -26,22 +26,52 @@ const bend = o => { const L = Array(13); for (let b = 1; b < 13; b++) L[b] = abo
 const reach = (a, b, f, d, knee) => { const D = clamp(Math.hypot(f, d), Math.abs(a-b)+.01, a+b-.005), at = Math.atan2(f, d), k = Math.acos(clamp((a*a+D*D-b*b)/(2*a*D), -1, 1)), m = Math.PI-Math.acos(clamp((a*a+b*b-D*D)/(2*a*b), -1, 1)); return knee ? [at+k, -m] : [at-k, m]; };
 
 function standing(p, city) { // walking, waiting, sitting or leaping clear
-  const size = p.size||1, base = heading(p.face), g = (x, z) => city.ground(x, z);
-  if (p.pose === 'sit' && p.state === 'stay') { const [t, k] = reach(THIGH, CALF, .36, .45, true), nod = Math.sin((p.phase||0)+(p.clock||0)*.7)*.05, Q = spread(base, bend({ chest: .06, head: [-.05+nod, nod*4], armL: .55, foreL: 1, armR: .4, foreR: 1.15, thighL: [t, .1], thighR: [t, -.1], calfL: k, calfR: k-.12, footL: -t-k })); return { root: [p.x, g(p.x, p.z)+.55, p.z], Q }; }
+  if (p.mount > 0) { const A = riding(p.ride, city), B = standing({ ...p, mount: 0 }, city), k = ease(1-p.mount), Q = A.Q.map((q, b) => slerp(q, B.Q[b], k)), up = Math.sin(k*Math.PI); Q[8] = mul(Q[8], about(.5*up, 0, -.35*up)); Q[10] = mul(Q[10], about(.25*up, 0, -.35*up)); return { root: A.root.map((v, i) => v+(B.root[i]-v)*k), Q }; }
+  const size = p.size||1, base = heading(p.face), g = p.floor != null ? () => p.floor : (x, z) => city.ground(x, z);
+  if (p.pose === 'sit' && (p.state === 'stay' || p.sit > 0)) { const [t, k] = reach(THIGH, CALF, .36, .45, true), nod = Math.sin((p.phase||0)+(p.clock||0)*.7)*.05, Q = spread(base, bend({ chest: .06, head: [-.05+nod, nod*4], armL: .55, foreL: 1, armR: .4, foreR: 1.15, thighL: [t, .1], thighR: [t, -.1], calfL: k, calfR: k-.12, footL: -t-k })), root = [p.x, g(p.x, p.z)+.55, p.z]; if (p.state === 'stay' || p.sit >= 1) return { root, Q }; const u = standing({ ...p, pose: '', sit: 0, act: '' }, city), k2 = ease(p.sit), lean = Math.sin(p.sit*Math.PI)*.42; const M = u.Q.map((q, b) => slerp(q, Q[b], k2)); for (const b of [1, 2]) M[b] = mul(M[b], about(-lean*(b === 1 ? 1 : .6))); return { root: [root[0], u.root[1]+(root[1]-u.root[1])*k2, root[2]], Q: M }; }
   if (p.state === 'jump') { const t = Math.min(1, p.jump/(p.leap||.42)), k = Math.sin(t*Math.PI), up = t < 1 ? 1.5*Math.sin(t*Math.PI/2) : p.jump < 2.6 ? 1.45+Math.sin(p.jump*9)*.2 : 1.45*Math.max(0, 1-(p.jump-2.6)*2), Q = spread(base, bend({ chest: -.1*k, armL: [up, 0, -.3*k], foreL: up*.8, armR: [t < 1 ? up : .1, 0, .3*k], foreR: t < 1 ? .7 : .25, thighL: .9*k, calfL: -1.1*k, thighR: -.5*k, calfR: -.5*k })); return { root: [p.x, settle(p.x, p.z, Q, size, g)+k*.28, p.z], Q }; }
-  const w = Math.min(1, (p.pace||0)/1.2), a = p.phase||0, s = Math.sin(a)*w, c = Math.cos(a)*w, idle = 1-w, sway = Math.sin(a+(p.clock||0)*.9)*idle, hurt = p.sore ? .35 : 0;
-  const leg = (s, c) => { const t = .43*s+.04*w, k = -.06-w*.1-.8*Math.max(0, c); return [t, k, clamp(-(t+k)*.75, -.5, .5)]; }, [tl, kl, fl] = leg(s, c), [tr, kr, fr] = leg(-s, -c);
-  const Q = spread(base, bend({ chest: [-.04*w-hurt*.5, s*.12, sway*.012], head: [.03+hurt*.3, -s*.08+(p.glance||0)], armL: [-.42*s+.03, 0, -.05], foreL: .16+.22*w+.2*Math.max(0, -s), armR: [.42*s+.03-hurt*.6, 0, .05], foreR: .16+.22*w+.2*Math.max(0, s)+hurt*3.4, thighL: tl, calfL: kl, footL: fl, thighR: tr, calfR: kr, footR: fr }));
-  if (idle > 0 && !hurt) { // nobody waits like a tin soldier: weight on one leg, hands somewhere
-    const kind = Math.abs(p.look||0)%5, m = kind%2 ? 1 : -1, near = m > 0 ? 'R' : 'L', off = m > 0 ? 'L' : 'R', breath = Math.sin((p.clock||0)*1.3+a)*.012, o = { chest: [-.03+breath, m*.06, m*.035+sway*.02], head: [.04, (p.glance||0)-m*.12+Math.sin((p.clock||0)*.31+a)*.22, -m*.03], ['thigh'+off]: [.24, m*.12, 0], ['calf'+off]: -.42, ['foot'+off]: .16, ['thigh'+near]: [0, 0, m*.05], ['calf'+near]: -.03, ['foot'+near]: .02 };
-    if (kind === 0) Object.assign(o, { armL: [.12, 0, -.09], foreL: .5, armR: [-.3, .9, .5], foreR: 1.45 }); // hand on the hip
-    else if (kind === 1) Object.assign(o, { armL: [.5, -.55, .02], foreL: 1.55, armR: [.42, .55, -.02], foreR: 1.7 }); // arms folded
-    else if (kind === 2) Object.assign(o, { armL: [-.42, .5, -.12], foreL: .62, armR: [-.42, -.5, .12], foreR: .62 }); // hands behind the back
-    else if (kind === 3) Object.assign(o, { armL: [-.12, .3, -.2], foreL: .55, armR: [.1, 0, .06], foreR: .3 }); // one hand in a pocket
-    else Object.assign(o, { armL: [.12, 0, -.07], foreL: .3, armR: [.75, .5, .08], foreR: 1.5 });
-    const still = spread(base, bend(o)); for (let b = 0; b < 13; b++) Q[b] = slerp(Q[b], still[b], idle);
-  }
-  return { root: [p.x, settle(p.x, p.z, Q, size, g), p.z], Q };
+  const v = p.step ?? p.pace ?? 0, idle = 1-ease(v/.38), G = v > .01 ? gait(p, v, size) : null, hurt = p.sore ? .35 : 0; let Q = G?.Q, x = p.x, z = p.z; if (G) { x += Math.cos(p.face)*G.shift; z += Math.sin(p.face)*G.shift; }
+  if (hurt && Q) { const L = bend({}); Q = Q.slice(); Q[6] = mul(Q[4], about(3.2*hurt)); Q[1] = mul(Q[1], about(-hurt*.5)); }
+  if (idle > 0) { const S = waiting(p, base); Q = Q ? Q.map((q, b) => slerp(q, S[b], idle)) : S; }
+  return { root: [x, settle(x, z, Q, size, g), z], Q };
+}
+// How far one full walking cycle (two steps) carries someone at this speed, in metres.
+const stride = (v, size = 1) => (v < 1.7 ? .46+.57*v : Math.min(1.75, 1.43+.2*(v-1.7)))*size;
+// Everybody has a walk of their own: "own" gives a number from -.5 to .5 for each trait.
+const own = (p, i) => { const q = Math.sin(((p.look||0)+1)*(i+1)*12.9898)*43758.5; return q-Math.floor(q)-.5; };
+// Walking: each foot lands on its heel, stays put while the body passes over it, rolls off its toes and swings through.
+function gait(p, v, size) {
+  const c = (p.phase||0)/(2*Math.PI), S = stride(v), hold = v < 1.7 ? .6 : .5, half = S*hold/2, big = clamp(v/1.3, .3, 1.25), lead = half*.76, back = half*1.24, hip = (v < 1.7 ? .822 : .797)-.026*Math.min(1.6, (half/.4)**2)*(1+Math.cos(4*Math.PI*(c-.03)));
+  const leg = o => { const u = c+o-Math.floor(c+o); let x, y = 0, tip; if (u < hold) { const t = u/hold, r = clamp((t-.6)/.4, 0, 1)**1.5; x = lead-2*half*t+.045*r; tip = t < .16 ? .3*big*(1-t/.16) : -.72*big*r; y = .15*Math.sin(Math.max(0, -tip)); }
+    else { const t = (u-hold)/(1-hold), e = t-Math.sin(2*Math.PI*t)/(2*Math.PI)*.55; x = .045-back+(2*half-.045)*e; tip = -.72*big+(1.02*big)*ease(t*1.35); y = .15*Math.sin(.72*big)*(1-t)**1.6+(.05+.035*big)*Math.sin(Math.PI*t); }
+    const [t, k] = reach(THIGH, CALF, x, hip-y, true); return { x, t, k, f: tip-t-k, u }; };
+  const L = leg(0), R = leg(.5), s = Math.sin(c*2*Math.PI), k = Math.cos(c*2*Math.PI), arms = (.16+.3*Math.min(1.2, big))*(1+own(p, 1)*.5), lag = Math.cos(c*2*Math.PI-.3), bag = p.bag ? .3 : 1, pel = .075*big, roll = .04*big*(1+own(p, 2)), swing = Math.sin(2*Math.PI*(c-.06)), round = clamp((p.rate||0)*v, -2, 2), glance = clamp((p.glance||0)-(p.rate||0)*.28-(p.peek||0), -1.2, 1.2), stoop = own(p, 3)*.07;
+  const base = mul(heading(p.face), about(-.025*v, -k*pel, swing*roll)), torso = [-.02-.022*v-stoop, k*pel*2.1, -swing*roll*1.35-round*.035];
+  const elbow = .22+.2*big+own(p, 4)*.18, Q = spread(base, bend({ chest: torso, head: [.03+.022*v+stoop*.8+Math.cos(4*Math.PI*(c-.02))*.012, glance-k*pel*1.1, swing*roll*.35+round*.03], armL: [-arms*lag+.02, 0, -.055-own(p, 5)*.05], foreL: elbow+arms*.55*Math.max(0, -lag), armR: [(arms*lag)*bag+.02, 0, .055+own(p, 5)*.05], foreR: p.bag === 'bread' || p.bag === 'flowers' ? 1.55 : p.bag ? .16 : elbow+arms*.55*Math.max(0, lag), thighL: [L.t+.025*v, k*pel, .035], calfL: L.k, footL: L.f, thighR: [R.t+.025*v, k*pel, -.035], calfR: R.k, footR: R.f }));
+  return { Q, shift: -Math.cos(2*Math.PI*(c-.31))*.016*big };
+}
+// Nobody waits like a tin soldier: the weight goes from one leg to the other, the hands are somewhere, the eyes wander.
+function waiting(p, base) {
+  const T = p.clock||0, look = Math.abs(p.look||0), kind = look%5, m = Math.tanh(2.5*Math.sin(T*.16+look*1.7)), breath = Math.sin(T*1.3+look)*.012, wander = (Math.sin(T*.31+look)*.6+Math.sin(T*.83+look*2.1)*.4)*.3, L = clamp(.5+m*.5, 0, 1), R = 1-L, act = p.act||'', glance = (p.glance||0)-(p.peek||0);
+  const o = { chest: [-.03+breath, m*.06, m*.035], head: [.04, glance-m*.1+(p.peek ? 0 : wander), -m*.03], thighL: [.03+.2*L, .02+.1*L, -m*.03+.01], calfL: -.04-.36*L, footL: .01+.16*L, thighR: [.03+.2*R, -.02-.1*R, -m*.03-.01], calfR: -.04-.36*R, footR: .01+.16*R };
+  if (act === 'talk') { const e = Math.sin(T*3.1+look), f = Math.sin(T*2.2+look*2), h = Math.max(0, Math.sin(T*.9+look)); Object.assign(o, { chest: [-.05+breath, m*.05+f*.05, m*.03], head: [.02+e*.05, glance+f*.08, f*.03], armL: [.3+h*.25+f*.1, .25, -.12], foreL: 1.1+e*.3*h, armR: [.5+e*.18, -.3, .16], foreR: 1.45+f*.38 }); }
+  else if (act === 'listen') Object.assign(o, { chest: [-.03+breath, m*.05, m*.035], head: [.05+Math.max(0, Math.sin(T*2.6))*.07*(Math.sin(T*.7+look) > .2 ? 1 : 0), glance, -m*.05], armL: kind === 1 ? [.5, -.55, .02] : [.04, .1, -.07], foreL: kind === 1 ? 1.55 : .3, armR: kind === 1 ? [.42, .55, -.02] : [-.28, .9, .5], foreR: kind === 1 ? 1.7 : 1.4 });
+  else if (act === 'look') { const s = Math.sin(T*.55+look); Object.assign(o, { chest: [-.12+breath, s*.1, m*.03], head: [-.1+Math.sin(T*.37)*.1, s*.35, 0], armL: [-.4, .5, -.12], foreL: .62, armR: [-.4, -.5, .12], foreR: .62 }); }
+  else if (act === 'drink') { const s = ease(Math.sin(T*1.1)*.8+.5); Object.assign(o, { chest: [-.62+breath, .1, 0], head: [-.12-s*.15, 0, 0], armL: [.5, 0, -.1], foreL: .7, armR: [1.15+s*.25, 0, .02], foreR: .5+s*.9 }); }
+  else if (act === 'door') Object.assign(o, { chest: [-.06, .12, 0], head: [-.12, 0, 0], armR: [.85, .1, .02], foreR: .75, armL: [.03, 0, -.06], foreL: .25 });
+  else if (act === 'dig') { // push the blade in with the body, lift, swing round, let it fly, come back
+    const t = (T*.34+look*.3)%1, key = [[0, -.5, .1, .55, .1], [.2, -.92, .05, .75, .25], [.34, -.86, .05, .7, .3], [.52, -.42, .45, .75, .75], [.64, -.3, 1.15, 1.05, .6], [.76, -.36, 1, .8, .55], [1, -.5, .1, .55, .1]]; let i = 1; while (key[i][0] < t) i++; const A = key[i-1], B = key[i], f = ease((t-A[0])/(B[0]-A[0])), [ch, tw, lift, low] = [1, 2, 3, 4].map(n => A[n]+(B[n]-A[n])*f), knee = clamp((-ch-.35)*.9, 0, .55);
+    Object.assign(o, { chest: [ch, tw*.75, 0], head: [.12-ch*.12, tw*.25, 0], armL: [lift-ch*.35, .25, .1], foreL: .25+low*.4, armR: [.05-ch*.3, -.2, .12], foreR: 1.15-low*.2, thighL: [.3+knee, .1, .06], calfL: -.5-knee, footL: .2, thighR: [-.12+knee*.6, -.1, -.06], calfR: -.28-knee, footR: .4 }); }
+  else if (act === 'lean') Object.assign(o, { chest: [-.2+breath, .05, .04], head: [.12, glance*.6+wander*1.2, -.03], armL: [.92, -.42, 0], foreL: .72, armR: [.86, .42, 0], foreR: .8, thighL: [.12, .05, -.02], calfL: -.1, thighR: [-.04, -.1, -.05], calfR: -.2, footR: .2 });
+  else if (act === 'write') { const s = Math.sin(T*9)*.03*(Math.sin(T*1.3) > -.4 ? 1 : 0); Object.assign(o, { head: [-.38+Math.sin(T*.6)*.05, glance*.4, .03], armL: [.42, -.42, -.06], foreL: 1.62, armR: [.5+s, .42+s, .08], foreR: 1.55+s*2 }); }
+  else if (act === 'place') Object.assign(o, { chest: [-.5, .1, 0], head: [-.1, 0, 0], armR: [1.35, .1, .05], foreR: .35, armL: [.2, 0, -.1], foreL: .4 });
+  else if (kind === 0) Object.assign(o, { armL: [.12, 0, -.09], foreL: .5, armR: [-.3, .9, .5], foreR: 1.45 }); // hand on the hip
+  else if (kind === 1) Object.assign(o, { armL: [.5, -.55, .02], foreL: 1.55, armR: [.42, .55, -.02], foreR: 1.7 }); // arms folded
+  else if (kind === 2) Object.assign(o, { armL: [-.42, .5, -.12], foreL: .62, armR: [-.42, -.5, .12], foreR: .62 }); // hands behind the back
+  else if (kind === 3) Object.assign(o, { armL: [-.12, .3, -.2], foreL: .55, armR: [.1, 0, .06], foreR: .3 }); // one hand in a pocket
+  else Object.assign(o, { armL: [.12, 0, -.07], foreL: .3, armR: [.06, 0, .06], foreR: .3 });
+  if (p.bag && act !== 'door') Object.assign(o, p.bag === 'bread' || p.bag === 'flowers' ? { armR: [.12, .1, .08], foreR: 1.55 } : { armR: [.03, 0, .06], foreR: .14 });
+  return spread(base, bend(o));
 }
 function riding(a, city) { // on a bicycle or scooter
   const o = a.o, s = Math.sin(o.a)*.5, c = Math.cos(o.a)*.5, y0 = city.ground(o.x-s, o.z+c), y1 = city.ground(o.x+s, o.z-c), pitch = Math.atan2(y1-y0, 1), base = mul(heading(o.a), about(pitch)), size = a.who.size||1, bike = a.type === 'bike';
@@ -119,5 +149,5 @@ class Doll {
     const y = settle(x, z, Q, this.size, g); this.pose = { root: [x, this.k ? y : this.y0+(y-this.y0)*ease(this.t/key.s*2), z], Q };
   }
 }
-root.Doll = { Doll, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
+root.Doll = { Doll, stride, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
 })(typeof module === 'undefined' ? window : module.exports);

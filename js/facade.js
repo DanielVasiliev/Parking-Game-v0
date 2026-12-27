@@ -27,7 +27,7 @@ const mixed = (what, c) => { c.what = Surface.WHAT[what]; return c; };
 
 // k: { city, rnd, dark, snow, lit, shops, leaves }. Returns house(edge, from, to, shops) and meshes(materials).
 function builder(k) {
-  const { city, dark, lit, shops, leaves } = k, cells = new Map;
+  const { city, dark, lit, shops, leaves, doors } = k, cells = new Map;
   const cellAt = (x, z) => { const id = Math.floor(x/CELL)+','+Math.floor(z/CELL); if (!cells.has(id)) cells.set(id, { wall: new Skin, roof: new Skin, trim: new Skin, pane: new Skin, glow: new Skin }); return cells.get(id); };
 
   function house(e, s0, s1, own = [], lamp = false) {
@@ -96,7 +96,7 @@ function builder(k) {
     let door = false; for (let i = 0; i < cols; i++) {
       const c = s0+step*(i+.5), g = gy(c)-y0, r = rnd(); if (own.some(o => c+1.05 > o.a && c-1.05 < o.b)) continue;
       if (!door || r < .22) { door = true;
-        const arch = rnd() < .62, dw = arch ? .62 : .56, dh = arch ? 1.95 : 2.3, sw = .17, h = { a: c-dw, b: c+dw, v0: g-.35, v1: g+dh+(arch ? dw : 0), arch }, d = .24, q = mixed('wood', col(pick(DOOR), .04)), sg = 14; holes.push(h); reveal({ ...h, v1: arch ? g+dh : h.v1 }, d, trim, tone(stone, .8));
+        const arch = rnd() < .62, dw = arch ? .62 : .56, dh = arch ? 1.95 : 2.3, sw = .17, h = { a: c-dw, b: c+dw, v0: g-.35, v1: g+dh+(arch ? dw : 0), arch }, d = .24, q = mixed('wood', col(pick(DOOR), .04)), sg = 14; holes.push(h); { const [x, z] = gp(c+dw/2); doors?.push({ x, z, n: e.n, u: e.u, mid: gp(c+.006), y: y0+g+.05, w: dw, h: dh, arch }); } reveal({ ...h, v1: arch ? g+dh : h.v1 }, d, trim, tone(stone, .8));
         const arc = (R, a) => [c+Math.cos(a)*R, g+dh+Math.sin(a)*R];
         if (arch) for (let k2 = 0; k2 < sg; k2++) { const a0 = Math.PI*k2/sg, a1 = Math.PI*(k2+1)/sg, [x0, z0] = arc(dw, a0), [x1, z1] = arc(dw, a1), [X0, Z0] = arc(dw+sw, a0), [X1, Z1] = arc(dw+sw, a1), blk = tone(stone, blocks ? .88+(Math.floor(k2/2)*37%5)*.05 : 1);
           face(wall, at(x1, z1, 0), at(x0, z0, 0), at(x0, h.v1, 0), at(x1, h.v1, 0), N, shade, [(x1+e.a[0])/6+hu, z1/6+hv, (x0+e.a[0])/6+hu, h.v1/6+hv]); face(trim, at(x1, z1, .045), at(x0, z0, .045), at(X0, Z0, .045), at(X1, Z1, .045), N, blk);
