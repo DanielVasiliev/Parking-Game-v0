@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 48 · A new square, and a protest
+
+- West of the start, the wide street opens onto a new square with two new buildings: the Intendenza di Finanza, a plain state office of the 1930s, and the Banco dei Commerci, an older bank with barred windows and bronze doors.
+- Eleven people protest in front of the bank, with hand-painted signs, two red flags and a banner. One calls through a megaphone and the others answer. The slogans are made up and name no real party or person.
+- They get out of the way like everyone else. Whoever is hit drops their sign, gets up, and walks back to their place. Use the horn and they only get louder.
+- The square is off the scored route, so scores stay comparable.
+
 ## 47 · A second try at publishing
 
 - The website is published again after GitHub failed to put version 46 online. If its publish step fails, it now waits half a minute and tries once more.

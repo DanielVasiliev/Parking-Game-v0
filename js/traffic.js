@@ -31,6 +31,7 @@ class Traffic {
     this.people = def.people.map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||1.25+rand()*.25, state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
     this.parties = []; if (!['Rain', 'Snow'].includes(city.weather)) for (const q of this.people) if (q.toast) { const [x, z] = q.toast; let b = this.parties.find(b => b.x === x && b.z === z); if (!b) this.parties.push(b = { x, z, t: -4-this.parties.length*5, list: [], table: city.obstacles.find(o => o.kind === 'table' && o.x === x && o.z === z), late: p => b.list.indexOf(p)*.13 }); b.list.push(q); q.party = b; }
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
+    if (def.rally) this.gather(def.rally);
   }
   person(p) { return { jump: 0, pace: 0, phase: 0, clock: this.rand()*9, size: SIZE_OF[p.look%10]*(p.officer ? 1.03 : 1), quick: .85+this.rand()*.3, wits: .35+this.rand()*1.1, notice: 0, saw: false, react: 0, ...p }; }
   place(a) { this.set(a); const r = a.rest; if (r) { a.o.x += r.x; a.o.z += r.z; a.o.a += r.a; const k = 1-Math.min(1, Math.abs(a.o.x-(a.lx??a.o.x))*.5+Math.abs(a.o.z-(a.lz??a.o.z))*.5); r.x *= k; r.z *= k; r.a *= k; a.lx = a.o.x; a.lz = a.o.z; if (Math.abs(r.x)+Math.abs(r.z)+Math.abs(r.a) < .004) a.rest = null; } }
@@ -178,6 +179,7 @@ class Traffic {
       p.vexed = (p.vexed||0)+1; if (p.ire > 0) { p.ire = Math.max(p.ire, 1.6); return; } p.ire = 2.1+this.odd()*1.1; p.fuse = (p.hurry > 0 ? 1.2 : .3)+i*.45+this.odd()*.25; p.manner = Math.floor(this.odd()*3);
       p.kept = 0; p.shout = !i || this.odd() < .4;
     });
+    if (this.rally && cross.some(([, p]) => p.rally) && this.rally.t < -1.2) this.rally.t = -1.2; // a horn only makes them louder
     const back = this.riders.filter(a => !a.gone && !a.off && !a.wait && this.t > (a.reply||0)).map(a => [from(a.o.x, a.o.z), a]).filter(q => q[0].far < 19).sort((a, b) => a[0].far-b[0].far)[0];
     if (back) { const a = back[1]; a.vexed = (a.vexed||0)+1; a.reply = this.t+2.5+this.odd()*2; if (this.odd() < .75) this.soon.push({ t: this.t+.7+this.odd()*.6, horn: a, style: ['tap', 'double', 'long'][Math.min(2, a.vexed-1)] }); if (this.odd() < .5) this.yell(a.o, a.spec ? a.driver : a.who.look, 'angry', 1.1+this.odd()*.6); }
   }
@@ -191,6 +193,20 @@ class Traffic {
       if (b.t > Doll.TOAST+.6) b.t = -9-this.odd()*12;
     }
     this.parties = this.parties.filter(b => b.list.length);
+  }
+  // A rally: some stand, some walk round in a ring. They have their places and go back to them. They have dice of their own: whoever used odd() here would send everybody else in town another way.
+  dice() { return (this.throws = (this.throws||1931)*16807%2147483647)/2147483647; }
+  gather(def) {
+    const person = q => ({ clock: this.dice()*9, size: SIZE_OF[q.look%10], quick: .85+this.dice()*.3, wits: .5+this.dice()*1.1, jump: 0, pace: 0, phase: this.dice()*6, notice: 0, saw: false, react: 0, rest: 0, way: 1, speed: .62, rate: 0, pump: 0, rally: true, ...q }), all = this.rally = { t: -3, song: def.songs[0], list: [] };
+    for (const q of def.stand) all.list.push(person({ ...q, state: 'stay', post: [q.x, q.z, q.face] }));
+    const ring = new Line(def.ring); def.walk.forEach((q, i) => { const p = person({ ...q, line: ring, ring, s: ring.len*i/def.walk.length, state: 'walk' }); this.walkTo(p); all.list.push(p); }); this.people.push(...all.list); all.songs = def.songs;
+  }
+  // One calls the first word through the megaphone, everybody answers with the second.
+  chant(dt) {
+    const r = this.rally, ROUND = 1.9, ANSWER = .85, able = r.list.filter(p => !p.doll && (p.state === 'stay' || p.state === 'walk')), lead = able.find(p => p.holds.kind === 'horn'), was = r.t; r.t += dt; if (able.length < 5) { r.t = Math.min(r.t, -4); }
+    const on = r.t >= 0, n = Math.floor(r.t/ROUND), q = r.t-n*ROUND, first = was < 0 || Math.floor(was/ROUND) < n; if (on && was < 0) r.song = r.songs[Math.floor(this.dice()*r.songs.length)];
+    if (on && r.t < ROUND*r.song.times) { const [x, z] = [r.list[0].x, r.list[0].z]; if (first && lead) this.events.push({ type: 'chant', word: r.song.call, x: lead.x, z: lead.z, look: lead.look }); if (q >= ANSWER && (q-dt < ANSWER)) this.events.push({ type: 'chant', word: r.song.answer, x, z, many: able.length }); } else if (on) r.t = -9-this.dice()*9;
+    for (const p of r.list) { const late = Math.abs(Math.sin(p.phase0 ??= this.dice()*9))*.12, mine = p === lead && p.holds.kind === 'horn', a = r.t < 0 ? -1 : q-late-(mine ? 0 : ANSWER), to = a > 0 && a < .7 ? Math.sin(a/.7*Math.PI) : 0; p.pump += (to-p.pump)*Math.min(1, dt*14); if (p.holds.kind === 'horn') p.speaks = clamp((p.speaks||0)+(r.t > -.6 && mine ? dt*2.2 : -dt*1.6), 0, 1); }
   }
   // Upset by the horn: stop, face the car, let the hands speak. True while nothing else is on their mind. "mad" is how far the arms are up.
   vent(p, dt, player) {
@@ -219,7 +235,9 @@ class Traffic {
     this.events.push({ type: 'struck', p, speed: Math.hypot(...push) });
   }
   // Back on their feet: on to where they were going, slower than before.
-  resume(p) { p.vx = p.vz = 0; if (p.plan) { this.errands.again(p); return; } if (!p.line) { p.state = 'stay'; p.pose = ''; return; } p.line = new Line([[p.x, p.z], ...(p.way > 0 ? p.line.p.slice(-1) : p.line.p.slice(0, 1))]); p.s = 0; p.way = 1; p.once = true; p.state = p.line.len > .3 ? 'walk' : 'stay'; }
+  resume(p) { p.vx = p.vz = 0; if (p.rally) { // back to the others
+      const s = p.ring ? p.ring.nearest([p.x, p.z]) : 0, to = p.ring ? p.ring.at(s) : p.post; p.pose = ''; p.state = 'walk'; p.pace = 0; p.s = 0; p.line = new Line([[p.x, p.z], [to[0]+.001, to[1]]]); p.back = s; if (p.line.len < .25) this.rejoin(p); return; } if (p.plan) { this.errands.again(p); return; } if (!p.line) { p.state = 'stay'; p.pose = ''; return; } p.line = new Line([[p.x, p.z], ...(p.way > 0 ? p.line.p.slice(-1) : p.line.p.slice(0, 1))]); p.s = 0; p.way = 1; p.once = true; p.state = p.line.len > .3 ? 'walk' : 'stay'; }
+  rejoin(p) { if (p.ring) { p.line = p.ring; p.s = p.back; p.state = 'walk'; } else { p.line = null; p.state = 'stay'; p.pace = p.step = 0; p.faced = p.post[2]; } p.back = undefined; }
   // Do they know the car is coming? Eyes catch it in front and, more slowly, at the edge of view; behind their back only the
   // sound of a close car helps. "notice" fills up to 1, then they turn their head and need a moment to act.
   notice(p, dt, player, dx, dz) {
@@ -232,7 +250,7 @@ class Traffic {
     if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
   }
   walk(dt, player, run) {
-    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt);
+    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt);
     for (const p of this.people) {
       if (p.floor != null) { p.clock += dt; p.glance = 0; this.errands.step(p, dt, player); continue; } // indoors
       const dx = p.x-player.p[0]+sn*mid, dz = p.z-player.p[2]-cs*mid, ahead = dx*sn-dz*cs, side = dx*cs+dz*sn, dir = Math.sign(v)||1, front = ahead*dir-s.length/2; p.clock += dt;
@@ -264,7 +282,9 @@ class Traffic {
       if (p.state === 'wait') { const w = p.when; if (run.go && Math.hypot(player.p[0]-w[0], player.p[2]-w[1]) < w[2]) p.state = 'walk'; if (p.plan || p.state === 'wait') continue; }
       if (p.rest > 0) { p.rest -= dt; p.pace = 0; continue; }
       const seen = (sure || p.saw) && !p.once && front > 0 && front < 2.5 && Math.abs(side) < half+.5; // do not stroll into a car
-      if (p.sore) p.sore = Math.max(0, p.sore-dt*.05); p.pace = seen ? 0 : p.speed*(1-.45*(p.sore||0)); p.s += p.pace*p.way*dt; p.step = p.pace; p.phase += p.pace*dt*2*Math.PI/Doll.stride(p.pace, p.size);
+      // In the ring of a rally they keep their distance.
+      if (p.sore) p.sore = Math.max(0, p.sore-dt*.05); p.pace = seen ? 0 : p.speed*(1-.45*(p.sore||0)); if (p.ring && p.line === p.ring && this.rally.list.some(q => q !== p && q.line === p.ring && (q.s-p.s+p.ring.len)%p.ring.len < 1.9)) p.pace *= .45; p.s += p.pace*p.way*dt; p.step = p.pace; p.phase += p.pace*dt*2*Math.PI/Doll.stride(p.pace, p.size);
+      if (p.rally) { if (p.back !== undefined && p.s >= p.line.len) { this.rejoin(p); continue; } const f = p.face; this.walkTo(p); p.face = f+wrap(p.face-f)*Math.min(1, dt*4); continue; }
       if (p.s >= p.line.len || p.s <= 0) { p.s = clamp(p.s, 0, p.line.len); if (p.once) { p.state = 'stay'; p.pace = 0; } else { p.way = -p.way; p.rest = 1+this.rand()*3; } }
       this.walkTo(p);
     }

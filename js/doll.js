@@ -27,10 +27,10 @@ const reach = (a, b, f, d, knee) => { const D = clamp(Math.hypot(f, d), Math.abs
 
 // The turn of a limb that hangs along -y, given where it points and which way is "right" for it.
 function along(d, x) { const y = d.map(v => -v), z = [x[1]*y[2]-x[2]*y[1], x[2]*y[0]-x[0]*y[2], x[0]*y[1]-x[1]*y[0]], m = [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]], w = Math.sqrt(Math.max(0, 1+m[0][0]+m[1][1]+m[2][2]))/2, q = [0, 1, 2].map(i => Math.sqrt(Math.max(0, 1+2*m[i][i]-m[0][0]-m[1][1]-m[2][2]))/2); return [Math.sign(m[2][1]-m[1][2]||1)*q[0], Math.sign(m[0][2]-m[2][0]||1)*q[1], Math.sign(m[1][0]-m[0][1]||1)*q[2], w]; }
-// Puts the right hand of a pose at a point in the world. The elbow goes down and a little out.
-function grasp(pose, to, size, face) {
-  const P = places(pose.root, pose.Q, size), S = P[4], A = UPPER*size, B = .3*size, v = to.map((x, i) => x-S[i]), l = Math.hypot(...v)||1, D = Math.min(l, A+B-.004), d = v.map(x => x/l), c = (A*A+D*D-B*B)/(2*A*D), high = A*Math.sqrt(Math.max(0, 1-c*c)), out = [Math.cos(face)*.45, -1, Math.sin(face)*.45], k = out[0]*d[0]+out[1]*d[1]+out[2]*d[2], o = out.map((x, i) => x-d[i]*k), n = Math.hypot(...o)||1;
-  const E = d.map((x, i) => x*A*c+o[i]/n*high), u = E.map(x => x/A), f = d.map((x, i) => (x*D-E[i])/B), x = [u[1]*f[2]-u[2]*f[1], u[2]*f[0]-u[0]*f[2], u[0]*f[1]-u[1]*f[0]], m = Math.hypot(...x); if (m < 1e-4) return; const X = x.map(q => q/m), g = Math.hypot(...f); pose.Q[4] = along(u, X); pose.Q[6] = along(f.map(q => q/g), X);
+// Puts a hand of a pose (1: right, -1: left) at a point in the world. The elbow goes down and a little out.
+function grasp(pose, to, size, face, hand = 1) {
+  const arm = hand > 0 ? 4 : 3, P = places(pose.root, pose.Q, size), S = P[arm], A = UPPER*size, B = .3*size, v = to.map((x, i) => x-S[i]), l = Math.hypot(...v)||1, D = Math.min(l, A+B-.004), d = v.map(x => x/l), c = (A*A+D*D-B*B)/(2*A*D), high = A*Math.sqrt(Math.max(0, 1-c*c)), out = [Math.cos(face)*.45*hand, -1, Math.sin(face)*.45*hand], k = out[0]*d[0]+out[1]*d[1]+out[2]*d[2], o = out.map((x, i) => x-d[i]*k), n = Math.hypot(...o)||1;
+  const E = d.map((x, i) => x*A*c+o[i]/n*high), u = E.map(x => x/A), f = d.map((x, i) => (x*D-E[i])/B), x = [u[1]*f[2]-u[2]*f[1], u[2]*f[0]-u[0]*f[2], u[0]*f[1]-u[1]*f[0]], m = Math.hypot(...x); if (m < 1e-4) return; const X = x.map(q => q/m), g = Math.hypot(...f); pose.Q[arm] = along(u, X); pose.Q[arm+2] = along(f.map(q => q/g), X);
 }
 // A toast: raise the glass, let it touch the others, drink, put it down. The table keeps time, each hand a moment apart.
 const TOAST = 5.4;
@@ -42,7 +42,17 @@ function toasting(p, make, city) {
   const h = places(pose.root, pose.Q, size)[2], rest = [p.x+s*.37+c*.15, y+.82, p.z-c*.37+s*.15], mid = [p.party.x-s*.055, y+1.13+Math.sin(p.party.t*9)*.006*up, p.party.z+c*.055], lips = [h[0]+s*.235+c*.03, h[1]+.035, h[2]-c*.235+s*.03], w = 1-Math.max(up, sip), k = 1/(w+up+sip);
   grasp(pose, rest.map((r, i) => (r*w+mid[i]*up+lips[i]*sip)*k), size, p.face); pose.tip = sip*1.15; return pose;
 }
-function standing(p, city) { // walking, waiting, sitting or leaping clear
+// At a rally: a pole in both hands, or a megaphone. "pump" goes from 0 to 1 and back with every shout. The pose tells where the
+// thing is: "prop" has the place of the right hand and the way the pole points.
+function carry(p, pose, city) {
+  const size = p.size||1, s = Math.sin(p.face), c = Math.cos(p.face), T = p.clock||0, up = p.pump||0, [x, y, z] = pose.root, at = (r, f, h) => [x+c*r+s*f, y+h*size, z+s*r-c*f], own = Math.sin((p.look||0)*2.4+p.x*3.1);
+  if (p.holds.kind === 'horn') { // speaks through a tin megaphone, the other arm beats time
+    const on = p.speaks||0, low = at(.24, .16, -.02), high = at(.02, .21, .55), hand = low.map((v, i) => v+(high[i]-v)*on), out = [s*(.35+.65*on), -.9*(1-on)+.1*on, -c*(.35+.65*on)], l = Math.hypot(...out); grasp(pose, hand, size, p.face); if (on > .02) grasp(pose, at(-.3-.05*up, .3, .3+.34*up).map((v, i) => v*on+at(-.24, .06, -.1)[i]*(1-on)), size, p.face, -1); pose.prop = { p: hand, d: out.map(v => v/l) }; return pose; }
+  const flag = p.holds.kind === 'flag', banner = p.holds.kind === 'banner', wave = flag ? Math.sin(T*1.15+own)*.2 : Math.sin(T*.8+own*3)*.035, fore = flag ? .2+Math.sin(T*2.3+own)*.05 : .05+.03*own, dir = [c*wave+s*fore, 1, s*wave-c*fore], l = Math.hypot(...dir), d = dir.map(v => v/l), low = at(.05, .25, (banner ? .06 : .02)+up*(banner ? .07 : .15)), gap = .29*size;
+  grasp(pose, low, size, p.face); grasp(pose, low.map((v, i) => v+d[i]*gap), size, p.face, -1); pose.prop = { p: low, d }; return pose;
+}
+function standing(p, city) { const pose = upright(p, city); return p.holds && !p.doll ? carry(p, pose, city) : pose; }
+function upright(p, city) { // walking, waiting, sitting or leaping clear
   if (p.mount > 0) { const A = riding(p.ride, city), B = standing({ ...p, mount: 0 }, city), k = ease(1-p.mount), Q = A.Q.map((q, b) => slerp(q, B.Q[b], k)), up = Math.sin(k*Math.PI); Q[8] = mul(Q[8], about(.5*up, 0, -.35*up)); Q[10] = mul(Q[10], about(.25*up, 0, -.35*up)); return { root: A.root.map((v, i) => v+(B.root[i]-v)*k), Q }; }
   const size = p.size||1, base = heading(p.face), g = p.floor != null ? () => p.floor : (x, z) => city.ground(x, z);
   if (p.pose === 'sit' && (p.state === 'stay' || p.sit > 0)) { const [t, k] = reach(THIGH, CALF, .36, .45, true), nod = Math.sin((p.phase||0)+(p.clock||0)*.7)*.05, up = { chest: .06, head: [-.05+nod, nod*4+(p.mad||p.heard > 0 ? p.glance||0 : 0)], armL: .55, foreL: 1, armR: .4, foreR: 1.15 }; if (p.mad) temper(p, up, p.clock||0); const build = more => ({ root: [p.x, g(p.x, p.z)+.55, p.z], Q: spread(base, bend({ ...up, ...more,  thighL: [t, .1], thighR: [t, -.1], calfL: k, calfR: k-.12, footL: -t-k })) }); if (p.party) { const A = toasting(p, more => build({ ...more, head: [up.head[0]+more.head, up.head[1]*(1-cheers(p)[0]), 0] }), city); if (!p.mad) return A; const B = build({}), w = clamp(p.mad*3, 0, 1); return { root: A.root, tip: 0, Q: A.Q.map((q, b) => slerp(q, B.Q[b], w)) }; } const { Q, root } = build({}); if (p.state === 'stay' || p.sit >= 1) return { root, Q }; const u = standing({ ...p, pose: '', sit: 0, act: '' }, city), k2 = ease(p.sit), lean = Math.sin(p.sit*Math.PI)*.42; const M = u.Q.map((q, b) => slerp(q, Q[b], k2)); for (const b of [1, 2]) M[b] = mul(M[b], about(-lean*(b === 1 ? 1 : .6))); return { root: [root[0], u.root[1]+(root[1]-u.root[1])*k2, root[2]], Q: M }; }
