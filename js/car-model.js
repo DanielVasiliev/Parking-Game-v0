@@ -176,8 +176,6 @@ const lined = m => also(m, 'lined', '#include <color_fragment>', '#include <colo
 const clear = m => also(m, 'clear', '#include <opaque_fragment>', `{ float slant = pow(1.-abs(dot(normalize(normal), normalize(vViewPosition))), 3.), shine = dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular, vec3(.33)); diffuseColor.a = clamp(mix(opacity, .75, slant)+shine*.5, 0., .92); }
 #include <opaque_fragment>`);
 
-// Someone at the wheel, already seated: one plain mesh in the car's own space.
-function driver(s, level, look) { const p = place(s), geo = Crowd.seated(look, level, Doll.driving([-p.x, p.seat+.07, p.hip], [p.y, p.wheel])); if (!geo) return null; const x = new T.Mesh(geo, Crowd.cloth()); x.userData.shared = true; return x; }
 // The dashboard of the player's car: a painted steel panel with a rolled top, one round dial, a chrome strip, knobs and a glovebox.
 function panel(s, m) {
   const k = s.look, g = new T.Group, w = s.width*.74, y = k.hood, z = k.ws[0]+.47, X = -s.width*.2, steel = new T.MeshStandardMaterial({ color: new T.Color(k.paint).multiplyScalar(.82), roughness: .38, metalness: .1, side: T.DoubleSide }), dark = new Parts, top = [[-.36, -.03], [-.06, -.028], [-.015, -.034], [.012, -.055], [.018, -.085], [.012, -.2], [-.03, -.225]], p = [], ix = [];
@@ -198,20 +196,20 @@ function player(s) {
   { const k = s.look, wall = new T.Mesh(new T.PlaneGeometry(s.width*.9, k.hood-.2), cloth); wall.position.set(0, (k.hood+.2)/2-.02, k.ws[0]+.1); lining.add(wall);
     g.head.computeBoundingBox(); const b = g.head.boundingBox, h = b.max.y-.2+.04, nose = new T.Mesh(new T.PlaneGeometry(s.width*.86, h), cloth), shelf = new T.Mesh(new T.PlaneGeometry(s.width*.97, .55).rotateX(-Math.PI/2), cloth); nose.position.set(0, .2+h/2, b.min.z+.17); shelf.position.set(0, k.hood-.09, k.ws[0]-.12); lining.add(nose, shelf); } // behind the lamps, and under the foot of the windscreen
   const y = s.look.hood; const gauge = panel(s, m); body.add(gauge.g); const seat = place(s), stick = new T.Group, rod = new Parts; rod.add(new T.CylinderGeometry(.008, .01, .3, 7).translate(0, .15, 0), '#8d8f90').add(new T.SphereGeometry(.024, 10, 8).translate(0, .3, 0), '#17130f').add(new T.CylinderGeometry(.03, .055, .07, 9).translate(0, .02, 0), '#1d1a17');
-  stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false;
+  stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false; const jolt = new Jolt, back = new T.Quaternion, local = v => new T.Vector3(...v).applyQuaternion(back).toArray();
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .0115, 12, 64), new T.MeshStandardMaterial({ color: s.look.model === 'saloon' ? '#cfc5aa' : '#1b1714', roughness: .32 })), bar = new T.Mesh(new T.CylinderGeometry(.007, .007, .37, 8).rotateZ(Math.PI/2).translate(0, -.012, -.006), m.chrome), post = new T.Mesh(new T.CylinderGeometry(.034, .04, .03, 24).rotateX(Math.PI/2), ring.material); post.position.set(0, -.012, 0); { const horn = new T.Mesh(new T.CylinderGeometry(.02, .02, .008, 20).rotateX(Math.PI/2).translate(0, -.012, .017), ring.material), collar = new T.Mesh(new T.TorusGeometry(.0225, .0022, 8, 28).translate(0, -.012, .0165), m.chrome), low = new T.Mesh(new T.CylinderGeometry(.007, .007, .18, 8).translate(0, -.1, -.006), m.chrome); rim.add(horn, collar, low); }
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; body.add(tilt);
   const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); }
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
-  return { root, body, wheels, mats: m, rim, spec: s, tail: g,
+  return { root, body, wheels, mats: m, rim, spec: s, tail: g, jolt, nod: who?.nod,
     // From the driver's seat the glass goes, and the lamps turn dark: they fill the round openings in the nose, through which the road would show.
     cockpit(on) { inside = on; for (const c of body.children) { if (c.name === 'glass') c.visible = !on; if (c.name === 'head') c.material = on ? cloth : m.head; } lining.visible = on; },
     update(car, dt = 0, gear = 'D') { gauge.set(Math.abs(car.speed)*3.6);
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
-      const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside);
+      const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); back.copy(root.quaternion).invert(); jolt.step(dt, car.v, -car.w[1], local); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside, jolt);
       m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .45 : 0;
     } };
 }
@@ -240,10 +238,10 @@ function mover(s, paint, dark, look = 0) {
   const g = new T.Group, p = Surface.shade(kit.m.paint.clone(), 'car', { dust: true }); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
   for (const n of PARTS) { if (!kit.g[n]) continue; const m = { ...kit.m, paint: p, head, tail }[n], x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
   const wipe = wipers(s, kit.g.glass, kit.m.trim), shift = look*.37; if (wipe) g.add(wipe.g);
-  { const who = driver(s, 1, look); if (who) g.add(who); } { const x = signs(s, 5+look*3); if (x) g.add(x); }
+  const who = Crowd.driver(look, place(s), null, 1), jolt = new Jolt, back = new T.Quaternion, local = v => new T.Vector3(...v).applyQuaternion(back).toArray(); if (who) { g.add(who.g); who.update(0, 0, 'N', 0, false, jolt); } { const x = signs(s, 5+look*3); if (x) g.add(x); }
   { const x = new T.Mesh(kit.under.geo, kit.under.mat); x.userData.shared = true; x.position.z = (kit.g.z0+kit.g.z1)/2; g.add(x); }
   const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
-  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } wipe?.set(shift); for (const a of axles) a.rotation.x = -turn/s.radius; } };
+  return { g, update(city, o, turn, dt = 0, near = false) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } if (near && who) { back.copy(g.quaternion).invert(); jolt.step(dt, [o.body?.vx||0, 0, o.body?.vz||0], o.body?.w||0, local); who.update(dt, 0, 'N', 0, false, jolt); } else jolt.v = null; wipe?.set(shift); for (const a of axles) a.rotation.x = -turn/s.radius; } };
 }
 // Where the exhaust pipe ends, in the car's own space on the ground.
 const pipe = s => [-s.width*.2, s.radius*.72+.02, s.wheelbase*s.frontWeight+(s.length-s.wheelbase)/2+.03];

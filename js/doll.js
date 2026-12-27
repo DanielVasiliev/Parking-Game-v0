@@ -119,5 +119,5 @@ class Doll {
     const y = settle(x, z, Q, this.size, g); this.pose = { root: [x, this.k ? y : this.y0+(y-this.y0)*ease(this.t/key.s*2), z], Q };
   }
 }
-root.Doll = { Doll, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
+root.Doll = { Doll, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
 })(typeof module === 'undefined' ? window : module.exports);

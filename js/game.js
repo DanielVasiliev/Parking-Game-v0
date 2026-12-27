@@ -109,14 +109,14 @@ function step() {
 function marks() { car.wheels.forEach((w, i) => { const b = w.ground ? city.bump(w.px, w.pz) : 0; if (b && !w.bump && Math.abs(car.speed) > .8) { Sound.knock(b*Math.min(1.4, Math.abs(car.speed)*.22)); if (b > 1) try { navigator.vibrate?.(25); } catch {} } w.bump = b; const on = w.ground && w.slip > 1.7 && w.N > 200, s = Math.sin(car.heading), c = Math.cos(car.heading), y = city.smooth(w.px, w.pz)+.04, h = car.spec.width*.045, now = [w.px-c*h, y, w.pz-s*h, w.px+c*h, y, w.pz+s*h]; if (on && skids.last[i]) { skids.p.set([...skids.last[i], ...now], skids.at*12); skids.at = (skids.at+1)%skids.N; skids.g.attributes.position.needsUpdate = true; } skids.last[i] = on ? now : null; }); }
 
 // ---------- camera
-const P = new T.Vector3, Q = new T.Vector3;
+const P = new T.Vector3, Q = new T.Vector3, shake = new T.Vector3;
 function look(dt) {
   const s = car.spec, bay = Score.bayError(car, sc.bay), tall = innerWidth < innerHeight;
   P.set(...car.p);
   if (mode === 'menu') { const a = car.heading+2.62+Math.sin(clock*.12)*.16, d = tall ? 5.6 : 5.4; camera.position.set(P.x+Math.sin(a)*-d*.62, P.y+.75, P.z-Math.cos(a)*-d-9.6*0); camera.position.set(P.x-1.9, P.y+.55, P.z+5.3); camera.position.x += Math.sin(clock*.15)*.25; camera.lookAt(P.x+(tall ? .1 : -1.6), P.y+(tall ? -.35 : .75), P.z-6); return; }
   if (cam === 1) { // from the driver's seat, moving with the springs
-    const q = new T.Quaternion(...car.q), eye = new T.Vector3(-s.width*.2, s.height*.83-s.cgHeight, s.look.ws[1]+.62).applyQuaternion(q); camera.position.copy(P).add(eye);
-    const back = input.gear === 'R'; Q.set(back ? .1 : clamp(car.steer, -1, 1)*.55, back ? -.35 : -.13, back ? 1 : -1).applyQuaternion(q); camera.up.set(0, 1, 0).applyQuaternion(q); camera.lookAt(Q.add(camera.position)); camera.up.set(0, 1, 0); return;
+    const q = new T.Quaternion(...car.q), eye = new T.Vector3(-s.width*.2, s.height*.83-s.cgHeight, s.look.ws[1]+.62).add(shake.copy(model.nod||shake.set(0, 0, 0)).multiplyScalar(.8)).applyQuaternion(q); camera.position.copy(P).add(eye);
+    const back = input.gear === 'R'; const j = model.jolt; Q.set((back ? .1 : clamp(car.steer, -1, 1)*.55)+j.look.x*.6, (back ? -.35 : -.13)-(j.ahead.x*.3+j.nod.x*.45)*(back ? -1 : 1), back ? 1 : -1).applyQuaternion(q); camera.up.set((j.side.x*.3+j.tilt.x*.4), 1, 0).applyQuaternion(q); camera.lookAt(Q.add(camera.position)); camera.up.set(0, 1, 0); return;
   }
   let d = car.heading-camYaw; d -= 2*Math.PI*Math.round(d/(2*Math.PI)); camYaw += d*Math.min(1, dt*(2.2+Math.abs(car.speed)*.35));
   const high = cam === 2, near = bay.near || Math.hypot(P.x-sc.bay.x, P.z-sc.bay.z) < 9, back = high ? 4.4 : tall ? 6 : 5.4, up = high ? 9.5 : near ? 4 : 2.25; let dist = back;

@@ -193,6 +193,7 @@ function build(city, weather, time, wkey) {
     const wrap = (v, m) => ((v%m)+m)%m;
     fallers = (t, cam) => { for (let i = 0; i < n; i++) { const s = seeds[i], x = cam.x-R+wrap(s[0]-cam.x+(snow ? Math.sin(t*.9+i)*.4 : 0), R*2), y = cam.y-5+wrap(s[1]-t*(wet ? 15 : 1.5)*s[3]-cam.y, 12), z = cam.z-R+wrap(s[2]-cam.z, R*2); if (wet) pos.set([x, y, z, x+.015, y+.2+s[3]*.12, z], i*6); else pos.set([x, y, z], i*3); } g.attributes.position.needsUpdate = true; };
   }
+  Leaves.wind.uWind.value = { clear: 1, fog: .45, rain: 1.5, snow: 1.15 }[wkey];
   signal('red');
   const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
@@ -200,7 +201,7 @@ function build(city, weather, time, wkey) {
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
-      Surface.uniforms.uClock.value = t; for (const f of anim) f(t); dome.position.copy(cam);
+      Surface.uniforms.uClock.value = Leaves.wind.uAir.value = t; for (const f of anim) f(t); dome.position.copy(cam);
       sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sunDir, 80); fallers?.(t, cam); splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
       if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 16*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }
       for (const q of props) if (q.o?.pose) { clearDots(q); q.m.position.set(...q.o.pose.p); q.m.quaternion.set(...q.o.pose.q); } else if (q.o?.gone && !city.loose) { clearDots(q); const k = q.o.gone; k.t += dt; const e = Math.exp(-k.t*3.2); q.m.position.x += k.vx*e*dt*.8; q.m.position.z += k.vz*e*dt*.8; if (!city.inside(q.m.position.x, q.m.position.z)) q.m.position.y = city.smooth(q.m.position.x, q.m.position.z)+.18*Math.min(1, k.t*4); else { q.m.position.x -= k.vx*e*dt*.8; q.m.position.z -= k.vz*e*dt*.8; } const a = Math.min(1.5, k.t*5), v = Math.hypot(k.vx, k.vz)||1; q.m.setRotationFromAxisAngle(new T.Vector3(k.vz/v, 0, -k.vx/v), a); }
