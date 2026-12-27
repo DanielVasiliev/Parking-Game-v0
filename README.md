@@ -125,7 +125,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
 | `js/signals.js` | turn signals: when a car blinks, and the relay |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
-| `js/world.js`, `js/facade.js`, `js/court.js`, `js/site.js`, `js/signs.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
+| `js/world.js`, `js/facade.js`, `js/roofs.js`, `js/court.js`, `js/site.js`, `js/signs.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `js/motor.js`, `sounds/` | road, horns and voices; the engine, from recordings at several speeds |
 | `js/game.js`, `js/score.js`, `js/bests.js` | the game itself: controls, cameras, menu, score, the player's own best runs (kept in the browser) |

@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 65 · Roofs
+
+- Every house now has a whole roof: two slopes, a ridge with half-round tiles, and closed gables and back walls. Before, each roof was one open slab.
+- Roofs meet at street corners and bends, in a hip or a valley. The gaps and overlaps there are gone, and eaves, gutters and stone bands run around the corner.
+- A house on a sharp corner is one house, with the same height, floors and colour on each side.
+- Buildings on the big square: the railing on top of the bank no longer floats, and the back walls that were missing are there.
+
 ## 64 · Parked scooters
 
 - Every parked scooter has a new place: along a wall or in pairs by the bar, the garage and the station, and no longer in front of doors and shop windows.
