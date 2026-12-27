@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 64 · Parked scooters
+
+- Every parked scooter has a new place: along a wall or in pairs by the bar, the garage and the station, and no longer in front of doors and shop windows.
+- Hit one and it behaves like 95 kilos of metal: it tips off its stand, slides and spins depending on where and how fast it was hit, and the car feels the blow.
+- Push it against a wall and it bends while the car stops. Keep your foot down and the wheels climb over it, and it is flatter afterwards.
+- Things that already lie on the road can be hit again.
+
 ## 63 · Church windows
 
 - The church has proper windows: a wheel of twelve stone spokes with coloured glass over the door, two tall leaded windows and a leaded fanlight. They are dark by day and glow at night. The old round window was half hidden behind a wall.
