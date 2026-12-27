@@ -75,8 +75,10 @@ function shell(s) {
 const models = {};
 async function load(progress) {
   const names = [...new Set(Object.values(CARS).map(s => s.look.model).filter(Boolean)), 'scooter']; let done = 0;
-  await Promise.all(names.map(async name => { try { const r = await fetch(`models/${name}.bin`); if (!r.ok) throw new Error(r.status); models[name] = unpack(await r.arrayBuffer()); } catch (e) { console.warn('Car model missing:', name, e); } progress?.(++done/names.length); }));
+  await Promise.all(names.map(async name => { try { models[name] = unpack(await packed(name)); } catch (e) { console.warn('Car model missing:', name, e); } progress?.(++done/names.length); }));
 }
+// Models travel as text (see tools/pack.py).
+async function packed(name) { const r = await fetch(`models/${name}.json`); if (!r.ok) throw new Error(r.status); const s = atob((await r.json()).base64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b.buffer; }
 function unpack(data) {
   const n = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))), from = 4+n, levels = [{}, {}];
   for (const [part, list] of Object.entries(head.parts)) list.forEach((m, level) => { const g = new T.BufferGeometry, P = new Float32Array(m.vertices*3), N = new Float32Array(m.vertices*3), C = new Float32Array(m.vertices*3), p = new Int16Array(data, from+m.p, m.vertices*3), q = new Int8Array(data, from+m.n, m.vertices*4), c = new Uint8Array(data, from+m.c, m.vertices*4), k = new T.Color;
@@ -89,7 +91,7 @@ function fromModel(s, level) {
   const zf = -s.wheelbase*(1-s.frontWeight), zr = s.wheelbase*s.frontWeight, m = models[s.look.model][level], g = {}; for (const k in m) if (k !== 'wheel') g[k] = m[k].clone().translate(0, 0, zf);
   g.paint.computeBoundingBox(); const b = g.paint.boundingBox, tub = new Parts, sill = s.radius*.72; // dark panels hide the road through the wheel arches
   tub.box(0, sill+.17, (zf+zr)/2, s.width*.8, .2, s.length*.8, '#141311'); for (const z of [zf, zr]) tub.box(0, s.radius+.12, z, s.width*.66, s.radius*1.2, s.radius*2.2, '#0e0d0c');
-  if (level) dashboard(tub, s); g.trim = merged(tub, g.trim).geo(); if (!g.seats) g.seats = seating(new Parts, s, level > 0).geo();
+  if (level) dashboard(tub, s); g.trim = merged(tub, g.trim).geo(); if (g.seats) g.seats.translate(0, 0, place(s).hip+.05); else g.seats = seating(new Parts, s, level > 0).geo(); // the model's own seats go under the driver
   return { ...g, z0: b.min.z, z1: b.max.z, zf, zr };
 }
 // The hub cap faces out, so wheels on the right are turned round.
@@ -180,7 +182,7 @@ function driver(s, level, look) { const p = place(s), geo = Crowd.seated(look, l
 function panel(s, m) {
   const k = s.look, g = new T.Group, w = s.width*.74, y = k.hood, z = k.ws[0]+.47, X = -s.width*.2, steel = new T.MeshStandardMaterial({ color: new T.Color(k.paint).multiplyScalar(.82), roughness: .38, metalness: .1, side: T.DoubleSide }), dark = new Parts, top = [[-.36, -.03], [-.06, -.028], [-.015, -.034], [.012, -.055], [.018, -.085], [.012, -.2], [-.03, -.225]], p = [], ix = [];
   for (const [a, b] of top) for (const q of [-1, 1]) p.push(q*w/2, y+b, z+a); for (let i = 0; i+1 < top.length; i++) ix.push(i*2, i*2+2, i*2+1, i*2+1, i*2+2, i*2+3); const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setIndex(ix); geo.computeVertexNormals(); const sheet = new T.Mesh(geo, steel); sheet.receiveShadow = true; g.add(sheet);
-  dark.box(0, y-.33+(k.model ? .06 : 0), k.ws[0]+.18, s.width*.8, .3, .03, '#1f1b17').add(new T.CylinderGeometry(.018, .022, .3, 12).rotateX(Math.PI/2-.45).translate(X, y-.06, z+.02), '#26221e'); for (const [x, r] of [[.02, .013], [.075, .013], [.13, .013]]) dark.disc(x, y-.13, z+.028, r, .03, '#1c1916', 'z', 14); g.add(new T.Mesh(dark.geo(), m.trim));
+  dark.box(0, y-.33+(k.model ? .06 : 0), k.ws[0]+.18, s.width*.8, .3, .03, '#1f1b17').add(new T.CylinderGeometry(.018, .022, .3, 12).rotateX(Math.PI/2-.45).translate(X, y-.074, z-.044), '#26221e'); for (const [x, r] of [[.02, .013], [.075, .013], [.13, .013]]) dark.disc(x, y-.13, z+.028, r, .03, '#1c1916', 'z', 14); g.add(new T.Mesh(dark.geo(), m.trim));
   const shine = [new T.TorusGeometry(.07, .006, 8, 40).translate(X, y-.105, z+.03), new T.CylinderGeometry(.0035, .0035, w*.94, 6).rotateZ(Math.PI/2).translate(0, y-.178, z+.018)]; for (const q of shine) g.add(new T.Mesh(q, m.chrome)); { const e = [], a = .045, b = w/2-.05, c = y-.165, d = y-.075; for (const [u, v, U, V] of [[a+.13,c,b,c],[b,c,b,d],[b,d,a+.13,d],[a+.13,d,a+.13,c]]) e.push(new T.CylinderGeometry(.0022, .0022, Math.hypot(U-u, V-v), 5).rotateZ(U !== u ? Math.PI/2 : 0).translate((u+U)/2, (v+V)/2, z+.0165)); for (const q of e) g.add(new T.Mesh(q, m.seats)); }
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#1b1d1c'; x.fillRect(0, 0, 256, 256); x.translate(128, 128); x.fillStyle = '#e6dfc8'; x.strokeStyle = '#e6dfc8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 25px Georgia, serif'; const A = v => (-130+v/120*260)*Math.PI/180; for (let v = 0; v <= 120; v += 5) { const a = A(v), big = v%20 === 0; x.lineWidth = big ? 5 : 2.4; x.beginPath(); x.moveTo(Math.sin(a)*118, -Math.cos(a)*118); x.lineTo(Math.sin(a)*(big ? 98 : 106), -Math.cos(a)*(big ? 98 : 106)); x.stroke(); if (big) x.fillText(v, Math.sin(a)*76, -Math.cos(a)*76); } x.font = '15px Georgia, serif'; x.fillText('km/h', 0, 48);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const dial = new T.Mesh(new T.CircleGeometry(.068, 40).translate(X, y-.105, z+.026), new T.MeshStandardMaterial({ map: t, roughness: .5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .35 })), hand = new T.Mesh(new T.BoxGeometry(.0035, .056, .002).translate(0, .02, 0), new T.MeshBasicMaterial({ color: '#d8502c' })); hand.position.set(X, y-.105, z+.03); g.add(dial, hand); let now = 0;
@@ -190,16 +192,22 @@ function panel(s, m) {
 function player(s) {
   const g = build(s), m = mats(), root = new T.Group, body = new T.Group; m.paint.color.set(s.look.paint);
   for (const n of PARTS) { if (!g[n]) continue; const x = new T.Mesh(g[n], m[n]); x.castShadow = !!THROWS[n]; x.receiveShadow = n === 'paint'; x.name = n; body.add(x); }
+  if (s.look.model === 'saloon') for (const q of [-1, 1]) { // the bodywork stops short of the windscreen's lower corners
+    const edge = [[.71, 1.045], [.66, 1.03], [.61, 1.012], [.55, .992], [.47, .97], [.47, .85], [.71, .85]], n = new T.ShapeGeometry(new T.Shape(edge.map(([x, y]) => new T.Vector2(x*q, y)))), x = new T.Mesh(n, m.paint); x.position.z = s.look.ws[0]-.012; body.add(x); }
+  const cloth = new T.MeshStandardMaterial({ color: '#1a1511', roughness: 1, side: T.DoubleSide }), lining = new T.Group; lining.visible = false; body.add(lining);
+  { const k = s.look, wall = new T.Mesh(new T.PlaneGeometry(s.width*.9, k.hood-.2), cloth); wall.position.set(0, (k.hood+.2)/2-.02, k.ws[0]+.1); lining.add(wall);
+    g.head.computeBoundingBox(); const b = g.head.boundingBox, h = b.max.y-.2+.04, nose = new T.Mesh(new T.PlaneGeometry(s.width*.86, h), cloth), shelf = new T.Mesh(new T.PlaneGeometry(s.width*.97, .55).rotateX(-Math.PI/2), cloth); nose.position.set(0, .2+h/2, b.min.z+.17); shelf.position.set(0, k.hood-.09, k.ws[0]-.12); lining.add(nose, shelf); } // behind the lamps, and under the foot of the windscreen
   const y = s.look.hood; const gauge = panel(s, m); body.add(gauge.g); const seat = place(s), stick = new T.Group, rod = new Parts; rod.add(new T.CylinderGeometry(.008, .01, .3, 7).translate(0, .15, 0), '#8d8f90').add(new T.SphereGeometry(.024, 10, 8).translate(0, .3, 0), '#17130f').add(new T.CylinderGeometry(.03, .055, .07, 9).translate(0, .02, 0), '#1d1a17');
   stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false;
-  const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .0115, 12, 64), new T.MeshStandardMaterial({ color: s.look.model === 'saloon' ? '#cfc5aa' : '#1b1714', roughness: .32 })), bar = new T.Mesh(new T.CylinderGeometry(.007, .007, .37, 8).rotateZ(Math.PI/2).translate(0, -.012, -.006), m.chrome), post = new T.Mesh(new T.CylinderGeometry(.034, .04, .03, 24).rotateX(Math.PI/2), ring.material); post.position.set(0, -.012, 0); { const horn = new T.Mesh(new T.CylinderGeometry(.02, .02, .008, 20).rotateX(Math.PI/2).translate(0, -.012, .017), m.chrome), low = new T.Mesh(new T.CylinderGeometry(.007, .007, .18, 8).translate(0, -.1, -.006), m.chrome); rim.add(horn, low); }
+  const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .0115, 12, 64), new T.MeshStandardMaterial({ color: s.look.model === 'saloon' ? '#cfc5aa' : '#1b1714', roughness: .32 })), bar = new T.Mesh(new T.CylinderGeometry(.007, .007, .37, 8).rotateZ(Math.PI/2).translate(0, -.012, -.006), m.chrome), post = new T.Mesh(new T.CylinderGeometry(.034, .04, .03, 24).rotateX(Math.PI/2), ring.material); post.position.set(0, -.012, 0); { const horn = new T.Mesh(new T.CylinderGeometry(.02, .02, .008, 20).rotateX(Math.PI/2).translate(0, -.012, .017), ring.material), collar = new T.Mesh(new T.TorusGeometry(.0225, .0022, 8, 28).translate(0, -.012, .0165), m.chrome), low = new T.Mesh(new T.CylinderGeometry(.007, .007, .18, 8).translate(0, -.1, -.006), m.chrome); rim.add(horn, collar, low); }
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; body.add(tilt);
   const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); }
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
   return { root, body, wheels, mats: m, rim, spec: s, tail: g,
-    cockpit(on) { inside = on; for (const c of body.children) if (c.name === 'glass' || c.name === 'head') c.visible = !on; },
+    // From the driver's seat the glass goes, and the lamps turn dark: they fill the round openings in the nose, through which the road would show.
+    cockpit(on) { inside = on; for (const c of body.children) { if (c.name === 'glass') c.visible = !on; if (c.name === 'head') c.material = on ? cloth : m.head; } lining.visible = on; },
     update(car, dt = 0, gear = 'D') { gauge.set(Math.abs(car.speed)*3.6);
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
@@ -240,5 +248,5 @@ function mover(s, paint, dark, look = 0) {
 // Where the exhaust pipe ends, in the car's own space on the ground.
 const pipe = s => [-s.width*.2, s.radius*.72+.02, s.wheelbase*s.frontWeight+(s.length-s.wheelbase)/2+.03];
 const scooter = level => models.scooter?.[level];
-window.CarModel = { scooter, load, tick, pipe, player, parked, mover, Parts };
+window.CarModel = { scooter, packed, load, tick, pipe, player, parked, mover, Parts };
 })();
