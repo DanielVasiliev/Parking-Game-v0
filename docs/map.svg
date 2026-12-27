@@ -9,7 +9,8 @@
 <polygon points="975.0,1161.5 956.5,1162.0 938.0,1162.5 919.5,1163.0 901.0,1163.5 882.5,1164.0 864.0,1164.5 845.5,1165.0 827.0,1165.5 808.5,1166.0 790.0,1166.5 770.5,1166.3 750.9,1166.0 731.4,1165.8 711.8,1165.6 692.3,1165.4 672.7,1165.1 653.2,1164.9 633.6,1164.7 614.1,1164.5 594.6,1164.2 575.0,1164.0 574.9,1171.0 594.5,1171.2 614.0,1171.5 633.6,1171.7 653.1,1171.9 672.7,1172.1 692.2,1172.4 711.7,1172.6 731.3,1172.8 750.8,1173.0 770.4,1173.3 790.0,1173.5 808.7,1173.0 827.2,1172.5 845.7,1172.0 864.2,1171.5 882.7,1171.0 901.2,1170.5 919.7,1170.0 938.2,1169.5 956.7,1169.0 975.2,1168.5" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
 <polygon points="345.0,1164.0 327.1,1164.7 309.2,1165.4 291.4,1166.1 273.5,1166.9 255.7,1167.6 237.8,1168.3 220.0,1169.0 201.4,1168.6 182.7,1168.2 164.0,1167.8 145.4,1167.3 126.7,1166.9 108.0,1166.5 107.9,1173.5 126.5,1173.9 145.2,1174.3 163.9,1174.7 182.5,1175.2 201.2,1175.6 220.1,1176.0 238.1,1175.3 256.0,1174.6 273.8,1173.9 291.7,1173.1 309.5,1172.4 327.4,1171.7 345.2,1171.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
 <polygon points="110.0,537.5 330.0,537.5 337.0,537.5 340.0,537.5 340.0,542.0 340.0,780.0 340.0,780.0 110.0,780.0 110.0,780.0 110.0,537.5 102.5,530.0 102.5,782.0 108.0,787.5 342.0,787.5 347.5,782.0 347.5,538.5 346.3,534.0 343.5,531.3 339.0,530.0 102.5,530.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
-<polygon points="110.0,465.0 110.0,495.0 357.0,495.0 354.5,501.0 104.0,501.0 104.0,465.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
+<polygon points="110.0,465.0 110.0,495.0 135.0,495.0 135.0,501.0 104.0,501.0 104.0,465.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
+<polygon points="305.0,495.0 357.0,495.0 354.5,501.0 305.0,501.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
 <polygon points="382.0,495.0 980.0,495.0 980.0,495.0 986.0,395.0 980.0,290.0 984.5,290.0 990.5,395.0 984.5,497.5 981.0,501.0 385.0,501.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
 <polygon points="382.3,488.0 385.5,395.0 384.7,335.0 381.0,335.0 381.6,395.0 378.6,488.0" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
 <polygon points="617.8,282.5 615.0,195.0 616.0,153.0 611.8,156.0 610.8,195.0 613.5,282.5" fill="#f6eed9" stroke="#cdbb95" stroke-width="1"/>
@@ -18,7 +19,7 @@
 <polygon points="340.0,623.2 338.8,622.7 303.6,609.7 267.5,606.8 240.9,627.5 219.9,655.5 197.3,672.0 173.5,672.5 142.5,666.3 112.8,657.9 110.0,657.1 110.0,537.5 340.0,537.5" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="555.4,537.5 560.7,559.1 563.1,591.0 553.7,620.1 540.1,647.0 533.4,669.9 544.1,703.2 558.2,739.1 551.9,778.7 550.3,783.5 670.0,787.5 870.0,782.5 972.5,776.0 977.5,670.0 980.0,565.0 980.0,537.5 790.0,537.5 790.0,605.0 770.0,605.0 770.0,597.0 680.0,597.0 680.0,605.0 660.0,605.0 660.0,537.5" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="539.0,537.5 544.8,561.6 546.9,589.0 538.9,614.0 525.1,641.1 516.6,670.1 529.0,708.6 541.8,740.9 536.3,775.0 533.7,783.0 520.0,782.5 400.0,780.0 400.0,537.5" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
-<polygon points="357.0,495.0 361.0,395.0 357.5,310.0 355.5,195.0 355.0,65.0 110.0,65.0 110.0,465.0 110.0,495.0" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="357.0,495.0 361.0,395.0 357.5,310.0 355.5,195.0 355.0,65.0 110.0,65.0 110.0,465.0 110.0,495.0 135.0,495.0 135.0,425.0 135.3,425.0 135.3,433.0 230.0,433.0 304.8,433.0 304.8,425.0 305.0,425.0 305.0,495.0" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="849.1,495.0 801.0,295.7 720.0,320.0 585.0,321.0 495.0,317.5 396.0,308.5 384.5,322.5 385.5,395.0 382.0,495.0" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="871.8,495.0 822.2,290.0 980.0,290.0 986.0,395.0 980.0,495.0" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
 <polygon points="381.0,281.0 495.0,292.0 582.5,295.0 591.0,286.0 588.0,170.0 540.0,160.0 537.5,85.0 377.5,85.0 378.0,195.0" fill="#cf9f6e" stroke="#8d6440" stroke-width="2.5" stroke-linejoin="round"/>
@@ -56,7 +57,7 @@
 <polygon points="340.0,623.2 338.8,622.7 303.6,609.7 267.5,606.8 240.9,627.5 219.9,655.5 197.3,672.0 173.5,672.5 142.5,666.3 112.8,657.9 110.0,657.1 110.0,537.5 340.0,537.5" fill="url(#tiles)"/>
 <polygon points="555.4,537.5 560.7,559.1 563.1,591.0 553.7,620.1 540.1,647.0 533.4,669.9 544.1,703.2 558.2,739.1 551.9,778.7 550.3,783.5 670.0,787.5 870.0,782.5 972.5,776.0 977.5,670.0 980.0,565.0 980.0,537.5 790.0,537.5 790.0,605.0 770.0,605.0 770.0,597.0 680.0,597.0 680.0,605.0 660.0,605.0 660.0,537.5" fill="url(#tiles)"/>
 <polygon points="539.0,537.5 544.8,561.6 546.9,589.0 538.9,614.0 525.1,641.1 516.6,670.1 529.0,708.6 541.8,740.9 536.3,775.0 533.7,783.0 520.0,782.5 400.0,780.0 400.0,537.5" fill="url(#tiles)"/>
-<polygon points="357.0,495.0 361.0,395.0 357.5,310.0 355.5,195.0 355.0,65.0 110.0,65.0 110.0,465.0 110.0,495.0" fill="url(#tiles)"/>
+<polygon points="357.0,495.0 361.0,395.0 357.5,310.0 355.5,195.0 355.0,65.0 110.0,65.0 110.0,465.0 110.0,495.0 135.0,495.0 135.0,425.0 135.3,425.0 135.3,433.0 230.0,433.0 304.8,433.0 304.8,425.0 305.0,425.0 305.0,495.0" fill="url(#tiles)"/>
 <polygon points="849.1,495.0 801.0,295.7 720.0,320.0 585.0,321.0 495.0,317.5 396.0,308.5 384.5,322.5 385.5,395.0 382.0,495.0" fill="url(#tiles)"/>
 <polygon points="871.8,495.0 822.2,290.0 980.0,290.0 986.0,395.0 980.0,495.0" fill="url(#tiles)"/>
 <polygon points="381.0,281.0 495.0,292.0 582.5,295.0 591.0,286.0 588.0,170.0 540.0,160.0 537.5,85.0 377.5,85.0 378.0,195.0" fill="url(#tiles)"/>
@@ -192,6 +193,12 @@
 <path d="M1451.0 212.5v40M1439 224.5h24" stroke="#fff6df" stroke-width="5"/>
 <rect x="-45" y="-35" width="90" height="70" transform="translate(725.0 640.0) rotate(0.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
 <text x="725.0" y="647" font-size="20" text-anchor="middle" font-weight="bold" fill="#fff6df">Theatre</text>
+<rect x="-47.5" y="-35" width="95" height="70" transform="translate(182.5 390.0) rotate(180.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
+<text x="182.5" y="375" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Intendenza</text>
+<text x="182.5" y="393" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">di Finanza</text>
+<rect x="-37.5" y="-35" width="75" height="70" transform="translate(267.5 390.0) rotate(180.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
+<text x="267.5" y="375" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Banco dei</text>
+<text x="267.5" y="393" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Commerci</text>
 <polyline points="845.8,481.0 867.2,475.8" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="843.8,472.7 865.2,467.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="841.8,464.5 863.2,459.3" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
@@ -239,6 +246,8 @@
 <path d="M671.0 605.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M779.0 605.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1410.0 1285.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
+<path d="M160.5 425.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
+<path d="M204.5 425.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M358.3 472.5v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M535.0 319.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M561.5 62.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
@@ -355,9 +364,9 @@
 <path d="M359.9 230.0L306 244" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="359.9" cy="230.0" r="2.1" fill="#4a3b2c"/>
 <text x="300.0" y="250.0" font-size="25" text-anchor="end" font-weight="bold">Road works</text>
-<path d="M361.0 384.0L306 364" stroke="#4a3b2c" stroke-width="1.8"/>
+<path d="M361.0 384.0L306 329" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="361.0" cy="384.0" r="2.1" fill="#4a3b2c"/>
-<text x="300.0" y="370.0" font-size="25" text-anchor="end" font-weight="bold">Arch</text>
+<text x="300.0" y="335.0" font-size="25" text-anchor="end" font-weight="bold">Arch</text>
 <path d="M592.0 87.5L506 109" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="592.0" cy="87.5" r="2.1" fill="#4a3b2c"/>
 <text x="500.0" y="115.0" font-size="25" text-anchor="end" font-weight="bold">Fountain</text>

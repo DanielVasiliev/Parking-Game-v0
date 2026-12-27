@@ -21,7 +21,8 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 The town has four quarters. Its streets wind, curve and cut across the blocks, and lead back into one another. Narrow alleys are
 for people on foot, but a small car fits through, and one street is a staircase that you can drive.
 
-- **Old town:** the start, the alleys, the fountain, shops, the restaurant with its terrace, and the theatre
+- **Old town:** the start, the alleys, the fountain, shops, the restaurant with its terrace, the theatre,
+  and a square with the tax office and a bank, where people are protesting
 - **Church hill:** the hill with the church and its square, where the run ends
 - **Market:** rows of stalls, with food shops around them
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
@@ -67,6 +68,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
+    node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
 
 All of them at once: `sh test/all.sh`
 

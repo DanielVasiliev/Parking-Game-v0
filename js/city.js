@@ -106,6 +106,11 @@ const alleys = {
       { line: 'round', type: 'city65', paint: '#8a5a4a', at: [-58.3,20], speed: 6.4 }, { line: 'back', type: 'scooter', paint: '#b5483a', look: 6, at: [128.4,-34], speed: 6 },
       ...Q.riders
     ],
+    // In front of the bank: who stands where with what, a ring that the others walk, and what they call. The words on the signs are made up.
+    rally: { stand: [{ x: -20.4, z: -24.6, face: Math.PI, look: 5, holds: { kind: 'horn' } }, { x: -22.3, z: -20.6, face: Math.PI, look: 0, holds: { kind: 'banner', text: 'IL CREDITO A CHI LAVORA', side: 0 } }, { x: -18.7, z: -20.6, face: Math.PI, look: 4, holds: { kind: 'banner', side: 1 } }, { x: -23.6, z: -22.3, face: Math.PI-.25, look: 9, holds: { kind: 'flag' } }, { x: -17.3, z: -22.5, face: Math.PI+.2, look: 7, holds: { kind: 'flag' } },
+      { x: -21.9, z: -23, face: Math.PI-.1, look: 3, holds: { kind: 'sign', text: 'PANE\nE LAVORO' } }, { x: -19, z: -23.1, face: Math.PI+.12, look: 1, holds: { kind: 'sign', text: 'CASE\nPER TUTTI' } }],
+      ring: Array.from({ length: 33 }, (_, i) => { const a = i*Math.PI/16; return [-20.5+Math.sin(a)*4.6, -18.1-Math.cos(a)*1.1]; }), walk: [{ look: 8, holds: { kind: 'sign', text: 'SALARI\nGIUSTI' } }, { look: 2, holds: { kind: 'sign', text: 'PACE' } }, { look: 6, holds: { kind: 'sign', text: 'TERRA\nE LAVORO' } }, { look: 4, holds: { kind: 'sign', text: 'SCUOLE\nNON BANCHE' } }],
+      songs: [{ call: 'pane', answer: 'lavoro', times: 4 }, { call: 'pace', answer: 'pace', times: 3 }, { call: 'lavoro', answer: 'diritti', times: 4 }, { call: 'unità', answer: 'unità', times: 3 }] },
     people: [ // "path" is walked back and forth, or once; "when" = [x, z, distance of the player that sets them off]
       { path: [[4.7,-6.5],[-4.8,-6.5],[-5.3,-4],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.75],[4.9,-6.75],[5.3,-4],[5.3,30]], once: true, look: 2, speed: 1.55 },
       { path: [[-5.3,28],[-5.3,-4]], look: 3 }, { path: [[5.3,24],[5.3,6]], look: 6 }, { path: [[9,-14.4],[44,-14.4]], look: 5 }, { path: [[-9,-14.4],[-42,-14.4]], look: 4 }, { path: [[10,-7.2],[46,-7.2]], look: 7 },
@@ -119,8 +124,8 @@ const alleys = {
   // given they wait at the "post" until the player is within "near" metres, then ride on to the next stop and work there.
   officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 28, near: 13, stops: [{ cars: [[165.2,-60.2],[165.2,-56.3]], post: [167.6,-54.6,0] }, { line: 'beat', cars: [[38.6,-94.3],[36.2,-94.5]], beat: [[41.4,-93.4,E],[41,-86.6,E+.6],[48.4,-97,-2.2]] }] },
   trench: { x0: -2.02, z0: -71, x1: -1.02, z1: -66, deep: .62 }, // road works: the paving is up
-  landmarks: Q.landmarks,
-  flags: [...Q.flags, { x: -2.35, z: -19.5, y: 4.5, kind: 'country' }, { x: 33, z: -50.2, y: 4.7, kind: 'town' }, { x: 38.3, z: -101.6, y: 4.5, kind: 'country' }, { x: 40.6, z: -101.8, y: 4.5, kind: 'town' }], // a point on a wall and the height of the bracket
+  landmarks: [...Q.landmarks, { kind: 'office', x: -37.5, z: -29, w: 19, n: [0, 1], step: 1.6 }, { kind: 'bank', x: -20.5, z: -29, w: 15, n: [0, 1], step: 1.6 }],
+  flags: [...Q.flags, { x: -41.9, z: -29, y: 7.3, kind: 'country', n: [0, 1] }, { x: -33.1, z: -29, y: 7.3, kind: 'town', n: [0, 1] }, { x: -2.35, z: -19.5, y: 4.5, kind: 'country' }, { x: 33, z: -50.2, y: 4.7, kind: 'town' }, { x: 38.3, z: -101.6, y: 4.5, kind: 'country' }, { x: 40.6, z: -101.8, y: 4.5, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, // 0 is a billiard table, 1.5 is punishing
   sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035],[-57.5,14,1.6,2,.05],[-35,46.6,2,1.4,.05],[126.6,-46,1.6,1.8,.05],[126,-84,1.6,2,.055],...Q.sunk], // x, z, half-sizes, depth
   zebras: [{ x: .4, z: -6, hx: 4.6, hz: .8 }, ...[-30, 30, 88].map(x => ({ x, z: -10.9, hx: 1.2, hz: 3.2 }))], // painted crossings: middle and half sizes
@@ -133,7 +138,7 @@ const alleys = {
   blocks: [...through([
     [[-6,-6.5],[-52,-6.5],[-52,42],[-6,42]],
     [[6,-6.5],[58,-6.5],[58,7],[62,7],[62,5.4],[80,5.4],[80,7],[84,7],[84,-6.5],[122,-6.5],[122,-1],[121.5,20],[120.5,41.2],[100,42.5],[60,43.5],[30,42.5],[6,42]], // with the forecourt of the theatre
-    [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-21],[-52,-15]],
+    [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-21],[-52,-15],[-47,-15],[-47,-29],[-46.95,-29],[-46.95,-27.4],[-28,-27.4],[-13.05,-27.4],[-13.05,-29],[-13,-29],[-13,-15]], // with the square in front of the office and the bank
     [[2.4,-15],[3.1,-35],[2.9,-49.5],[5.2,-52.3],[25,-50.5],[43,-49.8],[70,-50],[90,-56],[122,-56],[123.2,-35],[122,-15]],
     [[2.2,-57.8],[25,-55.6],[42.5,-55],[44.2,-56.8],[43.6,-80],[34,-82],[33.5,-97],[1.5,-97],[1.6,-75]],
     [[49.6,-55.5],[70,-56],[88,-62],[122,-62],[122.4,-78],[122,-94],[105,-94],[85,-88],[58,-88],[51.5,-86.6],[49.2,-83.5],[49,-75]],
@@ -145,7 +150,7 @@ const alleys = {
     { height: .13, wall: [[6,42],[6,-5.6],[6,-6.5],[6.6,-6.5],[8,-6.5],[58,-6.5]], kerb: [[4.5,43.5],[4.5,-6.3],[4.75,-7.2],[5.3,-7.75],[6.2,-8],[58,-8]] },
     { height: .13, wall: [[84,-6.5],[122,-6.5],[122,-1],[121.5,20],[120.5,41.2],[100,42.5],[60,43.5],[30,42.5],[6,42]], kerb: [[84,-8],[123.3,-8],[123.3,-1],[122.8,20],[121.8,42.6],[100,44],[60,45],[30,44],[4.5,43.5]] }, ...Q.walks,
     { height: .13, wall: [[-52,-6.5],[-8,-6.5],[-6.6,-6.5],[-6,-6.5],[-6,-5.6],[-6,42],[-6,42],[-52,42],[-52,42],[-52,-6.5]], kerb: [[-53.5,-8],[-6.2,-8],[-5.3,-7.75],[-4.75,-7.2],[-4.5,-6.3],[-4.5,42.4],[-5.6,43.5],[-52.4,43.5],[-53.5,42.4],[-53.5,-8]] },
-    { height: .13, wall: [[-52,-21],[-52,-15],[-2.6,-15]], kerb: [[-53.2,-21],[-53.2,-13.8],[-3.1,-13.8]] },
+    { height: .13, wall: [[-52,-21],[-52,-15],[-47,-15]], kerb: [[-53.2,-21],[-53.2,-13.8],[-47,-13.8]] }, { height: .13, wall: [[-13,-15],[-2.6,-15]], kerb: [[-13,-13.8],[-3.1,-13.8]] },
     { height: .13, wall: [[2.4,-15],[122,-15],[122,-15],[123.2,-35],[122,-56]], kerb: [[3,-13.8],[122.2,-13.8],[122.9,-14.5],[124.1,-35],[122.9,-56]] },
     { height: .09, wall: [[2.45,-16.4],[3.1,-35],[2.93,-47]], kerb: [[1.72,-16.4],[2.32,-35],[2.2,-47]] },
     { height: .09, wall: [[49.55,-57.5],[49,-75],[49.2,-83.4]], kerb: [[48.7,-57.5],[48.15,-75],[48.35,-82.8]] },

@@ -70,10 +70,15 @@ function say(mood, sex, at) {
   const set = words?.[at.on]; if (!e || !set || ac.currentTime-spoke < .9) return; const all = set.list.filter(w => w.mood.includes(mood)), fit = all.filter(w => w.sex === sex), free = (fit.length ? fit : all), pick = free.filter(w => !set.past.includes(w.word)), from = pick.length ? pick : free; if (!from.length) return;
   const w = from[Math.floor(Math.random()*from.length)], s = ac.createBufferSource(); set.past = [w.word, ...set.past].slice(0, 3); spoke = ac.currentTime; s.buffer = set.sound; s.playbackRate.value = .96+Math.random()*.08; s.connect(spot(at, LOUD[at.on]*(at.soft||1))); s.start(0, w.at, w.long);
 }
+// A word called by one, or by a crowd: every recording of it at once, each a little late and in a voice of its own.
+function chant(at, sex) {
+  const set = words?.people; if (!e || !set) return; const all = set.list.filter(w => w.word === at.word && w.mood.includes('chant')); if (!all.length) return; const one = all.filter(w => w.sex === sex), list = at.many ? [...all, ...all, ...all] : (one.length ? one : all).slice(0, 1), out = spot(at, at.many ? .5/Math.sqrt(list.length) : .2); spoke = Math.max(spoke, ac.currentTime-.2);
+  list.forEach((w, i) => { const s = ac.createBufferSource(); s.buffer = set.sound; s.playbackRate.value = at.many ? .9+((i*7)%list.length)/list.length*.17 : .97; s.connect(out); s.start(ac.currentTime+(at.many ? Math.random()*.11 : 0), w.at, w.long); });
+}
 async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
 function quiet() { hoot(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();
