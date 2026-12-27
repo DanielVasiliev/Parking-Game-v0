@@ -20,6 +20,7 @@ function score(run, car, sc) {
   if (run.hits.length) notes.push(run.hits.length === 1 ? 'You hit something once' : `You hit something ${run.hits.length} times`);
   if (run.redLight) { clean -= 15; notes.push('You ran the red light'); }
   if (run.scared) { clean -= 20*run.scared; const hit = run.struck||0, leapt = run.scared-hit; if (hit) notes.push(hit === 1 ? 'You knocked someone over' : `You knocked ${hit} people over`); if (leapt) notes.push(leapt === 1 ? 'Someone had to jump out of your way' : `${leapt} people had to jump out of your way`); }
+  if (run.lost) { clean -= 10; notes.push('A box fell off the back'); }
   if (run.walkTime > .15) { clean -= clamp(2+run.walkTime*3, 0, 12); notes.push('A wheel went up on the sidewalk'); }
   const time = run.finished && park ? 20*clamp(1-(run.time-sc.par)/30, 0, 1) : 0;
   const smooth = run.finished && park ? clamp(10-run.rough*2.5, 0, 10) : 0;

@@ -12,8 +12,8 @@ for (const [id, spec] of Object.entries(CARS)) {
   check(x1-x0 > 6 && x1-x0 < 12, `${id}: turning circle ${(x1-x0).toFixed(1)} m`);
   c = new Vehicle(spec, flat(.17, .68), 0, 0, 0); c.hold = false; c.brake = 1; const z0 = c.p[2]; for (t = 0; t < 10; t += dt) c.step(dt);
   check(Math.abs(c.p[2]-z0) < .08, `${id}: brakes hold on a wet 17% hill (moved ${(Math.abs(c.p[2]-z0)*100).toFixed(1)} cm)`);
-  c = new Vehicle(spec, flat(0, 1), 0, 0, 0); c.hold = false; t = 0; while (c.speed < 12 && t < 20) { c.throttle = .7; c.step(dt); t += dt; } let roll = 0; c.steer = .22; for (t = 0; t < 2; t += dt) { c.step(dt); roll = Math.max(roll, Math.abs(c.wheels[0].disp-c.wheels[1].disp)); }
-  check(roll > .015 && roll < .2, `${id}: leans ${(roll*100).toFixed(1)} cm across the front axle in a bend`);
+  c = new Vehicle(spec, flat(0, 1), 0, 0, 0); c.hold = false; t = 0; while (c.speed < 12 && t < 20) { c.throttle = .7; c.step(dt); t += dt; } let roll = 0; c.steer = .22; for (t = 0; t < 2; t += dt) { c.step(dt); roll = Math.max(roll, Math.abs(c.wheels[spec.single ? 2 : 0].disp-c.wheels[spec.single ? 3 : 1].disp)); }
+  check(roll > .015 && roll < .2, `${id}: leans ${(roll*100).toFixed(1)} cm across the ${spec.single ? 'rear' : 'front'} axle in a bend`);
 }
 for (const id of ['city65', 'saloon66', 'ev23']) for (const [name, mu] of [['dry', 1], ['snow', .34]]) { // reverse at 9 km/h, then drive again while rolling back
   const c = new Vehicle(CARS[id], flat(0, mu), 0, 0, 0); c.hold = false; let t = 0; while (c.speed < 13/3.6) { c.throttle = .6; c.step(dt); } const refused = !c.select(-1); c.throttle = 0; while (c.speed > 9/3.6) { c.brake = .2; c.step(dt); } c.brake = 0;

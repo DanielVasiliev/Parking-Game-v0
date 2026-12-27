@@ -4,7 +4,7 @@
 // Public addresses, not secrets. With "url" empty the game runs without a leaderboard and shows nothing of it.
 // The service answers only to "site", so other copies of the game hide the leaderboard too.
 // "board" is this version of the route. Change it here and in server/worker.js when the route or the scoring changes.
-const SERVICE = { site: 'danielvasiliev.github.io', url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-2', delivery: 'delivery-1' }, ...window.SCORE_SERVICE };
+const SERVICE = { site: 'danielvasiliev.github.io', url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-2', delivery: 'delivery-2' }, ...window.SCORE_SERVICE };
 const SAY = { name: 'Use 2 to 16 letters or numbers for the nickname, and keep it friendly.', human: 'The check that you are a person did not go through. Try again.', ticket: 'This drive is too old to post. Drive again and post right after.', run: 'This result was not accepted.', slow: 'Too many tries. Wait a minute and try again.' };
 let me = { player: '', name: '' }, ticket = null, posting = 0;
 try { me = { ...me, ...JSON.parse(localStorage.getItem('parking-board')||'{}') }; } catch {}

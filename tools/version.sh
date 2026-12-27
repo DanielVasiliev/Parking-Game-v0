@@ -1,5 +1,6 @@
 #!/bin/sh
-# Writes js/version.js, the number on the start screen: how many commits the game has had. Draws the README badge, docs/version.svg, too.
+# Writes js/version.js, the number on the start screen: how many commits the game has had. Draws the README badge, docs/version.svg, too,
+# and puts the titles of the five latest versions from CHANGELOG.md in the README.
 #
 #     sh tools/version.sh next    before a commit: counts the one you are about to make
 #     sh tools/version.sh         right after: counts what is there (GitHub Pages does this by itself)
@@ -12,6 +13,7 @@ cat > js/version.js <<END
 window.VERSION = $n; // written by tools/version.sh
 window.fresh = url => url; // on GitHub Pages tools/stamp.py puts another one here
 END
+awk 'NR == FNR { if (/^## [0-9]/ && k < 5) { sub(/^## [0-9]+ · /, ""); list[++k] = $0 } next } /^<!-- latest:/ { print; print ""; for (i = 1; i <= k; i++) print "- " list[i]; print ""; skip = 1; next } /^<!-- \/latest/ { skip = 0 } !skip' CHANGELOG.md README.md > README.new && mv README.new README.md
 w=$((13+${#n}*8)); all=$((52+w)); mid=$((52+w/2))
 cat > docs/version.svg <<END
 <svg xmlns="http://www.w3.org/2000/svg" width="$all" height="20" role="img" aria-label="version: v$n"><title>version: v$n</title>

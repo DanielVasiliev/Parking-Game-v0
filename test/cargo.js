@@ -1,0 +1,23 @@
+// node test/cargo.js : the loose boxes on the three-wheeled pickup slide, but only one can ever fall off, and only when it is thrown about.
+const Crash = require('../js/crash.js').Crash, { Vehicle } = require('../js/physics.js').Physics, { CARS, WEATHER } = require('../js/cars.js'), { makeCity, SCENARIOS } = require('../js/city.js').City, { Traffic } = require('../js/traffic.js').Traffic, { Pilot } = require('../js/pilot.js'), { Cargo } = require('../js/cargo.js');
+const dt = 1/300, spec = CARS.truck64, sc = SCENARIOS.find(s => s.cars.includes('truck64')); let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ')+text); };
+const flat = { height: () => 0, surface: () => ({ mu: .85, type: 'asphalt', drag: 0 }), obstacles: [] };
+// Where each box is, and how far the furthest has moved since the start.
+const spots = k => k.boxes.map(b => b.b ? Object.values(b.b.translation()) : null), inside = (k, but) => k.boxes.every((b, i) => { if (!b.b) return i === but; const p = b.b.translation(); return Math.abs(p.x) < Cargo.BED.half+.1 && p.y > Cargo.BED.floor && p.y < 1.5 && p.z > k.zf+Cargo.BED.from-.1 && p.z < k.zf+Cargo.BED.to+.1; });
+const moved = (a, k) => Math.max(...spots(k).map((p, i) => p ? Math.hypot(...p.map((v, j) => v-a[i][j])) : 0));
+(async () => {
+  const warn = console.warn; console.warn = () => {}; const R = (await import('../lib/rapier.mjs')).default; await R.init(); console.warn = warn; Crash.use(R);
+  { const c = new Vehicle(spec, flat, 0, 0, 0), k = c.cargo = Cargo.make(spec), a = spots(k); for (let t = 0; t < 5; t += dt) c.step(dt); check(moved(a, k) < .01, `standing still, the boxes stay put (${(moved(a, k)*100).toFixed(1)} cm)`); }
+  for (const [wk, seed] of [['clear', 5], ['clear', 11], ['fog', 5], ['rain', 5], ['snow', 5]]) { // a normal drive along the whole route
+    const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(spec, city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], time: 0, wait: 0, go: false, green: 5 }, traffic = new Traffic(city, CARS, city.random(seed)), k = car.cargo = Cargo.make(spec), a = spots(k); let done = false;
+    while (!done && run.time < 150) { done = pilot.update(car, dt, wx.grip.cobble*spec.tyreGrip, run.go, traffic); car.step(dt); traffic.step(dt, car, run); if (run.go) run.time += dt; else if ((run.wait += dt) > run.green) run.go = true; }
+    check(done && !k.lost && inside(k) && moved(a, k) > .02, `${wk} ${seed}: driven with care, all boxes arrive; the furthest slid ${(moved(a, k)*100).toFixed(0)} cm`);
+  }
+  let fell = 0, all = 0;
+  for (let seed = 0; seed < 12; seed++) { // thrown about: full throttle, the bars from side to side, hard braking, holes
+    const c = new Vehicle(spec, { ...flat, height: (x, z) => -.09*Math.max(0, Math.sin(z*.55+seed))**12 }, 0, 0, 0), k = c.cargo = Cargo.make(spec); c.hold = false; let ok = true;
+    for (let t = 0; t < 40; t += dt) { c.throttle = Math.sin(t*.5+seed) > -.6 ? 1 : 0; c.brake = c.throttle ? 0 : 1; c.steer = Math.sign(Math.sin(t*(1.1+seed*.07)))*.5; c.step(dt); ok &&= inside(k, 5); } all++; if (k.lost) fell++; if (!ok) check(false, `rough drive ${seed}: another box left the bed`);
+  }
+  check(fell >= 3, `thrown about for 40 s, the top box falls off in ${fell} of ${all} drives, the other five never`);
+  console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
+})();
