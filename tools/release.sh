@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 notes() { awk -v n="$1" '/^## /{ on = ($2 == n); next } on' CHANGELOG.md | sed '/./,$!d'; }
 title() { awk -v n="$1" '/^## / && $2 == n{ sub(/^## [0-9]+ · /, ""); print; exit }' CHANGELOG.md; }
 if [ "$1" = check ]; then
-  n=$(sed 's/[^0-9]*\([0-9]*\).*/\1/' js/version.js)
+  n=$(sed -n '1s/[^0-9]*\([0-9]*\).*/\1/p' js/version.js)
   [ -n "$(notes "$n")" ] || { echo "CHANGELOG.md has no notes for version $n" >&2; exit 1; }
   echo "Version $n: $(title "$n")"; exit 0
 fi

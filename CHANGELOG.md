@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 52 · Always the newest version
+
+- On the website, a phone could keep playing an older version from its saved files for a while after an update. The start screen now checks which version is the newest and loads it by itself.
+- Files that did not change are not downloaded again after an update.
+
 ## 51 · A new alley
 
 - South-west of the start, a new alley leads off the outer street. It ends in a yard with room to turn around.
