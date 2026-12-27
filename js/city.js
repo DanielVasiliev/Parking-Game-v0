@@ -2,7 +2,7 @@
 // road. Ground height, bumps, grip and obstacles come from here for both the physics and the 3D view.
 (function (root) {
 'use strict';
-const Q = root.Quarters||require('./quarters.js').Quarters;
+const Q = root.Quarters||require('./quarters.js').Quarters, { cut, curve } = root.Layout||require('./layout.js').Layout;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = (x, a, b) => { const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t); };
 function random(seed) { return () => (seed = seed*16807%2147483647)/2147483647; }
@@ -27,7 +27,11 @@ function makeCity(def, weather) {
   const floor = (x, z) => { for (const s of def.surfaces) if (!s.r && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s.type; return 'cobble'; }; // without the loose gravel lying on top
   // The slope plus unevenness you can see: long dips, shorter waves and patches that have sunk. "rough" scales it all.
   const rough = def.rough, dips = sorted(def.sunk, s => [s[0]-s[2], s[0]+s[2], s[1]-s[3], s[1]+s[3]]), sunk = (x, z) => { let h = 0; for (const s of dips[slot(x, z)]) { const d = Math.hypot((x-s[0])/s[2], (z-s[1])/s[3]); if (d < 1) h += s[4]*(1-d*d)**2; } return h; };
-  const smooth = (x, z) => { const k = z > -15 ? .5 : 1; return def.base(x, z)+rough*k*(.1*(noise(x*.21+7, z*.21)-.5)+.06*(noise(x*.5, z*.5)-.5))-rough*sunk(x, z); };
+  const slope = (x, z) => { const k = z > -15 ? .5 : 1; return def.base(x, z)+rough*k*(.1*(noise(x*.21+7, z*.21)-.5)+.06*(noise(x*.5, z*.5)-.5))-rough*sunk(x, z); };
+  // A street of low, deep steps, in flights with landings between them. "a" is the foot and "b" the top of it.
+  const stairs = (def.stairs||[]).map(q => { const long = Math.hypot(q.b[0]-q.a[0], q.b[1]-q.a[1]), u = [(q.b[0]-q.a[0])/long, (q.b[1]-q.a[1])/long], y0 = slope(...q.a), y1 = slope(...q.b), n = Math.round((y1-y0)/q.rise), rise = (y1-y0)/n, END = 3.4, rest = (long-END*2-(n-q.flights)*q.tread)/(q.flights-1), at = []; let s = END; for (let i = 0; i < n; i++) { at.push(s); s += (i+1)%Math.ceil(n/q.flights) ? q.tread : rest; } const r = q.wide/2+.5; return { ...q, long, u, y0, rise, at, x0: Math.min(q.a[0], q.b[0])-r, x1: Math.max(q.a[0], q.b[0])+r, z0: Math.min(q.a[1], q.b[1])-r, z1: Math.max(q.a[1], q.b[1])+r }; });
+  const step = (x, z) => { for (const q of stairs) { if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue; const X = x-q.a[0], Z = z-q.a[1], s = X*q.u[0]+Z*q.u[1]; if (s < 0 || s > q.long || Math.abs(X*q.u[1]-Z*q.u[0]) > q.wide/2+.4) continue; return { q, s }; } return null; };
+  const smooth = (x, z) => { const h = slope(x, z), on = stairs.length ? step(x, z) : null; if (!on) return h; const { q, s } = on; let y = q.y0; for (const p of q.at) { if (s < p) break; y += q.rise*Math.min(1, (s-p)/.06); } return h+(y-h)*ease(Math.min(s, q.long-s), .3, 2); };
   // Raised sidewalks: a strip between a line along the houses and a kerb line.
   const walks = def.walks.map(w => { const poly = [...w.wall, ...w.kerb.slice().reverse()], xs = poly.map(p => p[0]), zs = poly.map(p => p[1]); return { ...w, poly, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const strips = sorted(walks, w => [w.x0, w.x1, w.z0, w.z1]), walkAt = (x, z) => { for (const w of strips[slot(x, z)]) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && within(w.poly, x, z)) return w; return null; };
@@ -69,7 +73,7 @@ function makeCity(def, weather) {
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6], barrier: [.62,.17], warning: [.26,.16], barrow: [.3,.62], sand: [.78,.68], stones: [.45,.4], stall: [1.25,.62], tyres: [.34,.34], drum: [.3,.3], timber: [.45,1.3], cart: [.55,.95], pump: [.27,.22] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  return { def, weather: weather.name, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
+  return { def, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
 }
 
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
@@ -81,7 +85,9 @@ const seats = (x, z, list, table = {}) => { const props = [{ type: 'table', x, z
 const cafe = [seats(38, -84.4, [[1.73,0],[-1.1]]), seats(40.4, -83.8, [[-1.74,2],[1.6]]), seats(36.4, -83.6, [[2.6],[-1]])];
 const patio = [seats(42.7, -100.4, [[-1.57],[1.57],[0]], { cloth: '#b8483c' }), seats(45, -100.5, [[-1.57,4],[1.57,2],[0]], { cloth: '#b8483c' }), seats(47.3, -100.7, [[-1.57],[1.57]], { cloth: '#b8483c' }), seats(51.2, -100.9, [[-1.57,1],[1.57],[0,9]], { cloth: '#b8483c' }), seats(49.6, -98.4, [[-1.57],[1.57,5]], { cloth: '#b8483c' })];
 const corner = [seats(138.5, -6.2, [[-.3,3],[2.9]]), seats(138.5, -13.6, [[.2],[-2.8,7]])];
-const red = { cloth: '#b8483c' }, green = { cloth: '#5a7a58' }, eating = [seats(210.6, 107.2, [[0,3],[S,1]], red), seats(210.6, 110, [[0],[S]], red), seats(210.4, 113, [[0,8],[S]], red), seats(255.8, 134.2, [[0],[S,7]], green), seats(255.8, 137, [[0,4],[S,0]], green), seats(255.6, 140, [[0],[S]], green), seats(255.6, 107.6, [[1.2,9],[-1.6]]), seats(255.8, 111, [[.3]]), seats(199.6, -79.4, [[E,2],[-E]]), seats(201.9, -78.6, [[.3],[S]])]; // tables on the market and the church square
+const red = { cloth: '#b8483c' }, green = { cloth: '#5a7a58' }, eating = [seats(210.6, 112.8, [[0,3],[S,1]], red), seats(210.6, 115.4, [[0],[S]], red), seats(210.4, 118, [[0,8],[S]], red), seats(255.8, 134.2, [[0],[S,7]], green), seats(255.8, 137, [[0,4],[S,0]], green), seats(255.6, 140, [[0],[S]], green), seats(255.6, 107.6, [[1.2,9],[-1.6]]), seats(255.8, 111, [[.3]]), seats(199.6, -79.4, [[E,2],[-E]]), seats(201.9, -78.6, [[.3],[S]])]; // tables on the market and the church square
+// Ways through the houses of the first quarter: two alleys for people on foot and a staircase, wide enough for a small car. "blocks" below are cut open for them.
+const stair = { a: [98,-15.4], b: [87.6,-58.4], wide: 4.4, rise: .13, tread: .85, flights: 4 }, through = list => { for (const [path, wide] of [[curve([[34,-12],[37,4],[31,20],[36,34],[33,47]]), 3.2], [curve([[-2,14],[-20,9],[-34,22],[-56,18]]), 3.2], [[[98.6,-12.9],[86.9,-61.3]], stair.wide]]) list = cut(list, path, wide); return list; };
 const alleys = {
   traffic: {
     lines: { // a line along the road; everyone drives on the right
@@ -123,7 +129,8 @@ const alleys = {
   base: (x, z) => { const w = ease(x, 134, 172), s = -1.6*ease(z, 52, 112); if (w === 1) return s+hill(z); const h = near(x, z); return s+h+(hill(z)-h)*w;
     function hill(z) { return .6*ease(-z, 9, 24)+3.6*ease(-z, 22, 54)+.7*ease(-z, 80, 96); } // the church stands on a level terrace above the avenue
     function near(x, z) { const far = ease(x, 100, 122), up = 3.9*ease(-z, 12, 52), side = ease(-z, 30, 50), long = ease(-z, 9, 60); return up+(3.9*long-up)*far+2.3*ease(-z, 56, 84)+.016*(x-34*ease(x, 92, 128))*(side+(long-side)*far)-1.5*ease(x, 58, 100)*ease(-z, 68, 86); } }, // the far street climbs more evenly
-  blocks: [
+  stairs: [stair],
+  blocks: [...through([
     [[-6,-6.5],[-52,-6.5],[-52,42],[-6,42]],
     [[6,-6.5],[58,-6.5],[58,7],[62,7],[62,5.4],[80,5.4],[80,7],[84,7],[84,-6.5],[122,-6.5],[122,-1],[121.5,20],[120.5,41.2],[100,42.5],[60,43.5],[30,42.5],[6,42]], // with the forecourt of the theatre
     [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-21],[-52,-15]],
@@ -131,8 +138,8 @@ const alleys = {
     [[2.2,-57.8],[25,-55.6],[42.5,-55],[44.2,-56.8],[43.6,-80],[34,-82],[33.5,-97],[1.5,-97],[1.6,-75]],
     [[49.6,-55.5],[70,-56],[88,-62],[122,-62],[122.4,-78],[122,-94],[105,-94],[85,-88],[58,-88],[51.5,-86.6],[49.2,-83.5],[49,-75]],
     [[-52,-101],[34,-101.2],[56,-103],[58,-94.8],[85,-95],[105,-101],[124.5,-101.3],[150,-101.2],[172,-99.8],[215,-96.8],[262,-99],[300,-95.5],[331,-90.5],[331,-140],[-52,-140]],
-    [[-52,-21],[-70,-21],[-90,-21],[-90,-130],[-52,-130]], [[-70,-21],[-70,-3],[-64.5,.5],[-60.4,6],[-60,24],[-60.3,44],[-60,70],[-61,100],[-60.4,124],[-61.4,160],[-60,199],[-90,199],[-90,-21]],
-    ...Q.blocks
+    [[-52,-21],[-70,-21],[-90,-21],[-90,-130],[-52,-130]], [[-70,-21],[-70,-3],[-64.5,.5],[-60.4,6],[-60,24],[-60.3,44],[-60,70],[-61,100],[-60.4,124],[-61.4,160],[-60,199],[-90,199],[-90,-21]]
+    ]), ...Q.blocks
   ],
   walks: [
     { height: .13, wall: [[6,42],[6,-5.6],[6,-6.5],[6.6,-6.5],[8,-6.5],[58,-6.5]], kerb: [[4.5,43.5],[4.5,-6.3],[4.75,-7.2],[5.3,-7.75],[6.2,-8],[58,-8]] },
@@ -144,7 +151,7 @@ const alleys = {
     { height: .09, wall: [[49.55,-57.5],[49,-75],[49.2,-83.4]], kerb: [[48.7,-57.5],[48.15,-75],[48.35,-82.8]] },
     { height: .1, wall: [[58.5,-94.81],[85,-95]], kerb: [[59.2,-93.6],[84.6,-93.75]] }
   ],
-  surfaces: [...Q.surfaces, { type: 'asphalt', x0: -52, x1: 122, z0: -15, z1: 44 }, { type: 'gravel', x: 24, z: -53, r: [4.6,2.1] }, { type: 'gravel', x: 47.4, z: -72, r: [1.7,3.4] }],
+  surfaces: [...Q.surfaces, { type: 'cobble', x0: 28.6, x1: 39.6, z0: -6.4, z1: 41.6 }, { type: 'cobble', x0: -51.8, x1: -6.1, z0: 6, z1: 25 }, { type: 'asphalt', x0: -52, x1: 122, z0: -15, z1: 44 }, { type: 'gravel', x: 24, z: -53, r: [4.6,2.1] }, { type: 'gravel', x: 47.4, z: -72, r: [1.7,3.4] }],
   holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08,1],[12.6,-54.9,.46,.075],[46,-66,.5,.08,1],[-56.6,24,.5,.075],[127.2,-70,.5,.08,1],...Q.holes], // x, z, radius, depth, 1 = holds water in dry weather too
   drains: [[-.6,-11.6],[.95,-20.5],[-.15,-38.5],[17,-53.1],[33,-53.3],[46.1,-76.5],[56,-91.6],[-56.8,4],[-24,46.8],[127,-30],[126,-90],...Q.drains], // sewer caps
   parked: [
@@ -190,7 +197,7 @@ const SCENARIOS = [{
   id: 'home', title: 'Home from work', brief: 'Wait for green, follow the line through the alleys and up to the church square, and park by the wall.',
   cars: ['city65','saloon66'], car: 'city65', weather: 'clear', time: 'sunset', city: alleys,
   start: { x: 1.8, z: -4.2, heading: 0 }, stopLine: -7.1, bay: alleys.bay,
-  path: [[1.8,-4.2],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(5.7,-48.9,5.5,Math.PI,Math.PI*1.5),[15,-54],[25,-53.1],[36,-52.55],...arc(40.5,-58.7,6.2,Math.PI/2,0),[46.6,-70],[46.4,-79],...arc(53.2,-84.2,6.9,Math.PI,Math.PI*1.5),[58,-90.9],[64,-90.3],[72,-90.1],[80,-90.2],[88,-91],[96,-93.4],[104,-95.7],[114,-96.7],[126,-96.3],[136,-95.7],[150,-95.4],[160,-94.9],[165,-94.5],...arc(166.3,-88.4,6.1,-E,0),[172.35,-86],[171.6,-82.6],[170.1,-79.3],[168.2,-76.4],[166.6,-73.8],[165.65,-71.2],[165.25,-68.6],[165.2,-66],[165.2,-65.1]],
+  path: [[1.8,-4.2],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(5.5,-48.7,5.3,Math.PI,Math.PI*1.5),[15,-53.8],[25,-53.1],[36,-52.55],...arc(40.5,-58.7,6.2,Math.PI/2,0),[46.6,-70],[46.4,-79],...arc(53.2,-84.2,6.9,Math.PI,Math.PI*1.5),[58,-90.9],[64,-90.3],[72,-90.1],[80,-90.2],[88,-91],[96,-93.4],[104,-95.7],[114,-96.7],[126,-96.3],[136,-95.7],[150,-95.4],[160,-94.9],[165,-94.5],...arc(166.3,-88.4,6.1,-E,0),[172.35,-86],[171.6,-82.6],[170.1,-79.3],[168.2,-76.4],[166.6,-73.8],[165.65,-71.2],[165.25,-68.6],[165.2,-66],[165.2,-65.1]],
   par: 60, limit: 600
 }];
 root.City = { makeCity, SCENARIOS };
