@@ -1,4 +1,4 @@
-// Sound: tyre squeal, stones, rain and horns are generated; the engine (motor.js), voices and thumps are recordings.
+// Sound: tyre squeal, stones and rain are generated; the engine (motor.js), voices, horns and thumps are recordings.
 (function () {
 let ac, e, on = true;
 function start() {
@@ -12,7 +12,7 @@ function start() {
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
     e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1), water: noise('lowpass', 900, .3) };
     const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
-    fetchThumps();
+    fetchThumps(); fetchHorns();
     e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out);
   } catch { ac = null; }
 }
@@ -50,13 +50,22 @@ function spot(at, loud) {
   const dx = at.x-ear.x, dz = at.z-ear.z, d = Math.hypot(dx, dz), g = ac.createGain(), f = ac.createBiquadFilter(), pan = ac.createStereoPanner(), wet = ac.createGain(); g.gain.value = loud/(1+(d/7)**1.5); f.type = 'lowpass'; f.frequency.value = 9000/(1+d/14);
   pan.pan.value = Math.max(-.85, Math.min(.85, (dx*Math.cos(ear.a)+dz*Math.sin(ear.a))/(d+2.5))); wet.gain.value = .25+Math.min(.5, d/50); g.connect(f).connect(pan).connect(e.out); f.connect(wet).connect(e.echo); return g;
 }
-// Horns of the time: small cars bleat on one note, bigger ones on two, scooters buzz, bicycles ring.
-const HORN = { city65: [[415], .28], saloon66: [[349, 440], .23], scooter: [[540], .15] }, BEATS = { tap: [[0, .13]], double: [[0, .12], [.2, .2]], long: [[0, .75]] };
+// Horns of the time, from recordings of real ones (sounds/horns.*, see tools/horns.py): the small car bleats, the saloon sounds its
+// two notes, a scooter croaks, bicycles ring. In every recording the middle goes round for as long as the horn is held; "off" is where
+// it was let go. Until the file is there, a horn is silent.
+const HORN = { city65: .7, saloon66: .65, scooter: .32 }, BEATS = { tap: [[0, .13]], double: [[0, .12], [.24, .2]], long: [[0, .75]] };
+let horns = null;
+async function fetchHorns() { try { const list = await (await fetch(fresh('sounds/horns.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh('sounds/horns.mp3'))).arrayBuffer()); horns = { list, sound }; } catch (x) { console.warn('No horn sounds:', x); } }
+// Presses the horn button at t. The answer lets go of it again, at a time of your choice.
+function press(name, out, t, tune = 1) {
+  const p = horns.list[name], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = horns.sound; s.loop = true; s.loopStart = p.loop[0]; s.loopEnd = p.loop[1]; s.playbackRate.value = tune; g.gain.value = 1; s.connect(g).connect(out); s.start(t, p.at);
+  return stop => { g.gain.setValueAtTime(1, stop); g.gain.linearRampToValueAtTime(0, stop+.025); s.stop(stop+.03); const r = ac.createBufferSource(), v = ac.createGain(); r.buffer = horns.sound; r.playbackRate.value = tune; v.gain.setValueAtTime(0, stop); v.gain.linearRampToValueAtTime(1, stop+.025); r.connect(v).connect(out); r.start(stop, p.off, p.end-p.off); };
+}
 function horn(at) {
   if (!e) return; const t = ac.currentTime+.01;
   if (at.kind === 'bike') { const out = spot(at, .12); for (const s of [0, .13, .42, .55]) for (const [f, v] of [[2350, 1], [3880, .5], [5900, .2]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(v*.4, t+s+.003); g.gain.exponentialRampToValueAtTime(.001, t+s+.4); o.connect(g).connect(out); o.start(t+s); o.stop(t+s+.42); } return; }
-  const [notes, loud] = HORN[at.kind]||HORN.city65, out = spot(at, loud), body = ac.createBiquadFilter(), off = 1+((at.x*7.3+at.z*3.1)%1)*.05; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 9; body.connect(out);
-  for (const [s, l] of BEATS[at.style]||BEATS.tap) for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(), g = ac.createGain(), f = n*off*k; o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.93, t+s); o.frequency.exponentialRampToValueAtTime(f, t+s+.05); g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(.4, t+s+.018); g.gain.setValueAtTime(.4, t+s+l); g.gain.linearRampToValueAtTime(0, t+s+l+.05); o.connect(g).connect(body); o.start(t+s); o.stop(t+s+l+.07); }
+  if (!horns) return; const kind = HORN[at.kind] ? at.kind : 'city65', dice = Math.abs(at.x*7.3+at.z*3.1), name = kind === 'saloon66' && dice%2 < 1 ? 'other' : kind, out = spot(at, HORN[kind]), tune = .95+dice%1*.1; // no two cars alike
+  for (const [s, l] of BEATS[at.style]||BEATS.tap) press(name, out, t+s, tune)(t+s+l);
 }
 // Glasses that touch: a few thin, high tones that ring for a moment, one glass after the other.
 function clink(at) { if (!e) return; const out = spot(at, .3); for (let i = 0; i < (at.many||2); i++) { const t = ac.currentTime+.01+i*.055+Math.random()*.02, k = .93+Math.random()*.16; for (const [f, v, l] of [[2650, .1, .34], [4180, .07, .24], [6050, .045, .15], [7900, .02, .08]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f*k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t+.0015); g.gain.exponentialRampToValueAtTime(.0003, t+l); o.connect(g).connect(out); o.start(t); o.stop(t+l+.02); } } }
@@ -81,11 +90,9 @@ function railhorn(at) { if (!e) return; const t = ac.currentTime+.02, out = spot
 // The player's own horn sounds for as long as the button is held, from under the hood.
 let own = null;
 function hoot(kind) {
-  if (!e || !kind) { if (own) { const t = ac.currentTime; own.g.gain.cancelScheduledValues(t); own.g.gain.setTargetAtTime(0, t, .018); for (const o of own.all) { o.frequency.setTargetAtTime(o.frequency.value*.94, t, .03); o.stop(t+.2); } own = null; } return; }
-  if (own) return; const [notes, loud] = HORN[kind]||HORN.city65, t = ac.currentTime+.005, g = ac.createGain(), body = ac.createBiquadFilter(), low = ac.createBiquadFilter(), wet = ac.createGain(), all = []; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 8; low.type = 'lowpass'; low.frequency.value = 3600; wet.gain.value = .3;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud*.34, t+.02); body.connect(low).connect(g); g.connect(e.out); g.connect(wet).connect(e.echo);
-  for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(n*k*.92, t); o.frequency.exponentialRampToValueAtTime(n*k, t+.06); o.connect(body); o.start(t); all.push(o); }
-  own = { g, all };
+  if (!e || !kind) { if (own) { own(Math.max(ac.currentTime+.005, own.from+.09)); own = null; } return; }
+  if (own || !horns) return; const t = ac.currentTime+.005, g = ac.createGain(), low = ac.createBiquadFilter(), wet = ac.createGain(); g.gain.value = (HORN[kind]||HORN.city65)*.9; low.type = 'lowpass'; low.frequency.value = 5200; wet.gain.value = .3;
+  low.connect(g); g.connect(e.out); g.connect(wet).connect(e.echo); own = press(HORN[kind] ? kind : 'city65', low, t); own.from = t;
 }
 // What people call out, in the language of the place: "drivers" shout from their cars, "people" on foot only mutter.
 // Each file is many short recordings in a row, sounds/<language>-<who>. See sounds/SOURCES.md.

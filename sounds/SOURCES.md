@@ -21,4 +21,8 @@ Both recordings are public domain (CC0), no credit needed: [a Fiat 500 of 1971 p
 by martian for the small car, and [a Peugeot 404 of 1964](https://freesound.org/people/Sadiquecat/sounds/647562/) by Sadiquecat for the saloon.
 The railcar at the station is the Peugeot's engine at half speed, with rail joints made in code.
 
+`horns.*` are real horns, cut by `tools/horns.py`, all public domain (CC0), no credit needed: the small car is [car horn](https://freesound.org/people/keweldog/sounds/182474/)
+by keweldog; the saloon and other saloons are from [Old Car Horns](https://freesound.org/people/craigsmith/sounds/479995), the scooter from
+[Car Horn Beeps](https://freesound.org/people/craigsmith/sounds/438616/), both by craigsmith from old film sound reels. The scooter's is a car's horn: no free recording of a scooter's was found.
+
 Everything else is generated while you play, see `js/sound.js`.
