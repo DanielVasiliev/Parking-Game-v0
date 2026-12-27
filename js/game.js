@@ -93,7 +93,7 @@ function step() {
     if (input.gas > .05 && car.hold) { car.hold = false; run.launched = true; }
   }
   const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared; if (run.go && traffic.ownGreen !== run.lamp) { run.lamp = traffic.ownGreen; world.signal(run.lamp ? 'green' : 'red'); } run.struck = traffic.struck;
-  for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(); else if (e.type === 'scare') toast('Careful! Someone had to jump'); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} toast('You knocked someone over. They need a moment', 3); } }
+  for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(e); else if (e.type === 'yell') Sound.say(e.mood, Crowd.sex(e.look), e); else if (e.type === 'scare') toast('Careful! Someone had to jump'); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} toast('You knocked someone over. They need a moment', 3); } }
   for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); if (was < .4) continue; try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }
   if (run.go) run.time += DT;
   if (Math.hypot(car.accel[0], car.accel[2]) > 4.5 && clock-(run.hits.at(-1)?.t ?? -9) > .5) run.rough += DT;
@@ -139,7 +139,7 @@ const show = (bar, sheet) => { $('bar').hidden = $('controls').hidden = !bar; $(
 function menu() {
   mode = 'menu'; Sound.quiet(); show(false, true); $('toast').hidden = true; const p = { ...save.pick, level: save.level };
   const group = (name, title, all, ids) => `<fieldset><legend>${title}</legend><div class="opts">${ids.map(i => `<button data-set="${name}" data-v="${i}" class="${p[name] === i ? 'on' : ''}" aria-pressed="${p[name] === i}">${all[i].name}</button>`).join('')}</div>${all[p[name]].note ? `<p class="note">${all[p[name]].note}</p>` : ''}</fieldset>`;
-  $('card').innerHTML = `<h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts"><button class="go" data-do="drive">Drive</button></div>${save.best ? `<p class="note">Best score ${save.best}</p>` : ''}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
+  $('card').innerHTML = `<h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts"><button class="go" data-do="drive">Drive</button></div>${save.best ? `<p class="note">Best score ${save.best}</p>` : ''}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Voices: <a href="https://mlcommons.org/en/multilingual-spoken-words" target="_blank" rel="noopener">Multilingual Spoken Words Corpus</a>, MLCommons, edited, CC BY 4.0</p>`;
 }
 function drive() { setup(); mode = 'drive'; Sound.start(); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
 function end() {
@@ -157,7 +157,7 @@ function frame(now) {
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
-function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') Sound.update(car, save.pick.weather === 'rain'); } }
+function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') { Sound.listen(camera); Sound.update(car, save.pick.weather === 'rain'); } } }
 // Every car with its engine running smokes a little, more when it pulls.
 function fumes() {
   const list = [], add = (s, x, y, z, a, v, work, keep) => { const [px, py, pz] = CarModel.pipe(s), n = Math.sin(a), c = Math.cos(a); list.push({ p: [x+px*c-pz*n, y+py, z+px*n+pz*c], back: [-n, c], v, work, keep }); }, r = car.p;

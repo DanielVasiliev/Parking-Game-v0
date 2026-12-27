@@ -15,7 +15,7 @@ async function load() {
       g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(bin, o+L.b, v*4), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(bin, o+L.w, v*4), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, o+L.i, L.indices), 1)); g.userData.cloth = new Uint8Array(bin, o+L.k, v); return g; };
     const people = head.people.map(p => ({ joints: p.joints, geos: p.levels.map(geo) }));
     const looks = LOOKS.map(([k, dye]) => { const c = new T.Color(dye||'#ffffff'), geos = people[k].geos.map(g => { const q = new T.BufferGeometry; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(g.index); const n = g.userData.cloth.length, col = new Uint8Array(n*4).fill(255); g.userData.cloth.forEach((on, i) => { if (on) col.set([c.r*255, c.g*255, c.b*255], i*4); }); q.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true)); return q; }); return { joints: people[k].joints, geos }; });
-    kit = { map, looks };
+    kit = { map, looks, sex: head.people.map(p => p.sex) };
   } catch (e) { console.warn('People missing:', e); }
 }
 let fabric = null; const cloth = () => fabric ??= Surface.shade(new T.MeshStandardMaterial({ map: kit.map, vertexColors: true, roughness: .82, alphaTest: .45, side: T.DoubleSide }), 'car');
@@ -79,7 +79,7 @@ function view(traffic, city, dark) {
   const root = new T.Group, mat = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 'plain'), X = { q: new T.Quaternion }, figures = new Map, ground = (x, z) => city.ground(x, z);
   const figure = p => { if (!kit) return null; if (!figures.has(p)) figures.set(p, new Figure(root, p.look, cloth())); return figures.get(p); };
   const riders = traffic.riders.map((a, i) => {
-    if (a.spec) { const m = CarModel.mover(a.spec, a.paint, dark, [5, 7, 4, 0, 1, 8, 6, 9, 3][i%9]); root.add(m.g); return { a, m }; }
+    if (a.spec) { const m = CarModel.mover(a.spec, a.paint, dark, a.driver); root.add(m.g); return { a, m }; }
     const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a); const body = new T.Mesh(k.geo(), mat); body.castShadow = true; g.add(body); root.add(g); const u = Surface.under(.75, .6, .03, .8); g.add(new T.Mesh(u.geo, u.mat));
     return { a, g };
   });
@@ -100,5 +100,5 @@ function view(traffic, city, dark) {
   }
   return { root, update, dispose() { root.traverse(o => { if (!o.userData.shared) o.geometry?.dispose(); }); for (const f of figures.values()) f.rig.dispose(); mat.dispose(); } };
 }
-window.Crowd = { view, load, seated, driver, cloth };
+window.Crowd = { sex: look => kit?.sex[LOOKS[look%LOOKS.length][0]]||'m', view, load, seated, driver, cloth };
 })();

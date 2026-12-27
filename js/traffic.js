@@ -17,12 +17,12 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), BEND = .23; // tightest 
 
 class Traffic {
   constructor(city, cars, rand = Math.random) {
-    const def = city.def.traffic; this.city = city; this.rand = rand; this.t = 0; this.tick = 0; this.scared = 0; this.struck = 0; this.events = [];
+    const def = city.def.traffic; this.city = city; this.rand = rand; this.t = 0; this.tick = 0; this.scared = 0; this.struck = 0; this.events = []; this.soon = [];
     this.lines = {}; for (const k in def.lines) this.lines[k] = new Line(def.lines[k]);
     this.riders = def.riders.map(r => {
       const line = this.lines[r.line], light = Array.isArray(r.light) ? [...Array(Math.ceil(line.len*2)).keys()].map(i => i/2).reduce((b, s) => { const q = i => Math.hypot(line.at(i)[0]-r.light[0], line.at(i)[1]-r.light[1]); return q(s) < q(b) ? s : b; }, 0) : r.light, spec = cars[r.type], o = { a: 0, kind: r.type in SIZE ? r.type : 'car', driven: true };
       if (spec) Object.assign(o, { hx: spec.width/2, hz: spec.length/2, body: { m: spec.mass, I: spec.mass*(spec.length**2+spec.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); else Object.assign(o, SIZE[r.type]);
-      const a = { ...r, light, line, spec, o, s: r.s, v: r.wait ? 0 : r.speed, gap: 99, turn: 0, stuck: 0, gone: false, shock: 3.6+rand()*2.5, patience: (def.riders.indexOf(r)*.7)%2.8 }; if (!spec) a.who = this.person({ look: r.look||0, state: 'ride' }); this.place(a); city.obstacles.push(o); return a;
+      const a = { ...r, light, line, spec, o, s: r.s, v: r.wait ? 0 : r.speed, gap: 99, turn: 0, stuck: 0, gone: false, shock: 3.6+rand()*2.5, patience: (def.riders.indexOf(r)*.7)%2.8, driver: [5, 7, 4, 0, 1, 8, 6, 9, 3][def.riders.indexOf(r)%9] }; if (!spec) a.who = this.person({ look: r.look||0, state: 'ride' }); this.place(a); city.obstacles.push(o); return a;
     });
     this.people = def.people.map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||1.25+rand()*.25, state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
     for (const q of this.people) if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; q.way = rand() < .5 ? -1 : 1; this.walkTo(q); }
@@ -97,11 +97,11 @@ class Traffic {
         const b = o.body; if (!b) continue; if (b.awake) { a.daze = 0; continue; } a.daze = (a.daze||0)+dt; if (a.daze < a.shock || (o.pose && 1-2*(o.pose.q[0]**2+o.pose.q[2]**2) < .93)) continue;
         this.city.loose?.drop(o); a.gone = false; a.daze = 0; a.shock = 3.6+this.rand()*2.5; a.v = 0; b.vx = b.vz = b.w = 0; this.near(a, 14); this.leave(a); a.free.next = 0; }
       if (a.free && o.body?.awake && Math.abs(player.speed) < .5 && Math.hypot(o.body.vx, o.body.vz) < 1.6) { this.city.loose?.drop(o); o.body.awake = false; a.v *= .3; a.free.next = 0; } // two bumpers rubbing as they part is no new crash
-      if (o.gone || o.body?.awake) { a.gone = true; this.events.push({ type: 'crash', a });
+      if (o.gone || o.body?.awake) { a.gone = true; this.events.push({ type: 'crash', a }); if (a.spec) this.yell(a.o, a.driver, this.rand() < .5 ? 'angry' : 'shock', 1+this.rand()*.8);
         if (a.who) { const k = o.gone, q = a.who, h = o.a; Object.assign(q, { x: o.x, z: o.z, face: h, state: 'stay', vx: Math.sin(h)*a.v, vz: -Math.cos(h)*a.v }); this.people.push(q); this.knock(q, k ? [k.vx*1.2, k.vz*1.2] : [q.vx, q.vz], Doll.riding(a, this.city)); if (!q.doll) { q.state = 'jump'; q.jx = q.jz = 0; q.fx = q.x; q.fz = q.z; } }
         a.v = 0; a.free = null; continue; }
       if (a.wait) { if (!run.go || run.time < a.wait) continue; a.wait = 0; }
-      if (a.free) { const x = o.x, z = o.z, h = o.a; this.detour(a, dt, player); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = wrap(o.a-h)/dt; } this.beep(a, dt*3, player, run); continue; }
+      if (a.free) { const x = o.x, z = o.z, h = o.a; this.detour(a, dt, player); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = wrap(o.a-h)/dt; } this.irk(a, dt, player, run, a.free?.room < 1.4 ? a.free.who : null, a.free?.room??9); continue; }
       if (think) {
         const g = this.gapAhead(a.line, a.s+o.hz, o.hx, o, player); a.gap = g.d; a.held = false;
         if (a.light) { const left = a.light-a.s-o.hz; if (left > -.5 && (!this.green(a) || (!a.own && left < 5 && (a.kept||0) < 6 && this.full(a, player)))) { if (this.green(a)) a.kept = (a.kept||0)+dt*6; if (left+1.2 < a.gap) { a.gap = left+1.2; a.held = true; } } else if (left < -.5) a.kept = 0; }
@@ -110,7 +110,7 @@ class Traffic {
         a.jam = a.v < .3 && !a.held && g.d < 4 && still ? (a.jam||0)+dt*6*(queue ? .25 : 1) : 0; if (a.jam > 2.6+a.patience && o.body) { this.leave(a); continue; }
         const [x0, z0] = a.line.at(a.s+2), [x1, z1] = a.line.at(a.s+5), [x2, z2] = a.line.at(a.s+8), k = Math.abs(Math.atan2(Math.sin(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1)), Math.cos(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1))));
         a.want = Math.min(a.speed/(1+k*1.6), Math.sqrt(2*2.4*Math.max(0, a.gap-1.3)));
-        this.beep(a, dt*6, player, run);
+        this.irk(a, dt*6, player, run, a.held && this.green(a) && Math.abs(player.p[2]+10.5) < 6 && Math.abs(player.p[0]) < 13 ? player : g.d < 4 || a.v > 2.2 ? g.who : null, g.d);
       }
       a.v += clamp((a.want??a.speed)-a.v, -7*dt, 1.8*dt); if (a.v < .02 && (a.want??1) < .05) a.v = 0;
       const x = o.x, z = o.z, h = o.a; a.s += a.v*dt; a.turn += a.v*dt;
@@ -121,8 +121,20 @@ class Traffic {
       this.place(a); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = Math.atan2(Math.sin(o.a-h), Math.cos(o.a-h))/dt; }
     }
     this.walk(dt, player, run);
+    this.soon = this.soon.filter(q => { if (q.t > this.t) return true; this.events.push({ type: 'yell', x: q.at.x, z: q.at.z, look: q.look, mood: q.mood }); return false; });
   }
-  beep(a, dt, player, run) { const near = Math.hypot(player.p[0]-a.o.x, player.p[2]-a.o.z) < 9, w = a.free ? a.free.room < 1.4 : a.gap < 4; a.stuck = Math.abs(a.v) < .3 && near && w && run.go ? a.stuck+dt : Math.min(0, a.stuck+dt); if (a.stuck > 3.2) { a.stuck = -5; if (!SIZE[a.type]) this.events.push({ type: 'horn' }); } }
+  // Horns and shouts. "who" is what stands in the way, "gap" how far off it is.
+  irk(a, dt, player, run, who, gap) {
+    a.calm = Math.max(0, (a.calm||0)-dt); const d = Math.hypot(player.p[0]-a.o.x, player.p[2]-a.o.z), slow = Math.abs(a.v) < .4;
+    if (d > 26 || !run.go) { a.irk = 0; return; }
+    if (who === player && a.v > 2.2 && gap < a.v*.75 && !a.calm) { a.calm = 4; this.horn(a, 'long'); if (this.rand() < .35) this.yell(a.o, a.driver, 'angry', .5); return; } // cut off by the player
+    if (!slow || !who || (a.held && !this.green(a))) { a.irk = Math.max(0, (a.irk||0)-dt*2); return; }
+    const mine = who === player && Math.abs(player.speed) < 1.2; a.irk = (a.irk||0)+dt*(mine ? 1 : .45); a.next ??= 2.2+this.rand();
+    if (a.irk < 1) a.next = 2.2+this.rand(); if (a.irk < a.next || a.calm) return; const n = a.irk; a.next = n+2+this.rand()*2.5; a.calm = 1.5;
+    this.horn(a, n < 4.5 ? 'tap' : n < 9 ? 'double' : this.rand() < .5 ? 'long' : 'double'); if (n > 6 && this.rand() < .6) this.yell(a.o, a.driver, 'angry', .7);
+  }
+  horn(a, style) { this.events.push({ type: 'horn', x: a.o.x, z: a.o.z, kind: a.type, style }); }
+  yell(at, look, mood, wait = 0) { this.soon.push({ t: this.t+wait, at, look, mood }); }
   green(a) { return a.own ? this.ownGreen : this.crossGreen; }
   // Is the far side of the crossing taken? Then wait at the line instead of blocking it.
   full(a, player) { const spots = [9, 11, 13].map(d => a.line.at(a.light+d)); return this.solids(...spots[1], 4, a.o, player).some(q => { const b = this.riders.find(r => r.o === q[3]); return !(b && !b.gone && b.v > 1) && spots.some(([x, z]) => Math.hypot(x-q[0], z-q[1]) < q[2]+a.o.hx); }); }
@@ -130,6 +142,7 @@ class Traffic {
   knock(p, push, pose) {
     if (!p.struck) { p.struck = true; this.struck++; if (!p.scared) { p.scared = true; this.scared++; } }
     if (p.doll) { p.doll.fall(push); } else if (this.city.loose) p.doll = this.city.loose.knock(p, pose||Doll.standing(p, this.city), push, this.rand);
+    const by = this.people.filter(q => q !== p && !q.doll && Math.hypot(q.x-p.x, q.z-p.z) < 16).sort((a, b) => Math.hypot(a.x-p.x, a.z-p.z)-Math.hypot(b.x-p.x, b.z-p.z))[0]; if (by) this.yell(by, by.look, 'shock', .5+this.rand()*.4);
     this.events.push({ type: 'struck', p, speed: Math.hypot(...push) });
   }
   // Back on their feet: on to where they were going, slower than before.
@@ -160,11 +173,12 @@ class Traffic {
       const out = extra => { const room = q => { const d = half+extra-Math.abs(side)*Math.sign(q*side||1), x = p.x+cs*q*d, z = p.z+sn*q*d; return this.city.inside(x, z) ? 0 : d; }; let q = side >= 0 ? 1 : -1, d = room(q); if (!d) { q = -q; d = room(q); } if (!d) { q = -q; d = Math.max(0, half+.3-Math.abs(side)); } return [q, d]; };
       if (sure ? inWay && p.state !== 'jump' && front < fast*.5+.3 : inWay && p.state !== 'jump' && p.saw && p.react <= 0 && left < 2.6) {
         const [q, d] = out(sure ? 1.15 : .75), need = d/(3.1*p.quick)+.25;
-        if (!sure && left > need+.75) { if (p.state !== 'aside') { p.state = 'aside'; p.pose = ''; p.idle = 0; } p.way1 = [cs*q, sn*q]; } // time enough: a few quick steps
+        if (!sure && left > need+.75) { if (p.state !== 'aside') { p.state = 'aside'; p.pose = ''; p.idle = 0; if (this.rand() < .5) this.yell(p, p.look, 'slow', .5); } p.way1 = [cs*q, sn*q]; } // time enough: a few quick steps
         else { // a leap, as far as legs can carry in one go. Too late, and the car catches them in the air
-          p.state = 'jump'; p.pose = ''; p.jump = 0; p.leap = sure ? .42 : .12+d/(3.1*p.quick); p.jx = cs*q*d; p.jz = sn*q*d; p.fx = p.x; p.fz = p.z; p.vx = p.jx/p.leap; p.vz = p.jz/p.leap; p.face = Math.atan2(-p.jx, p.jz); if (!p.scared) { p.scared = true; this.scared++; this.events.push({ type: 'scare', p }); }
+          p.state = 'jump'; p.pose = ''; p.jump = 0; p.leap = sure ? .42 : .12+d/(3.1*p.quick); p.jx = cs*q*d; p.jz = sn*q*d; p.fx = p.x; p.fz = p.z; p.vx = p.jx/p.leap; p.vz = p.jz/p.leap; p.face = Math.atan2(-p.jx, p.jz); if (!p.scared) { p.scared = true; this.scared++; this.events.push({ type: 'scare', p }); if (!sure && this.rand() < .8) this.yell(p, p.look, 'warn', .25); }
         }
       }
+      if (fast > 9.5 && p.saw && !p.told && Math.hypot(dx, dz) < 5 && !inWay) { p.told = true; if (this.rand() < .5) this.yell(p, p.look, 'slow', .2); } // too fast past people
       if (p.state === 'jump') { p.jump += dt; const t = Math.min(1, p.jump/p.leap), u = sure ? t : Math.max(0, (t-.15)/.85); p.x = p.fx+p.jx*u; p.z = p.fz+p.jz*u; p.pace = 0; if (t === 1) { p.vx = p.vz = 0; if (!sure) p.face += wrap(Math.atan2(-dx, dz)-p.face)*Math.min(1, dt*3); } if (p.jump > 3.4) this.resume(p); continue; }
       if (p.state === 'aside') { // hurry out of the way, then watch the car go by
         const clear = Math.abs(side) > half+.62 || !inWay, [ux, uz] = p.way1, go = !clear && !this.city.inside(p.x+ux*.35, p.z+uz*.35); p.pace = go ? 2.3*p.quick : 0; p.x += ux*p.pace*dt; p.z += uz*p.pace*dt; p.phase += p.pace*dt*4; p.face += wrap((go ? Math.atan2(ux, -uz) : Math.atan2(-dx, dz))-p.face)*Math.min(1, dt*(go ? 9 : 3)); p.idle = go ? 0 : p.idle+dt; if (p.idle > (fast > .7 && front > -s.length ? 3 : 1.1)) this.resume(p); continue; }

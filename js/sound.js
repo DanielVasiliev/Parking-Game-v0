@@ -1,4 +1,4 @@
-// All sound is generated: engine firing pulses, tyre squeal, stones under the wheels, rain.
+// Sound: engine firing pulses, tyre squeal, stones, rain and horns are generated; voices are short recordings.
 (function () {
 let ac, e, on = true;
 function start() {
@@ -11,6 +11,8 @@ function start() {
     const low = ac.createBiquadFilter(), eng = ac.createGain(); low.type = 'lowpass'; low.frequency.value = 400; eng.gain.value = 0; low.connect(eng).connect(out);
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
     e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1) };
+    const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
+    e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out); learn();
   } catch { ac = null; }
 }
 const set = (p, v) => p.setTargetAtTime(v, ac.currentTime, .035);
@@ -20,7 +22,27 @@ function update(car, wet) {
   set(e.squeal.g.gain, Math.min(.09, Math.max(0, slip-1.4)*.03)*(wet ? .35 : 1)); set(e.squeal.b.frequency, 760+slip*40); set(e.road.g.gain, Math.min(.32, v*.03*(car.wheels[0].surface === 'asphalt' ? .35 : 1))); set(e.rain.g.gain, wet ? .035 : 0);
 }
 function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(.9, .2+power*.18), t); g.exponentialRampToValueAtTime(.001, t+.28); }
-function horn() { if (!e) return; for (const f of [392, 494]) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0, t); for (const d of [0, .24]) { g.gain.setValueAtTime(.035, t+d); g.gain.setValueAtTime(0, t+d+.16); } o.connect(g).connect(e.low); g.connect(e.out); o.start(t); o.stop(t+.5); } }
+// ---------- the street around the car: every sound has a place, fades with distance and echoes off the walls
+const ear = { x: 0, z: 0, a: 0 }; let words = null, spoke = -9;
+function listen(camera) { const m = camera.matrixWorld.elements; ear.x = m[12]; ear.z = m[14]; ear.a = Math.atan2(-m[8], m[10]); }
+function spot(at, loud) {
+  const dx = at.x-ear.x, dz = at.z-ear.z, d = Math.hypot(dx, dz), g = ac.createGain(), f = ac.createBiquadFilter(), pan = ac.createStereoPanner(), wet = ac.createGain(); g.gain.value = loud/(1+(d/7)**1.5); f.type = 'lowpass'; f.frequency.value = 9000/(1+d/14);
+  pan.pan.value = Math.max(-.85, Math.min(.85, (dx*Math.cos(ear.a)+dz*Math.sin(ear.a))/(d+2.5))); wet.gain.value = .25+Math.min(.5, d/50); g.connect(f).connect(pan).connect(e.out); f.connect(wet).connect(e.echo); return g;
+}
+// Horns of the time: small cars bleat on one note, bigger ones on two, scooters buzz, bicycles ring.
+const HORN = { city65: [[415], .28], saloon66: [[349, 440], .23], scooter: [[540], .15] }, BEATS = { tap: [[0, .13]], double: [[0, .12], [.2, .2]], long: [[0, .75]] };
+function horn(at) {
+  if (!e) return; const t = ac.currentTime+.01;
+  if (at.kind === 'bike') { const out = spot(at, .12); for (const s of [0, .13, .42, .55]) for (const [f, v] of [[2350, 1], [3880, .5], [5900, .2]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(v*.4, t+s+.003); g.gain.exponentialRampToValueAtTime(.001, t+s+.4); o.connect(g).connect(out); o.start(t+s); o.stop(t+s+.42); } return; }
+  const [notes, loud] = HORN[at.kind]||HORN.city65, out = spot(at, loud), body = ac.createBiquadFilter(), off = 1+((at.x*7.3+at.z*3.1)%1)*.05; body.type = 'peaking'; body.frequency.value = 1500; body.Q.value = 1.1; body.gain.value = 9; body.connect(out);
+  for (const [s, l] of BEATS[at.style]||BEATS.tap) for (const n of notes) for (const k of [1, 1.006]) { const o = ac.createOscillator(), g = ac.createGain(), f = n*off*k; o.type = 'sawtooth'; o.frequency.setValueAtTime(f*.93, t+s); o.frequency.exponentialRampToValueAtTime(f, t+s+.05); g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(.4, t+s+.018); g.gain.setValueAtTime(.4, t+s+l); g.gain.linearRampToValueAtTime(0, t+s+l+.05); o.connect(g).connect(body); o.start(t+s); o.stop(t+s+l+.07); }
+}
+// Short Italian words, one recording cut into pieces. See sounds/SOURCES.md.
+function say(mood, sex, at) {
+  if (!e || !words || ac.currentTime-spoke < .9) return; const all = words.list.filter(w => w.mood.includes(mood)), fit = all.filter(w => w.sex === sex), pick = (fit.length ? fit : all).filter(w => w !== words.last); if (!pick.length) return;
+  const w = words.last = pick[Math.floor(Math.random()*pick.length)], s = ac.createBufferSource(); spoke = ac.currentTime; s.buffer = words.sound; s.playbackRate.value = .97+Math.random()*.07; s.connect(spot(at, .62)); s.start(0, w.at, w.long);
+}
+async function learn() { try { const list = await (await fetch('sounds/voices.json')).json(), sound = await ac.decodeAudioData(await (await fetch('sounds/voices.mp3')).arrayBuffer()); words = { list, sound }; } catch (x) { console.warn('No voices:', x); } }
 function quiet() { if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, horn, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, horn, say, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();
