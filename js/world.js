@@ -10,7 +10,8 @@ const { Skin } = Facade;
 function scooter(k, p, level = 0) { const m = CarModel.scooter(level); if (m) return void k.join(m.paint, p.paint).join(m.rest);
    k.disc(0, .2, -.6, .2, .09, '#18181a', 'x').disc(0, .2, .55, .2, .1, '#18181a', 'x').box(0, .3, 0, .3, .06, .75, p.paint).box(0, .6, -.42, .42, .62, .05, p.paint).box(0, .48, .5, .4, .4, .62, p.paint).box(0, .74, .42, .27, .1, .62, '#3a2a20').box(0, .98, -.42, .6, .035, .035, '#b9bcc0').disc(0, .96, -.48, .08, .08, '#e8e2cc').box(0, .33, -.6, .16, .16, .34, p.paint); }
 
-function build(city, weather, time, wkey) {
+// Takes a second or more, so it stops now and then to say how far it has come, from 0 to 1. The game draws its loading bar in those breaks.
+function* steps(city, weather, time, wkey) {
   let clearDots = () => {}, pits = () => {};
   const root = new T.Group, def = city.def, rnd = city.random(def.seed), snow = wkey === 'snow', wet = wkey === 'rain', dark = !!time.dark;
   const made = (what, c) => { c.what = Surface.WHAT[what]; return c; }, darker = (c, k) => { const d = c.clone().multiplyScalar(k); d.what = c.what; return d; }; const pick = a => a[Math.floor(rnd()*a.length)], col = (h, v = 0) => new T.Color(h).offsetHSL((rnd()-.5)*.012, 0, (rnd()-.5)*v);
@@ -28,12 +29,13 @@ function build(city, weather, time, wkey) {
   const [x0, z0, x1, z1] = def.bounds, TILE = 40, tiles = new Map, G = (k, x, z) => { const id = k+' '+Math.floor(x/TILE)+' '+Math.floor(z/TILE); if (!tiles.has(id)) tiles.set(id, { k, skin: new Skin }); return tiles.get(id).skin; }; // in pieces, so that streets out of sight are not drawn
   const white = new T.Color('#fff'), up = (x, z) => { const e = .5, a = (city.smooth(x+e, z)-city.smooth(x-e, z))/(2*e), b = (city.smooth(x, z+e)-city.smooth(x, z-e))/(2*e), l = Math.hypot(a, 1, b); return [-a/l, 1/l, -b/l]; };
   const patch = (skin, a, b, c, d, lift = 0, size = SIZE.cobble) => { const at = ([x, z]) => [x, city.smooth(x, z)+lift, z], o = skin.p.length/3; for (const q of [a, b, c, d]) { skin.p.push(...at(q)); skin.n.push(...up(...q)); skin.c.push(1, 1, 1); skin.s.push(1, q[2] ?? 0); skin.t.push(q[0]/size, q[1]/size); } skin.i.push(o, o+1, o+2, o, o+2, o+3); };
-  for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
+  yield .02;
+  for (let x = x0; x < x1; x++) { if (x%12 === 0) yield .02+.1*(x-x0)/(x1-x0); for (let z = z0; z < z1; z++) {
     if ([[-1,-1],[2,-1],[2,2],[-1,2]].every(([i, j]) => city.inside(x+i, z+j))) continue;
     if (city.stairs.length && [[0,0],[1,0],[1,1],[0,1]].every(([i, j]) => { const q = city.step(x+i, z+j); return q ? q.s > 2 && q.s < q.q.long-2 : city.inside(x+i, z+j); })) continue; // steps are laid further down
     if ([[0,0],[1,0],[1,1],[0,1]].every(([i, j]) => city.tarred(x+i, z+j))) continue; // the tar comes next
     const kind = city.floor(x+.5, z+.5); patch(G(kind, x, z), [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
-  }
+  } }
   // Tar lies on the old stones as a thin sheet with an edge of its own, whichever way the street runs.
   for (const { poly: [a, b, c, d] } of city.tar) { const mix = (p, q, t) => [p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])), m = Math.ceil(Math.hypot(d[0]-a[0], d[1]-a[1])); for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const P = (u, v) => mix(mix(a, b, u/n), mix(d, c, u/n), v/m), q = [P(i, k), P(i, k+1), P(i+1, k+1), P(i+1, k)]; patch(G('asphalt', q[0][0], q[0][1]), ...q, .012, SIZE.asphalt); } }
   for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G('gravel', s.x, s.z), ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
@@ -44,6 +46,7 @@ function build(city, weather, time, wkey) {
       for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const A = s0+(s1-s0)*k/n, B = s0+(s1-s0)*(k+1)/n, l = -w+w/2*j, r = l+w/2, mid = spot((A+B)/2, 0, 0), skin = G('cobble', mid[0], mid[2]), o = skin.p.length/3; for (const p of [spot(A, l, y), spot(A, r, y), spot(B, r, y), spot(B, l, y)]) { skin.p.push(...p); skin.n.push(0, 1, 0); skin.c.push(1, 1, 1); skin.s.push(1, 0); skin.t.push(p[0]/SIZE.cobble, p[2]/SIZE.cobble); } skin.i.push(o, o+1, o+2, o, o+2, o+3); } } }
   for (const { k, skin } of tiles.values()) { const m = skin.mesh(ground[k]); m.castShadow = false; root.add(m); }
 
+  yield .14;
   // ---------- sidewalks: worn slabs with a stone kerb
   const slab = new Skin, kerb = new Skin, kc = [made('stone', col('#a69e8f')), made('stone', col('#90887a'))];
   for (const w of city.walks) {
@@ -93,6 +96,7 @@ function build(city, weather, time, wkey) {
     const m = new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.castShadow = m.receiveShadow = true; root.add(m); }
   const pm = paint.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: wet ? .35 : .85, side: T.DoubleSide })); pm.castShadow = false; root.add(pm);
 
+  yield .17;
   // ---------- houses
   const homes = [], wash = wet || snow ? null : [], green = new Grove(city.random(def.seed+5), snow), plan = [], row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash });
   let sinceLamp = 9;
@@ -103,13 +107,13 @@ function build(city, weather, time, wkey) {
   }
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
   const skins = { wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
-    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.all(plan, skins)) root.add(m);
+    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.all(plan, skins)) if (m.isMesh) root.add(m); else yield .17+.5*m;
   const trade = new T.Group, streets = new Map; trade.userData.leaves = []; for (const s of shops) { const id = Math.floor(s.p[0]/50)+' '+Math.floor(s.p[2]/50); if (!streets.has(id)) streets.set(id, []); streets.get(id).push(s); } // neighbours share their meshes
-  for (const list of streets.values()) { const g = Shops.build(list, dark, city.random); trade.userData.leaves.push(...g.userData.leaves); trade.add(...g.children); } root.add(trade);
+  for (const list of streets.values()) { const g = Shops.build(list, dark, city.random); trade.userData.leaves.push(...g.userData.leaves); trade.add(...g.children); yield Math.min(.8, .67+.13*trade.children.length/(trade.children.length+20)); } root.add(trade);
   const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
-  let bell = null; for (const l of def.landmarks||[]) { const g = Landmark.build({ city, dark, lit, materials: skins }, l); bell = g.getObjectByName('bell')||bell; root.add(...g.children); }
+  let bell = null; for (const l of def.landmarks||[]) { const g = Landmark.build({ city, dark, lit, materials: skins }, l); bell = g.getObjectByName('bell')||bell; root.add(...g.children); yield .81; }
 
-  const rail = def.station ? Station.train({ city, dark, snow, wet }, def.station) : null; if (rail) root.add(rail.root);
+  const rail = def.station ? Station.train({ city, dark, snow, wet }, def.station) : null; if (rail) root.add(rail.root); yield .84;
 
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
@@ -156,7 +160,8 @@ function build(city, weather, time, wkey) {
   };
   for (const q of city.sites) root.add(Site.build({ city, dark, snow, wet, stuff }, q));
   const rnd2 = city.random(def.seed+31); { const t = Street.trench(city, earth, snow); if (t) root.add(t); } for (const f of def.flags||[]) { const g = Street.flag(city, f, stuff, rnd2); if (g) { root.add(g); if (!anim.includes(Water.breeze)) anim.push(Water.breeze); } }
-  for (const p of def.props) {
+  yield .86; let n = 0;
+  for (const p of def.props) { if (++n%12 === 0) yield .86+.07*n/def.props.length;
     if (p.type === 'line') { // washing across the alley
       const y = city.smooth(p.a[0], p.a[1])+5.4, L = Math.hypot(p.b[0]-p.a[0], p.b[1]-p.a[1]), g = new T.Group; g.position.set(p.a[0], y, p.a[1]); g.rotation.y = -Math.atan2(p.b[1]-p.a[1], p.b[0]-p.a[0]);
       const sag = x => -.16*(1-(2*x/L-1)**2), k = new Parts, S = 14; for (let i = 0; i < S; i++) { const a = L*i/S, b = L*(i+1)/S, h = sag(b)-sag(a); k.add(new T.CylinderGeometry(.006, .006, Math.hypot(b-a, h), 5), '#cfc8b8', new T.Matrix4().makeRotationZ(-Math.PI/2+Math.atan2(h, b-a)).setPosition((a+b)/2, (sag(a)+sag(b))/2, 0)); }
@@ -172,6 +177,7 @@ function build(city, weather, time, wkey) {
     for (const q of props) { const p = q.p, h = p.heading||0, c = Math.cos(h), s = Math.sin(h); q.dots = [list.length, 0]; for (const [x, z, w, l] of FEET[p.type]||[]) { const X = p.x+x*c-z*s, Z = p.z+x*s+z*c; list.push([X, [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i, j]) => { const a = i*w/2, b = j*l/2, gx = X+a*c-b*s, gz = Z+a*s+b*c; return (Math.hypot(w, l) > 1.2 ? city.smooth(gx, gz)+Math.max(0, city.ground(X, Z)-city.smooth(X, Z)) : city.ground(X, Z)+(city.smooth(gx, gz)-city.smooth(X, Z)))+.012; }), Z, w, l, h]); } q.dots[1] = list.length; }
     const m = Surface.touches(list, .62), P = m.geometry.attributes.position; root.add(m); clearDots = q => { if (!q.dots) return; for (let i = q.dots[0]*4; i < q.dots[1]*4; i++) P.setY(i, -50); P.needsUpdate = true; q.dots = null; }; }
 
+  yield .93;
   // ---------- traffic lights
   const lamps = { red: [], amber: [], green: [] };
   for (const s of def.signals) { const g = new T.Group, k = new Parts, y = city.ground(s.x, s.z); if (s.hang) k.box(0, 3.24, 0, 11, .02, .02, '#2a2826'); else k.disc(0, 1.3, 0, .055, 2.6, '#6a675f', 'y', 10); k.box(0, 2.75, 0, .3, .88, .24, '#33403a'); g.add(new T.Mesh(k.geo(), stuff)); ['red', 'amber', 'green'].forEach((n, i) => { const m = new T.Mesh(new T.CircleGeometry(.105, 18), new T.MeshBasicMaterial({ color: '#111' })); m.position.set(0, 3.03-i*.28, .125); g.add(m); lamps[n].push(m); }); g.position.set(s.x, y+(s.hang ? s.hang-2.75 : 0), s.z); g.rotation.y = s.hang ? 0 : -.12; root.add(g); }
@@ -221,7 +227,7 @@ function build(city, weather, time, wkey) {
   }
   Leaves.wind.uWind.value = { clear: 1, fog: .45, rain: 1.5, snow: 1.15 }[wkey];
   signal('red');
-  const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
+  yield .95; const sight = Sight.make(city); yield .96; sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
   const entries = Street.doors(root, trade, homes);
   return { root, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
@@ -233,7 +239,9 @@ function build(city, weather, time, wkey) {
       if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 16*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }
       for (const q of props) if (q.o?.pose) { clearDots(q); q.m.position.set(...q.o.pose.p); q.m.quaternion.set(...q.o.pose.q); } else if (q.o?.gone && !city.loose) { clearDots(q); const k = q.o.gone; k.t += dt; const e = Math.exp(-k.t*3.2); q.m.position.x += k.vx*e*dt*.8; q.m.position.z += k.vz*e*dt*.8; if (!city.inside(q.m.position.x, q.m.position.z)) q.m.position.y = city.smooth(q.m.position.x, q.m.position.z)+.18*Math.min(1, k.t*4); else { q.m.position.x -= k.vx*e*dt*.8; q.m.position.z -= k.vz*e*dt*.8; } const a = Math.min(1.5, k.t*5), v = Math.hypot(k.vx, k.vz)||1; q.m.setRotationFromAxisAngle(new T.Vector3(k.vz/v, 0, -k.vx/v), a); }
     },
-    dispose() { const shared = new Set(Object.values(Surface.maps)); root.traverse(o => { o.geometry?.dispose(); if (o.material) { if (!shared.has(o.material.map) && !o.userData.shared) o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); } };
+    // Lets go of the town. What it gives back lets go of the materials too: call that once the next town has been drawn, so that shaders both have in common need not be made again.
+    dispose() { const shared = new Set(Object.values(Surface.maps)), paint = new Set; root.traverse(o => { o.geometry?.dispose(); if (o.material) { if (!shared.has(o.material.map) && !o.userData.shared) o.material.map?.dispose(); paint.add(o.material); } }); sun.shadow.map?.dispose(); return () => { for (const m of paint) m.dispose(); }; } };
 }
-window.World = { build, scooter };
+function build(...what) { const g = steps(...what); for (;;) { const { done, value } = g.next(); if (done) return value; } }
+window.World = { build, steps, scooter };
 })();

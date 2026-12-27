@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 59 · Loading bar
+
+- Switching the time of day, the weather or the graphics no longer freezes the page. A loading bar shows how far the street is, and you can change your mind or press Drive while it runs.
+- Building the street takes about half as long as before.
+
 ## 58 · The window comes down
 
 - The hand gesture button now also works outside the car in rain and snow. The driver winds the window down, makes the gesture and winds it up again. Before, the gesture was made behind the shut window, where you could not see it.
