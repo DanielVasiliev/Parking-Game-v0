@@ -7,12 +7,12 @@ const quality = { relief: true, shadow: 2048, sharp: 8 }; // set by the graphics
 
 const dot = (r, g, b, color) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (color) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 async function load(progress) {
-  let done = 0; const files = NAMES.flatMap(n => [[n, `textures/${n}.webp`, true], [n+'Relief', `textures/${n}-relief.jpg`, false]]);
+  let done = 0; const files = NAMES.flatMap(n => [[n, `textures/${n}.webp`, true], [n+'Relief', `textures/${n}-relief.jpg`, false]]).concat([['detailA', 'textures/detail-a.jpg', false], ['detailB', 'textures/detail-b.jpg', false]]);
   await Promise.all(files.map(async ([key, url, color]) => {
     try {
       const r = await fetch(url); if (!r.ok) throw new Error(r.status); const t = new T.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true;
       t.wrapS = t.wrapT = T.RepeatWrapping; if (color) t.colorSpace = T.SRGBColorSpace; maps[key] = t;
-    } catch (e) { console.warn('Texture missing:', url, e); maps[key] = color ? dot(...{ cobble: [70, 66, 60], slab: [125, 120, 108], asphalt: [130, 127, 124], gravel: [165, 160, 150], roof: [140, 78, 44], brick: [150, 130, 112] }[key]||[168, 168, 168], true) : dot(128, 128, 255); }
+    } catch (e) { console.warn('Texture missing:', url, e); maps[key] = key.startsWith('detail') ? dot(128, 128, 128) : color ? dot(...{ cobble: [70, 66, 60], slab: [125, 120, 108], asphalt: [130, 127, 124], gravel: [165, 160, 150], roof: [140, 78, 44], brick: [150, 130, 112] }[key]||[168, 168, 168], true) : dot(128, 128, 255); }
     progress?.(++done/files.length);
   }));
 }
@@ -28,7 +28,7 @@ const noise = (() => {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
 
-const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) } };
+const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uDetailA: { value: null }, uDetailB: { value: null } };
 
 // How open the sky is above each half metre of street, and how close the nearest wall is.
 function survey(city) {
@@ -43,6 +43,15 @@ function survey(city) {
   uniforms.uSky.value.dispose(); uniforms.uSky.value = t; uniforms.uArea.value.set(x0, z0, w*C, h*C);
 }
 
+// Close-up detail for things coloured by the game. "stuff" says what a face is made of:
+// 0 plain, 1 painted boards, 2 wood, 3 stone, 4 painted metal, 5 cloth, 6 bark.
+const DETAIL = `
+varying vec3 vOwn, vOwnFacing; varying float vStuff; uniform sampler2D uDetailA, uDetailB;
+float detailOf(vec2 q) { int k = int(vStuff+.5); if (k == 0) return .5; if (k == 1) return texture2D(uDetailA, q*.95).r; if (k == 2) return texture2D(uDetailA, q*1.7).g; if (k == 3) return texture2D(uDetailA, q*.55).b; if (k == 4) return texture2D(uDetailB, q*.8).r; if (k == 5) return texture2D(uDetailB, q*5.).g; return texture2D(uDetailB, q*1.1).b; }
+vec2 detailAt() { vec3 a = abs(vOwnFacing); return a.y > .75 ? vOwn.xz : a.x > a.z ? vOwn.zy : vOwn.xy; }`;
+const WHAT = { boards: 1, wood: 2, stone: 3, metal: 4, cloth: 5, bark: 6 };
+// A guess from the colour alone, for the many small parts that nobody labelled.
+const guess = (() => { const h = {}; return c => { c.getHSL(h); return h.l < .42 && h.h > .02 && h.h < .15 && h.s > .16 ? 2 : h.s < .13 && h.l < .4 ? 4 : 0; }; })();
 const HEAD = `
 varying vec3 vPlace, vFacing;
 #ifdef SKIN
@@ -66,11 +75,16 @@ const COLOR = {
   #endif
   skin *= vColor*mix(vec3(1.), vec3(1.06, .99, .92), patches.g*.6-.2);
   skin = mix(skin, mix(brick*1.15, mix(vColor, vec3(.62, .55, .44), .45)*dot(brick, vec3(1.25)), left), bare);
-  diffuseColor.rgb *= skin*(1.-.34*damp*(.5+fine*.7));`,
-  ground: `diffuseColor.rgb *= texture2D(map, vMapUv).rgb*vColor; vec3 patches = texture2D(uNoise, vPlace.xz*.043).rgb; float fine = texture2D(uNoise, vPlace.xz*.31).g;
-  diffuseColor.rgb *= .74+patches.r*.4+fine*.14;`,
+  float streak = texture2D(uNoise, vec2(at.x*2.6, at.y*.13)).b, grit = texture2D(map, at*7.3).g; // rain marks, and grain for close up
+  diffuseColor.rgb *= skin*(1.-.34*damp*(.5+fine*.7))*(1.-.24*smoothstep(.5, .85, streak)*smoothstep(1.2, 5., vShade.y))*mix(1., .7+grit*1.1, .5);`,
+  ground: `vec3 rock = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= rock*vColor*mix(1., .62+texture2D(map, vMapUv*5.3).g*1.5, .3); vec3 patches = texture2D(uNoise, vPlace.xz*.043).rgb; float fine = texture2D(uNoise, vPlace.xz*.31).g;
+  diffuseColor.rgb *= .7+patches.r*.46+fine*.14; vec3 wide = texture2D(uNoise, vPlace.zx*.0113+.37).rgb; diffuseColor.rgb *= mix(vec3(.93, .97, 1.02), vec3(1.09, 1.02, .92), wide.g);
+  #ifdef FLOOR
+  { float wall = texture2D(uSky, (vPlace.xz-uArea.xy)/uArea.zw).g, near = (1.-smoothstep(.02, .75, wall+(fine-.5)*.35))*smoothstep(.35, .7, patches.g+fine*.25); // dirt and a little moss where the street meets the houses
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.62, .6, .5), vec3(.62, .72, .42), smoothstep(.45, .7, patches.b)), near*.85); }
+  #endif`,
   plain: `vec3 patches = texture2D(uNoise, (vPlace.xz+vPlace.yy*vec2(.7, .3))*.21).rgb; float fine = texture2D(uNoise, (vPlace.xz+vPlace.yy)*1.3).g;
-  diffuseColor.rgb *= .8+.2*patches.r+.18*fine;`,
+  float detail = detailOf(detailAt()); diffuseColor.rgb *= (.8+.2*patches.r+.18*fine)*mix(1., detail*2., vStuff > .5 ? .8 : 0.);`,
   car: ''
 };
 const WEATHERED = `
@@ -88,13 +102,14 @@ const WEATHERED = `
   #endif
 `;
 const patch = (kind, o) => shader => {
-  Object.assign(shader.uniforms, uniforms);
+  uniforms.uDetailA.value = maps.detailA; uniforms.uDetailB.value = maps.detailB; Object.assign(shader.uniforms, uniforms);
   if (kind === 'wall') Object.assign(shader.uniforms, { uPeel: { value: maps.peel }, uBrick: { value: maps.brick }, uPeelRelief: { value: maps.peelRelief }, uBrickRelief: { value: maps.brickRelief } });
   shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-varying vec3 vPlace, vFacing;
+varying vec3 vPlace, vFacing, vOwn, vOwnFacing; attribute float stuff; varying float vStuff;
 #ifdef SKIN
 attribute vec2 shade; varying vec2 vShade;
 #endif`).replace('#include <project_vertex>', `#include <project_vertex>
+vOwn = position; vOwnFacing = normal; vStuff = stuff;
 { vec4 q = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
 q = instanceMatrix*q;
@@ -104,7 +119,10 @@ vPlace = (modelMatrix*q).xyz; vFacing = inverseTransformDirection(transformedNor
 vShade = shade;
 #endif
 }`);
-  let f = shader.fragmentShader.replace('#include <common>', '#include <common>'+HEAD);
+  let f = shader.fragmentShader.replace('#include <common>', '#include <common>'+HEAD+(kind === 'plain' ? DETAIL : o.dust ? '\nvarying vec3 vOwn;' : ''));
+  // Road dust low on the paint of a car, thinning out towards the windows.
+  if (o.dust) f = f.replace('#include <color_fragment>', `#include <color_fragment>
+float dust = (1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.5+.07*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, dust);');
   if (kind !== 'car') {
     f = f.replace('#include <map_fragment>', COLOR[kind]+(kind === 'wall' ? '' : WEATHERED));
     if (kind !== 'plain') f = f.replace('#include <color_fragment>', '');
@@ -131,6 +149,10 @@ roughnessFactor = mix(roughnessFactor, mix(.3, .04, pool), level);
 }
 #endif`);
   }
+  if (kind === 'plain') f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef RELIEF
+if (vStuff > .5) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dFdx(detail), hy = dFdy(detail); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*.006); }
+#endif`);
   // Skylight only reaches where the sky is in view. The rest gets warm light off the walls.
   shader.fragmentShader = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
 { vec2 here = (vPlace.xz+vFacing.xz*.75-uArea.xy)/uArea.zw; vec2 spot = texture2D(uSky, here).rg; float open = spot.r, close = 1.;
@@ -148,7 +170,7 @@ reflectedLight.indirectSpecular *= 1.+level*(.6+1.7*pool);
 };
 // kind: wall, ground, plain (vertex colours only) or car. Options: skin (mesh made by Skin), floor, snow, wet.
 function shade(m, kind = 'car', o = {}) {
-  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
+  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet', 'dust']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
   m.defines = { ...m.defines, ...flags }; m.onBeforeCompile = patch(kind, o); m.customProgramCacheKey = () => kind+Object.keys(flags); return m;
 }
 
@@ -157,5 +179,5 @@ let spot; const under = (w, l, y = .045, strength = 1) => {
   spot ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, '#0a0705e0'); q.addColorStop(.55, '#0a070590'); q.addColorStop(1, '#0a070500'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
   const geo = new T.PlaneGeometry(w, l).rotateX(-Math.PI/2).translate(0, y, 0); return { geo, mat: new T.MeshBasicMaterial({ map: spot, transparent: true, opacity: strength, depthWrite: false }) };
 };
-window.Surface = { load, maps, quality, sharpen, survey, uniforms, shade, under };
+window.Surface = { WHAT, guess, DETAIL, load, maps, quality, sharpen, survey, uniforms, shade, under };
 })();

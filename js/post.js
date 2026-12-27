@@ -1,0 +1,30 @@
+// Film finish on the finished picture: bright spots glow softly, the edges darken a little, and there is light grain.
+// The scene is drawn to the screen as before, then its picture is copied, blurred small, and laid over once.
+(function () {
+'use strict';
+const T = THREE, scene = new T.Scene, camera = new T.Camera, quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
+const pass = (fragmentShader, uniforms, o) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms, fragmentShader: 'varying vec2 at; '+fragmentShader, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }', ...o });
+const bright = pass(`uniform sampler2D map; uniform vec2 px;
+void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += texture2D(map, at+px*vec2(i < 2 ? -1. : 1., i%2 == 0 ? -1. : 1.)).rgb*.25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c*smoothstep(.72, 1., l), 1.); }`, { map: { value: null }, px: { value: new T.Vector2 } });
+const blur = pass(`uniform sampler2D map; uniform vec2 px;
+void main() { vec3 c = texture2D(map, at).rgb*.227; c += (texture2D(map, at+px*1.385).rgb+texture2D(map, at-px*1.385).rgb)*.316; c += (texture2D(map, at+px*3.231).rgb+texture2D(map, at-px*3.231).rgb)*.07; gl_FragColor = vec4(c, 1.); }`, { map: { value: null }, px: { value: new T.Vector2 } });
+// Laid over the picture as: glow and grain added, the picture multiplied by alpha.
+const film = pass(`uniform sampler2D map; uniform vec2 px; uniform float seed, glow;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+void main() { vec2 m = at-.5; float grain = hash(floor(gl_FragCoord.xy/px.x)+seed)-.5; gl_FragColor = vec4(texture2D(map, at).rgb*vec3(1., .92, .76)*glow+max(grain, 0.)*.035, 1.-.3*smoothstep(.16, .62, dot(m, m)*1.25)-max(-grain, 0.)*.07); }`,
+  { map: { value: null }, px: { value: new T.Vector2(1, 1) }, seed: { value: 0 }, glow: { value: .3 } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
+let shot = null, a, b; const size = new T.Vector2, corner = new T.Vector2;
+function fit() {
+  if (shot && shot.image.width === size.x && shot.image.height === size.y) return; if (shot) { shot.dispose(); a.dispose(); b.dispose(); }
+  shot = new T.FramebufferTexture(size.x, size.y); shot.format = T.RGBAFormat; shot.minFilter = shot.magFilter = T.LinearFilter; const w = Math.max(1, size.x>>2), h = Math.max(1, size.y>>2); a = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); b = a.clone();
+}
+function draw(gl, target, material) { quad.material = material; gl.setRenderTarget(target); gl.render(scene, camera); }
+function finish(gl, glow) {
+  gl.getDrawingBufferSize(size); if (size.x < 8 || size.y < 8) return; fit(); const auto = gl.autoClear, shadows = gl.shadowMap.autoUpdate; gl.autoClear = false; gl.shadowMap.autoUpdate = false;
+  gl.copyFramebufferToTexture(corner, shot); bright.uniforms.map.value = shot; bright.uniforms.px.value.set(1/size.x, 1/size.y); draw(gl, a, bright);
+  for (const r of [1, 2.2]) { blur.uniforms.map.value = a.texture; blur.uniforms.px.value.set(r/a.width, 0); draw(gl, b, blur); blur.uniforms.map.value = b.texture; blur.uniforms.px.value.set(0, r/a.height); draw(gl, a, blur); }
+  film.uniforms.map.value = a.texture; film.uniforms.px.value.setScalar(Math.max(1, Math.round(gl.getPixelRatio()))); film.uniforms.seed.value = Math.floor(performance.now()/42)%97*7.3; film.uniforms.glow.value = glow; draw(gl, null, film);
+  gl.autoClear = auto; gl.shadowMap.autoUpdate = shadows;
+}
+window.Film = { finish };
+})();

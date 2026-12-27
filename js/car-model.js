@@ -5,17 +5,18 @@ const T = THREE, lerp = (a, b, t) => a+(b-a)*t, clamp = (x, a, b) => Math.min(b,
 const soft = t => t*t*(3-2*t);
 
 class Parts { // collects simple shapes into one mesh
-  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.s = []; this.what = undefined; }
+  of(what) { this.what = what === undefined ? undefined : Surface.WHAT[what]||0; return this; } // what the next shapes are made of, see surface.js
   add(geo, color, m) {
     const g = geo.index ? geo : geo, o = this.p.length/3, k = new T.Color(color); if (m) g.applyMatrix4(m);
     this.p.push(...g.attributes.position.array); this.n.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) this.c.push(k.r, k.g, k.b);
+    for (let i = 0; i < g.attributes.position.count; i++) this.c.push(k.r, k.g, k.b); { const w = this.what ?? (/Sphere|Icosa/.test(geo.type) ? 0 : Surface.guess(k)); for (let i = 0; i < g.attributes.position.count; i++) this.s.push(w); }
     if (g.index) for (const i of g.index.array) this.i.push(i+o); else for (let i = 0; i < g.attributes.position.count; i++) this.i.push(i+o);
     return this;
   }
   box(x, y, z, w, h, d, color, ry = 0) { return this.add(new T.BoxGeometry(w, h, d), color, new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); }
   disc(x, y, z, r, d, color, axis = 'z', seg = 18) { const m = new T.Matrix4(); if (axis === 'z') m.makeRotationX(Math.PI/2); else if (axis === 'x') m.makeRotationZ(Math.PI/2); return this.add(new T.CylinderGeometry(r, r, d, seg), color, m.setPosition(x, y, z)); }
-  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
+  geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
 }
 
 // What shows through the windows: dashboard, front seats and a bench, for bodies that come without them.
@@ -148,7 +149,7 @@ const mats = () => { const m = {
   seats: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
   head: new T.MeshStandardMaterial({ color: '#fff7dc', emissive: '#ffe9b0', emissiveIntensity: 0 }),
   tail: new T.MeshStandardMaterial({ color: '#7d1512', emissive: '#ff2a18', emissiveIntensity: 0 })
-}; for (const k of ['paint', 'glass', 'chrome', 'trim', 'seats']) Surface.shade(m[k]); lined(m.paint); clear(m.glass); return m; };
+}; for (const k of ['paint', 'glass', 'chrome', 'trim', 'seats']) Surface.shade(m[k], 'car', { dust: k === 'paint' }); lined(m.paint); clear(m.glass); return m; };
 // Seen from inside, the body is lined with dark cloth. Glass is clearest when you look straight at it and shows the sky at a slant.
 const also = (m, key, from, to) => { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first(s, r); s.fragmentShader = s.fragmentShader.replace(from, to); }; const was = m.customProgramCacheKey; m.customProgramCacheKey = () => was()+key; return m; };
 const lined = m => also(m, 'lined', '#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.13, .1, .075);');
@@ -199,7 +200,7 @@ function parked(list, specs, city) {
 const made = {};
 function mover(s, paint, dark, look = 0) {
   const kit = made[s.name] ??= (() => { const g = build(s, 1), axle = new Parts; for (const x of [-1, 1]) { const q = wheelOf(s, 1, x); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), m: mats(), under: Surface.under(s.width*1.45, s.length*1.16) }; })();
-  const g = new T.Group, p = Surface.shade(kit.m.paint.clone()); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
+  const g = new T.Group, p = Surface.shade(kit.m.paint.clone(), 'car', { dust: true }); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
   for (const n of PARTS) { if (!kit.g[n]) continue; const m = { ...kit.m, paint: p, head, tail }[n], x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
   const wipe = wipers(s, kit.g.glass, kit.m.trim), shift = look*.37; if (wipe) g.add(wipe.g);
   { const who = driver(s, 1, look); if (who) g.add(who); }

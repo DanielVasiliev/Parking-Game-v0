@@ -14,13 +14,13 @@ const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPrefer
 gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
 // Graphics levels. "ratio" caps how many real pixels are drawn per screen pixel.
 const LEVELS = {
-  auto: { name: 'Auto', note: 'Sharp, and eases off if your device slows down', ratio: 1.75, relief: true, shadow: 2048, sharp: 8, eases: true },
-  low: { name: 'Low', note: 'Flat surfaces and simple shadows, for older phones', ratio: 1, relief: false, shadow: 1024, sharp: 2 },
-  medium: { name: 'Medium', note: 'Cracks and stones catch the light', ratio: 1.5, relief: true, shadow: 2048, sharp: 8 },
-  high: { name: 'High', note: 'Full screen sharpness and the finest shadows', ratio: 3, relief: true, shadow: 4096, sharp: 16 }
+  auto: { name: 'Auto', note: 'Sharp, and eases off if your device slows down', ratio: 1.75, film: true, relief: true, shadow: 2048, sharp: 8, eases: true },
+  low: { name: 'Low', note: 'Flat surfaces and simple shadows, for older phones', ratio: 1, film: false, relief: false, shadow: 1024, sharp: 2 },
+  medium: { name: 'Medium', note: 'Cracks and stones catch the light', ratio: 1.5, film: true, relief: true, shadow: 2048, sharp: 8 },
+  high: { name: 'High', note: 'Full screen sharpness and the finest shadows', ratio: 3, film: true, relief: true, shadow: 4096, sharp: 16 }
 };
-let quality, tired = false; // tired: Auto has found this device too slow for the full look
-function setLevel() { const { ratio, relief, shadow, sharp } = LEVELS[save.level === 'auto' && tired ? 'low' : save.level]; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
+let quality, film, tired = false; // tired: Auto has found this device too slow for the full look
+function setLevel() { const l = LEVELS[save.level === 'auto' && tired ? 'low' : save.level], { ratio, relief, shadow, sharp } = l; film = l.film; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
 let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, guide;
@@ -165,7 +165,7 @@ function fumes() {
   for (const a of traffic.riders) if (a.spec && !a.gone) { const w = Math.min(1, Math.max(0, (a.v-(a.smoked??a.v))*40)); a.smoked = a.v; a.pull = (a.pull||0)+(w-(a.pull||0))*.1; add(a.spec, a.o.x, city.ground(a.o.x, a.o.z), a.o.z, a.o.a, [Math.sin(a.o.a)*a.v, -Math.cos(a.o.a)*a.v], a.pull, a); }
   return list;
 }
-function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); }
+function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));

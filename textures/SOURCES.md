@@ -13,6 +13,11 @@ Every texture here is made from a surface published by [Poly Haven](https://poly
 | plaster | [red_plaster_weathered](https://polyhaven.com/a/red_plaster_weathered) |
 | peel | [rough_plaster_broken](https://polyhaven.com/a/rough_plaster_broken) |
 | brick | [damaged_plaster](https://polyhaven.com/a/damaged_plaster) |
+| detail-a (red, green, blue) | [blue_painted_planks](https://polyhaven.com/a/blue_painted_planks), [dark_wood](https://polyhaven.com/a/dark_wood), [concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) |
+| detail-b (red, green, blue) | [green_metal_rust](https://polyhaven.com/a/green_metal_rust), [caban](https://polyhaven.com/a/caban), [bark_platanus](https://polyhaven.com/a/bark_platanus) |
+
+The two detail files hold brightness only, one surface per color channel (`python3 -I tools/textures.py <folder> textures detail`).
+The leaves are drawn by the game itself in `js/leaves.js`.
 
 The 1K originals were downloaded on 2026-12-26 from the copies at https://github.com/zuujis-cc0
 (repositories `polyhaven-textures-*`), then converted with `tools/textures.py`.
