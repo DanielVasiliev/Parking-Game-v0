@@ -30,9 +30,15 @@ function build(city, weather, time, wkey) {
   const patch = (skin, a, b, c, d, lift = 0, size = SIZE.cobble) => { const at = ([x, z]) => [x, city.smooth(x, z)+lift, z], o = skin.p.length/3; for (const q of [a, b, c, d]) { skin.p.push(...at(q)); skin.n.push(...up(...q)); skin.c.push(1, 1, 1); skin.s.push(1, q[2] ?? 0); skin.t.push(q[0]/size, q[1]/size); } skin.i.push(o, o+1, o+2, o, o+2, o+3); };
   for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
     if ([[-1,-1],[2,-1],[2,2],[-1,2]].every(([i, j]) => city.inside(x+i, z+j))) continue;
+    if (city.stairs.length && [[0,0],[1,0],[1,1],[0,1]].every(([i, j]) => { const q = city.step(x+i, z+j); return q ? q.s > 2 && q.s < q.q.long-2 : city.inside(x+i, z+j); })) continue; // steps are laid further down
     const kind = city.floor(x+.5, z+.5); patch(G(kind, x, z), [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
   }
   for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G('gravel', s.x, s.z), ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
+  // Stairs: cobbled treads behind a worn stone edge. The edges go in with the kerbs below.
+  const edges = [];
+  for (const q of city.stairs) { const w = q.wide/2+.12, spot = (s, o, y) => [q.a[0]+q.u[0]*s-q.u[1]*o, y, q.a[1]+q.u[1]*s+q.u[0]*o], at = [2, ...q.at, q.long-2];
+    for (let i = 0; i < at.length-1; i++) { const y = q.y0+q.rise*i+.004, s0 = at[i]+(i ? .2 : 0), s1 = at[i+1]+.02, n = Math.max(1, Math.round((s1-s0)/1)); if (i) edges.push({ a: spot(at[i], -w, 0), b: spot(at[i], w, 0), c: spot(at[i]+.2, w, 0), d: spot(at[i]+.2, -w, 0), y, low: y-q.rise, n: [-q.u[0], 0, -q.u[1]] });
+      for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const A = s0+(s1-s0)*k/n, B = s0+(s1-s0)*(k+1)/n, l = -w+w/2*j, r = l+w/2, mid = spot((A+B)/2, 0, 0), skin = G('cobble', mid[0], mid[2]), o = skin.p.length/3; for (const p of [spot(A, l, y), spot(A, r, y), spot(B, r, y), spot(B, l, y)]) { skin.p.push(...p); skin.n.push(0, 1, 0); skin.c.push(1, 1, 1); skin.s.push(1, 0); skin.t.push(p[0]/SIZE.cobble, p[2]/SIZE.cobble); } skin.i.push(o, o+1, o+2, o, o+2, o+3); } } }
   for (const { k, skin } of tiles.values()) { const m = skin.mesh(ground[k]); m.castShadow = false; root.add(m); }
 
   // ---------- sidewalks: worn slabs with a stone kerb
@@ -51,7 +57,9 @@ function build(city, weather, time, wkey) {
     }
     side(w.wall[0], w.kerb[0], w.height, kc[1]); side(w.kerb.at(-1), w.wall.at(-1), w.height, kc[1]);
   }
+  for (const [i, q] of edges.entries()) { const on = (p, y) => [p[0], y, p[2]], k = kc[i%2]; kerb.quad(on(q.a, q.y+.006), on(q.b, q.y+.006), on(q.c, q.y+.006), on(q.d, q.y+.006), [0, 1, 0], k); kerb.quad(on(q.a, q.low-.02), on(q.b, q.low-.02), on(q.b, q.y+.006), on(q.a, q.y+.006), q.n, k); }
   for (const [s, m] of [[slab, surface('slab', 'ground', { color: new T.Color(1.55, 1.52, 1.45), roughness: .84, side: T.DoubleSide }, 1.3, { floor: true })], [kerb, Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide }), 'plain', { skin: true, floor: true, snow, wet })]]) { const q = s.mesh(m); q.castShadow = false; root.add(q); }
+
 
   // flat shapes painted on the ground
   const paint = new Skin, flat = (x, z, w, l, a, color, lift = .02) => { const c = Math.cos(a), s = Math.sin(a), k = col(color), n = Math.max(1, Math.ceil(l)); for (let i = 0; i < n; i++) { const f0 = -l/2+l*i/n, f1 = f0+l/n, q = [[-w/2,f0],[w/2,f0],[w/2,f1],[-w/2,f1]].map(([u, f]) => { const X = x+u*c+f*s, Z = z+u*s-f*c; return [X, city.smooth(X, Z)+lift, Z]; }); paint.quad(...q, up(x, z), k); } };

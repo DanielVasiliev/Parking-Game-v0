@@ -45,9 +45,16 @@ class Traffic {
   }
   // Free distance along a line before something stands in the way, and what that is.
   gapAhead(line, s, half, me, player, reach = 13) {
-    const [mx, mz] = line.at(s), seen = this.solids(mx, mz, reach, me, player), two = !!me && me.kind !== 'car'; // people on two wheels leave a turning car more room
+    const [mx, mz] = line.at(s), seen = this.solids(mx, mz, reach, me, player), two = !!me && me.kind !== 'car' && !!player && Math.abs(player.speed) > .6; // people on two wheels leave a moving car more room
     for (let d = 0; d < reach; d += .5) { const [x, z] = line.at(s+d); for (const q of seen) if (Math.hypot(q[0]-x, q[1]-z) < q[2]+half+(two && q[3] === player ? .4 : .12)) return { d, who: q[3] }; }
     return { d: 99 };
+  }
+
+  // The player comes from the side and will be on this line in a moment: how far it is to there. Whoever drives the same way, or the opposite one, does not count.
+  crossing(a, player) {
+    if (!player || Math.abs(player.speed) < 1 || a.v > 5 || a.light && Math.abs(a.light-a.s) < 16 || Math.hypot(player.p[0]-a.o.x, player.p[2]-a.o.z) > 14) return 99;
+    const side = Math.abs(Math.sin(player.heading-a.o.a)), r = player.spec.width/2+a.o.hx+.25; if (side < .5) return 99;
+    for (let d = .5; d < 8; d += .5) { const [x, z] = a.line.at(a.s+a.o.hz+d); for (const t of [.4, .8, 1.2, 1.6]) if (Math.hypot(player.p[0]+player.v[0]*t-x, player.p[2]+player.v[2]*t-z) < r) return d; } return 99;
   }
 
   // ---------- off the line: around a wreck, out of a jam, back on the way after a knock
@@ -123,7 +130,7 @@ class Traffic {
       if (a.wait) { if (!run.go || run.time < a.wait) continue; a.wait = 0; }
       if (a.free) { const x = o.x, z = o.z, h = o.a; this.detour(a, dt, player); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = wrap(o.a-h)/dt; this.point(a, dt); } this.irk(a, dt, player, run, a.free?.room < 1.4 ? a.free.who : null, a.free?.room??9); continue; }
       if (think) {
-        this.ahead(a); const g = this.gapAhead(a.line, a.s+o.hz, o.hx, o, player); a.gap = g.d; a.held = false;
+        this.ahead(a); const g = this.gapAhead(a.line, a.s+o.hz, o.hx, o, player); a.gap = Math.min(g.d, this.crossing(a, player)); a.held = false;
         if (a.light) { const left = a.light-a.s-o.hz; if (left > -.5 && (!this.green(a) || (!a.own && left < 5 && ((a.kept||0) < 6 && this.full(a, player) || (a.kept||0) < 30 && this.riders.some(b => b !== a && b.free && b.stuck > 8 && b.stuck > (a.stuck||0) && Math.hypot(b.o.x-o.x, b.o.z-o.z) < 22))))) { if (this.green(a)) a.kept = (a.kept||0)+dt*6; if (left+1.2 < a.gap) { a.gap = left+1.2; a.held = true; } } else if (left < -.5) a.kept = 0; }
         // Stuck behind something that will not move by itself: wait a little, then find a way around it.
         const w = g.who, b = w && this.riders.find(q => q.o === w), queue = b && !b.gone && (b.line === a.line || b.held), still = w === player ? run.go && Math.abs(player.speed) < .6 : !!w;
@@ -134,12 +141,14 @@ class Traffic {
         this.irk(a, dt*6, player, run, a.held && this.green(a) && Math.abs(player.p[2]+10.5) < 6 && Math.abs(player.p[0]) < 13 ? player : g.d < 4 || a.v > 2.2 ? g.who : null, g.d);
       }
       if (a.v > 1.5) a.stuck = 0; a.v += clamp((a.want??a.speed)-a.v, -7*dt, 1.8*dt); if (a.v < .02 && (a.want??1) < .05) a.v = 0;
-      const x = o.x, z = o.z, h = o.a; a.s += a.v*dt; a.turn += a.v*dt; a.trip += a.v*dt; this.turnOver(a);
+      const x = o.x, z = o.z, h = o.a, was = a.s, on = a.line; a.s += a.v*dt; a.turn += a.v*dt; a.trip += a.v*dt; this.turnOver(a);
       if (!a.line.closed && !a.duty && a.s > a.line.len-o.hz) { // out of sight: come round again when the start is free
         if (this.riders.some(b => b !== a && !b.gone && b.line === a.line && b.s < 9)) { a.s = a.line.len-o.hz; a.v = 0; } else { a.s = o.hz; a.v = a.speed; a.rest = null; }
         this.place(a); continue;
       }
-      this.place(a); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = Math.atan2(Math.sin(o.a-h), Math.cos(o.a-h))/dt; this.point(a, dt); }
+      this.place(a);
+      if (a.v > 0 && o.body && (a.shy||0) < 4 && this.riders.some(b => b !== a && b.spec && !b.gone && Math.abs(b.o.x-x) < 5 && Math.abs(b.o.z-z) < 5 && (now => now > .1 && now > overlap({ ...o, x, z, a: h }, b.o)+1e-6)(overlap(o, b.o)))) { if (a.line === on) a.s = was; a.v = 0; a.shy = (a.shy||0)+dt; o.x = x; o.z = z; o.a = h; } else if (a.v > 1) a.shy = 0; // two lines meet here: not into the side of someone else
+      if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = Math.atan2(Math.sin(o.a-h), Math.cos(o.a-h))/dt; this.point(a, dt); }
     }
     this.walk(dt, player, run);
     this.soon = this.soon.filter(q => { if (q.t > this.t) return true; this.events.push({ type: 'yell', on: this.people.includes(q.at) ? 'people' : 'drivers', x: q.at.x, z: q.at.z, look: q.look, mood: q.mood }); return false; });

@@ -16,7 +16,8 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 
 ![Map of the town seen from above: four quarters (fountain, church, market and workshops), and the route from the red light through the alleys to the parking spot on the church square](docs/map.png)
 
-The town has four quarters, and every street leads back into the others:
+The town has four quarters. Its streets wind, curve and cut across the blocks, and lead back into one another. Narrow alleys are
+for people on foot, but a small car fits through, and one street is a staircase that you can drive.
 
 - **Old town:** the start, the alleys, the fountain, shops, the restaurant with its terrace, and the theatre
 - **Church hill:** the hill with the church and its square, where the run ends
@@ -93,6 +94,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 |---|---|
 | `js/city.js` | the place as data: streets, houses, shops, traffic lines, parked cars, road works, flags, the bay |
 | `js/quarters.js` | the same for the outer quarters: church, theatre, market, garages |
+| `js/layout.js` | tools that bend streets and cut new ones through the blocks |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
