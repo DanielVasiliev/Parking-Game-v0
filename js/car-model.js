@@ -121,6 +121,18 @@ function build(s, level = 0) {
   return { ...b, seats: seating(new Parts, s, level > 0).geo(), trim: trim.geo(), head: head.geo(), tail: tail.geo() };
 }
 
+// Two wipers on the slope of the windscreen. They rest flat at its foot and sweep together in rain and snow.
+let swept = 0, wiping = false;
+function tick(dt, weather) { const on = weather === 'rain' || weather === 'snow', pace = weather === 'snow' ? .75 : 1.1; if (on) { swept += dt*pace; wiping = true; } else { swept = 0; wiping = false; } }
+const sweep = shift => wiping ? (1-Math.cos((swept+shift)*Math.PI*2))/2*1.75 : 0;
+function wipers(s, glass, shape) {
+  const P = glass.attributes.position, N = glass.attributes.normal, used = new Set(glass.index.array), at = []; for (const i of used) if (N.getZ(i) < -.25 && P.getZ(i) < .1 && Math.abs(P.getX(i)) < s.width*.3) at.push([P.getY(i), P.getZ(i)]);
+  if (at.length < 3) return null; const my = at.reduce((a, q) => a+q[0], 0)/at.length, mz = at.reduce((a, q) => a+q[1], 0)/at.length, b = at.reduce((a, q) => a+(q[0]-my)*(q[1]-mz), 0)/Math.max(1e-6, at.reduce((a, q) => a+(q[0]-my)**2, 0)), low = Math.min(...at.map(q => q[0])), high = Math.max(...at.map(q => q[0]));
+  const long = Math.min((high-low)*Math.hypot(1, b)*.86, s.width*.27), g = new T.Group, k = new Parts; k.box(long*.45, 0, 0, long*.9, .009, .006, '#8f9294').box(long*.62, 0, .012, long*.72, .012, .014, '#15130f').disc(0, 0, 0, .016, .02, '#55585a', 'z', 10);
+  const plane = new T.Group; plane.rotation.x = Math.atan(b); plane.position.set(0, low+.012, mz+(low+.012-my)*b-.022); g.add(plane); const geo = k.geo(), arms = [-.25, .03].map(x => { const a = new T.Mesh(geo, shape); a.position.x = x*s.width; plane.add(a); return a; });
+  return { g, set(shift) { const a = .06+sweep(shift); for (const x of arms) x.rotation.z = a; } };
+}
+
 function wheel(s) {
   const w = new Parts, r = s.radius, t = s.width*.095, k = s.look;
   w.disc(0, 0, 0, r, t, '#151517', 'x', 26); w.disc(0, 0, 0, r*.66, t*1.05, k.chrome ? '#d8d6cc' : '#8d9196', 'x', 22); w.disc(0, 0, 0, r*.36, t*1.2, k.chrome ? '#d5d8dc' : '#5c6066', 'x', 16);
@@ -149,18 +161,20 @@ function driver(s, level, look) { const p = place(s), geo = Crowd.seated(look, l
 function player(s) {
   const g = build(s), m = mats(), root = new T.Group, body = new T.Group; m.paint.color.set(s.look.paint);
   for (const n of PARTS) { if (!g[n]) continue; const x = new T.Mesh(g[n], m[n]); x.castShadow = !!THROWS[n]; x.receiveShadow = n === 'paint'; x.name = n; body.add(x); }
-  const y = s.look.hood; body.add(new T.Mesh(dashboard(new Parts, s).geo(), m.trim)); const who = driver(s, 0, 1); if (who) body.add(who);
+  const y = s.look.hood; body.add(new T.Mesh(dashboard(new Parts, s).geo(), m.trim)); const seat = place(s), stick = new T.Group, rod = new Parts; rod.add(new T.CylinderGeometry(.008, .01, .3, 7).translate(0, .15, 0), '#8d8f90').add(new T.SphereGeometry(.024, 10, 8).translate(0, .3, 0), '#17130f').add(new T.CylinderGeometry(.03, .055, .07, 9).translate(0, .02, 0), '#1d1a17');
+  stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false;
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .012, 8, 28), new T.MeshStandardMaterial({ color: '#1b1714', roughness: .5 })), bar = new T.Mesh(new T.BoxGeometry(.37, .025, .012), ring.material), post = new T.Mesh(new T.BoxGeometry(.025, .19, .012), ring.material); post.position.y = -.095;
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; body.add(tilt);
+  const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g);
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
   return { root, body, wheels, mats: m, rim, spec: s, tail: g,
-    cockpit(on) { if (who) who.visible = !on; for (const c of body.children) if (c.name === 'glass' || c.name === 'head') c.visible = !on; },
-    update(car) {
+    cockpit(on) { inside = on; for (const c of body.children) if (c.name === 'glass' || c.name === 'head') c.visible = !on; },
+    update(car, dt = 0, gear = 'D') {
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
-      rim.rotation.z = -car.steer*s.lockTurns*Math.PI/180;
+      const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside);
       m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .45 : 0;
     } };
 }
@@ -187,10 +201,13 @@ function mover(s, paint, dark, look = 0) {
   const kit = made[s.name] ??= (() => { const g = build(s, 1), axle = new Parts; for (const x of [-1, 1]) { const q = wheelOf(s, 1, x); q.translate(x*s.track/2, 0, 0); const o = axle.p.length/3; axle.p.push(...q.attributes.position.array); axle.n.push(...q.attributes.normal.array); axle.c.push(...q.attributes.color.array); for (const i of q.index.array) axle.i.push(i+o); } return { g, axle: axle.geo(), m: mats(), under: Surface.under(s.width*1.45, s.length*1.16) }; })();
   const g = new T.Group, p = Surface.shade(kit.m.paint.clone()); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
   for (const n of PARTS) { if (!kit.g[n]) continue; const m = { ...kit.m, paint: p, head, tail }[n], x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
+  const wipe = wipers(s, kit.g.glass, kit.m.trim), shift = look*.37; if (wipe) g.add(wipe.g);
   { const who = driver(s, 1, look); if (who) g.add(who); }
   { const x = new T.Mesh(kit.under.geo, kit.under.mat); x.userData.shared = true; x.position.z = (kit.g.z0+kit.g.z1)/2; g.add(x); }
   const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
-  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } for (const a of axles) a.rotation.x = -turn/s.radius; } };
+  return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } wipe?.set(shift); for (const a of axles) a.rotation.x = -turn/s.radius; } };
 }
-window.CarModel = { load, player, parked, mover, Parts };
+// Where the exhaust pipe ends, in the car's own space on the ground.
+const pipe = s => [-s.width*.2, s.radius*.72+.02, s.wheelbase*s.frontWeight+(s.length-s.wheelbase)/2+.03];
+window.CarModel = { load, tick, pipe, player, parked, mover, Parts };
 })();

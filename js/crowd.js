@@ -27,6 +27,34 @@ function seated(look, level, pose) {
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(i, k); if (!w) continue; const b = a.skinIndex.getComponent(i, k), j = joints[b], p = Doll.turn(pose.Q[b], [a.position.getX(i)-j[0], a.position.getY(i)-j[1], a.position.getZ(i)-j[2]]), q = Doll.turn(pose.Q[b], [a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)]); for (let c = 0; c < 3; c++) { pos[i*3+c] += (p[c]+P[b][c])*w; nor[i*3+c] += q[c]*w; } }
   g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', a.uv); g.setAttribute('color', a.color); g.setIndex(from.index); return frozen[key] = g;
 }
+// The player's own driver. Hands hold the rim and take a new grip on long turns; the right one goes to the gear stick for each gear.
+// Everything is in the car's space: "place" has the seat, "stick" is the gear stick with its knob on top.
+function driver(look, place, stick) {
+  if (!kit) return null;
+  const { joints, geos } = kit.looks[look%LOOKS.length], g = new T.Group, bones = joints.map(() => { const b = new T.Bone; b.matrixAutoUpdate = false; g.add(b); return b; }), body = new T.SkinnedMesh(geos[0], cloth()); body.userData.shared = true; body.frustumCulled = false; body.castShadow = true; body.bind(new T.Skeleton(bones, joints.map(j => M(-j[0], -j[1], -j[2]))), new T.Matrix4); g.add(body);
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), base = Doll.driving([-place.x, place.seat+.07, place.hip], [place.y, place.wheel]), RIM = .19, HOLD = 1.1, DEG = Math.PI/180, ease = t => { t = Math.min(1, Math.max(0, t)); return t*t*(3-2*t); };
+  const hands = [-1, 1].map(side => ({ side, off: 0, t: 1, from: 0, to: 0 })), at = { gear: 'N', from: [0, 0], to: [0, 0], t: 9 }, GATE = { R: [.16, -.2], N: [0, 0] }; let was = null, gaze = 0, u = V(), f = V(), m = new T.Matrix4, q = new T.Quaternion;
+  const grip = (h, lift) => { const a = h.side*HOLD+h.off, r = RIM+.048+lift*.02, y = Math.cos(a)*r, z = .012+lift*.06; return V(-place.x+Math.sin(a)*r, place.y+y*Math.cos(.45)+z*Math.sin(.45), place.wheel-y*Math.sin(.45)+z*Math.cos(.45)); };
+  // Shoulder, elbow and hand: the elbow hangs down and a little out.
+  function arm(P, b, hand, side) {
+    const S = V(...P[b]), l = Math.hypot(...joints[b+2].map((x, i) => x-joints[b][i])), n = l*1.4, d = hand.clone().sub(S), D = Math.min(d.length(), l+n-.004); d.normalize(); const c = (l*l+D*D-n*n)/(2*l*D), out = V(side*.45, -1, .15); out.addScaledVector(d, -out.dot(d)).normalize();
+    const E = S.clone().addScaledVector(d, l*c).addScaledVector(out, l*Math.sqrt(Math.max(0, 1-c*c))); u.copy(E).sub(S).normalize(); f.copy(S).addScaledVector(d, D).sub(E).normalize(); const x = V().crossVectors(u, f).normalize();
+    for (const [k, dir, from] of [[b, u, S], [b+2, f, E]]) { const y = dir.clone().negate(); m.makeBasis(x, y, V().crossVectors(x, y)); bones[k].matrix.copy(m).setPosition(from); }
+  }
+  function update(dt, wheel, gear, steer, inside) {
+    const turned = was === null ? 0 : wheel-was; was = wheel;
+    if (gear !== at.gear) { at.gear = gear; at.from = [stick.rotation.z, stick.rotation.x]; at.to = GATE[gear]||[gear < 2 ? -.12 : .1, gear%2 ? .2 : -.2]; if (at.to !== GATE.N) at.to = [-at.to[0], at.to[1]]; at.t = 0; }
+    at.t += dt; const go = ease(at.t/.17), move = ease((at.t-.17)/.26), back = ease((at.t-.45)/.22), away = go*(1-back); { stick.rotation.z = at.from[0]+(at.to[0]-at.from[0])*move; stick.rotation.x = at.from[1]+(at.to[1]-at.from[1])*move; }
+    for (const h of hands) { const other = hands[h.side < 0 ? 1 : 0], free = h.side > 0 && at.t < .5;
+      if (h.t < 1) { h.t = Math.min(1, h.t+dt/.24); h.off = h.from+(h.to-h.from)*ease(h.t); } else if (free) { if (at.t > .2) h.off = 0; } else { h.off += turned; const far = Math.abs(h.off) > 55*DEG, idle = Math.abs(turned) < .002 && Math.abs(h.off) > 14*DEG; if ((far || idle) && other.t >= 1 && !(other.side > 0 && at.t < .7)) { h.from = h.off; h.to = far ? -Math.sign(h.off)*30*DEG : 0; h.t = 0; } h.off = Math.max(-2, Math.min(2, h.off)); } }
+    gaze += ((gear === 'R' ? -.9 : -steer*.55)-gaze)*Math.min(1, dt*5);
+    const Q = base.Q.slice(), turnHead = [0, Math.sin(gaze/2), 0, Math.cos(gaze/2)]; Q[2] = turnHead; const P = Doll.places(base.root, Q, 1, joints);
+    bones.forEach((b, i) => b.matrix.makeRotationFromQuaternion(q.set(...Q[i])).setPosition(...P[i])); if (inside) bones[2].matrix.makeScale(1e-4, 1e-4, 1e-4).setPosition(...P[2]);
+    stick.updateMatrix(); const knob = V(0, .3, 0).applyMatrix4(stick.matrix).add(V(.01, .035, .045));
+    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } arm(P, h.side < 0 ? 3 : 4, hand, h.side); }
+  }
+  return { g, update };
+}
 class Figure {
   constructor(root, look, mat) {
     const { joints, geos } = kit.looks[look%LOOKS.length]; this.joints = joints; this.bones = joints.map(() => new T.Bone); this.root = root; for (const b of this.bones) { b.matrixAutoUpdate = false; root.add(b); }
@@ -72,5 +100,5 @@ function view(traffic, city, dark) {
   }
   return { root, update, dispose() { root.traverse(o => { if (!o.userData.shared) o.geometry?.dispose(); }); for (const f of figures.values()) f.rig.dispose(); mat.dispose(); } };
 }
-window.Crowd = { view, load, seated, cloth };
+window.Crowd = { view, load, seated, driver, cloth };
 })();

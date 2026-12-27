@@ -35,6 +35,17 @@ function morph(p) {
   for (const [a, wa] of ages) { add(`caucasian-${p.sex}-${a}`, wa); for (const [m, wm] of muscles) for (const [w, ww] of weights) { add(`universal-${p.sex}-${a}-${m}-${w}`, wa*wm*ww); add(`height/${p.sex}-${a}-${m}-${w}-${p.height < .5 ? 'minheight' : 'maxheight'}`, wa*wm*ww*Math.abs(p.height-.5)*2); } }
   return v;
 }
+// Bend the fingers a little towards the palm, so hands look at ease and close around a steering wheel.
+const headOf = (v, name) => { const h = rig.find(b => b.name === name).head, s = [0, 0, 0]; for (const k of h) for (let c = 0; c < 3; c++) s[c] += v[k*3+c]/h.length; return s; };
+const spin = (axis, a) => { const [x, y, z] = norm(axis), c = Math.cos(a), s = Math.sin(a), t = 1-c; return [[t*x*x+c, t*x*y-s*z, t*x*z+s*y], [t*x*y+s*z, t*y*y+c, t*y*z-s*x], [t*x*z-s*y, t*y*z+s*x, t*z*z+c]]; };
+function curl(v) {
+  const move = new Map, times = (a, b) => a.map(r => [0, 1, 2].map(c => r[0]*b[0][c]+r[1]*b[1][c]+r[2]*b[2][c]));
+  for (const s of ['l', 'r']) { const hand = headOf(v, `hand_${s}`); let palm = norm(cross(sub(headOf(v, `index_01_${s}`), hand), sub(headOf(v, `pinky_01_${s}`), hand))); if (palm[1] > 0) palm = palm.map(x => -x);
+    for (const [f, bend] of [['index', [.45, .65, .4]], ['middle', [.5, .7, .45]], ['ring', [.55, .75, .45]], ['pinky', [.6, .75, .45]], ['thumb', [.1, .25, .3]]]) { let R = [[1,0,0],[0,1,0],[0,0,1]], at = null, was = null;
+      for (let j = 1; j < 4; j++) { const name = `${f}_0${j}_${s}`, h = headOf(v, name), dir = j < 3 ? sub(headOf(v, `${f}_0${j+1}_${s}`), h) : sub(h, headOf(v, `${f}_02_${s}`)), to = at ? mulV(R, sub(h, was)).map((x, c) => x+at[c]) : h; R = times(R, spin(cross(dir, palm), bend[j-1])); at = to; was = h; move.set(rig.findIndex(b => b.name === name), { R, h, to }); } } }
+  for (let k = 0; k < nv; k++) { const x = [...v.slice(k*3, k*3+3)], s = [0, 0, 0]; let any = false, sum = 0; for (let i = 0; i < 4; i++) { const w = rigWeights[k*8+4+i]; if (!w) continue; const m = move.get(rigWeights[k*8+i]); sum += w; if (m) any = true; const q = m ? mulV(m.R, sub(x, m.h)).map((c, j) => c+m.to[j]) : x; for (let c = 0; c < 3; c++) s[c] += q[c]*w; } if (any) for (let c = 0; c < 3; c++) v[k*3+c] = s[c]/sum; }
+  return v;
+}
 function weightsOf(refs) { const s = new Float64Array(15); for (const [k, w] of refs) for (let i = 0; i < 4; i++) s[boneOf[rigWeights[k*8+i]]] += Math.max(0, w)*rigWeights[k*8+4+i]; return s; }
 // A garment, hair or shoes laid on the body: every point hangs on three points of the body.
 function item(name) {
@@ -76,7 +87,7 @@ async function picture(p, items) { // one person's 512 x 1024 picture
 const chunks = [], header = { bones: BONES, parent: PARENT, people: [] }; let at = 0; const put = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4-b.length%4)%4; chunks.push(b, Buffer.alloc(pad)); const o = at; at += b.length+pad; return o; };
 const cells = [];
 for (const [n, p] of PEOPLE.entries()) {
-  const v = morph(p), items = { outfit: item(p.outfit), hair: item(p.hair), eyes: item('eye'), brows: item('eyebrow001'), ...(p.shoes && { shoes: item(p.shoes) }), ...(p.hat && { hat: item(p.hat) }) };
+  const v = curl(morph(p)), items = { outfit: item(p.outfit), hair: item(p.hair), eyes: item('eye'), brows: item('eyebrow001'), ...(p.shoes && { shoes: item(p.shoes) }), ...(p.hat && { hat: item(p.hat) }) };
   const joint = [...JOINT, 'clavicle_l', 'clavicle_r'].map(j => { const h = rig.find(b => b.name === j).head, s = [0, 0, 0]; for (const k of h) for (let c = 0; c < 3; c++) s[c] += v[k*3+c]/h.length; return s; });
   const hidden = new Uint8Array(nv); for (const k in items) { const h = items[k].hide; for (let i = 0; i < h.length; i += 2) for (let j = h[i]; j <= h[i+1]; j++) hidden[j] = 1; }
   const body = { pos: [], key: [], wt: [], uv: [], tri: [] }; for (let i = 0; i < nr; i++) { const k = baseMap[i]; body.pos.push([...v.slice(k*3, k*3+3)]); body.key.push(k); body.wt.push(weightsOf([[k, 1]])); body.uv.push([baseUV[i*2], 1-baseUV[i*2+1]]); }
