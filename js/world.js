@@ -98,7 +98,7 @@ function build(city, weather, time, wkey) {
   let sinceLamp = 9;
   const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, inside = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => inside(...e.a) && inside(...e.b); });
   for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
-    let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
+    let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts, ...city.sites].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
     while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; plan.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
   }
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
@@ -107,7 +107,7 @@ function build(city, weather, time, wkey) {
   const trade = new T.Group, streets = new Map; trade.userData.leaves = []; for (const s of shops) { const id = Math.floor(s.p[0]/50)+' '+Math.floor(s.p[2]/50); if (!streets.has(id)) streets.set(id, []); streets.get(id).push(s); } // neighbours share their meshes
   for (const list of streets.values()) { const g = Shops.build(list, dark, city.random); trade.userData.leaves.push(...g.userData.leaves); trade.add(...g.children); } root.add(trade);
   const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
-  for (const l of def.landmarks||[]) root.add(...Landmark.build({ city, dark, lit, materials: skins }, l).children);
+  let bell = null; for (const l of def.landmarks||[]) { const g = Landmark.build({ city, dark, lit, materials: skins }, l); bell = g.getObjectByName('bell')||bell; root.add(...g.children); }
 
   const rail = def.station ? Station.train({ city, dark, snow, wet }, def.station) : null; if (rail) root.add(rail.root);
 
@@ -154,6 +154,7 @@ function build(city, weather, time, wkey) {
       const tones = ['#5d7a45','#688750','#56723f','#759459'], core = V(.1, 3.9, 0); for (let i = 0; i < 11; i++) { const a = i*2.4+.3, from = stem.getPointAt(.52+.44*i/11), out = i > 8 ? .5 : 1.15+rnd()*1.05, E = V(from.x+Math.cos(a)*out, from.y+.75+rnd()*.9, from.z+Math.sin(a)*out), M2 = from.clone().lerp(E, .5).add(V(0, -.14+rnd()*.1, 0)); bough([from, M2, E], .062, .018, 6);
         for (let t = 0; t < 3; t++) { const b = a+(t-1)*1.1, C = V(E.x+Math.cos(b)*(.25+rnd()*.5), E.y+(rnd()-.3)*.6, E.z+Math.sin(b)*(.25+rnd()*.5)); bough([M2.clone().lerp(E, .6), E.clone().lerp(C, .4), C], .022, .008, 5); const R = .5+rnd()*.28, tone = pick(tones); for (let q = 0; q < 13; q++) { const n = V(rnd()-.5, (rnd()-.45)*.75, rnd()-.5).normalize().multiplyScalar(R*(.35+rnd()*.7)); leaves.add(C.x+n.x, C.y+n.y, C.z+n.z, .24+rnd()*.13, rnd() < .25 ? pick(tones) : tone, 'tree', 1, n.clone().normalize(), core); } } } k.of(); }
   };
+  for (const q of city.sites) root.add(Site.build({ city, dark, snow, wet, stuff }, q));
   const rnd2 = city.random(def.seed+31); { const t = Street.trench(city, earth, snow); if (t) root.add(t); } for (const f of def.flags||[]) { const g = Street.flag(city, f, stuff, rnd2); if (g) { root.add(g); if (!anim.includes(Water.breeze)) anim.push(Water.breeze); } }
   for (const p of def.props) {
     if (p.type === 'line') { // washing across the alley
@@ -223,7 +224,7 @@ function build(city, weather, time, wkey) {
   const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
   const entries = Street.doors(root, trade, homes);
-  return { root, signal, entries, rail, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  return { root, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof

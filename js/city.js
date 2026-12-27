@@ -76,8 +76,9 @@ function makeCity(def, weather) {
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6], barrier: [.62,.17], warning: [.26,.16], barrow: [.3,.62], sand: [.78,.68], stones: [.45,.4], stall: [1.25,.62], tyres: [.34,.34], drum: [.3,.3], timber: [.45,1.3], cart: [.55,.95], pump: [.27,.22] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  const courts = root.Court ? root.Court.find(def, walls) : [];
-  return { def, courts, tar, tarred, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
+  const courts = root.Court ? root.Court.find(def, walls) : [], { Site } = root.Site ? root : require('./site.js'), sites = Site.find(def, walls);
+  for (const q of sites) obstacles.push({ x: q.x+q.n[0]*.75, z: q.z+q.n[1]*.75, hx: .72, hz: q.w/2+.1, a: Math.atan2(q.u[0], -q.u[1]), kind: 'scaffold' });
+  return { def, courts, sites, tar, tarred, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
 }
 
 const SCENARIOS = [{
