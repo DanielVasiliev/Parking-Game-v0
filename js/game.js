@@ -174,7 +174,7 @@ function frame(now) {
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
-function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') { Sound.listen(camera); Sound.update(car, save.pick.weather === 'rain'); } } }
+function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') { Sound.listen(camera); Sound.update(car, save.pick.weather === 'rain', cam === 1); } } }
 // Wheels that go through puddles, the player's and everybody else's.
 function puddles(dt) {
   for (const w of car.wheels) if (w.ground) { const hit = water.wheel(dt, { x: w.px, z: w.pz, vx: car.v[0], vz: car.v[2] }, w.water ??= {}, clock); if (hit) Sound.splash(hit); }
