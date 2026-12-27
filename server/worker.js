@@ -7,7 +7,7 @@
 // A board is one version of one route. When a route or its scoring changes, add a new board (home-2) and point
 // js/leaderboard.js at it, so old scores are not compared with new ones. par and limit repeat js/city.js.
 // fastest: quicker than anybody could drive it, in seconds from green.
-export const BOARDS = {
+const BOARDS = {
   'home-1': { par: 30, limit: 300, fastest: 12 }
 };
 const CARS = ['city65', 'saloon66', 'coupe68', 'hatch94', 'ev23'], WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
@@ -33,7 +33,7 @@ async function unsign(env, ticket) {
   return { board: m[1], player: m[2], began: +m[3] };
 }
 
-export function cleanName(raw) {
+function cleanName(raw) {
   if (typeof raw !== 'string') return null;
   const name = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
   if ([...name].length < 2 || [...name].length > 16 || !/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name) || !/[\p{L}\p{N}]/u.test(name) || /\p{M}{3}/u.test(name)) return null;
