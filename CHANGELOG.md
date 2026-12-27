@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 53 · The station
+
+- The outer street in the south now opens onto a small square with a railway station: a waiting room, a ticket window, a clock and a covered platform.
+- A brown and cream railcar stands at the platform. When you are near, the travelers get on, the guard calls and whistles, the doors close and it leaves through the tunnel. After a while it is back.
+- You hear its diesel engine and the rail joints under the wheels, louder the closer you are.
+
 ## 52 · Always the newest version
 
 - On the website, a phone could keep playing an older version from its saved files for a while after an update. The start screen now checks which version is the newest and loads it by itself.

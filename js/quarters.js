@@ -34,7 +34,7 @@ const plain = [
   [[4,127.8],[42,127.6],[42.5,145],[86,145.5],[86.5,127.8],[121,127],[120,160],[121.5,196],[60,197],[4.2,196.5],[3.8,160]],
   // the edge of town
   [[330,204.6],[336,200],[339,192],[340.2,160],[340,124],[338.8,90],[339,45],[340.4,10],[339.6,-20],[340.2,-60],[340,-79],[337,-86.5],[331,-90.5],[331,-140],[390,-140],[390,240],[330,240]],
-  [[-60,199],[-56,204.4],[0,205],[60,204.6],[130,205],[230,204.5],[300,205],[330,204.6],[330,240],[-90,240],[-90,199]]
+  [[-60,199],[-56,204.4],[0,205],[60,204.6],[130,205],[230,204.5],[300,205],[330,204.6],[330,262],[-90,262],[-90,199]]
 ];
 
 // ---------- new ways through the blocks. All of this is written down as if the streets were still straight; they are bent at the very end.
@@ -59,6 +59,12 @@ const bent = bender([ // which streets wind, and how far
 
 // An alley that goes nowhere: it opens into a yard wide enough to turn a car. It takes the place of one point of a wall, and is not bent.
 const yard = { at: [-51.7,170], walls: [[-51.75,172.7],[-44.2,173],[-44.4,178.3],[-29.6,178.2],[-29.6,178.15],[-31.2,178.15],[-31.2,161.25],[-29.6,161.25],[-29.6,161.2],[-44.2,161.3],[-44,167.3],[-51.7,167]] };
+// The station square on the southern edge: a gap in the long row of houses. The houses behind its fence are not built (see railway.js).
+const Railway = (root.Railway||require('./railway.js').Railway), station = { x: 249, z: 216.4, n: [0, -1] };
+const square = b => { const [x0, z0] = [station.x-22, station.z], x1 = station.x+22, out = b.filter(([x, z]) => !(x > x0-7 && x < x1+9 && z < z0)); if (out.length === b.length || !b.some(p => p[1] > z0+20)) return b; const i = out.findIndex((p, k) => p[0] < x0 && out[k+1]?.[0] > x1 && p[1] < z0); const e = .4; out.splice(i+1, 0, [x0-5,203.5],[x0,202.9],[x0,z0],[x0+.05,z0],[x0+.05,z0-e],[x1-.05,z0-e],[x1-.05,z0],[x1,z0],[x1,203.2],[x1+5,203.7]); return out; };
+// What stands on it, and behind the wall of the track. These are not bent either.
+const forecourt = [{ type: 'bed', x: 247, z: 206.6 }, ...row('bench', [[250.2,206.8,E],[243.8,206.6,-E]]), ...row('bollard', [[258.6,214.6],[262.6,214.6],[266.6,214.6],[268.6,214.4]]), ...row('bicycle', [[256.2,215.6,E],[255.1,215.7,E+.1],[253.6,215.6,E,{ paint: '#6b2f2a' }]]), ...row('cart', [[244.6,214.4,.5]]), ...row('scooter', [[240.6,215,.15,{ paint: '#a8b49a' }]]), ...row('bin', [[251.6,215.4]]),
+  ...row('tree', [[227.6,232.6],[230.3,234.4],[254.6,233],[257.4,231.4],[269,233]]), ...row('pot', [[269.9,206.4],[270,212.2],[228,208]])], cabs = [car(232.2, 213.2, 0, 'saloon66', '#35473d'), car(235.4, 213.3, .04, 'city65', '#cfc4a6')];
 const mk = { nw: [208,119.5], n0: [208,100], n1: [228,99.5], n2: [236.4,99.6], n3: [258,100], ne: [258.5,119.4], se: [258.5,128], s3: [258,146], s2: [236.6,146.2], s1: [228.5,146], s0: [208,146.5], sw: [207.6,128] };
 const shops = [
   // round the market
@@ -125,10 +131,10 @@ const people = [
 // Now bend it all: walls in short pieces, everything that stands or moves along them, and its heading.
 const { bend, turn, line } = bent, put = p => { const [x, z] = bend(p.x, p.z), heading = p.heading ? turn(p.x, p.z, p.heading) : p.heading; return { ...p, x: +x.toFixed(2), z: +z.toFixed(2), ...(p.heading ? { heading } : {}), ...(p.face ? { face: turn(p.x, p.z, p.face) } : {}) }; }, spot = q => { const [x, z] = bend(q[0], q[1]); return [+x.toFixed(2), +z.toFixed(2), ...q.slice(2)]; };
 const along = (wall, w) => strip(beside(line(wall), -Math.sign(w)*.2), w+Math.sign(w)*.2); // reaches a little into the houses, whose walls are straight pieces
-root.Quarters = { loop, strip, blocks: blocks.map(b => pieces(b, shops).flatMap(p => p[0] === yard.at[0] && p[1] === yard.at[1] ? yard.walls : [bend(...p)])), shops: shops.map(put), props: props.map(p => p.type === 'line' ? { ...p, a: spot(p.a), b: spot(p.b) } : put(p)), parked: parked.map(put),
+root.Quarters = { loop, strip, blocks: blocks.map(b => pieces(b, shops).flatMap(p => p[0] === yard.at[0] && p[1] === yard.at[1] ? yard.walls : [bend(...p)])).map(square), shops: shops.map(put), props: [...props.map(p => p.type === 'line' ? { ...p, a: spot(p.a), b: spot(p.b) } : put(p)), ...forecourt], parked: [...parked.map(put), ...cabs],
   lines: Object.fromEntries(Object.entries(lines).map(([k, l]) => [k, line(l)])), riders: riders.map(r => ({ ...r, at: spot(r.at) })), people: people.map(p => p.path ? { ...p, path: line(p.path) } : put(p)),
-  walks: [along([[227.6,-17],[190,-17.4]], 1.2), along([[331,-27],[290,-27.5],[268,-27.1]], -1.2), along([[121,118.5],[84,119.5],[41,119]], -1.2), along([[-5,119],[-30,120],[-52.4,119.5]], -1.2)],
-  landmarks: [{ kind: 'church', x: 204.2, z: -67.5, w: 16, n: [-1, 0], step: 1.8 }, { kind: 'theatre', x: 71, z: 7, w: 18, n: [0, -1], step: 1.6 }, { kind: 'palazzo', x: -29.6, z: 169.7, w: 17, n: [-1, 0], step: 1.6 }], // the middle of the front, how wide it is and how far its steps come out
+  walks: [Railway.platform(station), along([[227.6,-17],[190,-17.4]], 1.2), along([[331,-27],[290,-27.5],[268,-27.1]], -1.2), along([[121,118.5],[84,119.5],[41,119]], -1.2), along([[-5,119],[-30,120],[-52.4,119.5]], -1.2)],
+  landmarks: [{ kind: 'church', x: 204.2, z: -67.5, w: 16, n: [-1, 0], step: 1.8 }, { kind: 'theatre', x: 71, z: 7, w: 18, n: [0, -1], step: 1.6 }, { kind: 'palazzo', x: -29.6, z: 169.7, w: 17, n: [-1, 0], step: 1.6 }, { kind: 'station', ...station, w: 44, step: .4 }], station, // the middle of the front, how wide it is and how far its steps come out
   flags: [{ x: 60.2, z: 7, y: 4.6, kind: 'country' }, { x: 81.8, z: 7, y: 4.6, kind: 'town' }, { x: 208, z: 143, y: 4.6, kind: 'town' }],
   surfaces: [{ type: 'cobble', x0: 57.9, x1: 84.1, z0: -6.4, z1: 8 }, { type: 'asphalt', x0: -52, x1: 131, z0: 118, z1: 128.6 }, { type: 'gravel', x0: 42, x1: 87, z0: 128.6, z1: 146 }],
   sunk: [[174,-88,1.5,1.3,.05],[205,-22,1.8,1.4,.05],[232,-50,1.5,1.8,.05],[214,136,1.6,1.6,.05],[232,72,1.6,1.8,.05],[60,134,2,2,.06],[78,132,1.6,1.4,.06],[-56,140,1.5,1.9,.05],[128,160,1.6,2,.05],[336,60,1.6,2,.05]].map(spot),

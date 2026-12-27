@@ -13,7 +13,7 @@ from scipy.signal import butter, sosfiltfilt
 warnings.filterwarnings('ignore')
 SR = 24000
 # word: (when drivers call it, when people on foot say it, how many voices of each sex)
-WORDS = {'pane': ('', 'chant'), 'lavoro': ('', 'chant'), 'pace': ('', 'chant'), 'diritti': ('', 'chant'), 'unità': ('', 'chant'),
+WORDS = {'partenza': ('', 'depart'), 'carrozza': ('', 'depart'), 'signori': ('', 'depart'), 'pane': ('', 'chant'), 'lavoro': ('', 'chant'), 'pace': ('', 'chant'), 'diritti': ('', 'chant'), 'unità': ('', 'chant'),
   'attento': ('warn', 'warn near'), 'fermo': ('warn', 'warn'), 'piano': ('slow', 'slow near'), 'andiamo': ('angry', ''), 'avanti': ('angry', ''), 'basta': ('angry', ''), 'dai': ('angry slow', 'near slow'), 'pazzo': ('angry warn', 'near'),
   'madonna': ('shock angry', 'shock near'), 'mamma': ('shock', 'shock'), 'dio': ('shock', 'shock'), 'aspetta': ('', 'warn slow'), 'ciao': ('', 'hello'), 'salve': ('', 'hello'), 'signora': ('', 'hello'), 'guarda': ('', 'near'), 'ecco': ('', 'talk'), 'beh': ('', 'talk'), 'bravo': ('', 'talk'), 'scusa': ('', 'near'), 'permesso': ('', 'near'), 'perché': ('', 'talk'), 'grazie': ('', 'talk'), 'salute': ('', 'toast'), 'viva': ('', 'toast')}
 # feeling in EmoGator: (name, when drivers, when people, shortest, longest)
