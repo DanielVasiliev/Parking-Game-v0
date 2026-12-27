@@ -228,7 +228,7 @@ function player(s) {
     // From the driver's seat the glass goes, and the lamps turn dark: they fill the round openings in the nose, through which the road would show.
     cockpit(on) { inside = on; for (const c of body.children) { if (c.name === 'glass') c.visible = !on; if (c.name === 'corner') c.visible = on; if (c.name === 'head') c.material = on ? cloth : m.head; } lining.visible = on; },
     signal(dt, side) { const click = blink.step(dt, side); gauge.blink(Math.max(...blink.relay.lit)); return click; },
-    update(car, dt = 0, gear = 'D', mood = null) { const pane = glazing?.children[0]; if (pane) pane.visible = !mood?.open; gauge.set(Math.abs(car.speed)*3.6);
+    update(car, dt = 0, gear = 'D', mood = null) { const pane = glazing?.children[0]; if (pane) { const down = mood?.pane||0; pane.visible = down < 1; pane.position.y = -.42*down; } gauge.set(Math.abs(car.speed)*3.6);
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
       const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); back.copy(root.quaternion).invert(); jolt.step(dt, car.v, -car.w[1], local); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside, jolt, mood);

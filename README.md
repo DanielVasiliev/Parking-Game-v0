@@ -73,6 +73,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/horn.js         # what your horn does to people and to other drivers
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
+    node test/gesture.js      # the hand gesture works in every weather
     node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
 
