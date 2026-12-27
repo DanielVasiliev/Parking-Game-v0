@@ -40,7 +40,7 @@ try {
   await refused('impossible time', run(A, { time: 5 }), 422, 'run');
   await refused('time points that do not fit', run(A, { time: 80 }), 422, 'run');
   for (const parts of [{ park: 41, clean: 30, time: 20, smooth: 9 }, { park: 0, clean: 30, time: 20, smooth: 9 }, { park: 30.5, clean: 30, time: 20, smooth: 9 }, { park: 30, clean: 30, time: 20 }, null]) await refused('parts', run(A, { parts }), 422, 'run');
-  await refused('car', run(A, { car: 'tank' }), 422, 'run');
+  for (const car of ['tank', 'ev23']) await refused(`car ${car}`, run(A, { car }), 422, 'run');
   for (const name of ['', 'x', 'a'.repeat(17), '<b>hi</b>', 'a\u202Eb', '...', 'sh1t', null]) await refused(`name ${name}`, run(A, { name }), 422, 'name');
   await refused('no human check', run(A, { human: '' }), 403, 'human'); await refused('failed human check', run(A, { human: 'bad' }), 403, 'human');
   await refused('human check used twice', run(A, { human: 'ok2' }), 403, 'human');
@@ -56,8 +56,11 @@ try {
   assert.equal((await call('/top?board=nope')).status, 404);
   // one address cannot flood it
   let last; for (let i = 0; i < 25; i++) last = await call('/start', { board: 'home-1', player: A }, { from: '10.9.9.9' }); assert.equal(last.status, 429);
-  // the service and the game agree on the points for time
-  const sc = SCENARIOS[0], at = { x: sc.bay.x, z: sc.bay.z }, car = { heading: sc.bay.heading, corners: () => [[at.x, at.z], [at.x, at.z], [at.x, at.z], [at.x, at.z]] };
-  for (const time of [40, 60.1, 67.77, 74.25, 89.9, 110, 599]) { const g = Score.score({ finished: true, hits: [], rough: 0, walkTime: 0, scared: 0, time }, car, sc), q = await call('/score', run(randomUUID(), { parts: g.parts, time, ticket: ticket(A, 700) })); assert.equal(q.status, 200, `the game's own result at ${time} s`); }
+  // the service accepts what the game can give: every scenario, on the board js/leaderboard.js names, with each of its cars
+  const boards = Object.fromEntries([.../boards: \{([^}]*)\}/.exec(read('../../js/leaderboard.js'))[1].matchAll(/(\w+): '([\w-]+)'/g)].map(m => [m[1], m[2]]));
+  for (const sc of SCENARIOS) { const board = boards[sc.id], at = { x: sc.bay.x, z: sc.bay.z }, car = { heading: sc.bay.heading, corners: () => [[at.x, at.z], [at.x, at.z], [at.x, at.z], [at.x, at.z]] };
+    assert.ok(board, `a board for ${sc.id}`);
+    for (const id of sc.cars) for (const time of [sc.par*.75, sc.par+.1, sc.par+7.77, sc.par+14.25, sc.par+29.9, sc.par+50, sc.limit-1]) { const g = Score.score({ finished: true, hits: [], rough: 0, walkTime: 0, scared: 0, time }, car, sc), q = await call('/score', run(randomUUID(), { parts: g.parts, time, car: id, ticket: ticket(A, sc.limit+100, board) })); assert.equal(q.status, 200, `the game's own result on ${board} with ${id} at ${time} s`); }
+  }
   console.log('Score service: all checks passed');
 } finally { await mf.dispose(); }

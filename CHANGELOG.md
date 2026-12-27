@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 61 · The delivery van
+
+- A small delivery van takes the place of the family saloon: engine in the back, driver right over the front wheels, crates behind the seat and the shop's name on the sides.
+- It comes with a job of its own, the "Morning round": along the main street, round by the wine shop and up to the kerb in front of the grocer on the market square.
+- Each car now has its own route, its own best runs and its own top 10. The small car still drives home.
+
 ## 60 · Signs at the corners
 
 - Small enamel signs on the walls show the way to the church (Chiesa), the bank (Banco dei Commerci) and the station (Stazione) from 21 corners around town, the first one right at the start.

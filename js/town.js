@@ -120,15 +120,18 @@ const parked = [
   car(313.2, 202.2, E, 'city65', '#8c9a7c'), car(316.6, 172, .02, 'saloon66', '#c9c2b0'), car(279.6, 160.4, E-.2, 'city65', '#a63e33'), car(297.2, 303.8, 0, 'saloon66', '#35473d'), car(300.4, 303.9, .04, 'city65', '#cfc4a6'), car(5.6, 176.2, .1, 'city65', '#5f7a86'), car(95.6, 164.6, .03, 'saloon66', '#7d8a74'), car(95.8, 169.6, -.02, 'city65', '#b7a98a'), car(163.6, 188.6, .04, 'saloon66', '#6d5a4c')
 ];
 // The way home: over the crossing, up the winding alley and under the arch, across the church square, along the ridge and down to the small square, in one line.
-const bay = { x: 246.6, z: 83, heading: 1.274, length: 6.2, width: 2.2 }, into = (d, left = 0) => [bay.x+Math.sin(bay.heading)*d-Math.cos(bay.heading)*left, bay.z-Math.cos(bay.heading)*d-Math.sin(bay.heading)*left];
+const bay = { x: 246.6, z: 83, heading: 1.274, length: 6.2, width: 2.2 }, into = (d, left = 0, b = bay) => [b.x+Math.sin(b.heading)*d-Math.cos(b.heading)*left, b.z-Math.cos(b.heading)*d-Math.sin(b.heading)*left];
 const home = join([[[129.55,185.2],[129.5,181]], lane('campana', J.light, west, 8, 1), [[113.6,87.5],[112.8,80.6],[115.4,73.6]], lane('nord', church, J.ridge, 1, 7.5), lane('casa', J.ridge, [234,74.2], 7.5, 1), [[234.6,77.4],[236,80.4]], [into(-6.6, .7), into(-4.8, .4), into(-2.6, .3), into(.3, .25)]]);
+// The delivery: right along the main street, up past the bookseller, along the lane of the wine shop and down to the market, to the kerb in front of the grocer.
+const shop = { x: 306.2, z: 156.75, heading: E-.03, length: 5.6, width: 2.2 }, there = (d, left) => into(d, left, shop);
+const delivery = join([[[129.4,185.2],[129.2,181.2]], lane('corso', J.light, J.books, 10.5, 8), lane('libri', J.books, J.well, 8, 7.5), [[231.2,116],[232.8,114.4],[235.4,114.7]], lane('vino', J.well, J.garden, 13, 11), [[275.6,118.2],[277.6,117.5]], lane('orto', J.garden, [293,160], 9, 3), [there(-12.4, -1.9), there(-10.4, -1.1), there(-8.4, -.3), there(-6.4, .12), there(-3, .06), there(.4, 0)]]);
 // Things put down along walls: move each one out until it stands clear of the houses.
 { const ROOM = { pot: .36, scooter: .5, bicycle: .3, bench: .42, bin: .34, crate: .34, tyres: .46, drum: .4, timber: .6, cart: .75, basin: .3, pump: .35 };
   for (const p of [...props, ...parked]) { const room = ROOM[p.type]||(parked.includes(p) ? .95 : 0); if (!room || p.x === undefined || p.z > station.z) continue; let best = null;
     for (const b of blocks) for (let i = 0; i < b.length; i++) { const [a, c] = b[i], [d, e] = b[(i+1)%b.length], l = Math.hypot(d-a, e-c), t = Math.max(0, Math.min(1, ((p.x-a)*(d-a)+(p.z-c)*(e-c))/l/l)), x = a+(d-a)*t, z = c+(e-c)*t, far = Math.hypot(p.x-x, p.z-z); if (!best || far < best.far) { let n = [(e-c)/l, -(d-a)/l]; if (within(b, a+(d-a)*.5+n[0]*.2, c+(e-c)*.5+n[1]*.2)) n = [-n[0], -n[1]]; best = { far, x, z, n }; } }
     if (best.far < room || blocks.some(b => within(b, p.x, p.z))) { p.x = +(best.x+best.n[0]*room).toFixed(2); p.z = +(best.z+best.n[1]*room).toFixed(2); } }
   // Nothing stands where people drive.
-  const busy = Object.values(lines).map(l => [l, .7]).concat([[home, 1.05]]), LOOSE = new Set(['pot', 'bin', 'bench', 'bicycle', 'scooter', 'crate', 'drum', 'tyres', 'timber', 'board']);
+  const busy = Object.values(lines).map(l => [l, .7]).concat([[home, 1.05], [delivery, 1.05]]), LOOSE = new Set(['pot', 'bin', 'bench', 'bicycle', 'scooter', 'crate', 'drum', 'tyres', 'timber', 'board']);
   for (let i = props.length-1; i >= 0; i--) { const p = props[i]; if (LOOSE.has(p.type) && busy.some(([l, gap]) => { const s = nearest(l, [p.x, p.z]), [x, z] = part(l, s, s+.01)[0]; return Math.hypot(x-p.x, z-p.z) < gap+.7; })) props.splice(i, 1); } }
 
 
@@ -139,7 +142,7 @@ const tar = Object.keys(ways).filter(k => ways[k].tar).map(k => { const p = path
 const room = on('campana', .42), span = ways.campana.wide/2, vault = k => [room.x-room.u[1]*span*k, room.z+room.u[0]*span*k];
 
 root.Town = {
-  bay, home,
+  bay, home, shop, delivery,
   traffic: { lines, lights, riders, rally, people, meets: Object.values(path).flatMap(p => [p[0], p.at(-1)]) },
   // Someone in uniform rides in from the market, stops by the parked cars and writes them up. With at least one ticket given they wait at the "post" until
   // the player is within "near" metres, then ride on to the next stop and work there.
