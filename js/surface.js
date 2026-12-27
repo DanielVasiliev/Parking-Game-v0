@@ -28,7 +28,9 @@ const noise = (() => {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
 
-const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uDetailA: { value: null }, uDetailB: { value: null } };
+const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uSnowy: { value: 0 }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+// The ragged outline of a pothole, as a share of its radius. The shader below uses the same formula.
+const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.sin(a*9+x*3);
 
 // How open the sky is above each half metre of street, and how close the nearest wall is.
 function survey(city) {
@@ -37,19 +39,23 @@ function survey(city) {
   const rays = Array.from({ length: 16 }, (_, k) => [Math.cos(k*Math.PI/8), Math.sin(k*Math.PI/8)]);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (solid[i+j*w]) continue; let sky = 0, near = FAR;
     for (const [a, b] of rays) { let r = 1; for (; r < FAR; r++) { const x = Math.round(i+a*r), y = Math.round(j+b*r); if (x < 0 || y < 0 || x >= w || y >= h) { r = FAR; break; } if (solid[x+y*w]) break; } near = Math.min(near, r); const q = r*C; sky += r >= FAR ? 1 : q*q/(q*q+HIGH*HIGH); }
-    const o = (i+j*w)*4; d[o] = Math.sqrt(sky/16)*255; d[o+1] = Math.min(1, (near-.5)*C/1.6)*255; d[o+3] = 255; }
+    const o = (i+j*w)*4; d[o] = Math.sqrt(sky/16)*255; d[o+1] = Math.min(1, (near-.5)*C/1.6)*255; d[o+2] = near/FAR*255; d[o+3] = 255; }
   for (let j = 1; j < h-1; j++) for (let i = 1; i < w-1; i++) if (solid[i+j*w]) { let n = 0, a = 0; for (const k of [-1, 1, -w, w, -w-1, w+1, w-1, 1-w]) if (!solid[i+j*w+k]) { n++; a += d[(i+j*w+k)*4]; } if (n) d[(i+j*w)*4] = a/n; }
   const t = new T.DataTexture(d, w, h); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
   uniforms.uSky.value.dispose(); uniforms.uSky.value = t; uniforms.uArea.value.set(x0, z0, w*C, h*C);
 }
 
 // Close-up detail for things coloured by the game. "stuff" says what a face is made of:
-// 0 plain, 1 painted boards, 2 wood, 3 stone, 4 painted metal, 5 cloth, 6 bark.
+// 0 plain, 1 painted boards, 2 wood, 3 stone, 4 painted metal, 5 cloth, 6 bark, 7 slats of a shutter, 8 a ribbed metal gate, 9 a poster.
 const DETAIL = `
-varying vec3 vOwn, vOwnFacing; varying float vStuff; uniform sampler2D uDetailA, uDetailB;
-float detailOf(vec2 q) { int k = int(vStuff+.5); if (k == 0) return .5; if (k == 1) return texture2D(uDetailA, q*.95).r; if (k == 2) return texture2D(uDetailA, q*1.7).g; if (k == 3) return texture2D(uDetailA, q*.55).b; if (k == 4) return texture2D(uDetailB, q*.8).r; if (k == 5) return texture2D(uDetailB, q*5.).g; return texture2D(uDetailB, q*1.1).b; }
+varying vec3 vOwn, vOwnFacing; varying vec2 vSheet; varying float vStuff; uniform sampler2D uDetailA, uDetailB;
+// Slats in a frame: dark in the gaps, light on the lower edge. Far away it settles into an even tone instead of flickering.
+float slats(vec2 q) { vec2 e = min(q, 1.-q)*vec2(.48, 1.5); float bar = min(min(e.x-.062, e.y-.085), (abs(q.y-.46)-.03)*1.5), t = q.y*27., f = fract(t), far = clamp(fwidth(t)*1.6-.25, 0., 1.), s = mix(.42+1.05*smoothstep(.1, .3, f)*(1.-.42*f), .92, far); return mix(1., s, smoothstep(0., .006, bar))*(1.-.35*smoothstep(.012, 0., abs(bar))*(1.-far)); }
+float ribs(float y) { float t = y*13., far = clamp(fwidth(t)*1.4-.2, 0., 1.); return mix(.78+.34*sin(t*6.283)*.6+.12*smoothstep(.0, .2, fract(t)), .85, far); }
+float letters(vec2 q) { vec2 g = q*vec2(1., 2.7); float line = floor(g.y*9.), big = step(1.7, g.y)*step(g.y, 2.25), w = fract(sin(line*17.3)*41.)*.35, ink = step(.12, q.x)*step(q.x, .88-w)*step(.35, fract(g.y*9.))*step(.25, fract(q.x*(11.+line*1.7)+line*.37)); return 1.-.5*mix(ink*step(g.y, 1.45), step(.1, q.x)*step(q.x, .9)*step(.3, fract(q.x*4.3)), big)*step(.15, g.y); }
+float detailOf(vec2 q) { int k = int(vStuff+.5); if (k == 0) return .5; if (k == 1) return texture2D(uDetailA, q*.95).r; if (k == 2) return texture2D(uDetailA, q*1.7).g; if (k == 3) return texture2D(uDetailA, q*.55).b; if (k == 4) return texture2D(uDetailB, q*.8).r; if (k == 5) return texture2D(uDetailB, q*5.).g; if (k == 7) return slats(vSheet)*mix(.5, texture2D(uDetailA, q.yx*1.7).g, .45); if (k == 8) return ribs(vSheet.y)*mix(.5, texture2D(uDetailB, q*.8).r, .9); if (k == 9) return letters(vSheet)*mix(.5, texture2D(uDetailA, q*3.).b, .8); return texture2D(uDetailB, q*1.1).b; }
 vec2 detailAt() { vec3 a = abs(vOwnFacing); return a.y > .75 ? vOwn.xz : a.x > a.z ? vOwn.zy : vOwn.xy; }`;
-const WHAT = { boards: 1, wood: 2, stone: 3, metal: 4, cloth: 5, bark: 6 };
+const WHAT = { boards: 1, wood: 2, stone: 3, metal: 4, cloth: 5, bark: 6, louver: 7, ribs: 8, paper: 9 };
 // A guess from the colour alone, for the many small parts that nobody labelled.
 const guess = (() => { const h = {}; return c => { c.getHSL(h); return h.l < .42 && h.h > .02 && h.h < .15 && h.s > .16 ? 2 : h.s < .13 && h.l < .4 ? 4 : 0; }; })();
 const HEAD = `
@@ -57,7 +63,21 @@ varying vec3 vPlace, vFacing;
 #ifdef SKIN
 varying vec2 vShade;
 #endif
-uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce;
+uniform sampler2D uNoise, uSky; uniform vec4 uArea; uniform vec3 uBounce; uniform float uSnowy;
+#ifdef FLOOR
+uniform vec4 uHoles[6];
+#endif
+#if defined(WET) && defined(FLOOR)
+uniform vec3 uMirrorSky, uMirrorWall; uniform vec4 uLamps[6]; // lamps nearby: place and brightness
+// What a wet stone mirrors: walk along the reflected ray to the nearest house, then see whether it passes over the roof.
+vec3 street(vec3 from, vec3 dir, float soft) {
+  float flat_ = max(.02, length(dir.xz)), slope = max(dir.y, .0)/flat_, go = .6; vec2 way = dir.xz/flat_; float gap = 0.;
+  for (int i = 0; i < 12; i++) { gap = texture2D(uSky, (from.xz+way*go-uArea.xy)/uArea.zw).b*20.; go += max(.25, gap*.9); if (gap < .45) break; }
+  vec2 hit = from.xz+way*go; float high = slope*go, tone = texture2D(uNoise, floor(hit/5.)*.137).g, roof = 9.5+3.*tone, over = mix(smoothstep(.5, 5., high), smoothstep(roof-soft*5.-.4, roof+soft*3.+.4, high), smoothstep(1.6, .3, gap));
+  float tone2 = texture2D(uNoise, hit*.021).g; tone = mix(tone, tone2, .6); float rows = fract(high/3.2+.1), cols = fract((abs(way.x) > abs(way.y) ? hit.y : hit.x)/2.4), pane = step(.3, rows)*step(rows, .78)*step(.3, cols)*step(cols, .68);
+  return mix(uMirrorWall*mix(vec3(1.25, 1.05, .8), vec3(1.05, .72, .55), smoothstep(.35, .65, tone))*(.75+.5*tone)*(1.-.22*pane*(1.-soft))*1.45, uMirrorSky*1.15, over);
+}
+#endif
 #ifdef WALL
 uniform sampler2D uPeel, uBrick, uPeelRelief, uBrickRelief;
 #endif
@@ -66,8 +86,8 @@ const COLOR = {
   // Paint streaks, then cracked and patched plaster, then bare brick, worst near the ground.
   wall: `vec2 at = vMapUv; vec3 patches = texture2D(uNoise, at*.16).rgb; float fine = texture2D(uNoise, at*1.7).g;
   float damp = 1.-smoothstep(.1, 1.9, vShade.y+(fine-.5)*.9), wear = patches.r+damp*.2+(fine-.5)*.16;
-  float peel = smoothstep(.5, .6, wear), bare = smoothstep(.73, .76, wear+(patches.b-.5)*.3);
-  vec3 skin = mix(texture2D(map, at*2.).rgb, texture2D(uPeel, at*1.5).rgb, peel)*2.75, brick = texture2D(uBrick, at*2.2).rgb;
+  float peel = smoothstep(.57, .66, wear), bare = smoothstep(.8, .83, wear+(patches.b-.5)*.3);
+  vec3 skin = mix(texture2D(map, at*2.).rgb, texture2D(uPeel, at*1.5).rgb, peel)*2.3, brick = texture2D(uBrick, at*2.2).rgb;
   #ifdef RELIEF
   vec4 brickRelief = texture2D(uBrickRelief, at*2.2); float left = brickRelief.b;
   #else
@@ -77,17 +97,38 @@ const COLOR = {
   skin = mix(skin, mix(brick*1.15, mix(vColor, vec3(.62, .55, .44), .45)*dot(brick, vec3(1.25)), left), bare);
   float streak = texture2D(uNoise, vec2(at.x*2.6, at.y*.13)).b, grit = texture2D(map, at*7.3).g; // rain marks, and grain for close up
   diffuseColor.rgb *= skin*(1.-.34*damp*(.5+fine*.7))*(1.-.24*smoothstep(.5, .85, streak)*smoothstep(1.2, 5., vShade.y))*mix(1., .7+grit*1.1, .5);`,
-  ground: `vec3 rock = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= rock*vColor*mix(1., .62+texture2D(map, vMapUv*5.3).g*1.5, .3); vec3 patches = texture2D(uNoise, vPlace.xz*.043).rgb; float fine = texture2D(uNoise, vPlace.xz*.31).g;
+  ground: `
+  #ifdef LOOSE
+  { float thin = texture2D(uNoise, vPlace.xz*.35).g*.6+texture2D(uNoise, vPlace.xz*1.9).b*.4+(texture2D(map, vMapUv).g-.5)*.9; if (thin*.75+.12 < vShade.y) discard; } // the edge of a gravel patch is scattered stones
+  #endif
+  vec3 rock = texture2D(map, vMapUv).rgb; diffuseColor.rgb *= rock*vColor*mix(1., .62+texture2D(map, vMapUv*5.3).g*1.5, .3); vec3 patches = texture2D(uNoise, vPlace.xz*.043).rgb; float fine = texture2D(uNoise, vPlace.xz*.31).g;
   diffuseColor.rgb *= .7+patches.r*.46+fine*.14; vec3 wide = texture2D(uNoise, vPlace.zx*.0113+.37).rgb; diffuseColor.rgb *= mix(vec3(.93, .97, 1.02), vec3(1.09, 1.02, .92), wide.g);
   #ifdef FLOOR
   { float wall = texture2D(uSky, (vPlace.xz-uArea.xy)/uArea.zw).g, near = (1.-smoothstep(.02, .75, wall+(fine-.5)*.35))*smoothstep(.35, .7, patches.g+fine*.25); // dirt and a little moss where the street meets the houses
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.62, .6, .5), vec3(.62, .72, .42), smoothstep(.45, .7, patches.b)), near*.85); }
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*mix(vec3(.72, .69, .62), vec3(.70, .78, .52), smoothstep(.45, .7, patches.b)), near*.7); }
   #endif`,
   plain: `vec3 patches = texture2D(uNoise, (vPlace.xz+vPlace.yy*vec2(.7, .3))*.21).rgb; float fine = texture2D(uNoise, (vPlace.xz+vPlace.yy)*1.3).g;
   float detail = detailOf(detailAt()); diffuseColor.rgb *= (.8+.2*patches.r+.18*fine)*mix(1., detail*2., vStuff > .5 ? .8 : 0.);`,
   car: ''
 };
+// Old window glass: a dim room with curtains behind it, and the houses and sky across the street mirrored in it.
+// Vertex colour: red = lamp on, green = kind of curtain (above .95 none), blue = chance.
+const PANE = `
+varying vec2 vSheet; uniform vec3 uMirrorSky, uMirrorWall;`;
+const ROOM = `vec3 room; float lampOn = vColor.r;
+{ vec2 q = vSheet; float kind = vColor.g, luck = vColor.b, folds = .72+.2*sin(q.x*46.+luck*9.+sin(q.y*5.)*.5)+.1*sin(q.x*83.+luck*31.), side = min(q.x, 1.-q.x), open = kind < .45 ? .13+.1*luck+.07*q.y : kind < .7 ? .6 : 0., drape = kind > .95 ? 0. : smoothstep(open+.012, open-.012, side), lace = kind > .7 && kind < .95 ? step(q.y, .42+.15*luck) : 0.;
+  vec3 cloth = mix(vec3(.78, .72, .6), mix(vec3(.6, .36, .26), vec3(.42, .46, .36), step(.5, fract(luck*7.))), step(.62, fract(luck*3.3)));
+  vec3 inside = mix(vec3(.03, .027, .024), vec3(1., .62, .3)*(.55+.5*smoothstep(1.1, .1, length(q-vec2(.35+.3*luck, .85)))), lampOn);
+  room = mix(inside, cloth*folds*mix(.17, .95, lampOn), max(drape, lace*.8)); }
+diffuseColor.rgb = room*(1.-lampOn);`;
 const WEATHERED = `
+  #if defined(FLOOR) && !defined(POND)
+  for (int i = 0; i < 6; i++) { vec4 h = uHoles[i]; vec2 q = vPlace.xz-h.xy; float r = length(q); if (h.z > 0. && r < h.z*1.5) { float a = atan(q.y, q.x), edge = h.z*(1.+.13*sin(a*3.+h.x)+.08*sin(a*5.+h.x*1.7)+.05*sin(a*9.+h.x*3.)); 
+    #if defined(RELIEF) && defined(USE_NORMALMAP)
+    edge *= 1.18-.34*texture2D(normalMap, vNormalMapUv).b;
+    #endif
+    if (r < edge) discard; diffuseColor.rgb *= mix(.62, 1., smoothstep(edge, edge*1.3, r)); } }
+  #endif
   #if defined(RELIEF) && defined(USE_NORMALMAP)
   vec4 relief = texture2D(normalMap, vNormalMapUv); float high = relief.b;
   #else
@@ -95,21 +136,26 @@ const WEATHERED = `
   #endif
   float level = smoothstep(.5, .9, vFacing.y);
   #ifdef SNOW
-  float cover = level*clamp(smoothstep(.12, .62, patches.b*.75+fine*.35+(1.-high)*.4), 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb*.8, vec3(.8, .84, .88), cover);
+  float cover = level*clamp(smoothstep(.12, .62, patches.b*.75+fine*.35+(1.-high)*.4), 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb*.8, vec3(.5, .56, .64), cover);
+  #endif
+  #ifdef POND
+  float pool = 1.;
+  #elif defined(WET)
+  float pool = level*smoothstep(.5, .62, patches.b*.8+fine*.14+(1.-high)*.2);
   #endif
   #ifdef WET
-  float pool = level*smoothstep(.5, .62, patches.b*.8+fine*.14+(1.-high)*.2); diffuseColor.rgb *= mix(1., mix(.52, .34, pool), .35+.65*level);
+  diffuseColor.rgb *= mix(1., mix(.52, .34, pool), .35+.65*level);
   #endif
 `;
 const patch = (kind, o) => shader => {
   uniforms.uDetailA.value = maps.detailA; uniforms.uDetailB.value = maps.detailB; Object.assign(shader.uniforms, uniforms);
   if (kind === 'wall') Object.assign(shader.uniforms, { uPeel: { value: maps.peel }, uBrick: { value: maps.brick }, uPeelRelief: { value: maps.peelRelief }, uBrickRelief: { value: maps.brickRelief } });
   shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-varying vec3 vPlace, vFacing, vOwn, vOwnFacing; attribute float stuff; varying float vStuff;
+varying vec3 vPlace, vFacing, vOwn, vOwnFacing; attribute float stuff; varying float vStuff; varying vec2 vSheet;
 #ifdef SKIN
 attribute vec2 shade; varying vec2 vShade;
 #endif`).replace('#include <project_vertex>', `#include <project_vertex>
-vOwn = position; vOwnFacing = normal; vStuff = stuff;
+vOwn = position; vOwnFacing = normal; vStuff = stuff; vSheet = uv;
 { vec4 q = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
 q = instanceMatrix*q;
@@ -119,11 +165,15 @@ vPlace = (modelMatrix*q).xyz; vFacing = inverseTransformDirection(transformedNor
 vShade = shade;
 #endif
 }`);
-  let f = shader.fragmentShader.replace('#include <common>', '#include <common>'+HEAD+(kind === 'plain' ? DETAIL : o.dust ? '\nvarying vec3 vOwn;' : ''));
+  let f = shader.fragmentShader.replace('#include <common>', '#include <common>'+HEAD+(kind === 'plain' ? DETAIL : kind === 'pane' ? PANE : o.dust || o.settle ? '\nvarying vec3 vOwn;' : ''));
   // Road dust low on the paint of a car, thinning out towards the windows.
-  if (o.dust) f = f.replace('#include <color_fragment>', `#include <color_fragment>
-float dust = (1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.5+.07*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, dust);');
-  if (kind !== 'car') {
+  if (o.dust || o.settle) f = f.replace('#include <color_fragment>', `#include <color_fragment>
+float dust = ${o.settle ? '0.*' : ''}(1.-smoothstep(.16, .78, vOwn.y+(texture2D(uNoise, vOwn.zy*vec2(.55, .3)).g-.5)*.5))*.5+.07*texture2D(uNoise, vOwn.zx*.9).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .155, .1), dust);
+float lying = uSnowy*smoothstep(.62, .86, vFacing.y+(texture2D(uNoise, vOwn.zx*.8).r-.5)*.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .64), lying);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, max(dust, lying));');
+  if (kind === 'pane') f = f.replace('#include <color_fragment>', ROOM).replace('#include <opaque_fragment>', `{ vec3 look = normalize(vViewPosition), wavy = normalize(normal+vec3(sin(vSheet.y*9.+vColor.b*40.), sin(vSheet.x*7.+vColor.b*70.), 0.)*.012), back = inverseTransformDirection(reflect(-look, wavy), viewMatrix); float slope = back.y/max(.05, length(back.xz)), rim = .06+.94*pow(1.-clamp(dot(look, wavy), 0., 1.), 4.), sky = smoothstep(.55, .72, slope+vShade.y*.09+.12*sin(vPlace.x*.9+vPlace.z*.7+back.x*6.));
+  outgoingLight = outgoingLight*(1.-rim*.8)+room*lampOn*1.15+mix(uMirrorWall*(.8+.2*sin(back.x*17.)), uMirrorSky, sky)*rim*(1.-lampOn*.6); }
+#include <opaque_fragment>`);
+  else if (kind !== 'car') {
     f = f.replace('#include <map_fragment>', COLOR[kind]+(kind === 'wall' ? '' : WEATHERED));
     if (kind !== 'plain') f = f.replace('#include <color_fragment>', '');
     else f = f.replace('#include <map_fragment>', '');
@@ -151,7 +201,7 @@ roughnessFactor = mix(roughnessFactor, mix(.3, .04, pool), level);
   }
   if (kind === 'plain') f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef RELIEF
-if (vStuff > .5) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dFdx(detail), hy = dFdy(detail); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*.006); }
+if (vStuff > .5 && vStuff < 6.5) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = dFdx(detail), hy = dFdy(detail); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2)*.006); }
 #endif`);
   // Skylight only reaches where the sky is in view. The rest gets warm light off the walls.
   shader.fragmentShader = f.replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -164,20 +214,25 @@ close *= mix(.5, 1., smoothstep(0., 1., spot.g));
 #endif
 reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedLight.indirectSpecular *= mix(uBounce*.45, vec3(1.), open)*close; reflectedLight.directDiffuse *= mix(1., close, .3);
 #if defined(WET) && !defined(WALL)
-reflectedLight.indirectSpecular *= 1.+level*(.6+1.7*pool);
+#ifdef FLOOR
+{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, normalize(mix(up, vec3(0., 1., 0.), .45+.5*pool))); ray.y = abs(ray.y);
+float glance = pow(1.-clamp(-eye.y, 0., 1.), 4.); vec3 seen = street(vPlace, ray, 1.-pool); // a lamp draws out into a long streak
+for (int i = 0; i < 6; i++) if (uLamps[i].w > 0.) { vec3 to = uLamps[i].xyz-vPlace; float far = length(to); to /= far; vec2 a = normalize(ray.xz), b = normalize(to.xz); float aside = 1.-dot(a, b), rise = abs(ray.y-to.y); float wide = mix(.012, .0016, pool); seen += vec3(1., .62, .3)*uLamps[i].w*exp(-aside/wide)*exp(-rise*rise/mix(.06, .012, pool))*mix(2.2, 5., pool); }
+reflectedLight.indirectSpecular = seen*level*mix(.05+.5*glance*(.35+.65*high), .1+.85*glance, pool); }
+#endif
 #endif
 }`);
 };
 // kind: wall, ground, plain (vertex colours only) or car. Options: skin (mesh made by Skin), floor, snow, wet.
 function shade(m, kind = 'car', o = {}) {
-  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet', 'dust']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
-  m.defines = { ...m.defines, ...flags }; m.onBeforeCompile = patch(kind, o); m.customProgramCacheKey = () => kind+Object.keys(flags); return m;
+  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet', 'dust', 'loose', 'pond']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
+  m.defines = { ...m.defines, ...flags }; m.onBeforeCompile = patch(kind, o); m.customProgramCacheKey = () => kind+Object.keys(flags)+(o.settle ? 'settle' : ''); return m;
 }
 
 // A soft dark patch for the ground under a car or a person.
 let spot; const under = (w, l, y = .045, strength = 1) => {
-  spot ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, '#0a0705e0'); q.addColorStop(.55, '#0a070590'); q.addColorStop(1, '#0a070500'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+  spot ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, '#080604f4'); q.addColorStop(.5, '#080604c0'); q.addColorStop(1, '#0a070500'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
   const geo = new T.PlaneGeometry(w, l).rotateX(-Math.PI/2).translate(0, y, 0); return { geo, mat: new T.MeshBasicMaterial({ map: spot, transparent: true, opacity: strength, depthWrite: false }) };
 };
-window.Surface = { WHAT, guess, DETAIL, load, maps, quality, sharpen, survey, uniforms, shade, under };
+window.Surface = { ragged, WHAT, guess, DETAIL, load, maps, quality, sharpen, survey, uniforms, shade, under };
 })();

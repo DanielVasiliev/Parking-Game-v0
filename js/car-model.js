@@ -16,6 +16,10 @@ class Parts { // collects simple shapes into one mesh
   }
   box(x, y, z, w, h, d, color, ry = 0) { return this.add(new T.BoxGeometry(w, h, d), color, new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); }
   disc(x, y, z, r, d, color, axis = 'z', seg = 18) { const m = new T.Matrix4(); if (axis === 'z') m.makeRotationX(Math.PI/2); else if (axis === 'x') m.makeRotationZ(Math.PI/2); return this.add(new T.CylinderGeometry(r, r, d, seg), color, m.setPosition(x, y, z)); }
+  join(geo, tint) { // a finished shape with its own colours, multiplied by a tint
+    const o = this.p.length/3, k = new T.Color(tint||'#fff'), C = geo.attributes.color, n = C.count; for (const v of geo.attributes.position.array) this.p.push(v); for (const v of geo.attributes.normal.array) this.n.push(v);
+    for (let i = 0; i < n; i++) { this.c.push(C.getX(i)*k.r, C.getY(i)*k.g, C.getZ(i)*k.b); this.s.push(0); } for (const i of geo.index.array) this.i.push(i+o); return this;
+  }
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('stuff', new T.Uint8BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
 }
 
@@ -68,7 +72,7 @@ function shell(s) {
 // Detailed bodies made by tools/cars.mjs. A car whose "look" names a model uses it once loaded, otherwise the drawn shape below.
 const models = {};
 async function load(progress) {
-  const names = [...new Set(Object.values(CARS).map(s => s.look.model).filter(Boolean))]; let done = 0;
+  const names = [...new Set(Object.values(CARS).map(s => s.look.model).filter(Boolean)), 'scooter']; let done = 0;
   await Promise.all(names.map(async name => { try { const r = await fetch(`models/${name}.bin`); if (!r.ok) throw new Error(r.status); models[name] = unpack(await r.arrayBuffer()); } catch (e) { console.warn('Car model missing:', name, e); } progress?.(++done/names.length); }));
 }
 function unpack(data) {
@@ -122,6 +126,18 @@ function build(s, level = 0) {
   return { ...b, seats: seating(new Parts, s, level > 0).geo(), trim: trim.geo(), head: head.geo(), tail: tail.geo() };
 }
 
+// Number plates: black with pale digits. Where they sit on each model: centre, size, how far they lean back, one line or two.
+const SIGNS = { saloon: [[0, .63, 3.321, .32, .10, 0, 1, 1], [0, .40, -.880, .29, .075, 0, -1, 1]], fiat500: [[0, .526, 2.337, .235, .165, .42, 1, 2]] };
+let digits = null, signMat = null;
+function signs(s, n) {
+  const list = SIGNS[models[s.look.model] && s.look.model]; if (!list) return null; const ALL = 16;
+  if (!digits) { const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#121211'; g.fillRect(0, 0, 512, 1024); g.fillStyle = '#dcd8c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < ALL; i++) { const no = String(214037+i*48611%700000).padStart(6, '0'), y = i*64+34; g.font = '700 50px "Helvetica Neue", Arial, sans-serif'; g.fillText(no.slice(0, 2)+' '+no.slice(2), 160, y, 280); g.font = '700 31px "Helvetica Neue", Arial, sans-serif'; g.fillText(no.slice(0, 2), 416, y-17); g.fillText(no.slice(2), 416, y+14, 92); }
+    digits = new T.CanvasTexture(c); digits.colorSpace = T.SRGBColorSpace; digits.anisotropy = 4; signMat = Surface.shade(new T.MeshStandardMaterial({ map: digits, roughness: .55 })); }
+  const g = new T.BufferGeometry, p = [], q = [], u = [], ix = [], zf = -s.wheelbase*(1-s.frontWeight), v = 1-(n%ALL+1)/ALL, h = 1/ALL;
+  for (const [x, y, z, w, t, lean, dir, rows] of list) { const o = p.length/3, sn = Math.sin(lean), cs = Math.cos(lean), [u0, u1] = rows === 2 ? [.70, .925] : [.03, .595]; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x+a*dir*w/2, y+b*t/2*cs, zf+z-b*t/2*sn*dir); q.push(0, sn, cs*dir); u.push(a < 0 ? u0 : u1, v+h*(b < 0 ? .03 : .97)); } ix.push(o, o+1, o+2, o, o+2, o+3); }
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); const m = new T.Mesh(g, signMat); m.userData.shared = true; return m;
+}
+
 // Two wipers on the slope of the windscreen. They rest flat at its foot and sweep together in rain and snow.
 let swept = 0, wiping = false;
 function tick(dt, weather) { const on = weather === 'rain' || weather === 'snow', pace = weather === 'snow' ? .75 : 1.1; if (on) { swept += dt*pace; wiping = true; } else { swept = 0; wiping = false; } }
@@ -166,7 +182,7 @@ function player(s) {
   stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false;
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .012, 8, 28), new T.MeshStandardMaterial({ color: '#1b1714', roughness: .5 })), bar = new T.Mesh(new T.BoxGeometry(.37, .025, .012), ring.material), post = new T.Mesh(new T.BoxGeometry(.025, .19, .012), ring.material); post.position.y = -.095;
   rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; body.add(tilt);
-  const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g);
+  const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); }
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
@@ -190,10 +206,11 @@ function parked(list, specs, city) {
     const place = p => { const e = .8, c = Math.cos(p.heading), n = Math.sin(p.heading), y = city.ground(p.x, p.z), a = (city.smooth(p.x+n*e, p.z-c*e)-city.smooth(p.x-n*e, p.z+c*e))/(2*e), b = (city.smooth(p.x+c*.5, p.z+n*.5)-city.smooth(p.x-c*.5, p.z-n*.5)); return new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan(a), -p.heading, Math.atan(b), 'YXZ')).setPosition(p.x, y, p.z); }, mats4 = mine.map(place), meshes = [];
     for (const [n, geo] of Object.entries(all)) { const im = new T.InstancedMesh(geo, m[n === 'wheels' ? 'trim' : n], mine.length); mats4.forEach((q, i) => { im.setMatrixAt(i, q); if (n === 'paint') im.setColorAt(i, new T.Color(mine[i].paint)); }); im.castShadow = n === 'paint' || n === 'wheels'; im.receiveShadow = true; im.frustumCulled = false; meshes.push(im); group.add(im); }
     { const u = Surface.under(s.width*1.45, s.length*1.16), im = new T.InstancedMesh(u.geo.translate(0, 0, (g.z0+g.z1)/2), u.mat, mine.length); mats4.forEach((q, i) => im.setMatrixAt(i, q)); im.frustumCulled = false; meshes.push(im); group.add(im); }
-    kinds.push({ mine, place, meshes });
+    const tags = mine.map((p, i) => { const x = signs(s, 1+i*3+kinds.length*2); if (x) { x.matrixAutoUpdate = false; x.matrix.copy(mats4[i]); group.add(x); } return x; });
+    kinds.push({ mine, place, meshes, tags });
   }
   // Follow the physics: "now" is the city whose obstacles hold each car's current place.
-  group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = o.pose ? new T.Matrix4().compose(new T.Vector3(...o.pose.p), new T.Quaternion(...o.pose.q), new T.Vector3(1, 1, 1)) : k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
+  group.follow = (now, all) => { for (const k of kinds) { let any = false; k.mine.forEach((p, i) => { const o = now.obstacles.find(o => o.parked === p); if (!all && !(o.moved || o.body.awake)) return; o.moved = false; any = true; const q = o.pose ? new T.Matrix4().compose(new T.Vector3(...o.pose.p), new T.Quaternion(...o.pose.q), new T.Vector3(1, 1, 1)) : k.place({ x: o.x, z: o.z, heading: o.a }); for (const im of k.meshes) im.setMatrixAt(i, q); if (k.tags[i]) { k.tags[i].matrix.copy(q); k.tags[i].matrixWorldNeedsUpdate = true; } }); if (any) for (const im of k.meshes) im.instanceMatrix.needsUpdate = true; } };
   return group;
 }
 // A car driven by someone else: shared shapes, own paint, turning axles.
@@ -203,12 +220,13 @@ function mover(s, paint, dark, look = 0) {
   const g = new T.Group, p = Surface.shade(kit.m.paint.clone(), 'car', { dust: true }); p.color.set(paint); const head = kit.m.head.clone(), tail = kit.m.tail.clone(); head.emissiveIntensity = dark ? 2 : 0; tail.emissiveIntensity = dark ? .5 : 0;
   for (const n of PARTS) { if (!kit.g[n]) continue; const m = { ...kit.m, paint: p, head, tail }[n], x = new T.Mesh(kit.g[n], m); x.userData.shared = true; x.castShadow = n === 'paint'; x.receiveShadow = true; g.add(x); }
   const wipe = wipers(s, kit.g.glass, kit.m.trim), shift = look*.37; if (wipe) g.add(wipe.g);
-  { const who = driver(s, 1, look); if (who) g.add(who); }
+  { const who = driver(s, 1, look); if (who) g.add(who); } { const x = signs(s, 5+look*3); if (x) g.add(x); }
   { const x = new T.Mesh(kit.under.geo, kit.under.mat); x.userData.shared = true; x.position.z = (kit.g.z0+kit.g.z1)/2; g.add(x); }
   const axles = [kit.g.zf, kit.g.zr].map(z => { const x = new T.Mesh(kit.axle, kit.m.trim); x.userData.shared = true; x.position.set(0, s.radius, z); x.castShadow = true; g.add(x); return x; });
   return { g, update(city, o, turn) { const n = Math.sin(o.a), c = Math.cos(o.a), f = s.wheelbase/2, y1 = city.ground(o.x+n*f, o.z-c*f), y0 = city.ground(o.x-n*f, o.z+c*f), side = city.smooth(o.x+c*.5, o.z+n*.5)-city.smooth(o.x-c*.5, o.z-n*.5); if (o.pose) { g.position.set(...o.pose.p); g.quaternion.set(...o.pose.q); } else { g.position.set(o.x, (y0+y1)/2, o.z); g.rotation.set(Math.atan2(y1-y0, s.wheelbase), -o.a, Math.atan(side), 'YXZ'); } wipe?.set(shift); for (const a of axles) a.rotation.x = -turn/s.radius; } };
 }
 // Where the exhaust pipe ends, in the car's own space on the ground.
 const pipe = s => [-s.width*.2, s.radius*.72+.02, s.wheelbase*s.frontWeight+(s.length-s.wheelbase)/2+.03];
-window.CarModel = { load, tick, pipe, player, parked, mover, Parts };
+const scooter = level => models.scooter?.[level];
+window.CarModel = { scooter, load, tick, pipe, player, parked, mover, Parts };
 })();

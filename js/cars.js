@@ -15,7 +15,7 @@ root.CARS = {
     rideHz: 1.25, damping: .26, travel: .085, antiRoll: .35, maxSteer: .6, lockTurns: 290, tyreGrip: .87, cornering: 22,
     brakeForce: 8000, brakeBias: .6, dragArea: .8,
     engine: { idle: 750, stall: 1900, redline: 5600, curve: [[700,68],[1800,92],[3000,106],[4400,98],[5600,76]], gears: [3.75,2.3,1.49,1], reverse: 3.9, final: 4.1, multiply: 1.3, creep: 12, drag: 18, inertia: .12, shiftUp: [2300,5000], shiftDown: [1200,2500], shiftTime: .4, cylinders: 4 },
-    look: { paint: '#b9c49c', nose: .8, hood: .88, deck: .9, tail: .84, ws: [-.72,-.3], rw: [.78,1.2], roof: 1.39, chrome: true, lamps: 'round', square: .8 }
+    look: { paint: '#b9c49c', nose: .8, hood: .88, deck: .9, tail: .84, ws: [-.72,-.3], rw: [.78,1.2], roof: 1.39, chrome: true, lamps: 'round', square: .8, model: 'saloon' }
   },
   coupe68: {
     name: 'Big coupe', note: 'Heavy, soft springs, V8, drum brakes', drive: 'rear',
@@ -50,9 +50,9 @@ root.WEATHER = {
   snow: { name: 'Snow', grip: { asphalt: .38, cobble: .36, pavement: .36, gravel: .4, iron: .25 }, fog: .02, note: 'Very little grip' }
 };
 root.TIMES = {
-  sunrise: { name: 'Sunrise', sun: [.85,.24,-.35], light: '#ffdcb8', power: 2, sky: '#8db0c6', low: '#f6e2cc', ambient: 1.35, ground: '#706660' },
-  noon: { name: 'Noon', sun: [.35,.9,.4], light: '#fff6e4', power: 2.7, sky: '#7fabc9', low: '#e6e9de', ambient: 1.6, ground: '#8a8378' },
-  sunset: { name: 'Sunset', sun: [-.5,.5,.55], light: '#ffd3a0', power: 2.5, sky: '#8fa6b4', low: '#f3dfb8', ambient: 1.35, ground: '#75685a' },
+  sunrise: { name: 'Sunrise', sun: [.85,.3,-.35], light: '#ffdcbc', power: 4.4, sky: '#7ba8cf', low: '#f6e9da', ambient: 2.1, ground: '#847b72' },
+  noon: { name: 'Noon', sun: [.35,.9,.4], light: '#fff1d8', power: 5, sky: '#659fd0', low: '#e8f0f0', ambient: 2.1, ground: '#8a8378' },
+  sunset: { name: 'Sunset', sun: [-.5,.5,.55], light: '#ffe0be', power: 4.7, sky: '#6f9fc8', low: '#f3ece0', ambient: 2.2, ground: '#8a7d6e' },
   night: { name: 'Night', sun: [-.4,.7,.4], light: '#9db7ff', power: .35, sky: '#0a1026', low: '#26304f', ambient: .5, ground: '#1c2030', dark: true }
 };
 })(typeof module === 'undefined' ? window : module.exports);

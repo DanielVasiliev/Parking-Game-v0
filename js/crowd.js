@@ -78,9 +78,10 @@ function bike(paint) { const k = new Parts; wheelRing(k, -.52, .33); wheelRing(k
 function view(traffic, city, dark) {
   const root = new T.Group, mat = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 'plain'), X = { q: new T.Quaternion }, figures = new Map, ground = (x, z) => city.ground(x, z);
   const figure = p => { if (!kit) return null; if (!figures.has(p)) figures.set(p, new Figure(root, p.look, cloth())); return figures.get(p); };
+  const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
   const riders = traffic.riders.map((a, i) => {
     if (a.spec) { const m = CarModel.mover(a.spec, a.paint, dark, a.driver); root.add(m.g); return { a, m }; }
-    const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a); const body = new T.Mesh(k.geo(), mat); body.castShadow = true; g.add(body); root.add(g); const u = Surface.under(.75, .6, .03, .8); g.add(new T.Mesh(u.geo, u.mat));
+    const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); const u = Surface.under(.75, .6, .03, .8); g.add(new T.Mesh(u.geo, u.mat));
     return { a, g };
   });
   function draw(p, pose, eye, seated) {

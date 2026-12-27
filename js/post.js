@@ -2,6 +2,18 @@
 // The scene is drawn to the screen as before, then its picture is copied, blurred small, and laid over once.
 (function () {
 'use strict';
+// Every surface goes through this curve: soft highlights, faded blacks, cool shade and creamy sun, like an old colour slide.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = max(color, 0.)*toneMappingExposure*vec3(.97, 1., 1.085); c = c*(2.1*c+.05)/(c*(2.02*c+.72)+.13); float l = dot(c, vec3(.3, .59, .11));
+  c = mix(vec3(l), c, .88); c *= mix(vec3(.95, .995, 1.075), vec3(1., 1., .99), smoothstep(.05, .6, l)); return clamp(c*.985+vec3(.0065, .0075, .0085)*(1.-l), 0., 1.); }`);
+// Fog is normally laid over the finished colour. Give it the same curve, so that far houses melt into the sky behind them.
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `
+  #ifdef TONE_MAPPING
+  vec3 far_ = faded(linearToOutputTexel(vec4(toneMapping(pow(fogColor, vec3(2.2))), 1.)).rgb);
+  #else
+  vec3 far_ = faded(fogColor);
+  #endif
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, far_, fogFactor);`);
 const T = THREE, scene = new T.Scene, camera = new T.Camera, quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; scene.add(quad);
 const pass = (fragmentShader, uniforms, o) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms, fragmentShader: 'varying vec2 at; '+fragmentShader, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }', ...o });
 const bright = pass(`uniform sampler2D map; uniform vec2 px;
@@ -11,7 +23,7 @@ void main() { vec3 c = texture2D(map, at).rgb*.227; c += (texture2D(map, at+px*1
 // Laid over the picture as: glow and grain added, the picture multiplied by alpha.
 const film = pass(`uniform sampler2D map; uniform vec2 px; uniform float seed, glow;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-void main() { vec2 m = at-.5; float grain = hash(floor(gl_FragCoord.xy/px.x)+seed)-.5; gl_FragColor = vec4(texture2D(map, at).rgb*vec3(1., .92, .76)*glow+max(grain, 0.)*.035, 1.-.3*smoothstep(.16, .62, dot(m, m)*1.25)-max(-grain, 0.)*.07); }`,
+void main() { vec2 m = at-.5; float grain = hash(floor(gl_FragCoord.xy/px.x)+seed)-.5; gl_FragColor = vec4(texture2D(map, at).rgb*vec3(1., .95, .86)*glow+max(grain, 0.)*.02, 1.-.22*smoothstep(.16, .62, dot(m, m)*1.25)-max(-grain, 0.)*.045); }`,
   { map: { value: null }, px: { value: new T.Vector2(1, 1) }, seed: { value: 0 }, glow: { value: .3 } }, { transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
 let shot = null, a, b; const size = new T.Vector2, corner = new T.Vector2;
 function fit() {

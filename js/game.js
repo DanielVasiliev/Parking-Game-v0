@@ -2,8 +2,9 @@
 'use strict';
 const T = THREE, $ = i => document.getElementById(i), { Vehicle, clamp, rot } = Physics, sc = City.SCENARIOS[0], DT = 1/300;
 // Faded, slightly yellow film look, added to the end of every material.
-T.ShaderChunk.colorspace_fragment += `
-{ vec3 k = min(gl_FragColor.rgb, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.1,.99,.8), .32); k = mix(k, k*k*(3.-2.*k), .22); k = k*vec3(1.01,.96,.87)*.96+vec3(.05,.04,.024); gl_FragColor.rgb = k; }`;
+T.ShaderChunk.colorspace_pars_fragment += `
+vec3 faded(vec3 c) { vec3 k = min(c, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.1,.99,.8), .32); k = mix(k, k*k*(3.-2.*k), .22); return k*vec3(1.01,.96,.87)*.96+vec3(.05,.04,.024); }`;
+T.ShaderChunk.colorspace_fragment += '\ngl_FragColor.rgb = faded(gl_FragColor.rgb);';
 
 let save = { pick: { car: sc.car, weather: sc.weather, time: sc.time }, best: 0, mute: false, level: 'auto' };
 try { const s = JSON.parse(localStorage.getItem('parking-sim')||'{}'); save = { ...save, ...s, pick: { ...save.pick, ...s.pick } }; } catch {}
@@ -11,7 +12,7 @@ if (!sc.cars.includes(save.pick.car)) save.pick.car = sc.car;
 const store = () => { try { localStorage.setItem('parking-sim', JSON.stringify(save)); } catch {} };
 
 const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+gl.shadowMap.enabled = true; gl.toneMapping = T.CustomToneMapping; gl.toneMappingExposure = 1; gl.shadowMap.type = T.PCFSoftShadowMap;
 // Graphics levels. "ratio" caps how many real pixels are drawn per screen pixel.
 const LEVELS = {
   auto: { name: 'Auto', note: 'Sharp, and eases off if your device slows down', ratio: 1.75, film: true, relief: true, shadow: 2048, sharp: 8, eases: true },
@@ -36,7 +37,10 @@ function setup() { // (re)build the street when the conditions change, and put t
     if (world) { scene.remove(world.root); world.dispose(); env?.dispose(); }
     built = key; world = World.build(city, WEATHER[p.weather], TIMES[p.time], p.weather); scene.add(world.root);
     scene.fog = new T.FogExp2(world.haze, world.density); scene.background = world.haze;
-    const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
+    const sky = new T.Scene; const d = new T.Mesh(world.dome.geometry, world.dome.material); sky.add(d); { // what shines also mirrors the street: houses around, stones below
+      const wall = new T.CylinderGeometry(10, 10, 9, 24, 3, true), c = [], P = wall.attributes.position, tone = new T.Color; for (let i = 0; i < P.count; i++) { const k = Math.round(Math.atan2(P.getX(i), P.getZ(i))*3.8); tone.set(['#c79a62','#b5745c','#8d7355','#d6c8a6','#5d4c3a'][((k%5)+5)%5]).multiplyScalar(world.dark ? .05 : P.getY(i) < -1 ? .28 : .5); c.push(tone.r, tone.g, tone.b); } wall.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+      const floor = new T.Mesh(new T.CircleGeometry(10.5, 24).rotateX(-Math.PI/2).translate(0, -1.2, 0), new T.MeshBasicMaterial({ color: world.dark ? '#0b0c10' : p.weather === 'snow' ? '#c9ced4' : '#5b564e', toneMapped: false })); sky.add(new T.Mesh(wall, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, toneMapped: false })), floor); }
+    env = pmrem.fromScene(sky, .03, 1, 1000); scene.environment = env.texture;
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
   Crash.start(city); others.follow(city, true);
