@@ -6,12 +6,12 @@
 
 // A board is one version of one route. When a route or its scoring changes, add a new board (home-2) and point
 // js/leaderboard.js at it, so old scores are not compared with new ones. par and limit repeat js/city.js.
-// fastest: quicker than anybody could drive it, in seconds from green.
+// fastest: quicker than anybody could drive it, in seconds from green. cars: the ones this route is driven with.
 const BOARDS = {
-  'home-1': { par: 60, limit: 600, fastest: 32 }, // to the church square, up to version 54
-  'home-2': { par: 60, limit: 600, fastest: 32 }
+  'home-1': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }, // to the church square, up to version 54
+  'home-2': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }
 };
-const CARS = ['city65', 'saloon66', 'coupe68', 'hatch94', 'ev23'], WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
+const WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
 const TICKET_LIFE = 60*60*1000, SLACK = 1; // a drive is posted within the hour; clocks may differ by a second
 const RUDE = /fuck|shit|cunt|nigg|fagg|bitch|whore|rape|nazi|hitler|porn|penis|vagina|cazzo|puttan|хуй|пизд|бляд/;
@@ -49,7 +49,7 @@ function checkRun(b, board, elapsed) {
   if (typeof t !== 'number' || !(t >= board.fastest && t <= board.limit+1) || t > elapsed+SLACK) refuse(422, 'run');
   const points = 20*Math.min(1, Math.max(0, 1-(t-board.par)/30));
   if (Math.abs(points-p.time) > .51) refuse(422, 'run');
-  if (!CARS.includes(b.car) || !WEATHER.includes(b.weather) || !LIGHT.includes(b.light)) refuse(422, 'run');
+  if (!board.cars.includes(b.car) || !WEATHER.includes(b.weather) || !LIGHT.includes(b.light)) refuse(422, 'run');
 }
 
 async function human(env, token) {
