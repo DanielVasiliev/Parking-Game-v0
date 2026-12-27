@@ -23,7 +23,7 @@ let quality, tired = false; // tired: Auto has found this device too slow for th
 function setLevel() { const { ratio, relief, shadow, sharp } = LEVELS[save.level === 'auto' && tired ? 'low' : save.level]; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
-let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke;
+let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, guide;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
 
 function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
@@ -42,6 +42,7 @@ function setup() { // (re)build the street when the conditions change, and put t
   Crash.start(city); others.follow(city, true);
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
+  if (guide) { scene.remove(guide.mesh); guide.dispose(); } guide = Guide.make(city, sc, along, turnAt); scene.add(guide.mesh);
   if (model) scene.remove(model.root);
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
@@ -68,9 +69,9 @@ const MAP = { ArrowUp: 'gas', w: 'gas', ArrowDown: 'brake', s: 'brake', ' ': 'br
 addEventListener('keydown', e => { if (mode !== 'drive' || e.ctrlKey || e.metaKey) return; if (key(e)) { e.preventDefault(); keys.add(key(e)); } else if (!e.repeat) { if (e.key === 'r') gear(input.gear === 'R' ? 'D' : 'R'); if (e.key === 'p') gear('P'); if (e.key === 'c') nextCam(); } });
 addEventListener('keyup', e => keys.delete(key(e))); addEventListener('blur', release);
 function gear(g) {
-  if (mode === 'drive' && g !== 'P' && Math.abs(car.speed) > .8) { toast('Stop the car before changing gear'); return; }
   if (g === 'P') { if (mode !== 'drive') return; if (Math.abs(car.speed) > .3) { toast('Stop first, then choose P'); return; } if (!Score.bayError(car, sc.bay).near) { toast('You are not in the bay yet'); return; } run.finished = true; end(); return; }
-  input.gear = g; car.dir = g === 'R' ? -1 : 1; for (const b of $('gears').children) b.classList.toggle('on', b.dataset.g === g);
+  if (!car.select(g === 'R' ? -1 : 1)) { toast('Slow down to 10 km/h first'); return; }
+  input.gear = g; for (const b of $('gears').children) b.classList.toggle('on', b.dataset.g === g);
 }
 $('gears').onclick = e => { const g = e.target.dataset.g; if (g) gear(g); };
 let toastEnd = 0; function toast(t, s = 2.4) { $('toast').textContent = t; $('toast').hidden = false; toastEnd = clock+s; }
@@ -123,10 +124,9 @@ function look(dt) {
 }
 
 // ---------- instruments
-const ARROW = { 1: 'M6 20v-7a4 4 0 0 1 4-4h9M14.500 4.500 19 9l-4.500 4.500', '-1': 'M18 20v-7a4 4 0 0 0-4-4H5M9.500 4.500 5 9l4.500 4.500', 0: 'M8 20V4h5.500a4.500 4.500 0 0 1 0 9H8' };
 function hud() {
   const s = progress(car.p[0], car.p[2]); while (run.turn < sc.turns.length-1 && s > turnAt[run.turn]+6) run.turn++;
-  const t = sc.turns[run.turn], d = Math.max(0, turnAt[run.turn]-s); $('arrow').setAttribute('d', ARROW[t.dir]); $('turnText').textContent = run.go ? t.text : 'Wait for green'; $('turnDist').textContent = run.go ? (d < 4 ? 'now' : `${Math.round(d/5)*5||5} m`) : `then ${t.text.toLowerCase()}`;
+  const t = sc.turns[run.turn], d = Math.max(0, turnAt[run.turn]-s); $('turnText').textContent = run.go ? t.text : 'Wait for green'; $('turnDist').textContent = run.go ? (d < 4 ? 'now' : `${Math.round(d/5)*5||5} m`) : `then ${t.text.toLowerCase()}`;
   const bay = Score.bayError(car, sc.bay), ready = bay.near && Math.abs(car.speed) < .3; $('gears').children[0].classList.toggle('call', ready); if (ready && !run.told && run.go) { run.told = true; toast('Tap P when you are happy with it', 4); }
   world.bayMat.color.set(bay.inside && bay.angle < 6 ? '#b9f0a0' : '#ffe08a'); world.fillMat.opacity = .12+.06*Math.sin(clock*3);
   $('clock').textContent = run.time.toFixed(1); $('kmh').textContent = Math.round(Math.abs(car.speed)*3.6); $('gear').textContent = input.gear === 'R' ? 'R' : car.gear+1;
@@ -167,7 +167,7 @@ function fumes() {
   for (const a of traffic.riders) if (a.spec && !a.gone) { const w = Math.min(1, Math.max(0, (a.v-(a.smoked??a.v))*40)); a.smoked = a.v; a.pull = (a.pull||0)+(w-(a.pull||0))*.1; add(a.spec, a.o.x, city.ground(a.o.x, a.o.z), a.o.z, a.o.a, [Math.sin(a.o.a)*a.v, -Math.cos(a.o.a)*a.v], a.pull, a); }
   return list;
 }
-function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); if (mode === 'drive') hud(); gl.render(scene, camera); }
+function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); model.update(car, dt, input.gear); others.follow(city); crowd.update(dt, camera.position); look(dt); world.update(clock, dt, P, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), mode === 'drive' && run.go, world.dark ? .38 : save.pick.weather === 'snow' ? .65 : .5); if (mode === 'drive') hud(); gl.render(scene, camera); }
 window.game = { get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, gl, save, setup, menu, drive, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
 const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; setup(); menu(); requestAnimationFrame(t => { last = t; frame(t); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));

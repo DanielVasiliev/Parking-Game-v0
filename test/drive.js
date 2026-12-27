@@ -15,6 +15,12 @@ for (const [id, spec] of Object.entries(CARS)) {
   c = new Vehicle(spec, flat(0, 1), 0, 0, 0); c.hold = false; t = 0; while (c.speed < 12 && t < 20) { c.throttle = .7; c.step(dt); t += dt; } let roll = 0; c.steer = .22; for (t = 0; t < 2; t += dt) { c.step(dt); roll = Math.max(roll, Math.abs(c.wheels[0].disp-c.wheels[1].disp)); }
   check(roll > .015 && roll < .2, `${id}: leans ${(roll*100).toFixed(1)} cm across the front axle in a bend`);
 }
+for (const id of ['city65', 'saloon66', 'ev23']) for (const [name, mu] of [['dry', 1], ['snow', .34]]) { // reverse at 9 km/h, then drive again while rolling back
+  const c = new Vehicle(CARS[id], flat(0, mu), 0, 0, 0); c.hold = false; let t = 0; while (c.speed < 13/3.6) { c.throttle = .6; c.step(dt); } const refused = !c.select(-1); c.throttle = 0; while (c.speed > 9/3.6) { c.brake = .2; c.step(dt); } c.brake = 0;
+  const taken = c.select(-1), run = () => { let back = 0, slide = 0, top = 0, stop = 0; const sign = Math.sign(c.speed); for (t = 0; t < 4; t += dt) { c.throttle = Math.abs(c.speed) > 2.3 && Math.sign(c.speed) !== sign ? 0 : .9; c.step(dt); const w = c.driven()[0]; if (c.speed*sign > .3 && w.spin*sign < -.5) back += dt; slide = Math.max(slide, w.slip); top = Math.max(top, Math.hypot(...c.accel)); if (!stop && c.speed*sign <= 0) stop = t; } return { back, slide, top, stop }; };
+  const r = run(), y = c.speed; const again = Math.abs(y) < 10/3.6 && c.select(1), f = run();
+  check(refused && taken && again && r.stop && y < -.5 && f.stop && c.speed > .5 && r.top < 13, `${id} ${name}: D to R at 9 km/h stops in ${r.stop.toFixed(1)} s, wheels turn against the car for ${r.back.toFixed(2)} s, slip ${(r.slide*3.6).toFixed(0)} km/h, then R to D in ${f.stop.toFixed(1)} s; refused at 13 km/h`);
+}
 { // hit a parked car: momentum is shared, then it slides to a stop
   const ram = (id, kmh, wall) => { const m = CARS.city65.mass, o = { x: .3, z: -9, hx: .66, hz: 1.48, a: 0, kind: 'car', body: { m, I: m*.9, vx: 0, vz: 0, w: 0, awake: false } }, w = flat(0, .92); w.obstacles = [o]; if (wall) w.obstacles.push({ x: 0, z: -12.5, hx: 5, hz: .5, a: 0, kind: 'wall' });
     const c = new Vehicle(CARS[id], w, 0, 0, 0); c.hold = false; let t = 0, before = 0; while (!c.hits.length && t < 20) { c.throttle = c.speed*3.6 < kmh ? 1 : 0; before = c.v[2]; c.step(dt); t += dt; } const M = CARS[id].mass, share = (c.v[2]*M+o.body.vz*m)/(before*M); c.throttle = 0; c.brake = 1; for (t = 0; t < 4; t += dt) c.step(dt); return { o, moved: -9-o.z, share, c }; };

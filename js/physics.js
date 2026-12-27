@@ -47,6 +47,10 @@ class Vehicle {
   get speed() { return -rot(this.q, this.v, true)[2]; }
   get heading() { const f = rot(this.q, [0,0,-1]); return Math.atan2(f[0], -f[2]); }
 
+  // Drive (1) or reverse (-1). It goes in while the car still rolls, up to 10 km/h: the engine then turns the driven wheels
+  // against the way the car moves, and the tyres' grip decides how fast it stops and whether they spin.
+  select(dir) { if (dir === this.dir) return true; if (Math.abs(this.speed) > 10.5/3.6) return false; this.dir = dir; this.gear = 0; this.shift = this.spec.engine.electric ? 0 : .25; return true; }
+
   // Engine, converter or clutch, and automatic gearbox. Returns torque at the driven axle.
   drive(dt) {
     const e = this.spec.engine, driven = this.driven();
@@ -65,15 +69,15 @@ class Vehicle {
     const free = e.idle+this.throttle*(e.stall-e.idle);
     const target = clamp(Math.max(locked, free), e.idle*.9, e.redline*1.03);
     this.rpm += (target-this.rpm)*Math.min(1, dt*9);
+    this.shift -= dt;
     if (this.dir > 0) {
       const up = e.shiftUp[0]+(e.shiftUp[1]-e.shiftUp[0])*this.throttle, down = e.shiftDown[0]+(e.shiftDown[1]-e.shiftDown[0])*this.throttle;
-      this.shift -= dt;
       if (this.shift < -.5) {
         if (locked > up && this.gear < e.gears.length-1) { this.gear++; this.shift = e.shiftTime; }
         else if (locked < down && this.gear > 0) { this.gear--; this.shift = e.shiftTime; }
       }
     } else this.gear = 0;
-    if (this.dir > 0 && this.shift > 0) return 0;
+    if (this.shift > 0) return 0;
     if (locked > e.redline) return -e.drag*ratio*this.dir;
     const ratioSpeed = clamp(locked/Math.max(this.rpm, 1), 0, 1), mult = 1+(e.multiply-1)*(1-ratioSpeed);
     let t = curve(e.curve, this.rpm)*this.throttle*mult;

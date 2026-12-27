@@ -9,9 +9,8 @@ button:focus-visible,#wheel:focus-visible{outline:3px solid var(--gold);outline-
 svg{display:block}
 #bar{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:10px 12px}
 #bar button{display:grid;place-items:center;flex:none}
-#bar button svg,#turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#bar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #turn{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;background:var(--panel);border-radius:10px;overflow:hidden}
-#turn svg{flex:none;width:30px;height:30px;color:var(--gold)}
 #turn b{display:block;font-weight:600;line-height:1.15;white-space:nowrap}#turn span{font-size:14px;opacity:.85;line-height:1.1;display:block}
 #clock{min-width:54px;height:48px;line-height:48px;text-align:center;font-size:19px;background:var(--panel);border-radius:10px;font-variant-numeric:tabular-nums}
 #toast{position:fixed;left:16px;right:16px;top:72px;margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));padding:9px 16px;border-radius:10px;background:var(--panel);text-align:center}
