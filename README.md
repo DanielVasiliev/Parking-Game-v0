@@ -1,6 +1,6 @@
 # Parking game
 
-[![Latest version](https://img.shields.io/github/v/release/DanielVasiliev/Parking-Game-v0?label=version&color=c8923a)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
+[![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
@@ -90,7 +90,7 @@ The start screen shows how many commits the game has had. GitHub Pages counts th
 `sh tools/version.sh next` so that a copy run from the files shows the same number.
 
 Each version has a section in `CHANGELOG.md`, and `sh tools/release.sh check` says whether the one you are about to commit has it.
-Once the change is on `main`, GitHub makes the release, and the badge at the top of this page follows.
+Once the change is on `main`, GitHub makes the release, and the badge at the top of this page comes with it: `tools/version.sh` draws it.
 
 ## Package it
 
