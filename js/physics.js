@@ -234,5 +234,5 @@ function slideLoose(world, dt) {
   }
 }
 const touches = (a, b) => !!touch(boxCorners(a), a.a||0, boxCorners(b), b.a||0);
-root.Physics = { Vehicle, rot, clamp, curve, G, touches };
+root.Physics = { touch, boxCorners, Vehicle, rot, clamp, curve, G, touches };
 })(typeof module === 'undefined' ? window : module.exports);

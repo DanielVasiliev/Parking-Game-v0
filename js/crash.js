@@ -30,6 +30,8 @@ class Loose {
     } else { const k = SHAPES[o.kind]||{ boxes: [[0, .4, 0, o.hx, .4, o.hz]] }; const each = Math.min(o.mass, 95)/(k.boxes.length+!!k.drum); if (k.drum) put(R.ColliderDesc.cylinder(k.drum[1], k.drum[2]).setTranslation(0, k.drum[0], 0), each, .6); for (const [x, y, z, a, h, l] of k.boxes) put(R.ColliderDesc.cuboid(a, h, l).setTranslation(x, y, z), each, .5); }
     const t = { o, b, heavy, vx: 0, vz: 0, w: 0, x: o.x, z: o.z, a: o.a||0 }; b.sleep(); this.items.push(t); o.loose = t; return t;
   }
+  // A driver takes over again: the car is no longer a loose thing.
+  drop(o) { if (o.loose) { this.w.removeRigidBody(o.loose.b); this.items = this.items.filter(t => t !== o.loose); } o.loose = o.pose = null; }
   // Someone is hit: from here until they stand again they are a set of limbs. See doll.js.
   knock(p, pose, push, rand) { const d = new root.Doll.Doll(R, this.w, this.city, p, pose, push, rand); this.dolls.push(d); return d; }
   step(dt, player) {

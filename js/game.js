@@ -93,7 +93,7 @@ function step() {
     car.throttle = input.gas; car.brake = input.brake; car.steer = input.steer;
     if (input.gas > .05 && car.hold) { car.hold = false; run.launched = true; }
   }
-  const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared; run.struck = traffic.struck;
+  const n = car.hits.length, was = Math.abs(car.speed); car.step(DT); traffic.step(DT, car, run); run.scared = traffic.scared; if (run.go && traffic.ownGreen !== run.lamp) { run.lamp = traffic.ownGreen; world.signal(run.lamp ? 'green' : 'red'); } run.struck = traffic.struck;
   for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(); else if (e.type === 'scare') toast('Careful! Someone had to jump'); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} toast('You knocked someone over. They need a moment', 3); } }
   for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); if (was < .4) continue; try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }
   if (run.go) run.time += DT;

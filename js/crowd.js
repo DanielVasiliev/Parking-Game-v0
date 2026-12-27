@@ -85,7 +85,7 @@ function view(traffic, city, dark) {
   });
   function draw(p, pose, eye, seated) {
     const f = figure(p); if (!f) return; const [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (d > 75) { f.hide(); return; }
-    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < .42) ? null : ground, X); f.under.visible = !seated; f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
+    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); f.under.visible = !seated; f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
   }
   function update(dt, eye) {
     for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && p.state === 'stay');

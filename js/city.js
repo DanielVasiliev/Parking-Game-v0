@@ -13,7 +13,8 @@ function noise(x, z) { // smooth value noise, 0..1
 const within = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length-1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if ((b > z) !== (q > z) && x < (p-a)*(z-b)/(q-b)+a) c = !c; } return c; };
 
 function makeCity(def, weather) {
-  const inside = (x, z) => def.blocks.some(b => within(b, x, z));
+  const boxes = def.blocks.map(b => [Math.min(...b.map(p => p[0])), Math.max(...b.map(p => p[0])), Math.min(...b.map(p => p[1])), Math.max(...b.map(p => p[1])), b]);
+  const inside = (x, z) => { for (const b of boxes) if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && within(b[4], x, z)) return true; return false; };
   const zone = (x, z) => { for (const s of def.surfaces) if (s.r ? Math.hypot((x-s.x)/s.r[0], (z-s.z)/s.r[1]) < 1 : x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s.type; return 'cobble'; };
   // The slope plus unevenness you can see: long dips, shorter waves and patches that have sunk. "rough" scales it all.
   const rough = def.rough, sunk = (x, z) => { let h = 0; for (const s of def.sunk) { const d = Math.hypot((x-s[0])/s[2], (z-s[1])/s[3]); if (d < 1) h += s[4]*(1-d*d)**2; } return h; };
@@ -57,7 +58,7 @@ function makeCity(def, weather) {
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  return { def, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
+  return { def, weather: weather.name, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
 }
 
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
@@ -78,7 +79,7 @@ const alleys = {
     riders: [ // "s" metres along the line at the start, "light" where it stops for red, "wait" seconds after green
       { line: 'east', type: 'saloon66', paint: '#7f8d92', s: 33, speed: 8, light: 45.2 }, { line: 'east', type: 'city65', paint: '#b7a98a', s: 20, speed: 7.5, light: 45.2 }, { line: 'east', type: 'city65', paint: '#5f7466', s: 6, speed: 8, light: 45.2 },
       { line: 'west', type: 'city65', paint: '#a24a3a', s: 104, speed: 7.5, light: 114.9 }, { line: 'west', type: 'bike', paint: '#39453f', look: 1, s: 113, speed: 3.6, light: 114.9 }, { line: 'west', type: 'saloon66', paint: '#ded8c6', s: 84, speed: 8, light: 114.9 },
-      { line: 'follow', type: 'saloon66', paint: '#4e5f73', s: 6, speed: 6 }, { line: 'down', type: 'city65', paint: '#c9b26a', s: 3, speed: 4.6, wait: 1.5 }, { line: 'scooter', type: 'scooter', paint: '#9fb4a6', look: 0, s: 34, speed: 5.4, wait: 1 }
+      { line: 'follow', type: 'saloon66', paint: '#4e5f73', s: 6, speed: 6, light: [1.8,-6.6], own: true }, { line: 'down', type: 'city65', paint: '#c9b26a', s: 3, speed: 4.6, wait: 1.5 }, { line: 'scooter', type: 'scooter', paint: '#9fb4a6', look: 0, s: 34, speed: 5.4, wait: 1, light: [-1.72,-15.2], own: true }
     ],
     people: [ // "path" is walked back and forth, or once; "when" = [x, z, distance of the player that sets them off]
       { path: [[4.7,-5.65],[-4.8,-5.65],[-5.3,2],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.3],[4.9,-6.3],[5.3,0],[5.3,30]], once: true, look: 2, speed: 1.55 },
