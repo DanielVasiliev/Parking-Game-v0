@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 49 · A badge that always shows
+
+- The version badge in the README came from another website and often failed to load. It is now a small picture in the repository, drawn anew for each release.
+- Nothing changes in the game.
+
 ## 48 · A new square, and a protest
 
 - West of the start, the wide street opens onto a new square with two new buildings: the Intendenza di Finanza, a plain state office of the 1930s, and the Banco dei Commerci, an older bank with barred windows and bronze doors.
