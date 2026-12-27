@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 56 · Every district its own houses
+
+- The parts of town now look different. Along the main street the houses are tall and proper, with narrow railings in front of long windows. On the church hill they are low and overgrown, with bars on the lower windows. Families live in the upper town and behind the market, with washing at the windows. The workshops are low and plain.
+- Thirteen houses have an archway to a courtyard. Some are open, others have an iron or wooden gate that stands half open. Look in: there are pots, a tree, a well, stairs and washing.
+
 ## 55 · A town without a plan
 
 - The town is laid out anew and about a third smaller. Its streets follow the hills and the old edge of the town instead of a grid, so no two blocks are alike.

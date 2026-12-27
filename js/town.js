@@ -142,6 +142,10 @@ root.Town = {
   // Someone in uniform rides in from the market, stops by the parked cars and writes them up. With at least one ticket given they wait at the "post" until
   // the player is within "near" metres, then ride on to the next stop and work there.
   officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 28, near: 13, stops: [{ cars: [[252,81.5],[249.4,67]], post: [251.4, 78.4, -2.2] }, { line: 'beat', cars: [[167.2,129.3],[170.2,132.7]], beat: [[173.4,128,2.6],[181,117,.4],[186,131,-2]] }] },
+  // Which kind of houses stand where, see STYLES in js/facade.js.
+  district: (x, z) => z > 188 && x < 172 && !(x > 110 && z < 222) ? 'works' : z > 150 && z < 206 || x > 262 && z > 150 && z < 214 ? 'main' : x > 172 && z >= 188 ? 'folk' : x < 142 && z < 158 ? 'hill' : x > 160 && x < 205 && z > 100 && z <= 150 ? 'main' : 'upper',
+  // Courtyards: roughly where, and what stands in the archway.
+  courts: [[123.1,131,'iron'],[152.3,26.2,'iron'],[202.9,26.6,'wood'],[231.6,52.8,'iron'],[37.8,84.4,'wood'],[322.8,85.6,'iron'],[234,134.3,'none'],[189.8,226,'wood'],[224.3,230.5,'iron'],[347.6,197,'wood'],[31.4,228.2,'none'],[47.1,143.7,'iron'],[286.7,146.7,'wood']].map(([x, z, gate]) => ({ x, z, gate })),
   trench, station, landmarks, base, bounds, blocks, shops,
   flags: [{ x: 66.6, z: 147, y: 7.3, kind: 'country', n: [0, 1] }, { x: 75.4, z: 147, y: 7.3, kind: 'town', n: [0, 1] }, { x: 143.6, z: 196, y: 4.6, kind: 'country' }, { x: 164.8, z: 196, y: 4.6, kind: 'town' }, { x: 118, z: 97.6, y: 4.5, kind: 'country' }, { x: 189.6, z: 108.2, y: 4.5, kind: 'country' }, { x: 199.8, z: 115.2, y: 4.5, kind: 'town' }, { x: 321.4, z: 185.6, y: 4.6, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, calm: (x, z) => tar.some(t => { const p = t.box ??= [Math.min(...t.path.map(q => q[0])), Math.min(...t.path.map(q => q[1]))-5, Math.max(...t.path.map(q => q[0])), Math.max(...t.path.map(q => q[1]))+5]; return x > p[0] && x < p[2] && z > p[1] && z < p[3]; }) ? .7 : 1, // "rough": 0 is a billiard table, 1.5 is punishing

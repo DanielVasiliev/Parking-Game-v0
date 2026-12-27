@@ -94,11 +94,11 @@ function build(city, weather, time, wkey) {
   const pm = paint.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: wet ? .35 : .85, side: T.DoubleSide })); pm.castShadow = false; root.add(pm);
 
   // ---------- houses
-  const homes = [], green = new Grove(city.random(def.seed+5), snow), plan = [], row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes });
+  const homes = [], wash = wet || snow ? null : [], green = new Grove(city.random(def.seed+5), snow), plan = [], row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash });
   let sinceLamp = 9;
   const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, inside = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => inside(...e.a) && inside(...e.b); });
   for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
-    let s = .05; const end = e.len-.05, own = (def.shops||[]).map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
+    let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
     while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; plan.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
   }
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
@@ -113,6 +113,11 @@ function build(city, weather, time, wkey) {
 
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
+  { // washing at the windows, and across the courtyards
+    const own = city.random(def.seed+53), any = a => a[Math.floor(own()*a.length)]; for (const { a, b, n, cord } of wash||[]) { const L = Math.hypot(b[0]-a[0], b[2]-a[2]), g = new T.Group, u = [(b[0]-a[0])/L, (b[2]-a[2])/L], flip = u[0]*n[1]-u[1]*n[0] < 0, from = flip ? b : a; g.position.set(...from); g.rotation.y = -Math.atan2(flip ? -u[1] : u[1], flip ? -u[0] : u[0]);
+      if (cord) { const k = new Parts; k.box(L/2, 0, 0, L, .012, .012, '#cfc8b8'); g.add(new T.Mesh(k.geo(), stuff)); }
+      for (let s = cord ? .9 : .06+own()*.15; s < L-.3;) { const kind = any(cord ? ['sheet', 'sheet', 'shirt', 'towel'] : ['shirt', 'towel', 'towel', 'socks', 'shirt']), w = Math.min(L-s-.04, kind === 'sheet' ? 1.1+own()*.4 : kind === 'shirt' ? .56 : kind === 'socks' ? .3 : .36+own()*.16); if (w < .25) break; const q = Water.cloth(kind, w, own, any(['#f0ebdf','#e8e2d2','#b9685a','#8398a4','#d3b77e','#efe9db','#7d8c74','#c9a09a'])); q.position.x = s; g.add(q); s += w+.03+own()*(cord ? .5 : .1); }
+      root.add(g); } }
   const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .1 }), 'car', { settle: true });
   const make = {
     scooter: (k, p) => scooter(k, p),
