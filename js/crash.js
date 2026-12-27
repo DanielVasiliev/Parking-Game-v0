@@ -9,7 +9,7 @@ const yaw = a => ({ x: 0, y: Math.sin(-a/2), z: 0, w: Math.cos(a/2) });
 const turned = q => Math.atan2(-2*(q.x*q.z+q.w*q.y), 1-2*(q.x*q.x+q.y*q.y)); // heading of a body, like car.heading
 const mul = (a, b) => ({ x: a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y, y: a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x, z: a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w, w: a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z });
 // Shapes of the light things: boxes [x, y, z, half sizes], or a cylinder [y, half height, radius].
-const SHAPES = { scooter: { boxes: [[0, .45, .05, .2, .32, .72]] }, bike: { boxes: [[0, .5, 0, .08, .42, .8]] }, pot: { drum: [.21, .21, .23], boxes: [[0, .78, 0, .16, .25, .16]] }, table: { boxes: [[0, .37, 0, .4, .37, .4], [0, 2.35, 0, .5, .22, .5], [.62, .4, .1, .18, .4, .18], [-.55, .4, .3, .18, .4, .18]] } };
+const SHAPES = { chair: { boxes: [[0, .24, 0, .19, .23, .19], [0, .68, .18, .18, .24, .03]] }, crate: { boxes: [[0, .17, 0, .3, .17, .22]] }, board: { boxes: [[0, .45, 0, .27, .45, .18]] }, bicycle: { boxes: [[0, .5, 0, .08, .42, .8]] }, bench: { boxes: [[0, .22, 0, .74, .22, .2], [0, .66, .2, .74, .2, .03]] }, bin: { drum: [.36, .36, .19], boxes: [] }, scooter: { boxes: [[0, .45, .05, .2, .32, .72]] }, bike: { boxes: [[0, .5, 0, .08, .42, .8]] }, pot: { drum: [.21, .21, .23], boxes: [[0, .78, 0, .16, .25, .16]] }, table: { boxes: [[0, .37, 0, .4, .37, .4], [0, 2.35, 0, .5, .22, .5]] } };
 
 class Loose {
   constructor(city) {

@@ -53,8 +53,8 @@ function makeCity(def, weather) {
     walls.push({ a, b, u, n, len });
     for (let s = 0; s < len; s += 12) { const l = Math.min(12, len-s), c = s+l/2; obstacles.push({ x: a[0]+u[0]*c-n[0]*.3, z: a[1]+u[1]*c-n[1]*.3, hx: l/2, hz: .3, a: Math.atan2(u[1], u[0]), kind: 'wall' }); }
   }
-  const MASS = { scooter: 95, pot: 22, table: 12 };
-  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], pole: [.09,.09], tree: [.3,.3] };
+  const MASS = { scooter: 95, pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9 };
+  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
   return { def, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
@@ -64,6 +64,10 @@ const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { 
 const E = Math.PI/2; // heading east
 
 const uphill = [[1.8,40],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5)], eastward = [[15,-54],[25,-53.1],[36,-52.6],[48,-52.7],[70,-53],[78,-55.2],[88,-59],[121,-59]];
+// Tables with their chairs and, now and then, a guest. Angles go around the table; a guest is given as a "look".
+const seats = (x, z, list, table = {}) => { const props = [{ type: 'table', x, z, ...table }], people = []; for (const [a, look] of list) { const p = { x: x+.68*Math.sin(a), z: z-.68*Math.cos(a) }, face = a+Math.PI; props.push({ type: 'chair', ...p, heading: face }); if (look !== undefined) people.push({ ...p, face, pose: 'sit', look }); } return { props, people }; };
+const cafe = [seats(38, -84.4, [[1.73,0],[-1.1]]), seats(40.4, -83.8, [[-1.74,2],[1.6]]), seats(36.4, -83.6, [[2.6],[-1]])];
+const patio = [seats(42.7, -100.4, [[-1.57],[1.57],[0]], { cloth: '#b8483c' }), seats(45, -100.5, [[-1.57,4],[1.57,2],[0]], { cloth: '#b8483c' }), seats(47.3, -100.7, [[-1.57],[1.57]], { cloth: '#b8483c' }), seats(51.2, -100.9, [[-1.57,1],[1.57],[0,9]], { cloth: '#b8483c' }), seats(49.6, -98.4, [[-1.57],[1.57,5]], { cloth: '#b8483c' })];
 const alleys = {
   traffic: {
     lines: { // a line along the road; everyone drives on the right
@@ -80,7 +84,7 @@ const alleys = {
       { path: [[4.7,-5.65],[-4.8,-5.65],[-5.3,2],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.3],[4.9,-6.3],[5.3,0],[5.3,30]], once: true, look: 2, speed: 1.55 },
       { path: [[-5.3,28],[-5.3,-4]], look: 3 }, { path: [[5.3,24],[5.3,6]], look: 6 }, { path: [[9,-14.4],[44,-14.4]], look: 5 }, { path: [[-9,-14.4],[-42,-14.4]], look: 4 }, { path: [[10,-7.2],[46,-7.2]], look: 7 },
       { path: [[2.3,-30],[2.72,-40.5]], look: 9 }, { x: -1.95, z: -39.5, face: 1.9, look: 8 }, { path: [[26.6,-55.28],[26.3,-51.1]], when: [26,-53,19], once: true, look: 7, speed: 1.7 },
-      { path: [[48.65,-68],[48.75,-81]], look: 4 }, { x: 38.62, z: -84.3, face: -1.45, pose: 'sit', look: 0 }, { x: 39.75, z: -83.5, face: 1.4, pose: 'sit', look: 2 }, { x: 41.6, z: -82.6, face: 2.6, look: 1 },
+      { path: [[48.65,-68],[48.75,-81]], look: 4 }, ...cafe.concat(patio).flatMap(t => t.people), { x: 41.6, z: -82.6, face: 2.6, look: 1 },
       { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { path: [[62,-94.05],[83,-94.2]], look: 5 }
     ]
   },
@@ -115,11 +119,20 @@ const alleys = {
     { x: 75.3, z: -88.95, heading: E, type: 'city65', paint: '#e8dcb8' }, { x: 79.2, z: -88.9, heading: E, type: 'city65', paint: '#6f8f6b' },
     { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.7, z: -66, heading: Math.PI, type: 'city65', paint: '#4d6076' }
   ],
+  shops: [ // a point on a house wall, the width of the front and the trade, see shops.js
+    { x: -6, z: -1.4, w: 4.2, kind: 'bar' }, { x: -7.6, z: -15, w: 4.4, kind: 'alimentari' }, { x: 8.4, z: -15, w: 4.2, kind: 'fiori' }, { x: -2.2, z: -24.5, w: 4, kind: 'sartoria' }, { x: 2.96, z: -31, w: 4.2, kind: 'libri' },
+    { x: 7.2, z: -57.32, w: 4.2, kind: 'frutta' }, { x: 18, z: -51.13, w: 4.2, kind: 'forno' }, { x: 49.15, z: -70, w: 4.2, kind: 'scarpe' }, { x: 38.6, z: -81.04, w: 4.2, kind: 'bar' }, { x: 46.9, z: -102.26, w: 5, kind: 'trattoria' }, { x: 68.6, z: -94.88, w: 4.4, kind: 'vino' }
+  ],
   props: [
+    ...cafe.concat(patio).flatMap(t => t.props),
+    { type: 'pot', x: 41.2, z: -100.6 }, { type: 'pot', x: 41.2, z: -99.4 }, { type: 'pot', x: 52.6, z: -100.4 }, { type: 'pot', x: 41.3, z: -98.3 }, { type: 'board', x: 48.5, z: -100.6, heading: .1 }, { type: 'board', x: -5.35, z: -4.1, heading: 2.5 }, { type: 'board', x: 71.3, z: -94.3, heading: .5 },
+    { type: 'crate', x: 5.7, z: -57.12, heading: -.09, fill: '#d98a2c' }, { type: 'crate', x: 6.4, z: -57.07, heading: -.09, fill: '#c8432f' }, { type: 'crate', x: 7.1, z: -57, heading: -.09, fill: '#7a9a3c' }, { type: 'crate', x: 6.6, z: -14.7, fill: '#c8485a', plant: true }, { type: 'crate', x: 7.3, z: -14.7, fill: '#e0b83a', plant: true }, { type: 'crate', x: 8, z: -14.7, fill: '#e8e0d0', plant: true }, { type: 'crate', x: -9.4, z: -14.7, fill: '#e0c04a' }, { type: 'crate', x: 67, z: -94.55, heading: .02, fill: '#4a1a20', bottles: true }, { type: 'crate', x: 19.3, z: -51.4, heading: -.09, fill: '#c08a4c' },
+    { type: 'bicycle', x: 4.6, z: -14.72, heading: E, paint: '#3a4f48' }, { type: 'bicycle', x: 48.75, z: -63.4, heading: .02, paint: '#6b2f2a' }, { type: 'bicycle', x: 61.5, z: -94.62, heading: E+.01, paint: '#33404f' }, { type: 'bicycle', x: -10.6, z: -6.85, heading: E, paint: '#4a4036' },
+    { type: 'bench', x: 5.55, z: -.4, heading: -E }, { type: 'bench', x: 37, z: -100.9, heading: Math.PI+.08 }, { type: 'bin', x: 5.7, z: -2 }, { type: 'bin', x: 58.9, z: -94.35 }, { type: 'bin', x: 2.72, z: -23.4 }, { type: 'basin', x: 44.05, z: -59.6 }, { type: 'basin', x: 3.1, z: -14.72 }, { type: 'cat', x: 39.6, z: -101.35, heading: 1.2 }, { type: 'cat', x: 2.85, z: -36.8, heading: 0, paint: '#c98a4c' },
     { type: 'scooter', x: -1.72, z: -28, heading: .06, paint: '#b9c8bd' }, { type: 'scooter', x: 2.35, z: -43, heading: Math.PI-.1, paint: '#c0473a' }, { type: 'scooter', x: 34, z: -54.93, heading: E+.02, paint: '#d8cfb4' }, { type: 'scooter', x: 60.2, z: -88.5, heading: E, paint: '#5f7f8c' },
     { type: 'pot', x: -1.75, z: -20 }, { type: 'pot', x: -1.7, z: -21 }, { type: 'pot', x: 9.5, z: -52.4 }, { type: 'pot', x: 44.4, z: -67 }, { type: 'pot', x: 44.4, z: -68 }, { type: 'pot', x: 48.6, z: -66.5 },
     { type: 'pot', x: 2.6, z: -27.2 }, { type: 'pot', x: 2.55, z: -28 }, { type: 'pot', x: 29.4, z: -55 }, { type: 'pot', x: 30.3, z: -55 }, { type: 'pot', x: 64, z: -94.5 }, { type: 'pot', x: 65, z: -94.5 }, { type: 'pot', x: 72, z: -94.5 }, { type: 'pot', x: -2.2, z: -47 },
-    { type: 'table', x: 38, z: -84.4 }, { type: 'table', x: 40.4, z: -83.8 }, { type: 'table', x: 36.6, z: -86.4 }, { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 51.5, z: -99 },
+    { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 54.4, z: -99.6 },
     { type: 'bollard', x: 50.8, z: -88 }, { type: 'bollard', x: 43.2, z: -82.3 }, { type: 'bollard', x: -2, z: -15.6 },
     { type: 'pole', x: 5, z: -7.15 },
     { type: 'line', a: [-1.9,-32], b: [3,-31.5] }, { type: 'line', a: [15,-51.4], b: [15.4,-56.5] }, { type: 'line', a: [43.8,-73], b: [49,-73.5] }, { type: 'line', a: [30,-50.3], b: [30.2,-55.4] }

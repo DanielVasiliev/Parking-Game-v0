@@ -18,7 +18,7 @@ function scooter(k, p) { k.disc(0, .2, -.6, .2, .09, '#18181a', 'x').disc(0, .2,
 function build(city, weather, time, wkey) {
   const root = new T.Group, def = city.def, rnd = city.random(def.seed), snow = wkey === 'snow', wet = wkey === 'rain', dark = !!time.dark;
   const pick = a => a[Math.floor(rnd()*a.length)], col = (h, v = 0) => new T.Color(h).offsetHSL((rnd()-.5)*.012, 0, (rnd()-.5)*v);
-  const lit = [], anim = [], props = [];
+  const lit = [], anim = [], props = [], shops = [];
 
   // ---------- ground
   Surface.survey(city); Surface.sharpen();
@@ -79,7 +79,7 @@ function build(city, weather, time, wkey) {
   // ---------- houses
   const wall = new Skin, roof = new Skin, trim = new Skin, glow = new Skin, pane = new Skin, green = new Parts;
   const PLASTER = ['#c99a5b','#c08348','#b5735a','#c4a679','#d8c8a2','#b98468','#d2b574','#b59c78','#a8937a','#cdb08c'], SHUTTER = ['#5b3d2b','#6d4a33','#4a3427','#75553c','#4c5a4a'], STONE = '#cfc2a6';
-  function house(e, s0, s1) {
+  function house(e, s0, s1, own = []) {
     const w = s1-s0, mid = (s0+s1)/2, gp = s => [e.a[0]+e.u[0]*s, e.a[1]+e.u[1]*s], gy = s => { const [x, z] = gp(s); return city.ground(x+e.n[0]*.3, z+e.n[1]*.3); };
     const y0 = gy(mid), H = 7.6+rnd()*5.6; for (const sk of [wall, trim, pane]) { sk.foot = y0; sk.top = H; } const left = Math.sign(e.u[0]*e.n[1]-e.u[1]*e.n[0]) < 0; // keep faces turned outward
     const at = (s, v, o) => { const [x, z] = gp(s); return [x+e.n[0]*o, y0+v, z+e.n[1]*o]; };
@@ -87,10 +87,12 @@ function build(city, weather, time, wkey) {
     const face = (sk, a, b, c, d, n, k, uv) => left ? sk.quad(b, a, d, c, n, k, uv && [uv[2], uv[1], uv[0], uv[3]]) : sk.quad(a, b, c, d, n, k, uv);
     const front = (sk, a, b, v0, v1, o, k) => face(sk, at(a, v0, o), at(b, v0, o), at(b, v1, o), at(a, v1, o), N, k, [(a+e.a[0])/6, v0/6, (b+e.a[0])/6, v1/6]);
     const box = (a, b, v0, v1, o0, o1, k, sk = trim) => { front(sk, a, b, v0, v1, o1, k); face(sk, at(a, v1, o1), at(b, v1, o1), at(b, v1, o0), at(a, v1, o0), [0,1,0], k); face(sk, at(a, v0, o0), at(b, v0, o0), at(b, v0, o1), at(a, v0, o1), [0,-1,0], k); face(sk, at(b, v0, o1), at(b, v0, o0), at(b, v1, o0), at(b, v1, o1), U, k); face(sk, at(a, v0, o0), at(a, v0, o1), at(a, v1, o1), at(a, v1, o0), neg(U), k); };
+    for (const o of own) { const y = Math.max(gy(o.a), gy(o.b))+.05; Object.assign(o, { low: y-y0, high: y-y0+Shops.HIGH }); const [x, z] = gp(o.s); shops.push({ kind: o.kind, w: o.w, p: [x, y, z], n: e.n }); lit.push({ p: [x+e.n[0]*1.1, y+1.9, z+e.n[1]*1.1], wall: at(o.s, 2, .02), n: N, shop: true }); }
     const shade = col(pick(PLASTER), .05), dim = shade.clone().multiplyScalar(.8), stone = col(STONE, .08), D = 5, shut = col(pick(SHUTTER), .05);
-    for (const [v0, v1] of [[-2, 0], [0, .5], [.5, 1.5], [1.5, H-1.7], [H-1.7, H-.7], [H-.7, H]]) front(wall, s0, s1, v0, v1, 0, shade); // rows, so the shade can change with height
-    face(wall, at(s1, -2, 0), at(s1, -2, -D), at(s1, H, -D), at(s1, H, 0), U, shade); face(wall, at(s0, -2, -D), at(s0, -2, 0), at(s0, H, 0), at(s0, H, -D), neg(U), shade);
-    box(s0+.02, s1-.02, -2, .45+rnd()*.6, 0, .03, rnd() < .4 ? stone : dim, wall);
+    for (const [v0, v1] of [[-2, 0], [0, .5], [.5, 1.5], [1.5, H-1.7], [H-1.7, H-.7], [H-.7, H]]) { // with an opening for each shop
+      let from = s0; for (const o of own) { front(wall, from, o.a, v0, v1, 0, shade); if (v0 < o.low) front(wall, o.a, o.b, v0, Math.min(v1, o.low), 0, shade); if (v1 > o.high) front(wall, o.a, o.b, Math.max(v0, o.high), v1, 0, shade); from = o.b; } front(wall, from, s1, v0, v1, 0, shade); } // rows, so the shade can change with height
+    /* sides, only above the ground floor: lower down they would cut through shops around the corner */ face(wall, at(s1, 3.4, 0), at(s1, 3.4, -D), at(s1, H, -D), at(s1, H, 0), U, shade); face(wall, at(s0, 3.4, -D), at(s0, 3.4, 0), at(s0, H, 0), at(s0, H, -D), neg(U), shade);
+    { const top = .45+rnd()*.6, k = rnd() < .4 ? stone : dim; let from = s0+.02; for (const o of own) { box(from, o.a, -2, top, 0, .03, k, wall); from = o.b; } box(from, s1-.02, -2, top, 0, .03, k, wall); }
     // roof: overhanging eave, then rising tiles
     const rise = 1.5, rc = new T.Color().setScalar(.8+rnd()*.3), ov = .42;
     { const a = at(s0-.03, H-.05, ov), b = at(s1+.03, H-.05, ov), c = at(s1+.03, H+rise, -D), d = at(s0-.03, H+rise, -D), n = new T.Vector3(e.n[0]*.27, .96, e.n[1]*.27).toArray(); face(roof, a, b, c, d, n, rc, [s0/3.6, 0, s1/3.6, 1.5]); face(trim, at(s0-.03, H-.07, 0), at(s1+.03, H-.07, 0), b.map((v, i) => i === 1 ? v-.02 : v), a.map((v, i) => i === 1 ? v-.02 : v), [0,-1,0], dim);
@@ -108,7 +110,7 @@ function build(city, weather, time, wkey) {
     for (let f = 0; 3.45+f*2.95+1.9 < H; f++) for (let i = 0; i < cols; i++) win(s0+step*(i+.5), 3.45+f*2.95, .92, 1.5, true);
     // ground floor: arched doors, shops, barred windows
     for (let i = 0; i < cols; i++) {
-      const c = s0+step*(i+.5), g = gy(c)-y0, r = rnd();
+      const c = s0+step*(i+.5), g = gy(c)-y0, r = rnd(); if (own.some(o => c+.98 > o.a && c-.98 < o.b)) continue;
       if (i === 0 || r < .28) { const dw = .56, dh = 1.75, k = col(pick(['#4a3222','#3d4a3a','#5a3a28','#2f3b44']), .04); box(c-dw-.14, c-dw, g-.3, g+dh, 0, .07, stone); box(c+dw, c+dw+.14, g-.3, g+dh, 0, .07, stone); front(trim, c-dw, c+dw, g-.3, g+dh, .04, k); box(c-.01, c+.01, g, g+dh, .04, .05, k.clone().multiplyScalar(.5));
         for (let q = 0; q < 8; q++) { const a0 = Math.PI*q/8, a1 = Math.PI*(q+1)/8, P = (a, R, o) => at(c+Math.cos(a)*R, g+dh+Math.sin(a)*R, o); face(trim, P(a1, 0, .04), P(a0, 0, .04), P(a0, dw, .04), P(a1, dw, .04), N, k); face(trim, P(a1, dw, .07), P(a0, dw, .07), P(a0, dw+.14, .07), P(a1, dw+.14, .07), N, stone); }
         box(c-dw-.1, c+dw+.1, g-.4, g+.07, 0, .2, stone);
@@ -116,17 +118,21 @@ function build(city, weather, time, wkey) {
       else win(c, g+1.25, .7, .85, 0);
     }
     if (rnd() < .6) { box(s1-.2, s1-.11, -1, H-.1, .01, .1, col('#7d6a54')); }
-    if (rnd() < .34) { const bloom = rnd() < .3; for (let i = 0; i < 60; i++) { const v = rnd()**1.4*(H*.75), p = at(s0+.3+rnd()*(.6+v*.16), v+.2, .05+rnd()*.12); green.add(new T.IcosahedronGeometry(.17+rnd()*.17, 0), pick(bloom && v > H*.25 ? ['#b8447e','#c95a92','#5d8248'] : ['#4f7340','#5d8248','#3f6238','#6b8a4c']), new T.Matrix4().setPosition(...p)); } }
+    // a cable along the wall, a meter box, torn posters
+    if (rnd() < .6) box(s0, s1, 3.3, 3.315, .0, .025, new T.Color('#3a352e'));
+    if (!own.length && rnd() < .4) { const c = s0+w*(cols > 1 ? .5 : .85), g = gy(c)-y0; if (cols%2 === 0) for (let i = 0; i < 2; i++) box(c-.2+i*.02, c+.2+i*.02, g+1.25-i*.05, g+1.82-i*.09, .004+i*.004, .012+i*.004, col(pick(['#c9b27c','#a8584a','#6f8a8c','#d8cba4','#8a9468']), .06)); }
+    if (rnd() < .34 && !own.length) { const bloom = rnd() < .3; for (let i = 0; i < 60; i++) { const v = rnd()**1.4*(H*.75), p = at(s0+.3+rnd()*(.6+v*.16), v+.2, .05+rnd()*.12); green.add(new T.IcosahedronGeometry(.17+rnd()*.17, 0), pick(bloom && v > H*.25 ? ['#b8447e','#c95a92','#5d8248'] : ['#4f7340','#5d8248','#3f6238','#6b8a4c']), new T.Matrix4().setPosition(...p)); } }
     return { at, y0, box, N, H };
   }
   let sinceLamp = 9;
   for (const e of city.walls) {
     if (e.a[1] > 41 && e.b[1] > 41 && e.len > 50) continue;
-    let s = .05; const end = e.len-.05;
-    while (end-s > .4) { let w = 4.6+rnd()*3.4; if (end-s-w < 3.6) w = end-s; const h = house(e, s, s+w); sinceLamp += w;
+    let s = .05; const end = e.len-.05, own = (def.shops||[]).map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
+    while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const h = house(e, s, s+w, own.filter(o => o.s > s && o.s < s+w)); sinceLamp += w;
       if (sinceLamp > 13 && w > 3) { sinceLamp = 0; const c = s+w*.5+1.17*(w > 4.7 ? 0 : 1), v = 3.05, k = new T.Color('#25231f'); h.box(c-.02, c+.02, v+.35, v+.39, 0, .62, k); h.box(c-.12, c+.12, v+.26, v+.35, .48, .72, k); h.box(c-.09, c+.09, v, v+.26, .51, .69, new T.Color('#ffcf85'), glow); const p = h.at(c, v+.1, .62); lit.push({ p, wall: h.at(c, v, .02), n: h.N }); }
       s += w; }
   }
+  if (shops.length) root.add(Shops.build(shops, dark, city.random));
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
   root.add(wall.mesh(surface('plaster', 'wall', { roughness: .93 }, 1.5)), roof.mesh(surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1)), trim.mesh(Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet })));
   root.add(pane.mesh(Surface.shade(std({ roughness: .12, metalness: .3 }), 'car', { skin: true }), false));
@@ -137,7 +143,16 @@ function build(city, weather, time, wkey) {
   const make = {
     scooter,
     pot(k) { k.add(new T.CylinderGeometry(.24, .17, .42, 12), '#b0623f', new T.Matrix4().setPosition(0, .21, 0)); for (let i = 0; i < 9; i++) k.add(new T.IcosahedronGeometry(.16+rnd()*.12, 0), pick(['#4f7a42','#5f8a4a','#406a3a']), new T.Matrix4().setPosition((rnd()-.5)*.34, .55+rnd()*.5, (rnd()-.5)*.34)); },
-    table(k) { k.disc(0, .73, 0, .38, .03, '#d8d0bd', 'y').disc(0, .36, 0, .025, .72, '#3b3a38', 'y').disc(0, .02, 0, .2, .03, '#3b3a38', 'y'); for (const [x, z, a] of [[.62,.1,1.4],[-.55,.3,-2]]) k.box(x, .44, z, .36, .04, .36, '#8a5f3a', a).box(x*1.28, .66, z*1.2, .04, .44, .34, '#8a5f3a', a > 0 ? 0 : 0).box(x, .22, z, .28, .42, .03, '#7a5232', a); k.disc(0, 1.5, 0, .025, 2.2, '#8a6a48', 'y').add(new T.ConeGeometry(1.35, .42, 4, 1), '#ece2c8', new T.Matrix4().makeRotationY(.5).setPosition(0, 2.55, 0)); },
+    table(k, p) { Shops.table(k, 0, 0, p.cloth||null, .74); if (p.cloth) Shops.laid(k, 0, 0); else k.disc(-.12, .765, .05, .055, .012, '#f2ede0', 'y', 10).disc(-.12, .79, .05, .032, .05, '#f2ede0', 'y', 8).disc(.16, .79, -.1, .03, .1, '#c9863a', 'y', 8);
+      k.disc(0, 1.35, 0, .024, 2.5, '#8a6a48', 'y', 8); const c = snow ? '#eef0ee' : '#e9dcbb', R = 1.18, y = 2.2, top = 2.62; for (let i = 0; i < 4; i++) { const a = i*Math.PI/2, q = [[-R, -R], [R, -R]].map(([x, z]) => [x*Math.cos(a)-z*Math.sin(a), y, x*Math.sin(a)+z*Math.cos(a)]), g = new T.BufferGeometry, [A, B] = q, dn = v => [v[0], v[1]-.13, v[2]], tri = [[0, top, 0], B, A, A, B, dn(B), A, dn(B), dn(A)]; g.setAttribute('position', new T.Float32BufferAttribute([...tri, ...tri.map((_, n) => tri[n-n%3+[0, 2, 1][n%3]].map((v, m) => m === 1 ? v-.012 : v))].flat(), 3)); g.computeVertexNormals(); k.add(g, c); k.add(new T.BoxGeometry(.018, .018, R*1.38), '#8a6a48', new T.Matrix4().makeRotationFromEuler(new T.Euler(Math.atan2(top-y, R*1.414), a+Math.PI/4, 0, 'YXZ')).setPosition(Math.sin(a+Math.PI/4)*R*.7, (top+y)/2-.05, Math.cos(a+Math.PI/4)*R*.7)); } k.disc(0, 2.66, 0, .035, .09, '#8a6a48', 'y', 8); },
+    chair(k) { Shops.chair(k, 0, 0, 0, '#84592f'); },
+    crate(k, p) { k.box(0, .1, 0, .58, .03, .42, '#8a6a42'); for (const s of [-1, 1]) for (const y of [.12, .24]) k.box(0, y, s*.2, .6, .09, .02, '#a8834f').box(s*.29, y, 0, .02, .09, .42, '#a8834f'); for (let i = 0; i < 12; i++) { const x = (i%4-1.5)*.13, z = (Math.floor(i/4)-1)*.12; if (p.bottles) Shops.bottle(k, x, .12, z, i%3 ? p.fill : '#3a4f2c', .3); else if (p.plant) { Shops.ball(k, x, .3+rnd()*.12, z, .07, '#55753f'); Shops.ball(k, x+.02, .42+rnd()*.12, z, .05, p.fill); } else Shops.ball(k, x, .29+rnd()*.03, z, .065, p.fill, 1, 1, 1, 1); } },
+    board(k) { for (const s of [-1, 1]) { k.add(new T.BoxGeometry(.52, .86, .025), '#6b4a2e', Shops.M(0, .43, s*.13, -s*.28)); k.add(new T.BoxGeometry(.44, .7, .03), '#262a28', Shops.M(0, .46, s*.132, -s*.28)); for (let i = 0; i < 5; i++) k.add(new T.BoxGeometry(.2+(i*7%3)*.06, .018, .034), '#cfcab8', Shops.M(-.03, .68-i*.1, s*(.066+i*.03), -s*.28)); } },
+    bicycle(k, p) { for (const z of [-.54, .54]) { k.add(new T.TorusGeometry(.32, .017, 6, 24), '#201e1c', new T.Matrix4().makeRotationY(Math.PI/2).setPosition(0, .34, z)); for (let i = 0; i < 6; i++) k.add(new T.BoxGeometry(.005, .62, .005), '#a8a8a2', Shops.M(0, .34, z, i*Math.PI/6)); k.disc(0, .34, z, .03, .08, '#8f8f88', 'x', 8); } const bar = (y0, z0, y1, z1) => k.add(new T.CylinderGeometry(.016, .016, Math.hypot(y1-y0, z1-z0), 6), p.paint, Shops.M(0, (y0+y1)/2, (z0+z1)/2, Math.atan2(z1-z0, y1-y0))); bar(.34, -.54, .9, -.38); bar(.86, -.4, .32, .06); bar(.82, -.38, .82, .22); bar(.32, .06, .92, .26); bar(.34, .54, .32, .06); bar(.34, .54, .82, .22); k.box(0, .96, .27, .15, .06, .25, '#4a2c1c').box(0, .98, -.38, .5, .025, .025, '#a8a8a2').box(.24, .98, -.32, .03, .03, .12, '#2a211c').box(-.24, .98, -.32, .03, .03, .12, '#2a211c').disc(.04, .32, .06, .09, .02, '#77766f', 'x', 12); },
+    bench(k) { for (let i = 0; i < 3; i++) k.box(0, .45, -.14+i*.13, 1.5, .035, .11, '#7d5a36').box(0, .62+i*.13, .2+i*.02, 1.5, .1, .03, '#7d5a36'); for (const x of [-.6, .6]) k.box(x, .22, -.12, .05, .44, .05, '#2f302c').box(x, .45, .2, .05, .9, .05, '#2f302c'); },
+    bin(k) { k.add(new T.CylinderGeometry(.2, .16, .66, 12), '#77807a', Shops.M(0, .35, 0)); k.disc(0, .69, 0, .215, .04, '#8d958e', 'y', 12).disc(0, .74, 0, .03, .06, '#5d645f', 'y', 6); },
+    basin(k) { k.disc(0, .5, 0, .17, 1, '#4a5049', 'y', 12).disc(0, 1.03, 0, .2, .06, '#4a5049', 'y', 12).add(new T.SphereGeometry(.16, 12, 6, 0, 6.3, 0, 1.6), '#4a5049', Shops.M(0, 1.05, 0)); k.add(new T.CylinderGeometry(.018, .018, .2, 6), '#8d8264', Shops.M(0, .84, .24, 1.2)); k.disc(0, .02, .3, .24, .06, '#a0957f', 'y', 14).disc(0, .055, .3, .15, .01, '#4b5a5c', 'y', 12); },
+    cat(k, p) { const c = p.paint||'#4a4640', b = (x, y, z, r, sx, sy, sz) => Shops.ball(k, x, y, z, r, c, sx, sy, sz, 2); b(0, .1, .02, .12, .9, .8, 1.6); b(0, .16, -.2, .068, 1, 1, 1); for (const s of [-1, 1]) { k.add(new T.ConeGeometry(.022, .05, 4), c, Shops.M(s*.035, .235, -.2)); b(s*.05, .035, -.15, .03, 1, .8, 2.4); } b(.1, .035, .17, .022, 1.2, 1, 5); },
     fountain(k) { k.disc(0, .22, 0, 1.25, .5, '#b9ac93', 'y', 28).disc(0, .485, 0, 1.08, .02, '#4f7077', 'y', 28).disc(0, .8, 0, .2, 1, '#c4b79d', 'y').disc(0, 1.3, 0, .52, .12, '#c4b79d', 'y', 22).disc(0, 1.37, 0, .44, .02, '#5d8088', 'y', 22).disc(0, 1.55, 0, .1, .4, '#c4b79d', 'y'); },
     bollard(k) { k.disc(0, .4, 0, .13, .8, '#b7ab93', 'y', 12).add(new T.SphereGeometry(.14, 12, 8), '#b7ab93', new T.Matrix4().setPosition(0, .82, 0)); },
     tree(k) { k.disc(0, 2.2, 0, .17, 4.6, '#6d5038', 'y', 9); for (let i = 0; i < 26; i++) { const a = rnd()*6.3, r = Math.sqrt(rnd())*2.5; k.add(new T.IcosahedronGeometry(.75+rnd()*.5, 1).scale(1, .5, 1), snow ? pick(['#dfe6e6','#7d9477']) : pick(['#4c6b3c','#5b7a45','#42603a']), new T.Matrix4().setPosition(Math.cos(a)*r, 4.9+rnd()*.7-r*.1, Math.sin(a)*r)); } }
@@ -149,7 +164,7 @@ function build(city, weather, time, wkey) {
       if (!wet && !snow) for (let s = .5; s < L-.6;) { const w = .4+rnd()*.5, h = .5+rnd()*.6, q = new Parts; q.box(0, -h/2, 0, w, h, .012, pick(['#f1ece0','#e9e4d8','#c96f5c','#8ba6b5','#e2c88f','#f5f1e8'])); const m = new T.Mesh(q.geo(), stuff); m.position.x = s+w/2; m.castShadow = true; g.add(m); const o = rnd()*6; anim.push(t => m.rotation.x = Math.sin(t*1.3+o+s)*.13); s += w+.1; }
       root.add(g); continue;
     }
-    if (!make[p.type]) continue; const k = new Parts; make[p.type](k, p); const m = new T.Mesh(k.geo(), stuff); m.position.set(p.x, city.ground(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
+    if (!make[p.type]) continue; const k = new Parts; make[p.type](k, p); const m = new T.Mesh(k.geo(), stuff); if (p.type === 'bicycle') m.geometry.rotateZ(.11); m.position.set(p.x, city.ground(p.x, p.z), p.z); m.rotation.y = -(p.heading||0); m.castShadow = m.receiveShadow = true; root.add(m); props.push({ p, m, o: city.obstacles.find(o => o.prop === p) });
   }
   root.add(new T.Mesh(green.geo(), Surface.shade(std({ flatShading: true }), 'plain'))); root.children.at(-1).castShadow = true;
 
@@ -182,7 +197,7 @@ function build(city, weather, time, wkey) {
   const spots = [];
   if (dark) {
     const g = canvas(128, (c, n) => { const q = c.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#ffffffff'); q.addColorStop(.35, '#ffffff66'); q.addColorStop(1, '#ffffff00'); c.fillStyle = q; c.fillRect(0, 0, n, n); }), gt = tex(g), add = { map: gt, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: true };
-    for (const l of lit) { const h = new T.Sprite(new T.SpriteMaterial({ ...add, color: '#ffb45a', opacity: .75 })); h.position.set(...l.p); h.scale.setScalar(1.7); root.add(h); }
+    for (const l of lit) if (!l.shop) { const h = new T.Sprite(new T.SpriteMaterial({ ...add, color: '#ffb45a', opacity: .75 })); h.position.set(...l.p); h.scale.setScalar(1.7); root.add(h); }
     for (let i = 0; i < 4; i++) { const p = new T.PointLight('#ffb866', 26, 17, 1.7); root.add(p); spots.push(p); }
   }
 
@@ -202,7 +217,7 @@ function build(city, weather, time, wkey) {
       if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 26*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }
       for (const q of props) if (q.o?.pose) { q.m.position.set(...q.o.pose.p); q.m.quaternion.set(...q.o.pose.q); } else if (q.o?.gone && !city.loose) { const k = q.o.gone; k.t += dt; const e = Math.exp(-k.t*3.2); q.m.position.x += k.vx*e*dt*.8; q.m.position.z += k.vz*e*dt*.8; if (!city.inside(q.m.position.x, q.m.position.z)) q.m.position.y = city.smooth(q.m.position.x, q.m.position.z)+.18*Math.min(1, k.t*4); else { q.m.position.x -= k.vx*e*dt*.8; q.m.position.z -= k.vz*e*dt*.8; } const a = Math.min(1.5, k.t*5), v = Math.hypot(k.vx, k.vz)||1; q.m.setRotationFromAxisAngle(new T.Vector3(k.vz/v, 0, -k.vx/v), a); }
     },
-    dispose() { const shared = new Set(Object.values(Surface.maps)); root.traverse(o => { o.geometry?.dispose(); if (o.material) { if (!shared.has(o.material.map)) o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); } };
+    dispose() { const shared = new Set(Object.values(Surface.maps)); root.traverse(o => { o.geometry?.dispose(); if (o.material) { if (!shared.has(o.material.map) && !o.userData.shared) o.material.map?.dispose(); o.material.dispose(); } }); sun.shadow.map?.dispose(); } };
 }
 window.World = { build, scooter };
 })();
