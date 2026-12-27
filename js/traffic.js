@@ -29,6 +29,7 @@ class Traffic {
     });
     if (city.def.officer) { const w = city.def.officer, line = this.lines[w.line], o = { a: 0, kind: w.type, driven: true, ...SIZE[w.type] }, a = { type: w.type, paint: w.paint, way: w.line, line, o, s: SIZE[w.type].hz+.1, trip: 0, v: 0, gap: 99, turn: 0, stuck: 0, gone: false, shock: 4, patience: 1, wait: .2, speed: 6, duty: w }; a.who = this.person({ look: 10, state: 'ride', officer: true, speed: 1.25, stop: 0, ride: a }); this.place(a); city.obstacles.push(o); this.riders.push(a); }
     this.people = def.people.map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||1.25+rand()*.25, state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
+    this.parties = []; if (!['Rain', 'Snow'].includes(city.weather)) for (const q of this.people) if (q.toast) { const [x, z] = q.toast; let b = this.parties.find(b => b.x === x && b.z === z); if (!b) this.parties.push(b = { x, z, t: -4-this.parties.length*5, list: [], table: city.obstacles.find(o => o.kind === 'table' && o.x === x && o.z === z), late: p => b.list.indexOf(p)*.13 }); b.list.push(q); q.party = b; }
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
   }
   person(p) { return { jump: 0, pace: 0, phase: 0, clock: this.rand()*9, size: SIZE_OF[p.look%10]*(p.officer ? 1.03 : 1), quick: .85+this.rand()*.3, wits: .35+this.rand()*1.1, notice: 0, saw: false, react: 0, ...p }; }
@@ -180,6 +181,17 @@ class Traffic {
     const back = this.riders.filter(a => !a.gone && !a.off && !a.wait && this.t > (a.reply||0)).map(a => [from(a.o.x, a.o.z), a]).filter(q => q[0].far < 19).sort((a, b) => a[0].far-b[0].far)[0];
     if (back) { const a = back[1]; a.vexed = (a.vexed||0)+1; a.reply = this.t+2.5+this.odd()*2; if (this.odd() < .75) this.soon.push({ t: this.t+.7+this.odd()*.6, horn: a, style: ['tap', 'double', 'long'][Math.min(2, a.vexed-1)] }); if (this.odd() < .5) this.yell(a.o, a.spec ? a.driver : a.who.look, 'angry', 1.1+this.odd()*.6); }
   }
+  // Tables with a bottle of Prosecco: now and then somebody says the word, all glasses go up and touch, and everyone drinks.
+  toasts(dt) {
+    for (const b of this.parties) {
+      if (b.list.some(p => p.doll || p.state !== 'stay') || b.table?.gone || b.table?.moved || b.table?.body?.awake) { for (const p of b.list) p.party = null; b.list = []; continue; }
+      const was = b.t, busy = b.list.some(p => p.ire > 0 || p.mad); if (busy && b.t < 0) { b.t = Math.min(b.t, -2); continue; } b.t += dt; const now = s => was < s && b.t >= s;
+      if (now(.25)) { const p = b.list[Math.floor(this.odd()*b.list.length)]; this.soon.push({ t: this.t, at: p, look: p.look, mood: 'toast', soft: 1.5 }); }
+      if (now(1.05)) this.events.push({ type: 'clink', x: b.x, z: b.z, many: b.list.length }); if (now(1.55)) { const p = b.list[b.list.length-1]; this.yell(p, p.look, 'merry'); }
+      if (b.t > Doll.TOAST+.6) b.t = -9-this.odd()*12;
+    }
+    this.parties = this.parties.filter(b => b.list.length);
+  }
   // Upset by the horn: stop, face the car, let the hands speak. True while nothing else is on their mind. "mad" is how far the arms are up.
   vent(p, dt, player) {
     p.heard = Math.max(0, (p.heard||0)-dt); p.hurry = Math.max(0, (p.hurry||0)-dt); if (!(p.ire > 0) && !p.mad) return false; if (p.fuse > 0) { p.fuse -= dt; return false; }
@@ -220,7 +232,7 @@ class Traffic {
     if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
   }
   walk(dt, player, run) {
-    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player);
+    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt);
     for (const p of this.people) {
       if (p.floor != null) { p.clock += dt; p.glance = 0; this.errands.step(p, dt, player); continue; } // indoors
       const dx = p.x-player.p[0]+sn*mid, dz = p.z-player.p[2]-cs*mid, ahead = dx*sn-dz*cs, side = dx*cs+dz*sn, dir = Math.sign(v)||1, front = ahead*dir-s.length/2; p.clock += dt;

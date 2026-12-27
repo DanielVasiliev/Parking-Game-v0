@@ -120,6 +120,11 @@ const HAND = -.3, goods = {
   helmet(k) { k.of('plain'); const lathe = p => new T.LatheGeometry(p.map(([r, y]) => new T.Vector2(r, y)), 28); k.add(lathe([[.152, .0], [.150, -.012], [.118, .014], [.116, .05], [.108, .09], [.085, .125], [.05, .145], [.018, .152], [.018, .165], [0, .167]].map(([r, y]) => [r, y])).scale(.93, .95, 1.1), '#e9e6dc', M(0, .178, -.018, .07)); k.add(new T.CylinderGeometry(.1185, .1195, .02, 28, 1, true).scale(.93, 1, 1.1), '#2b3550', M(0, .206, -.018, .07)); k.add(new T.CylinderGeometry(.016, .016, .006, 10).rotateX(Math.PI/2), '#c9a24a', M(0, .245, -.142)); k.of(); },
   paper(k) { const g = new T.CylinderGeometry(.001, .115, .11, 4, 1).rotateY(Math.PI/4).scale(.98, 1.1, 1.32); k.add(g, '#d9d2bf', M(0, .272, -.012)); k.box(0, .212, -.012, .172, .045, .235, '#cdc6b3'); } // a mason's hat, folded from yesterday's news
 };
+// A slim glass, held at the stem: the origin is where the fingers are.
+function flute() {
+  const line = p => new T.LatheGeometry(p.map(([r, y]) => new T.Vector2(r, y)), 18), g = new T.Group, G = shapes.flute ??= { glass: line([[.029, -.058], [.028, -.055], [.004, -.05], [.0035, .005], [.013, .02], [.023, .055], [.025, .085], [.0225, .125]]), wine: line([[0, .012], [.011, .02], [.0215, .055], [.0232, .084], [.0225, .094], [0, .094]]), a: new T.MeshStandardMaterial({ color: '#e9f0ea', transparent: true, opacity: .34, roughness: .05, metalness: .1, envMapIntensity: 1.8, side: T.DoubleSide, depthWrite: false }), b: new T.MeshStandardMaterial({ color: '#e6c56a', emissive: '#8a6a1c', emissiveIntensity: .35, roughness: .15 }) };
+  for (const [geo, m] of [[G.wine, G.b], [G.glass, G.a]]) { const x = new T.Mesh(geo, m); x.userData.shared = true; g.add(x); } return g;
+}
 const LIMB_OF = { pad: 5, helmet: 2, paper: 2 }, shapes = {};
 function shovel() { const k = new Parts; k.of('wood').add(new T.CylinderGeometry(.015, .017, 1.12, 8), '#9a7547', M(0, -.56, 0)).add(new T.CylinderGeometry(.014, .014, .13, 8).rotateZ(Math.PI/2), '#9a7547', M(0, 0, 0)).of('metal'); const b = new T.CylinderGeometry(.12, .1, .3, 9, 1, true, -.95, 1.9), P = b.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) < 0) P.setY(i, P.getY(i)-.06*Math.cos(P.getX(i)*14)); b.computeVertexNormals(); k.add(b, '#6f6c66', M(0, -1.24, -.1)).add((() => { const q = b.clone(), n = q.attributes.normal; q.setIndex([...q.index.array].reverse()); for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; return q; })(), '#57544f').of(); return k; }
 
@@ -136,7 +141,7 @@ function view(traffic, city, dark) {
     const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); g.add(Surface.touches([[0, .015, -.55, .17, .5], [0, .015, .55, .17, .5], [0, .012, 0, .6, 1.9]], .6));
     return { a, g };
   });
-  let hidden; const thing = name => () => new T.Mesh(shapes[name] ??= (() => { const k = new Parts; goods[name](k); return k.geo(); })(), mat), spades = new Map, U = new T.Vector3, D = new T.Vector3;
+  let hidden; const thing = name => () => new T.Mesh(shapes[name] ??= (() => { const k = new Parts; goods[name](k); return k.geo(); })(), mat), spades = new Map, glasses = new Map, U = new T.Vector3, D = new T.Vector3;
   // Everything they have on them right now.
   function belongings(p, f, d) {
     f.used = new Set; const near = d < 32, give = n => f.hold(n, () => { const m = thing(n)(); m.userData.shared = true; return m; }, LIMB_OF[n]||6); if (p.officer) give('helmet'); if (p.act === 'dig' || p.act === 'lean') { if (p.act === 'dig') give('paper'); }
@@ -145,9 +150,14 @@ function view(traffic, city, dark) {
     if (p.doll) return; const hand = b => { const v = Doll.turn(f.pose.Q[b], [0, HAND, -.02]); return [f.at[b][0]+v[0], f.at[b][1]+v[1]+f.drop, f.at[b][2]+v[2]]; }, R = hand(6), L = hand(5); // the shaft runs through both hands; or it stands on its blade and they rest on it
     if (p.act === 'dig') { D.set(R[0]-L[0], R[1]-L[1], R[2]-L[2]).normalize(); s.position.set(...R); s.quaternion.setFromUnitVectors(U.set(0, 1, 0), D); s.rotateY(-p.face); } else { const x = (R[0]+L[0])/2, z = (R[2]+L[2])/2; s.position.set(x, ground(x, z)+1.36, z); s.rotation.set(0, -p.face+2.8, 0); }
   }
+  // The Prosecco glass stays upright whatever the arm does, until it tips at the lips.
+  function drink(p, f, d) {
+    let g = glasses.get(p); const on = p.party && !p.doll && d < 40; if (g) g.visible = !!on; if (!on) return; if (!g) { g = flute(); root.add(g); glasses.set(p, g); }
+    const v = Doll.turn(f.pose.Q[6], [0, HAND-.01, -.035]), a = f.at[6], s = Math.sin(p.face), c = Math.cos(p.face); g.position.set(a[0]+v[0], a[1]+v[1]+f.drop, a[2]+v[2]); D.set(c, 0, s); g.quaternion.setFromAxisAngle(D, f.pose.tip||0);
+  }
   function draw(p, pose, eye, seated) {
     const f = figure(p); if (!f) return; if (p.away) { f.hide(); return; } const ground = p.floor != null ? () => p.floor : street, [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (hidden(x, z)) { f.hide(); return; }
-    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); belongings(p, f, d); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
+    f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); belongings(p, f, d); if (p.toast) drink(p, f, d); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
   }
   function update(dt, eye, sees = () => true) {
     hidden = (x, z) => Math.hypot(x-eye.x, z-eye.z) > 75 || !sees(x, z);

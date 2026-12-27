@@ -28,6 +28,8 @@ function table(k, x, z, cloth, w = .72) {
   if (cloth) { k.box(x, .745, z, w+.03, .012, w+.03, '#efe6d2'); for (let i = 0; i < 4; i++) { k.box(x-w/2+w*(i+.5)/4, .753, z, w/9, .003, w+.034, cloth); k.box(x, .7535, z-w/2+w*(i+.5)/4, w+.034, .003, w/9, cloth); } for (const j of [-1, 1]) { k.box(x+j*(w/2+.014), .66, z, .008, .18, w+.03, '#e6dcc6'); k.box(x, .66, z+j*(w/2+.014), w+.03, .18, .008, '#e6dcc6'); } }
 }
 function laid(k, x, z, n = 2) { for (let i = 0; i < n; i++) { const s = i ? 1 : -1; k.disc(x+s*.2, .765, z+s*.05, .105, .012, '#f4efe2', 'y', 12); k.disc(x+s*.13, .8, z-s*.17, .028, .09, '#cfd8d2', 'y', 7); } bottle(k, x, .76, z, i2(x) ? '#5a1d22' : '#3b5a34'); k.disc(x+.1, .8, z+.2, .05, .08, '#a8794a', 'y', 8); }
+// Prosecco on ice, olives and bread.
+function bubbly(k) { const [x, z] = [.2, .2]; k.of('metal').add(new T.CylinderGeometry(.088, .066, .17, 16, 1, true), '#b9bcbd', M(x, .845, z)).add(new T.TorusGeometry(.088, .006, 6, 18).rotateX(Math.PI/2), '#c9cccd', M(x, .93, z)).of(); k.disc(x, .9, z, .08, .02, '#dfe8ea', 'y', 12); k.disc(x+.01, .93, z, .037, .1, '#2f4a30', 'y', 10).disc(x+.01, 1.0, z, .024, .06, '#2f4a30', 'y', 10).disc(x+.01, 1.06, z, .017, .08, '#c9a544', 'y', 10).disc(x+.01, 1.105, z, .019, .02, '#d8b654', 'y', 10); k.disc(-.2, .775, .18, .06, .035, '#f0eadb', 'y', 14); for (let i = 0; i < 7; i++) ball(k, -.2+Math.cos(i*2.4)*.035*Math.sqrt(i/6), .797, .18+Math.sin(i*2.4)*.035*Math.sqrt(i/6), .013, '#5f6b33', 1, 1, 1, 0); k.disc(-.22, .772, -.18, .085, .012, '#f4efe2', 'y', 14).box(-.22, .795, -.18, .11, .03, .05, '#b9803f', .5); }
 const i2 = x => Math.abs(Math.round(x*7))%2;
 function counter(k, x0, x1, z, front, top) { k.box((x0+x1)/2, .5, z, x1-x0, 1, .5, front).box((x0+x1)/2, 1.02, z, x1-x0+.06, .05, .58, top); for (let x = x0+.3; x < x1-.1; x += .55) k.box(x, .5, z+.255, .44, .74, .015, new T.Color(front).multiplyScalar(1.25)); }
 // Shelves on the back wall; "fill" is called for every place on them.
@@ -159,5 +161,5 @@ function build(list, dark, random) {
   const pane = new T.Mesh(gg, glazing); pane.renderOrder = 1; root.add(pane);
   return root;
 }
-window.Shops = { build, chair, table, laid, ball, bottle, M, HIGH };
+window.Shops = { build, chair, table, laid, bubbly, ball, bottle, M, HIGH };
 })();

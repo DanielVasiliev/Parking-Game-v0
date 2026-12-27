@@ -66,6 +66,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/bests.js        # which of your runs are kept as your best
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
+    node test/toasts.js       # glasses meet, and nobody drinks in the rain
 
 All of them at once: `sh test/all.sh`
 

@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 46 · Prosecco at the patio
+
+- Guests at the trattoria, on the market and on the church square now share a bottle of Prosecco. Every so often somebody calls out, the glasses meet with a clink, and everyone drinks.
+- They stop for a moment to look up when you use the horn, and the party is over if you hit the table.
+- In rain and snow the umbrellas stay up and the glasses stay down.
+
 ## 45 · A version badge in the README
 
 - A badge at the top of the README shows the latest release by itself and links to all of them.
