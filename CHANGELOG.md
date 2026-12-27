@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 62 · A map
+
+- A new button at the top opens a paper map of the town. A blue triangle shows where your car is and which way it points, a red line the way to your parking spot.
+- Drag to look around, pinch or use the mouse wheel to zoom. Time stands still while the map is open. On a keyboard, M opens and closes it.
+
 ## 61 · The delivery van
 
 - A small delivery van takes the place of the family saloon: engine in the back, driver right over the front wheels, crates behind the seat and the shop's name on the sides.

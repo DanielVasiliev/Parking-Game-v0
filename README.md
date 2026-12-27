@@ -34,7 +34,8 @@ and one street is a staircase that you can drive.
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
 The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run ends after 10 minutes at the
-latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket.
+latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket. The map
+button opens the town with your car on it.
 
 The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The
 streets and squares are written down in `js/plan.js`. After changing it, run `npm install polygon-clipping` once and then
@@ -116,6 +117,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 |---|---|
 | `js/city.js` | the ground, the walls and the scene: start, brief, route, time limit |
 | `js/plan.js`, `js/blocks.js`, `js/town.js` | the town: the plan of its streets, the houses cut out between them (made by `tools/blocks.js`), and what stands and moves in it |
+| `js/chart.js` | the map behind the map button |
 | `js/layout.js` | tools for curves, distances and lines beside a street |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |

@@ -93,7 +93,7 @@ let horn = 0; const hoot = on => { if (on ? mode !== 'drive' : !horn) return; $(
 $('horn').addEventListener('pointerdown', e => { e.preventDefault(); $('horn').setPointerCapture(e.pointerId); hoot(true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('horn').addEventListener(t, () => hoot(false));
 addEventListener('contextmenu', e => e.preventDefault());
 const MAP = { ArrowUp: 'gas', w: 'gas', ArrowDown: 'brake', s: 'brake', ' ': 'brake', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r' }, key = e => MAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-addEventListener('keydown', e => { if (mode !== 'drive' || e.ctrlKey || e.metaKey) return; if (key(e)) { e.preventDefault(); keys.add(key(e)); } else if (!e.repeat) { if (e.key === 'r') gear(input.gear === 'R' ? 'D' : 'R'); if (e.key === 'p') gear('P'); if (e.key === 'c') nextCam(); if (e.key === 'g') temper.show(car, traffic); if (e.key === 'h') hoot(true); } });
+addEventListener('keydown', e => { if (mode !== 'drive' || e.ctrlKey || e.metaKey) return; if (!$('chart').hidden || e.key === 'm') { if (!e.repeat && (e.key === 'm' || e.key === 'Escape')) unfold($('chart').hidden); return; } if (key(e)) { e.preventDefault(); keys.add(key(e)); } else if (!e.repeat) { if (e.key === 'r') gear(input.gear === 'R' ? 'D' : 'R'); if (e.key === 'p') gear('P'); if (e.key === 'c') nextCam(); if (e.key === 'g') temper.show(car, traffic); if (e.key === 'h') hoot(true); } });
 addEventListener('keyup', e => { keys.delete(key(e)); if (e.key === 'h' || e.key === 'H') hoot(false); }); addEventListener('blur', release);
 function gear(g) {
   if (g === 'P') { if (mode !== 'drive') return; if (Math.abs(car.speed) > .3) { toast('Stop first, then choose P'); return; } if (!Score.bayError(car, sc.bay).near) { toast('You are not in the bay yet'); return; } run.finished = true; end(); return; }
@@ -104,6 +104,9 @@ $('gears').onclick = e => { const g = e.target.dataset.g; if (g) gear(g); };
 let toastEnd = 0; function toast(t, s = 2.4) { $('toast').textContent = t; $('toast').hidden = false; toastEnd = clock+s; }
 const nextCam = () => { cam = (cam+1)%3; applyCam(); }, applyCam = () => { model.cockpit(cam === 1); };
 $('cam').onclick = nextCam; $('hand').onclick = () => { if (mode === 'drive') temper.show(car, traffic); }; $('mute').onclick = () => { save.mute = !save.mute; store(); mute(); }; const mute = () => { Sound.on = !save.mute; $('wave').style.display = save.mute ? 'none' : ''; }; mute();
+// The map: time stands still while it is open.
+const chart = new Chart($('chart').querySelector('canvas')), unfold = open => { if (open && (mode !== 'drive' || busy)) return; $('chart').hidden = !open; release(); if (open) { Sound.quiet(); chart.show(city, sc, car); } };
+$('map').onclick = () => unfold(true); $('chart').querySelector('button').onclick = () => unfold(false); addEventListener('resize', () => { if (!$('chart').hidden) chart.show(city, sc, car); });
 $('menu').onclick = () => { if (run.launched) change(); menu(); };
 
 // ---------- one physics step
@@ -176,7 +179,7 @@ function menu() {
   $('card').innerHTML = `<p class="version">Version ${window.VERSION||'?'}</p><h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, SCENES.flatMap(s => s.cars))}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts">${Leaderboard.on(sc.id) ? '<button data-do="top">Top 10</button>' : ''}<button class="go" data-do="drive">Drive</button></div>${bests()}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Voices: <a href="https://mlcommons.org/en/multilingual-spoken-words" target="_blank" rel="noopener">Multilingual Spoken Words Corpus</a>, MLCommons, cut to single words, CC BY 4.0, and <a href="https://github.com/fredbuhl/emogator" target="_blank" rel="noopener">EmoGator</a> by Fred Buhl, Apache 2.0</p>`;
 }
 function drive() { setup(); go(); }
-function go() { mode = 'drive'; Leaderboard.start(sc.id); Sound.start(); Sound.learn(city.def.tongue); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
+function go() { mode = 'drive'; Leaderboard.start(sc.id); Sound.start(); Sound.learn(city.def.tongue); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera, M map', 4); $('sheet').hidden = true; }
 function end() {
   mode = 'over'; Sound.quiet(); $('toast').hidden = true; const r = Score.score(run, car, sc), best = Bests.add(save, sc, save.pick, { score: r.total, time: run.time }); if (best.fresh) store();
   const row = (n, k, m) => `<div class="row"><span>${n}</span><u><i style="width:${r.parts[k]/m*100}%"></i></u><span>${r.parts[k]}/${m}</span></div>`;
@@ -189,7 +192,7 @@ $('card').addEventListener('click', e => { const b = e.target.closest('button');
 // ---------- main loop
 let last = 0, acc = 0, slow = 0, frames = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (window.game.paused || busy) { last = now; return; } // the old picture stays while the town is being rebuilt
+  requestAnimationFrame(frame); if (window.game.paused || busy || !$('chart').hidden) { last = now; return; } // the old picture stays while the town is being rebuilt
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
