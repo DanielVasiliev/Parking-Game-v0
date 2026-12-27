@@ -177,7 +177,7 @@ class Vehicle {
       if (o.mass) { // light things are knocked over; the car only loses the matching momentum
         if (vn >= 0) continue;
         const k = -vn*o.mass/(o.mass+M); this.v[0] += nx*k; this.v[2] += nz*k;
-        o.gone = { vx, vz, t: 0 }; this.hits.push({ speed: Math.min(-vn, 2)*.6, x: c.x, z: c.z, kind: o.kind }); continue;
+        o.gone = { vx, vz, t: 0, x: c.x, z: c.z, push: [nx*k*M, nz*k*M] }; /* what the car loses, the thing gets, at the place where they met */ this.hits.push({ speed: Math.min(-vn, 2)*.6, x: c.x, z: c.z, kind: o.kind }); continue;
       }
       const share = b ? b.m/(b.m+M) : 1;
       this.p[0] += nx*c.depth*share; this.p[2] += nz*c.depth*share;

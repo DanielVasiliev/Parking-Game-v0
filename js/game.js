@@ -28,7 +28,7 @@ let quality, film, tired = false; // tired: Auto has found this device too slow 
 function setLevel() { const l = LEVELS[save.level === 'auto' && tired ? 'low' : save.level], { ratio, relief, shadow, sharp } = l; film = l.film; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
-let busy = false, world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
+let crunch = 0, busy = false, world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
 
 function size() { if (busy) return; const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
@@ -125,6 +125,7 @@ function step() {
   temper.honks = horn > 0; temper.step(DT, car); if (horn && (horn += DT) > 1) { horn = 1e-6; traffic.honk(car); }
   // Scares, knocks and a red light are not announced while driving: they count, and the card at the end tells.
   for (const e of traffic.events.splice(0)) { if (e.type === 'horn') Sound.horn(e); else if (e.type === 'yell') Sound.say(e.mood, Crowd.sex(e.look), e); else if (e.type === 'clink') Sound.clink(e); else if (e.type === 'whistle') Sound.whistle(e); else if (e.type === 'railhorn') Sound.railhorn(e); else if (e.type === 'chant') Sound.chant(e, e.many ? null : Crowd.sex(e.look)); else if (e.type === 'ticket') others.ticket(e.o); else if (e.type === 'struck') { Sound.knock(e.speed*.6); try { navigator.vibrate?.(60); } catch {} } }
+  if (city.loose?.noise) { if (clock-crunch > .16) { crunch = clock; Sound.knock(city.loose.noise.power); } city.loose.noise = null; }
   for (let i = n; i < car.hits.length; i++) { const h = car.hits[i], last = run.hits.at(-1); Sound.knock(h.speed); if (was < .4) continue; traffic.gasp(car.p[0], car.p[2], h.speed); try { navigator.vibrate?.(40); } catch {} if (!last || clock-last.t > .7) run.hits.push({ ...h, t: clock }); else { last.speed = Math.max(last.speed, h.speed); last.t = clock; } }
   if (run.go) run.time += DT;
   if (Math.hypot(car.accel[0], car.accel[2]) > 4.5 && clock-(run.hits.at(-1)?.t ?? -9) > .5) run.rough += DT;

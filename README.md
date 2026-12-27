@@ -79,6 +79,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
     node test/gesture.js      # the hand gesture works in every weather
+    node test/scooter.js      # parked scooters tip, slide, bend and can be driven over
     node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
 
