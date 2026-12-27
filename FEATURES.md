@@ -1,0 +1,328 @@
+# Features
+
+Everything the game does today that can be tested: 232 features in 22 groups. Things that were removed are not listed.
+
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (74 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+
+When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
+
+1. [Runs and scoring](#1-runs-and-scoring) (16)
+2. [Routes and guidance](#2-routes-and-guidance) (5)
+3. [Map](#3-map) (10)
+4. [Controls and display](#4-controls-and-display) (17)
+5. [Cameras](#5-cameras) (8)
+6. [Driving physics](#6-driving-physics) (19)
+7. [The player's car](#7-the-players-car) (12)
+8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
+9. [The player's driver](#9-the-players-driver) (7)
+10. [Horn](#10-horn) (4)
+11. [Crashes and loose things](#11-crashes-and-loose-things) (9)
+12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
+13. [People on foot](#13-people-on-foot) (13)
+14. [Other traffic](#14-other-traffic) (8)
+15. [Events and characters](#15-events-and-characters) (13)
+16. [The town](#16-the-town) (20)
+17. [Weather and time of day](#17-weather-and-time-of-day) (9)
+18. [Picture](#18-picture) (12)
+19. [Sound](#19-sound) (12)
+20. [Start screen and loading](#20-start-screen-and-loading) (7)
+21. [Shared top 10](#21-shared-top-10) (10)
+22. [Behind the scenes](#22-behind-the-scenes) (7)
+
+## 1. Runs and scoring
+
+- **1.1 Two jobs.** "Home from work" and "Morning round". Each has its own car, route, parking bay, personal bests and top 10. Choosing the car chooses the job. **Test:** `drive`
+- **1.2 Start at a red light.** The run begins at the lights. They turn green after a random 4 to 6 seconds.
+- **1.3 Red light check.** Crossing the stop line before green costs 15 points.
+- **1.4 Clock.** Counts from green, shown in tenths of a second.
+- **1.5 Time limit.** A run ends by itself after 10 minutes.
+- **1.6 Parking bay.** A dashed outline on the road that turns green when the car is inside and straight.
+- **1.7 Parking with P.** Ends the run. Refused with a message while the car is rolling or not in the bay.
+- **1.8 P button hint.** P lights up, and a message appears, once the car stands in the bay.
+- **1.9 Parking score (40).** Falls with the distance from the middle, the angle, and any part of the car outside the bay. **Test:** `drive`
+- **1.10 Clean driving score (30).** Loses points for hits (harder hits cost more), the red light, people hit or made to jump, wheels on the sidewalk, and a lost box. **Test:** `drive`
+- **1.11 Time score (20).** Full points under 60 seconds, falling to none at 90. **Test:** `drive`
+- **1.12 Smooth ride score (10).** Falls with the time spent braking, turning or accelerating roughly. **Test:** `drive`
+- **1.13 Quiet penalties.** Penalties are not announced while you drive. The result card explains them.
+- **1.14 Result card.** Total, four bars, a sentence for each mistake, the time, and the buttons "Again" and "Change setup".
+- **1.15 Personal bests.** The best run for each car, time of day and weather, kept in the browser. The start screen also shows the best of all and its conditions. **Test:** `bests`
+- **1.16 Bests reset by route.** When a route changes, old bests are no longer compared with new ones. **Test:** `bests`
+
+## 2. Routes and guidance
+
+- **2.1 Route home.** 310 m: up the winding alley, under the arch, past the church, through the upper town to the small square. **Test:** `drive`
+- **2.2 Delivery route.** About 285 m: along the main street, past the bookshop and the wine shop, to the kerb in front of the grocer on the market square. **Test:** `drive`
+- **2.3 Guide line.** One soft moving line on the road from the car to the bay. It bends to wherever the car is and fades out in the distance.
+- **2.4 Free driving.** The whole town can be driven during a run, off the marked route too.
+- **2.5 Direction signs.** Enamel signs at 21 corners point to the church, the bank and the station. The arrows are worked out from the street plan. **Test:** `signs`
+
+## 3. Map
+
+- **3.1 Map button.** Opens a paper map of the town. M does the same on a keyboard; M, Escape or "Back to the car" closes it.
+- **3.2 Time stops.** The game and its sounds pause while the map is open.
+- **3.3 Drawn town.** Streets, houses, sidewalks, stairs, trees, market stalls and the fountain, drawn from the game's own street data.
+- **3.4 Car location.** A blue marker at the car's place. The map opens centred on it.
+- **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
+- **3.6 Route on the map.** A red line along the whole route.
+- **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
+- **3.8 Place names.** Church, bank, tax office, theatre, station and market, in the local language. The tax office appears when zoomed in.
+- **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
+- **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
+
+## 4. Controls and display
+
+- **4.1 Touch steering wheel.** Turned by dragging around it. It keeps its angle while held.
+- **4.2 Self-centring steering.** Once let go, the wheels straighten as the car rolls.
+- **4.3 Touch pedals.** Pressing higher on a pedal gives more gas or brake. The pedal tilts while pressed.
+- **4.4 Several fingers at once.** Steering, pedals and horn work at the same time.
+- **4.5 Keyboard driving.** Arrow keys or WASD, space to brake. Pedals and steering build up gradually.
+- **4.6 Gear buttons.** P, R and D, with the active one highlighted. R on the keyboard switches between R and D.
+- **4.7 Speedometer.** Speed in km/h.
+- **4.8 Engine speed arc.** An arc around the speed that fills up to the engine's highest speed.
+- **4.9 Gear display.** Shows the current gear, or R.
+- **4.10 Tyre grip lights.** One light per wheel: green, yellow near the limit, red when sliding. Three lights for the pickup.
+- **4.11 Opening hint.** A tip about the pedals on touch screens held upright, or about the keys otherwise.
+- **4.12 Short messages.** Small notices such as "Green. Off you go" that fade by themselves.
+- **4.13 Phone vibration.** A buzz for hits and potholes, on phones that support it.
+- **4.14 Sound button.** Mutes and unmutes. The choice is remembered. Hidden on screens up to 400 pixels wide.
+- **4.15 Back button.** Returns to the start screen during a run.
+- **4.16 Portrait and landscape.** The camera and controls fit phones both ways round, and large screens.
+- **4.17 Labels for screen readers.** Buttons, steering wheel, messages and progress have names that screen readers can say.
+
+## 5. Cameras
+
+- **5.1 Follow camera.** Behind the car, swinging round gently as it turns.
+- **5.2 Camera clear of walls.** Moves closer and higher when a house is in the way.
+- **5.3 Camera near the bay.** Rises to show the parking spot.
+- **5.4 Driver's seat camera.** Moves with the springs and the driver's head, and looks into bends.
+- **5.5 Looking back.** In reverse, the driver's seat camera looks out of the back.
+- **5.6 High camera.** Looks down on the car. The room over the arch is hidden when the car is under it.
+- **5.7 Camera button.** Switches between the three. C on a keyboard.
+- **5.8 Start screen camera.** A slowly moving view of the chosen car.
+
+## 6. Driving physics
+
+- **6.1 Weight and momentum.** Each car has its own mass, balance and resistance to turning. **Test:** `drive`
+- **6.2 Suspension.** A spring and damper at every wheel, with a stop at the end of the travel. The body dips and leans. **Test:** `drive`
+- **6.3 Tyre grip.** Each tyre holds only so much force. Too much braking, gas or steering makes it slide. **Test:** `drive`
+- **6.4 Grip by surface.** Cobbles, tar, gravel, sidewalk stones and iron caps all grip differently.
+- **6.5 Grip by weather.** Every surface has its own grip in clear weather, fog, rain and snow. **Test:** `drive`
+- **6.6 Drag on gravel and in snow.** The wheels roll harder there.
+- **6.7 Steering geometry.** The inner front wheel turns further than the outer one. The turning circle fits each car. **Test:** `drive`
+- **6.8 Engine power.** Pulling power depends on engine speed. The car creeps when the brake is released. **Test:** `drive`
+- **6.9 Automatic gearbox.** Shifts up and down by speed and pedal, with a short pause in the pull.
+- **6.10 Engine braking.** The car slows when the gas is released.
+- **6.11 Handbrake at the start.** The car stands still until the gas is pressed for the first time.
+- **6.12 Hills.** Slopes pull on the car. The brakes hold it on a wet 17% hill. **Test:** `drive`
+- **6.13 Uneven roads.** Stones, long dips and sunken patches move each wheel. Tar is smoother. **Test:** `drive`
+- **6.14 Potholes.** 19 of them, felt through the springs.
+- **6.15 Sewer caps.** 26 iron caps, slightly sunken and slippery.
+- **6.16 Kerbs and sidewalks.** Raised sidewalks that a wheel climbs with a bump.
+- **6.17 Drivable staircase.** Long, low steps in four flights between the fountain and the church, up or down.
+- **6.18 R and D while rolling.** Accepted up to 10 km/h. The wheels turn against the car until it changes direction. **Test:** `drive`
+- **6.19 Skid marks.** Sliding tyres leave dark marks on the road.
+
+## 7. The player's car
+
+- **7.1 Detailed body.** Chrome, lamps, number plates and hub caps.
+- **7.2 See-through windows.** Seats and driver are visible. The glass is clearest when seen straight on.
+- **7.3 Window that winds down.** The driver's window slides down and up by itself for gestures in rain and snow. **Test:** `gesture`
+- **7.4 Moving wheels.** They steer, spin and follow the road one by one.
+- **7.5 Dashboard.** In the small car, a painted steel panel with a working speedometer, knobs and a glovebox.
+- **7.6 Turning steering wheel.** The wheel inside the small car follows the player's steering.
+- **7.7 Wipers.** Sweep in rain and, more slowly, in snow.
+- **7.8 Headlights.** Lit at night, in fog and in rain. At night they light up the road.
+- **7.9 Tail and brake lights.** Brighter while braking.
+- **7.10 Turn signals.** Blink by themselves before and during a turn into another street, or when the wheel is turned far. A bend does not count. **Test:** `signals`
+- **7.11 Dashboard signal light.** A green light blinks along, with a click. **Test:** `signals`
+- **7.12 Exhaust smoke.** Little on a dry day, thicker and longer-lasting in fog, rain and snow. More when pulling away.
+
+## 8. The three-wheeled pickup
+
+- **8.1 Three wheels.** One wheel in front, with its own balance and turning circle. **Test:** `drive`
+- **8.2 Lifting a wheel.** It leans in bends and can lift a wheel, but does not fall over.
+- **8.3 Handlebars.** Instead of a steering wheel, with a dial, a signal light and hands on the grips.
+- **8.4 Own cab view.** The driver sits high in the middle, with a list and a small mirror in view.
+- **8.5 Painted lettering.** The shop's name and trade, worn, on both sides of the bed.
+- **8.6 Loose boxes.** Six boxes slide, tip and knock when it brakes, turns or hits a hole. **Test:** `cargo`
+- **8.7 Losing the top box.** Only the top one can fall off. It then lies in the street and costs 10 points. **Test:** `cargo`
+
+## 9. The player's driver
+
+- **9.1 Hands on the wheel.** They hold the rim and take a new grip in long turns.
+- **9.2 Shifting by hand.** In the small car, the right hand goes to the gear stick for each gear.
+- **9.3 Elbow out of the window.** On straight stretches in dry weather, in the small car. Both hands return for turns.
+- **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers and an open palm that chops down. **Test:** `gesture`
+- **9.5 Hand out of the window.** Gestures are made outside the car, never through closed glass. **Test:** `gesture`
+- **9.6 Gesture at someone.** The driver looks at the nearest person or driver ahead while doing it.
+- **9.7 Thrown about.** Braking, bends and crashes move the driver's back and head, and they sit up again afterwards. **Test:** `jolt`
+
+## 10. Horn
+
+- **10.1 Horn button.** Sounds for as long as it is held, or H on a keyboard.
+- **10.2 People hurry.** Whoever is walking in front of the car speeds up. **Test:** `horn`
+- **10.3 People get upset.** Up to three nearby people stop, face the car and complain with hands and words, then calm down. **Test:** `horn`
+- **10.4 Drivers answer.** Other drivers honk back or shout. **Test:** `horn`
+
+## 11. Crashes and loose things
+
+- **11.1 Hitting walls.** The car stops, scrapes or turns, depending on the angle. **Test:** `drive`
+- **11.2 Parked cars move.** They slide, turn and tilt by weight and speed, and push the next car along. **Test:** `crash`, `drive`
+- **11.3 Knocking things over.** Pots, tables, chairs, crates, benches, bins, bicycles, barriers and more tip, roll and slide. **Test:** `crash`
+- **11.4 Parked scooters tip over.** They fall off their stand, slide and spin, and slow the car like a ridden one does. **Test:** `scooter`
+- **11.5 Scooters bend.** The metal dents where it is squeezed, most of all against a wall. **Test:** `scooter`
+- **11.6 Driving over a scooter.** With the foot down, the wheels climb over it and flatten it. **Test:** `scooter`
+- **11.7 Traffic crashes.** Moving cars that are hit become loose. Their drivers recover and find their way back to the route. **Test:** `traffic`
+- **11.8 Riders fall off.** A cyclist or scooter rider who is hit falls separately from the machine.
+- **11.9 Play without the crash library.** If it does not load, a simpler way of sliding takes over.
+
+## 12. Pedestrian rag dolls
+
+- **12.1 Rag doll fall.** People who are hit fall as jointed bodies. Knees, elbows, neck and back bend only as far as real ones. **Test:** `people`
+- **12.2 Rolling over the hood.** They collide with the outline of the car, the houses and the ground. **Test:** `people`
+- **12.3 Driving over someone.** The car bumps over a person on the road, and its springs feel it. **Test:** `people`
+- **12.4 Getting up.** After about 4 seconds they start to get up, in stages that depend on how they landed. **Test:** `people`
+- **12.5 Crawling out.** Someone stuck under a standing car gets clear of it before standing up.
+- **12.6 Carrying on.** Back on their feet, they continue to where they were going.
+- **12.7 Penalty.** Each person hit or made to jump costs 20 points, once per person.
+
+## 13. People on foot
+
+- **13.1 Different people.** Eight detailed figures with different clothes, sizes and ways of walking.
+- **13.2 Walking.** Feet stay planted, arms swing, and turning takes a moment.
+- **13.3 Waiting.** They shift their weight, fold their arms, put a hand in a pocket and look around.
+- **13.4 Finding the way.** They prefer sidewalks and crossings, and walk around people, cars and things. **Test:** `town`
+- **13.5 Crossing the road.** They stop at the edge, look, and go when there is time.
+- **13.6 Shopping.** They open the door, go in, talk at the counter and carry the shopping away. **Test:** `town`
+- **13.7 Going home.** They go through a front door and come out later.
+- **13.8 Other errands.** Looking into windows, sitting on benches and café chairs, drinking at the fountain. **Test:** `town`
+- **13.9 Meeting and chatting.** People who know each other greet or stop to talk.
+- **13.10 Noticing cars.** They see what is in front of them and hear a close car behind. Fog, rain and snow make it harder. **Test:** `traffic`
+- **13.11 Getting out of the way.** A few quick steps if there is time, otherwise a jump. **Test:** `traffic`, `drive`
+- **13.12 Reactions to a crash.** Someone close by gasps.
+- **13.13 Outdoor seats and rain.** Nobody chooses a bench or a café seat in rain and snow.
+
+## 14. Other traffic
+
+- **14.1 Cars, scooters and bicycles.** About 25 vehicles on ten loops through the town. **Test:** `drive`
+- **14.2 Keeping distance.** They slow down for bends, cars and people ahead. **Test:** `traffic`
+- **14.3 Traffic lights.** The main street and the player's street take turns. Drivers do not block the crossing.
+- **14.4 Giving way.** They wait for a player who comes from the side.
+- **14.5 Getting out of a jam.** A stuck driver steers around the obstacle, backing up if needed, then rejoins the route. **Test:** `traffic`
+- **14.6 Impatient drivers.** They honk, then shout, when held up or cut off.
+- **14.7 Steering, signals and lights.** Their front wheels steer, they blink before turns, and lights are on at night. **Test:** `town`, `signals`
+- **14.8 Drivers inside.** Someone sits at every wheel and is thrown about in a crash.
+
+## 15. Events and characters
+
+- **15.1 Parking officer arrives.** Rides in by scooter about half a minute into the run, and gets off near the bay. **Test:** `town`
+- **15.2 Parking tickets.** The officer writes one and puts it under the wiper of a parked car. **Test:** `town`
+- **15.3 Officer moves on.** Once the player is close, the officer rides to the fountain square and writes tickets there. **Test:** `town`
+- **15.4 Protest at the bank.** Eleven people with signs, flags, a banner and a megaphone. Some stand, others walk in a ring. **Test:** `rally`
+- **15.5 Call and answer.** One calls through the megaphone and the others answer. The horn sets them off. **Test:** `rally`
+- **15.6 Protesters return.** Whoever is hit gets up and goes back to their place. **Test:** `rally`
+- **15.7 Prosecco toasts.** At three tables, glasses meet with a clink and everyone drinks. Not in rain or snow, or after the table is hit. **Test:** `toasts`
+- **15.8 Church bells.** Ring once in a run, when the player comes near the church. The bell swings in the tower. **Test:** `bells`
+- **15.9 Railcar.** Waits at the station until the player is near, then leaves through the tunnel and comes back. **Test:** `station`
+- **15.10 Train passengers.** They board through open doors, and new ones wait for the next train. **Test:** `station`
+- **15.11 Guard.** Calls people to board, and whistles before the train leaves. **Test:** `station`
+- **15.12 Road works.** A trench with barriers, a warning sign, sand, and two workers. Traffic squeezes past. **Test:** `town`
+- **15.13 Scaffolding.** A house under repair beside the church, with three masons at work by day. **Test:** `bells`
+
+## 16. The town
+
+- **16.1 Town plan.** Winding streets and ten squares, with houses filling the space between them. Nearly every street leads into another.
+- **16.2 Hills.** The church and the upper town stand on hills. The ground, houses and people follow the slope.
+- **16.3 Foot alleys.** Six narrow alleys where no other traffic goes. A small car fits.
+- **16.4 Arch.** A room built across the street, with a vault to drive under.
+- **16.5 Districts.** Main street, church hill, upper town, market and workshops each have their own style of house.
+- **16.6 Houses.** Varied height, colour, wear, windows, shutters, balconies, pipes and house numbers.
+- **16.7 Roofs.** Whole tiled roofs that meet at corners.
+- **16.8 Courtyards.** 13 archways, some with a gate standing half open, and a yard behind. **Test:** `town`
+- **16.9 Church.** Coloured glass windows that glow at night, carved saints and a bell tower.
+- **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
+- **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
+- **16.12 Shops.** 52 shops of 16 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
+- **16.13 Opening doors.** Shop and house doors swing open when people go through.
+- **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth.
+- **16.15 Fountain.** Falling water, rings on the surface and reflections.
+- **16.16 Trattoria tables.** Tables, chairs, guests and umbrellas outdoors.
+- **16.17 Street furniture.** Benches, bins, pots, bicycles, carts, trees, flower beds, cats and workshop goods.
+- **16.18 Washing lines.** Cloth hung across alleys and at windows, moving in the wind.
+- **16.19 Flags.** Eight flags on wall poles that move in the wind.
+- **16.20 Road markings.** Stop lines, lane lines and zebra crossings.
+
+## 17. Weather and time of day
+
+- **17.1 Four times of day.** Sunrise, noon, sunset and night, each with its own sun, sky and colours.
+- **17.2 Night.** Stars, street lamps, lit windows and shops, and lights on every car on the move.
+- **17.3 Clear.** Dry stones, with clouds in the sky.
+- **17.4 Fog.** A short view and damp stones.
+- **17.5 Rain.** Falling drops, rings where they land, wet streets and water in every pothole.
+- **17.6 Snow.** Falling flakes, white ground and frozen puddles.
+- **17.7 Wind.** Leaves, washing and flags move in gusts, stronger in rain and snow.
+- **17.8 Puddles.** Nine potholes hold water in dry weather too, with ripples when a wheel goes through.
+- **17.9 Splashes.** Wheels of all cars throw up water and mist.
+
+## 18. Picture
+
+- **18.1 Gloss and reflections.** Paint, chrome and car windows mirror a painted street that fits the time of day and weather, and it slides over the car as it drives.
+- **18.2 Sun glints.** Bright points on cars that stand in the light.
+- **18.3 Glow.** A soft shine around headlights, tail lights, traffic lights and other bright spots.
+- **18.4 Reflections on wet stones.** Street lamps, traffic lights and the player's tail lights draw streaks.
+- **18.5 Shadows.** From the sun, plus soft dark patches under cars, people and things.
+- **18.6 Light in narrow streets.** Alleys, corners and the arch are darker, with warm light off the walls.
+- **18.7 Textured surfaces.** Cobbles, tar, plaster, wood, stone, metal and cloth, with wear, dirt and cracks.
+- **18.8 Plants.** Climbing plants, trees and flowers made of drawn leaves.
+- **18.9 Film look.** Faded, slightly yellow colours, fine grain and darker edges.
+- **18.10 Graphics setting.** Auto, Low, Medium and High change sharpness, shadows, surface detail and film look.
+- **18.11 Auto graphics.** Lowers the sharpness, then the detail, when the device is too slow.
+- **18.12 Drawing only what is visible.** Whatever is hidden behind houses is not drawn, to save work.
+
+## 19. Sound
+
+- **19.1 Engine.** Recordings of real cars at ten speeds, blended by engine speed and pedal. **Test:** `motor`
+- **19.2 Engine from inside.** More muffled from the driver's seat.
+- **19.3 Tyre squeal.** Louder and higher the more the tyres slide.
+- **19.4 Road and rain noise.** Changes with speed, surface and weather.
+- **19.5 Potholes and caps.** A dull thump on the side of the wheel that hit.
+- **19.6 Puddle splash.** A soft swell of water.
+- **19.7 Crash sounds.** Louder for harder hits.
+- **19.8 Recorded horns.** Different for each kind of vehicle. Bicycles ring a bell.
+- **19.9 Voices on foot.** Quiet recorded words and sounds in the local language that fit the moment.
+- **19.10 Drivers' voices.** Louder shouts from other cars.
+- **19.11 Sound with a place.** Voices, horns, bells and the train come from their direction, fade with distance and echo.
+- **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.
+
+## 20. Start screen and loading
+
+- **20.1 Setup choices.** Car, time of day, weather and graphics, with short notes. All are remembered.
+- **20.2 First loading screen.** Shows how much has loaded, in percent.
+- **20.3 Loading bar.** A bar while the street is rebuilt. The page keeps responding.
+- **20.4 Changing your mind.** Another choice, or Drive, can be pressed while it loads.
+- **20.5 Version number.** Shown on the start screen.
+- **20.6 Always the newest version.** The website checks for a newer version on the start screen and reloads by itself.
+- **20.7 Credits.** Names and licenses for the car model and voices.
+
+## 21. Shared top 10
+
+- **21.1 Top 10 screen.** Name, time and score for the best ten, one list per job. Opened from the start screen. **Test:** `server`
+- **21.2 Posting a score.** A nickname box on the result card. The nickname is remembered. **Test:** `server`
+- **21.3 Place in the list.** After posting, the player's place is shown and their row is highlighted. **Test:** `server`
+- **21.4 Best run per player.** Only a player's best run stays in the list. Equal scores are ordered by time. **Test:** `server`
+- **21.5 Nickname check.** 2 to 16 characters, no rude words. **Test:** `server`
+- **21.6 Result check.** A signed start time, and points that have to fit the driving time and the job. **Test:** `server`
+- **21.7 Robot check.** Cloudflare Turnstile, shown only when needed. **Test:** `server`
+- **21.8 Limit on tries.** Too many requests in a minute are refused. **Test:** `server`
+- **21.9 Clear error messages.** Says what went wrong, so the player can try again.
+- **21.10 Hidden without the service.** Copies of the game on other addresses do not show the top 10.
+
+## 22. Behind the scenes
+
+- **22.1 Automatic tests.** `sh test/all.sh` checks driving, crashes, people, traffic and events. Every car drives its route in every weather.
+- **22.2 Automatic publishing.** Each change on `main` goes to the website, with a second try if that fails.
+- **22.3 Automatic releases.** Release notes in `CHANGELOG.md` become a GitHub release. The badge and the latest updates in the README are kept current.
+- **22.4 Town builder.** `tools/blocks.js` cuts the houses out of a street plan written by hand.
+- **22.5 Map picture.** `tools/map.js` draws the README map from the game's data.
+- **22.6 Zip package.** `tools/package.sh` packs the game for any web host.
+- **22.7 Model, texture and sound tools.** Scripts in `tools/` that made the cars, people, surfaces, engines, horns, bells and voices.

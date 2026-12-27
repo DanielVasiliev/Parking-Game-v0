@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 69 · List of all features
+
+- `FEATURES.md` lists every feature of the game, in groups and with numbers, and says which ones an automatic test covers.
+- Nothing changes in the game.
+
 ## 68 · Parked scooters react like ridden ones
 
 - A parked scooter now takes a hit the way one with a rider does: it slows the car just as much, slides about as far, stays closer to the ground and always goes over when hit hard.

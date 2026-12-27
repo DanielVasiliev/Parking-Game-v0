@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- List of all features
 - Parked scooters react like ridden ones
 - Reflections and glow
 - Three-wheeled pickup with loose boxes
 - Roof bug fix
-- Parked scooters tip over
 
 <!-- /latest -->
 
@@ -22,6 +22,8 @@ A 3D driving and parking game that runs in the browser, on phones and computers.
 - **Morning round**, in a grocer's three-wheeled pickup with loose boxes in the back: along the main street, round by the wine shop, and up to the kerb in front of a shop on the market square.
 
 Both start at the red light and take about a minute, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
+
+Every feature is listed in [FEATURES.md](FEATURES.md).
 
 Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
 The game keeps your best run for each car, time of day and weather in your own browser.
