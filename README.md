@@ -6,6 +6,13 @@ through old alleys and park at the marked spot. Each run is scored from 0 to 100
 Plain JavaScript files, no build step. [Three.js](https://threejs.org) r159 draws the picture (loaded from a CDN, so the page needs
 the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib/`). Car physics, traffic and people are our own.
 
+## The town
+
+![Map of the town seen from above: the route from the red light through the alleys to the parking spot, shops, road works, arch and fountain](docs/map.png)
+
+Drawn from the game's own street data. After changing `js/city.js`, draw it again with `node tools/map.js`
+(needs `npm install playwright` for the picture).
+
 ## Run it
 
 You need any small web server, because browsers do not load the models from a file opened directly. From this folder:

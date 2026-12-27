@@ -10,8 +10,9 @@ function start() {
     const osc = (type, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = vol; o.connect(g); o.start(); return { o, g }; };
     const low = ac.createBiquadFilter(), eng = ac.createGain(); low.type = 'lowpass'; low.frequency.value = 400; eng.gain.value = 0; low.connect(eng).connect(out);
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
-    e = { hiss: buf, out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1), water: noise('bandpass', 1500, .6) };
+    e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1), water: noise('lowpass', 900, .3) };
     const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
+    fetchThumps();
     e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out);
   } catch { ac = null; }
 }
@@ -22,19 +23,18 @@ function update(car, wet) {
   set(e.squeal.g.gain, Math.min(.09, Math.max(0, slip-1.4)*.03)*(wet ? .35 : 1)); set(e.squeal.b.frequency, 760+slip*40); set(e.road.g.gain, Math.min(.32, v*.03*(car.wheels[0].surface === 'asphalt' ? .35 : 1))); set(e.rain.g.gain, wet ? .035 : 0);
 }
 function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(.9, .2+power*.18), t); g.exponentialRampToValueAtTime(.001, t+.28); }
-// A wheel over something in the road, heard through the car: "edge" is how hard the tyre meets it, 0 to 1. Three things sound:
-// the tyre's dull slap, the body answering a moment later on its springs, and, faintly, whatever is loose inside.
-let lastRattle = -9;
+// A wheel over the edge of a hole or an iron cap: a dull thump from real recordings (sounds/bumps.*, see tools/bumps.py), felt more
+// than heard. "edge" is how hard, 0 to 1. No bright noise in here: on a phone, which has no bass, that turns into a snare drum.
+let thumps = null, lastThump = -1;
+async function fetchThumps() { try { const list = await (await fetch('sounds/bumps.json')).json(), sound = await ac.decodeAudioData(await (await fetch('sounds/bumps.mp3')).arrayBuffer()); thumps = { list, sound }; } catch (x) { console.warn('No bump sounds:', x); } }
 function bump(edge, side = 0, iron = false) {
-  if (!e) return; const t = ac.currentTime+.004, v = Math.min(1, edge), out = ac.createGain(), pan = ac.createStereoPanner(), vary = .92+Math.random()*.16; out.gain.value = .07+.1*v; pan.pan.value = side*.3; out.connect(pan).connect(e.out);
-  const ring = (f0, f1, vol, at, rise, fall) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f0*vary, t+at); o.frequency.exponentialRampToValueAtTime(f1*vary, t+at+fall*.6); g.gain.setValueAtTime(0, t+at); g.gain.linearRampToValueAtTime(vol, t+at+rise); g.gain.exponentialRampToValueAtTime(.0008, t+at+rise+fall); o.connect(g).connect(out); o.start(t+at); o.stop(t+at+rise+fall+.02); };
-  const grain = (type, f, q, vol, at, rise, fall) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = e.hiss; b.type = type; b.frequency.value = f*vary; b.Q.value = q; g.gain.setValueAtTime(0, t+at); g.gain.linearRampToValueAtTime(vol, t+at+rise); g.gain.exponentialRampToValueAtTime(.0008, t+at+rise+fall); s.connect(b).connect(g).connect(out); s.start(t+at, Math.random()*1.5, rise+fall+.05); };
-  grain('lowpass', 260+420*v, .8, .5+.4*v, 0, .004, .055); ring(104, 62, .55+.35*v, .004, .007, .10+.05*v); ring(58, 41, .5*v, .032, .02, .16); // slap, thud, the body settling
-  if (iron) { grain('bandpass', 720, 9, .5, .002, .002, .07); grain('bandpass', 1330, 12, .22, .003, .002, .05); } // an iron cap knocks in its frame
-  else if (v > .35 && t-lastRattle > .25) { lastRattle = t; for (let i = 0, at = .03; i < 3; i++, at += .022+Math.random()*.03) grain('bandpass', 1500+Math.random()*1700, 5, .1*v*(1-i*.25), at, .002, .022); }
+  if (!e || !thumps) return; const t = ac.currentTime+.004, v = Math.min(1, edge), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), pan = ac.createStereoPanner();
+  let i = Math.floor(Math.random()*(thumps.list.length-1)); if (i >= lastThump) i++; lastThump = i; const piece = thumps.list[i % thumps.list.length];
+  s.buffer = thumps.sound; s.playbackRate.value = (iron ? 1.22 : 1.06-.12*v)*(.95+Math.random()*.1); f.type = 'lowpass'; f.frequency.value = 320+430*v; f.Q.value = .5; g.gain.value = (iron ? .05 : .05+.1*v)*(.85+Math.random()*.3); pan.pan.value = side*.3;
+  s.connect(f).connect(g).connect(pan).connect(e.out); s.start(t, piece.at, piece.long);
 }
-// A wheel through a puddle: a short wet slap that darkens as the drops fall back.
-function splash(power) { if (!e) return; const g = e.water.g.gain, f = e.water.b.frequency, t = ac.currentTime, v = Math.min(.3, .05+power*.035); for (const p of [g, f]) p.cancelScheduledValues(t); g.setValueAtTime(.001, t); g.exponentialRampToValueAtTime(v, t+.03); g.exponentialRampToValueAtTime(v*.3, t+.18); g.exponentialRampToValueAtTime(.001, t+.55); f.setValueAtTime(2600, t); f.exponentialRampToValueAtTime(700, t+.5); }
+// A wheel through a puddle: water pushed aside, a soft swell that darkens as the drops fall back. It must not start like a drum.
+function splash(power) { if (!e) return; const g = e.water.g.gain, f = e.water.b.frequency, t = ac.currentTime, v = Math.min(.09, .018+power*.012); for (const p of [g, f]) p.cancelScheduledValues(t); g.setValueAtTime(Math.max(.001, g.value), t); g.linearRampToValueAtTime(v, t+.11); g.exponentialRampToValueAtTime(v*.4, t+.32); g.exponentialRampToValueAtTime(.001, t+.85); f.setValueAtTime(1100, t); f.exponentialRampToValueAtTime(380, t+.6); }
 // ---------- the street around the car: every sound has a place, fades with distance and echoes off the walls
 const ear = { x: 0, z: 0, a: 0 }; let words = null, spoke = -9;
 function listen(camera) { const m = camera.matrixWorld.elements; ear.x = m[12]; ear.z = m[14]; ear.a = Math.atan2(-m[8], m[10]); }

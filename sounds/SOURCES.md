@@ -12,4 +12,8 @@ every piece starts and when it is used. Two free collections:
 Changes: cut to the word or sound and brought to one loudness. Built with `tools/voices.py`. The credits are on the start screen.
 Do not try to find out who the speakers are. For another city, make files with its language and set `tongue` in `js/city.js`.
 
+`bumps.mp3` is a wheel dropping into a hole, mixed by `tools/bumps.py` from two free recordings, both public domain (CC0), no
+credit needed: "impactSoft_heavy" from [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney, and "Big Thump" (saved as
+`toolbox.wav`) from Toolbox Rummaging by [Ben Burnes](https://abstractionmusic.com).
+
 Everything else is generated while you play, see `js/sound.js`.
