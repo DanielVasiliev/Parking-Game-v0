@@ -1,0 +1,38 @@
+# Puts the game on GitHub Pages each time main changes.
+# Only the files listed under "Collect the game's files" are served. Tests and tools are not.
+name: Publish game
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the game's files
+        run: |
+          mkdir _site
+          # The SOURCES.md and license files go along, because they hold the credits.
+          cp -r index.html style.css js lib models sounds textures _site/
+          rm _site/js/pilot.js # the tests' driver
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
