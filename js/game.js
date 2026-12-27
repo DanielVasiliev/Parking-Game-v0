@@ -53,7 +53,7 @@ function setup() { // (re)build the street when the conditions change, and put t
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
   run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, launched: false };
-  input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(new Traffic.Line(sc.path)); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); hud();
+  input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(Object.assign(new Traffic.Line(sc.path), { meets: sc.city.traffic.meets })); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); hud();
 }
 
 // ---------- controls

@@ -21,7 +21,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), BEND = .23; // tightest 
 class Traffic {
   constructor(city, cars, rand = Math.random) {
     const def = city.def.traffic; this.city = city; this.rand = rand; this.t = 0; this.tick = 0; this.scared = 0; this.struck = 0; this.events = []; this.soon = [];
-    this.lines = {}; for (const k in def.lines) this.lines[k] = new Line(def.lines[k]); this.lights = {}; for (const k in def.lights) this.lights[k] = def.lights[k].map(l => ({ s: this.lines[k].nearest(l.at), own: !!l.own }));
+    this.lines = {}; for (const k in def.lines) this.lines[k] = Object.assign(new Line(def.lines[k]), { meets: def.meets }); this.lights = {}; for (const k in def.lights) this.lights[k] = def.lights[k].map(l => ({ s: this.lines[k].nearest(l.at), own: !!l.own }));
     this.riders = def.riders.map(r => {
       const line = this.lines[r.line], spec = cars[r.type], o = { a: 0, kind: r.type in SIZE ? r.type : 'car', driven: true };
       if (spec) Object.assign(o, { hx: spec.width/2, hz: spec.length/2, body: { m: spec.mass, I: spec.mass*(spec.length**2+spec.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); else Object.assign(o, SIZE[r.type]);
@@ -120,7 +120,7 @@ class Traffic {
   step(dt, player, run) {
     this.busy = false; this.t += dt; const think = this.tick++%6 === 0;
     // The lights: once the player is through, or has dawdled, the crossing street and the player's street take turns.
-    if (run.go && this.since === undefined && (player.p[2] < -19 || run.time > 14)) this.since = run.time; const c = this.since === undefined ? -1 : (run.time-this.since)%21; this.crossGreen = run.go ? c > 1.5 && c < 10.5 : run.wait < run.green-1.7; this.ownGreen = run.go && (c < 0 || c > 12.5);
+    if (run.go && this.since === undefined && (player.p[2] < this.city.def.through || run.time > 14)) this.since = run.time; const c = this.since === undefined ? -1 : (run.time-this.since)%21; this.crossGreen = run.go ? c > 1.5 && c < 10.5 : run.wait < run.green-1.7; this.ownGreen = run.go && (c < 0 || c > 12.5);
     for (const a of this.riders) {
       const o = a.o; if (a.off) { a.gone = !!o.gone; if (a.ready && !a.gone) this.rideOn(a); else continue; } // parked, its rider is on foot
       if (a.gone) { // hit: once the car has come to rest its driver takes a few breaths, then finds the way back
@@ -141,7 +141,7 @@ class Traffic {
         const [x0, z0] = a.line.at(a.s+2), [x1, z1] = a.line.at(a.s+5), [x2, z2] = a.line.at(a.s+8), k = Math.abs(Math.atan2(Math.sin(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1)), Math.cos(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1))));
         if (a.duty) { const left = a.line.len-a.s-o.hz; if (!a.who.stop) a.speed = clamp(left/Math.max(1, a.duty.arrive-1.2-run.time), 3.5, 8); a.gap = Math.min(a.gap, left+1.35); if (left < .45 && a.v < .25) { this.dismount(a); continue; } }
         a.want = Math.min(a.speed/(1+k*1.6), Math.sqrt(2*2.4*Math.max(0, a.gap-1.3)));
-        this.irk(a, dt*6, player, run, a.held && this.green(a) && Math.abs(player.p[2]+10.5) < 6 && Math.abs(player.p[0]) < 13 ? player : g.d < 4 || a.v > 2.2 ? g.who : null, g.d);
+        this.irk(a, dt*6, player, run, a.held && this.green(a) && Math.hypot(player.p[0]-this.city.def.cross[0], player.p[2]-this.city.def.cross[1]) < 9 ? player : g.d < 4 || a.v > 2.2 ? g.who : null, g.d);
       }
       if (a.v > 1.5) a.stuck = 0; a.v += clamp((a.want??a.speed)-a.v, -7*dt, 1.8*dt); if (a.v < .02 && (a.want??1) < .05) a.v = 0;
       const x = o.x, z = o.z, h = o.a, was = a.s, on = a.line; a.s += a.v*dt; a.turn += a.v*dt; a.trip += a.v*dt; this.turnOver(a);
@@ -245,7 +245,7 @@ class Traffic {
     const d = Math.hypot(dx, dz), v = Math.abs(player.speed); if (p.look1 === undefined) p.look1 = 0; p.look1 -= dt;
     if (p.look1 <= 0) { p.look1 = .06; let rate = 0; const sight = { Fog: 15, Snow: 24, Rain: 28 }[this.city.weather]||38;
       if (d < sight && v > .5) { const front = (-dx*Math.sin(p.face)+dz*Math.cos(p.face))/(d||1); let open = true; for (const t of [.25, .5, .75]) if (this.city.inside(p.x-dx*t, p.z-dz*t)) open = false; if (open) rate += (front > .5 ? 3.4 : front > -.12 ? 1.5 : 0)*clamp(v/4, .5, 1.3)*(1-.6*d/sight);
-        const loud = (player.spec.engine.electric ? .1 : .3+.5*player.throttle)+Math.min(.6, v*.03)+(player.wheels.some(w => w.slip > 2 && w.N > 200) ? .6 : 0), far = (4+7*loud)*(this.city.weather === 'Rain' ? .65 : 1); if (d < far) rate += 4*p.wits*(1-d/far); }
+        const loud = (player.spec.engine.electric ? .1 : .3+.5*player.throttle)+Math.min(.6, v*.03)+(player.wheels.some(w => w.slip > 2 && w.N > 200) ? .6 : 0), far = (5+11*loud)*(this.city.weather === 'Rain' ? .65 : 1); if (d < far) rate += 4*p.wits*(1-d/far); }
       p.notice = rate ? Math.min(1.6, (p.notice||0)+rate*.06) : Math.max(0, (p.notice||0)-.03); }
     if (!p.saw && p.notice >= 1) { p.saw = true; const behind = -dx*Math.sin(p.face)+dz*Math.cos(p.face) < 0; p.react = (.14+this.rand()*.2+(behind ? .18 : 0)+(p.pose === 'sit' ? .35 : 0))/p.quick; } else if (p.saw && p.notice < .4) p.saw = false;
     if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);

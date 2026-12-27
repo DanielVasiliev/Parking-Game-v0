@@ -9,6 +9,8 @@ function corners(line) {
   for (let i = 0; i < n; i++) { const [x, z] = line.at(i), [u, w] = line.at(Math.min(line.closed ? 1e9 : line.len, i+1)); h[i] = Math.hypot(u-x, w-z) > .2 ? Math.atan2(u-x, z-w) : h[i-1]||0; }
   for (let i = 0; i < n; i++) d[i] = !line.closed && i === n-1 ? 0 : wrap(h[at(i+1)]-h[i]);
   let now = null; for (let i = 0; i < n; i++) { let sum = 0; for (let k = -5; k <= 5; k++) if (line.closed || (i+k >= 0 && i+k < n)) sum += d[at(i+k)]; const side = Math.abs(sum) > .85 ? Math.sign(sum) : 0; if (side && now?.side === side) now.to = i; else if (side) out.push(now = { from: i, to: i, side }); else now = null; }
+  // A winding alley has sharp bends too. If the line knows where streets meet, only turns near such a place count.
+  if (line.meets) for (let k = out.length; k--;) { const s = (out[k].from+out[k].to)/2, [x, z] = line.at(line.closed ? (s%line.len+line.len)%line.len : s); if (!line.meets.some(m => Math.hypot(m[0]-x, m[1]-z) < 16)) out.splice(k, 1); }
   for (const c of out) { c.from += 3; c.to = Math.max(c.from+2, c.to-2); } return line.corners = out;
 }
 // Which way to signal at s on this line, for a car whose nose is "nose" metres ahead of s.

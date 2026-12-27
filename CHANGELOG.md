@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 55 · A town without a plan
+
+- The town is laid out anew and about a third smaller. Its streets follow the hills and the old edge of the town instead of a grid, so no two blocks are alike.
+- One main street crosses it from west to east with most of the shops. The church stands on its hill, the market lies in the east with a wide street down to the station, and the workshops are in the south-west.
+- New scored route, about 310 meters: up a winding alley, under the arch, past the church, along the upper town and down to a small square at home. The time for full points is still 60 seconds.
+- The top 10 and your personal bests start fresh, because the old scores belong to the old route.
+- Turn signals no longer come on for the bends of a winding alley, only where you turn into another street.
+- People on level streets hear a car behind them a little sooner.
+
 ## 54 · Real horns
 
 - The horns are now recordings of real ones instead of tones made in code: a bleat for the small car, two notes for the saloon, a thin croak for scooters.

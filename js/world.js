@@ -31,8 +31,11 @@ function build(city, weather, time, wkey) {
   for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
     if ([[-1,-1],[2,-1],[2,2],[-1,2]].every(([i, j]) => city.inside(x+i, z+j))) continue;
     if (city.stairs.length && [[0,0],[1,0],[1,1],[0,1]].every(([i, j]) => { const q = city.step(x+i, z+j); return q ? q.s > 2 && q.s < q.q.long-2 : city.inside(x+i, z+j); })) continue; // steps are laid further down
+    if ([[0,0],[1,0],[1,1],[0,1]].every(([i, j]) => city.tarred(x+i, z+j))) continue; // the tar comes next
     const kind = city.floor(x+.5, z+.5); patch(G(kind, x, z), [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
   }
+  // Tar lies on the old stones as a thin sheet with an edge of its own, whichever way the street runs.
+  for (const { poly: [a, b, c, d] } of city.tar) { const mix = (p, q, t) => [p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1])), m = Math.ceil(Math.hypot(d[0]-a[0], d[1]-a[1])); for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const P = (u, v) => mix(mix(a, b, u/n), mix(d, c, u/n), v/m), q = [P(i, k), P(i, k+1), P(i+1, k+1), P(i+1, k)]; patch(G('asphalt', q[0][0], q[0][1]), ...q, .012, SIZE.asphalt); } }
   for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G('gravel', s.x, s.z), ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
   // Stairs: cobbled treads behind a worn stone edge. The edges go in with the kerbs below.
   const edges = [];
@@ -64,8 +67,8 @@ function build(city, weather, time, wkey) {
   // flat shapes painted on the ground
   const paint = new Skin, flat = (x, z, w, l, a, color, lift = .02) => { const c = Math.cos(a), s = Math.sin(a), k = col(color), n = Math.max(1, Math.ceil(l)); for (let i = 0; i < n; i++) { const f0 = -l/2+l*i/n, f1 = f0+l/n, q = [[-w/2,f0],[w/2,f0],[w/2,f1],[-w/2,f1]].map(([u, f]) => { const X = x+u*c+f*s, Z = z+u*s-f*c; return [X, city.smooth(X, Z)+lift, Z]; }); paint.quad(...q, up(x, z), k); } };
   const mark = snow ? '#aeb4ba' : '#d9d5c8';
-  flat(2.3, -7.1, 3.6, .35, 0, mark); flat(-5.6, -9.4, .35, 2.7, 0, mark); flat(5.9, -12.35, .35, 2.7, 0, mark); for (let z = 8; z < 40; z += 4) flat(0, z, .12, 2, 0, mark); for (let x = -46; x < 118; x += 4) Math.abs(x) > 5 && !def.zebras.some(q => Math.abs(x-q.x) < 2.4) && flat(x, -10.9, .12, 2, Math.PI/2, mark);
-  for (let x = -3.6; x < 4.5; x += 1) flat(x, -6, .5, 1.4, 0, mark); for (const q of def.zebras) if (q.hz > q.hx) for (let z = q.z-2.4; z < q.z+2.6; z += 1) flat(q.x, z, .5, 2.2, Math.PI/2, mark);
+  for (const m of def.marks||[]) flat(m.x, m.z, m.w, m.l, m.a, mark);
+  for (const q of def.zebras) for (let u = .5-q.hx; u < q.hx; u += 1) flat(q.x+u*Math.cos(q.a), q.z+u*Math.sin(q.a), .5, q.hz*1.8, q.a, mark);
   // sewer caps and potholes, drawn as textured patches that follow the slope
   const cap = canvas(256, (c, n) => { c.translate(128, 128); const disc = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
     disc(126, snow ? '#c3c7ca' : '#a59a86'); disc(108, '#12100e'); disc(104, '#6b6660'); disc(94, '#2b2825'); disc(91, '#5b5650');
