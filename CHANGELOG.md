@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 44 · The README names the latest version
+
+- The top of the README shows the latest version and links to its notes. All earlier versions are listed here.
+
 ## 43 · Releases and release notes
 
 - Every change now gets a GitHub release with notes, made by itself once the change is on `main`.
@@ -28,3 +32,45 @@ turns its section into a [GitHub release](https://github.com/DanielVasiliev/Park
 - Seven narrow alleys for people on foot. Your car fits through, and other cars never go in.
 - A staircase that you can drive, up and down, between the wide street and the old town.
 - People find better ways around cars and corners, and other cars let you pass in more places.
+
+## Before the releases
+
+| Version | Date | What is new |
+|---|---|---|
+| 39 | 2026-12-27 | Labels in the top 10, nickname box easier to see |
+| 38 | 2026-12-27 | No messages about knocks and red lights while you drive |
+| 37 | 2026-12-27 | Your best runs are kept in the browser, more grip in snow |
+| 36 | 2026-12-27 | Copies of the game without the score service hide the top 10 |
+| 35 | 2026-12-27 | Shared top 10 on the start screen and after each drive |
+| 34 | 2026-12-27 | Town four times larger, route twice as long |
+| 33 | 2026-12-27 | The score service goes online |
+| 32 | 2026-12-27 | Shared top 10 prepared |
+| 31 | 2026-12-27 | The parking officer waits for you and rides on, version number on the start screen |
+| 29 | 2026-12-27 | Elbow out of the window, hand gestures from a button |
+| 28 | 2026-12-27 | Softer potholes and puddles, map in the README |
+| 27 | 2026-12-27 | People run errands, road works, flags, a parking officer, recorded voices |
+| 26 | 2026-12-27 | The game is on GitHub Pages |
+| 25 | 2026-12-27 | Drivers are thrown about in a crash, wind in the leaves |
+| 24 | 2026-12-27 | Streets joined into a loop, an arch |
+| 23 | 2026-12-27 | Driver seated properly, dashboard closed |
+| 22 | 2026-12-27 | Water in some potholes |
+| 21 | 2026-12-27 | Wheels no longer missing on phones |
+| 20 | 2026-12-27 | Better plants, glass, car paint, wet and snowy streets |
+| 19 | 2026-12-27 | Rebuilt houses, saloon, scooters, fountain and weather |
+| 18 | 2026-12-27 | Quiet voices of people on foot |
+| 17 | 2026-12-27 | Real textures, drawn leaves, film look |
+| 16 | 2026-12-27 | Horns and shouts of other drivers |
+| 15 | 2026-12-27 | One soft line leads to the parking spot |
+| 14 | 2026-12-27 | People notice cars, traffic finds its way out of jams |
+| 13 | 2026-12-27 | Shops with rooms behind glass, street patio |
+| 12 | 2026-12-27 | R and D while rolling |
+| 11 | 2026-12-27 | Driver steers and shifts by hand, exhaust smoke, wipers |
+| 10 | 2026-12-27 | See-through windows, people get up again |
+| 9 | 2026-12-27 | Detailed people who fall like rag dolls |
+| 8 | 2026-12-26 | Detailed small car |
+| 7 | 2026-12-26 | Cars and props that move when hit |
+| 6 | 2026-12-26 | Photo surfaces, better light, graphics setting |
+| 5 | 2026-12-26 | Traffic and people on foot |
+| 4 | 2026-12-26 | Sidewalks, sewer caps, potholes, rougher roads |
+| 3 | 2026-12-26 | The game becomes 3D, in old cobbled alleys |
+| 2 | 2026-12-26 | First playable version, seen from above |
