@@ -18,5 +18,11 @@ let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok
     check(left && !early && left < COME+15, `the officer waits for the player at ${COME} s, then rides off at ${left.toFixed(1)} s`); check(square && square < left+45 && Math.hypot(officer.o.x-176.6, officer.o.z-123.2) < 12 && tickets.some(q => q[0] > square && q[1] < 180), `stops at the square at ${square.toFixed(1)} s and gives tickets there: ${tickets.map(q => q[0].toFixed(0)+' s').join(', ')}`);
     check(arrived > 20 && arrived < 32 && parked && parked < 36, `the officer comes round the corner at ${arrived.toFixed(1)} s, stops at ${parked.toFixed(1)} s`); check(ticket > parked && ticket < 60, `the ticket is under the wiper at ${ticket.toFixed(1)} s`); check(joined > 0 && joined < 60, `the car coming up passes the road works by ${joined.toFixed(0)} s`); check(steer > .3 && steer < .63, `front wheels turn up to ${(steer*57.3).toFixed(0)} degrees`); check(slow/count < 2, `a step takes ${(slow/count).toFixed(2)} ms`);
   }
+  { // courtyards: behind a front, inside the block, clear of shops and of the houses on the other side
+    const { Court } = require('../js/court.js'), { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear), wrong = Court.find(def, walls).filter(q => {
+      const at = (a, o) => [q.x+q.u[0]*a-q.n[0]*o, q.z+q.u[1]*a-q.n[1]*o], spots = [-Court.WIDE, 0, Court.WIDE].flatMap(a => [Court.DEEP+1, 9, Court.BACK].map(o => at(a, o)));
+      return !spots.every(p => inside(...p)) || inside(...at(0, -1)) || def.shops.some(s => Math.hypot(s.x-q.x, s.z-q.z) < s.w/2+Court.HALF+.4) || walls.some(e => Math.hypot(e.a[0]-q.x, e.a[1]-q.z) > .1 && spots.some(p => { const s = Math.min(e.len, Math.max(0, (p[0]-e.a[0])*e.u[0]+(p[1]-e.a[1])*e.u[1])); return Math.hypot(p[0]-e.a[0]-e.u[0]*s, p[1]-e.a[1]-e.u[1]*s) < 4.5; })); });
+    check(def.courts.length > 9 && !wrong.length, `${def.courts.length} courtyards fit behind their houses ${wrong.map(q => q.x.toFixed(0)+','+q.z.toFixed(0)).join(' ')}`);
+  }
   if (bad) { console.log(bad+' problems'); process.exit(1); } console.log('all fine');
 })();

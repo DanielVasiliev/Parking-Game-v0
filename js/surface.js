@@ -35,7 +35,7 @@ const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.
 // How open the sky is above each half metre of street, and how close the nearest wall is.
 function survey(city) {
   const [x0, z0, x1, z1] = city.def.bounds, C = .5, w = Math.ceil((x1-x0)/C), h = Math.ceil((z1-z0)/C), solid = new Uint8Array(w*h), d = new Uint8Array(w*h*4), HIGH = 8, FAR = 40;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) solid[i+j*w] = city.inside(x0+(i+.5)*C, z0+(j+.5)*C);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) solid[i+j*w] = city.inside(x0+(i+.5)*C, z0+(j+.5)*C) && !Court.open(city, x0+(i+.5)*C, z0+(j+.5)*C);
   const rays = Array.from({ length: 16 }, (_, k) => [Math.cos(k*Math.PI/8), Math.sin(k*Math.PI/8)]);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (solid[i+j*w]) continue; let sky = 0, near = FAR;
     for (const [a, b] of rays) { let r = 1; for (; r < FAR; r++) { const x = Math.round(i+a*r), y = Math.round(j+b*r); if (x < 0 || y < 0 || x >= w || y >= h) { r = FAR; break; } if (solid[x+y*w]) break; } near = Math.min(near, r); const q = r*C; sky += r >= FAR ? 1 : q*q/(q*q+HIGH*HIGH); }
