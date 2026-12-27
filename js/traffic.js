@@ -25,7 +25,7 @@ class Traffic {
       if (spec) Object.assign(o, { hx: spec.width/2, hz: spec.length/2, body: { m: spec.mass, I: spec.mass*(spec.length**2+spec.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); else Object.assign(o, SIZE[r.type]);
       const a = { ...r, way: r.line, line, spec, o, s: line.nearest(r.at), trip: 0, v: r.wait ? 0 : r.speed, gap: 99, turn: 0, stuck: 0, gone: false, shock: 3.6+rand()*2.5, patience: (def.riders.indexOf(r)*.7)%2.8, driver: [5, 7, 4, 0, 1, 8, 6, 9, 3, 2, 7][def.riders.indexOf(r)%11] }; if (!spec) a.who = this.person({ look: r.look||0, state: 'ride' }); this.place(a); city.obstacles.push(o); return a;
     });
-    if (city.def.officer) { const w = city.def.officer, line = this.lines[w.line], o = { a: 0, kind: w.type, driven: true, ...SIZE[w.type] }, a = { type: w.type, paint: w.paint, way: w.line, line, o, s: SIZE[w.type].hz+.1, trip: 0, v: 0, gap: 99, turn: 0, stuck: 0, gone: false, shock: 4, patience: 1, wait: .2, speed: 6, duty: w }; a.who = this.person({ look: 10, state: 'ride', officer: true, speed: 1.25 }); this.place(a); city.obstacles.push(o); this.riders.push(a); }
+    if (city.def.officer) { const w = city.def.officer, line = this.lines[w.line], o = { a: 0, kind: w.type, driven: true, ...SIZE[w.type] }, a = { type: w.type, paint: w.paint, way: w.line, line, o, s: SIZE[w.type].hz+.1, trip: 0, v: 0, gap: 99, turn: 0, stuck: 0, gone: false, shock: 4, patience: 1, wait: .2, speed: 6, duty: w }; a.who = this.person({ look: 10, state: 'ride', officer: true, speed: 1.25, stop: 0, ride: a }); this.place(a); city.obstacles.push(o); this.riders.push(a); }
     this.people = def.people.map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||1.25+rand()*.25, state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
   }
@@ -99,13 +99,18 @@ class Traffic {
   point(a, dt) { let want; if (a.free) want = Math.atan((a.curve||0)*a.spec.wheelbase); else { const e = a.s+a.o.hz*.62, [x, z] = a.line.at(e-.5), [u, w] = a.line.at(e+1.1); want = wrap(Math.atan2(u-x, z-w)-a.o.a); } a.steer = (a.steer||0)+clamp((clamp(want, -.62, .62)-(a.steer||0))*Math.min(1, dt*7), -1.6*dt, 1.6*dt); }
   // The officer swings off the scooter on the street side and goes to work.
   dismount(a) { const o = a.o, q = a.who; a.off = true; a.v = 0; o.driven = false; Object.assign(q, { x: o.x, z: o.z, face: o.a, state: 'walk', ride: a, mount: 1 }); q.plan.phase = 'dismount'; this.people.push(q); }
+  // Back in the saddle and on to the next stop.
+  rideOn(a) {
+    const o = a.o, q = a.who, i = this.people.indexOf(q); a.off = a.ready = false; o.driven = true; if (i >= 0) this.people.splice(i, 1); q.mount = 0; q.state = 'ride'; q.plan.phase = 'think'; if (q.plan.place) q.plan.place = null; q.stop++;
+    const at = { x: o.x, z: o.z, a: o.a }; a.way = a.duty.stops[q.stop].line; a.line = this.lines[a.way]; a.s = a.line.nearest([o.x, o.z]); a.v = 0; a.speed = 5.4; a.light = 0; a.jam = 0; this.set(a); a.rest = { x: at.x-o.x, z: at.z-o.z, a: wrap(at.a-o.a) }; a.lx = at.x; a.lz = at.z; Object.assign(o, at);
+  }
   walkTo(p) { const [x, z] = p.line.at(p.s), [u, w] = p.line.at(p.s+.3*p.way); p.x = x; p.z = z; const t = Math.atan2(u-x, z-w); if (Math.hypot(u-x, w-z) > .01) p.face = t; }
   step(dt, player, run) {
     this.busy = false; this.t += dt; const think = this.tick++%6 === 0;
     // The lights: once the player is through, or has dawdled, the crossing street and the player's street take turns.
     if (run.go && this.since === undefined && (player.p[2] < -19 || run.time > 14)) this.since = run.time; const c = this.since === undefined ? -1 : (run.time-this.since)%21; this.crossGreen = run.go ? c > 1.5 && c < 10.5 : run.wait < run.green-1.7; this.ownGreen = run.go && (c < 0 || c > 12.5);
     for (const a of this.riders) {
-      const o = a.o; if (a.off) { a.gone = !!o.gone; continue; } // parked, its rider is on foot
+      const o = a.o; if (a.off) { a.gone = !!o.gone; if (a.ready && !a.gone) this.rideOn(a); else continue; } // parked, its rider is on foot
       if (a.gone) { // hit: once the car has come to rest its driver takes a few breaths, then finds the way back
         const b = o.body; if (!b) continue; if (b.awake) { a.daze = 0; continue; } a.daze = (a.daze||0)+dt; if (a.daze < a.shock || (o.pose && 1-2*(o.pose.q[0]**2+o.pose.q[2]**2) < .93)) continue;
         this.city.loose?.drop(o); a.gone = false; a.daze = 0; a.shock = 3.6+this.rand()*2.5; a.v = 0; b.vx = b.vz = b.w = 0; this.near(a, 14); this.leave(a); a.free.next = 0; }
@@ -122,7 +127,7 @@ class Traffic {
         const w = g.who, b = w && this.riders.find(q => q.o === w), queue = b && !b.gone && (b.line === a.line || b.held), still = w === player ? run.go && Math.abs(player.speed) < .6 : !!w;
         a.jam = a.v < .3 && !a.held && g.d < 4 && still ? (a.jam||0)+dt*6*(queue ? .25 : 1) : 0; if (a.jam > 2.6+a.patience && o.body) { this.leave(a); continue; }
         const [x0, z0] = a.line.at(a.s+2), [x1, z1] = a.line.at(a.s+5), [x2, z2] = a.line.at(a.s+8), k = Math.abs(Math.atan2(Math.sin(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1)), Math.cos(Math.atan2(x2-x1, z1-z2)-Math.atan2(x1-x0, z0-z1))));
-        if (a.duty) { const left = a.line.len-a.s-o.hz; a.speed = clamp(left/Math.max(1, a.duty.arrive-1.2-run.time), 3.5, 8); a.gap = Math.min(a.gap, left+1.35); if (left < .45 && a.v < .25) { this.dismount(a); continue; } }
+        if (a.duty) { const left = a.line.len-a.s-o.hz; if (!a.who.stop) a.speed = clamp(left/Math.max(1, a.duty.arrive-1.2-run.time), 3.5, 8); a.gap = Math.min(a.gap, left+1.35); if (left < .45 && a.v < .25) { this.dismount(a); continue; } }
         a.want = Math.min(a.speed/(1+k*1.6), Math.sqrt(2*2.4*Math.max(0, a.gap-1.3)));
         this.irk(a, dt*6, player, run, a.held && this.green(a) && Math.abs(player.p[2]+10.5) < 6 && Math.abs(player.p[0]) < 13 ? player : g.d < 4 || a.v > 2.2 ? g.who : null, g.d);
       }

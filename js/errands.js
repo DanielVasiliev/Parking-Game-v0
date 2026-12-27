@@ -49,7 +49,7 @@ class Errands {
       const shop = add({ type: 'shop', kind: s.kind, x: x+r[0]*m, z: z+r[1]*m, n, floor: y, w: .9, shop: s, spots: [[-.1, 1.15], [.28, 1.05]].map(([k, d]) => ({ x: x-r[0]*k*s.w-n[0]*d, z: z-r[1]*k*s.w-n[1]*d })) }); shop.open = 0; add({ type: 'window', x: x-r[0]*.75+n[0]*.72, z: z-r[1]*.75+n[1]*.72, face: Math.atan2(-n[0], n[1]) }); }
     for (const p of def.props) { const o = city.obstacles.find(o => o.prop === p); if (p.type === 'chair' && !def.traffic.people.some(q => q.pose === 'sit' && Math.hypot(q.x-p.x, q.z-p.z) < .2)) add({ type: 'seat', x: p.x, z: p.z, face: p.heading, o }); if (p.type === 'bench') for (const k of [-.36, .36]) add({ type: 'bench', x: p.x+Math.cos(p.heading)*k, z: p.z+Math.sin(p.heading)*k, face: p.heading, o }); if (p.type === 'fountain') for (const a of [.6, 2.4, 4.3]) add({ type: 'fountain', x: p.x+Math.sin(a)*1.72, z: p.z-Math.cos(a)*1.72, face: a+Math.PI }); }
     for (const d of city.doors||[]) if (this.town.near(d.x+d.n[0]*.8, d.z+d.n[1]*.8, .8) >= 0) add({ type: 'home', x: d.x, z: d.z, n: d.n, floor: d.y, door: d, open: 0 });
-    if (def.officer) { const w = def.officer; for (const [x, z] of w.cars) { const o = city.obstacles.find(o => o.parked && Math.hypot(o.x-x, o.z-z) < .3); if (o) { const s = Math.sin(o.a), c = Math.cos(o.a), X = o.x+s*.62-c*(o.hx+.42), Z = o.z-c*.62-s*(o.hx+.42), tx = o.x+s*.2, tz = o.z-c*.2; add({ type: 'ticket', x: X, z: Z, face: Math.atan2(tx-X, Z-tz), o }); } } for (const [x, z, face] of w.beat) add({ type: 'beat', x, z, face }); }
+    if (def.officer) { def.officer.stops.forEach((w, stop) => { for (const [x, z] of w.cars) { const o = city.obstacles.find(o => o.parked && Math.hypot(o.x-x, o.z-z) < .3); if (o) { const s = Math.sin(o.a), c = Math.cos(o.a), X = o.x+s*.62-c*(o.hx+.42), Z = o.z-c*.62-s*(o.hx+.42), tx = o.x+s*.2, tz = o.z-c*.2; add({ type: 'ticket', stop, x: X, z: Z, face: Math.atan2(tx-X, Z-tz), o }); } } for (const [x, z, face] of w.beat||[w.post]) add({ type: 'beat', stop, post: !!w.post, x, z, face }); }); }
     for (const p of this.places) if (p.n) p.face = Math.atan2(-p.n[0], p.n[1]);
   }
   rand() { return this.traffic.odd(); }
@@ -57,11 +57,14 @@ class Errands {
   enlist(p, first) { p.plan = { phase: first ? 'go' : 'think', t: this.rand()*2, way: first||null, i: 1, past: [], place: null, quarter: [p.x, p.z], met: 9, side: 0, sense: this.rand()*.05, stuck: 0 }; p.state = p.state === 'wait' ? 'wait' : 'walk'; p.rate = 0; p.step = 0; }
   // What next? A place that fits what they did last, is free, and not at the other end of town.
   choose(p) {
-    if (p.officer) { const free = this.places.filter(q => q.type === 'ticket' && !q.done && !q.o.gone && !q.o.moved && !q.o.body?.awake); if (free.length) return free[0]; const beat = this.places.filter(q => q.type === 'beat' && !p.plan.past.slice(0, 2).includes(q)); return beat[Math.floor(this.rand()*beat.length)]; }
+    if (p.officer) { const o = p.ride.o; if (this.due(p)) return { type: 'ride', x: o.x+Math.cos(o.a)*.74, z: o.z+Math.sin(o.a)*.74, face: o.a }; if (p.ride.gone) p.stop = 1; // no scooter any more: on foot, then
+      const free = this.places.filter(q => q.type === 'ticket' && q.stop === p.stop && !q.done && !q.o.gone && !q.o.moved && !q.o.body?.awake); if (free.length) return free[0]; const beat = this.places.filter(q => q.type === 'beat' && q.stop === p.stop && !p.plan.past.slice(0, 2).includes(q)); return beat[Math.floor(this.rand()*beat.length)]; }
     const a = p.plan, W = { ticket: 0, beat: 0, shop: p.bag ? .25 : 2.2, window: .45, seat: this.wet ? 0 : .5, bench: this.wet ? 0 : p.bag ? .8 : .45, fountain: this.wet ? .1 : .5, home: p.bag ? 6 : .5 }; let sum = 0; const list = [];
     for (const q of this.places) { if (q.by || a.past.includes(q) || q.o?.gone || q.o?.moved || (a.last === q.type && q.type !== 'shop')) continue; const d = Math.hypot(q.x-p.x, q.z-p.z), far = Math.hypot(q.x-a.quarter[0], q.z-a.quarter[1]); if (d < 9 || d > 95) continue; const w = W[q.type]*Math.exp(-d/45-Math.max(0, far-45)/25)/(q.type === 'home' ? 12 : q.type === 'seat' ? 5 : 4); if (w > 0) list.push([q, sum += w]); }
     if (!list.length) return null; const r = this.rand()*sum; return list.find(q => q[1] >= r)[0];
   }
+  // The officer moves on once a ticket is given and the player is close enough to see it.
+  due(p) { const c = this.player; return p.stop === 0 && !p.ride.gone && !!c && Math.hypot(c.p[0]-p.x, c.p[2]-p.z) < this.city.def.officer.near && this.places.some(q => q.type === 'ticket' && q.stop === 0 && q.done); }
   think(p) { const a = p.plan; if (a.place) a.place.by = null; a.phase = 'think'; a.way = null; a.place = null; a.search = null; a.t = 0; p.act = ''; }
   // After a leap, a fall or a detour they carry on to the same place.
   again(p) { const a = p.plan; p.state = 'walk'; p.pose = ''; p.sit = 0; p.act = ''; if (p.floor != null) { p.floor = null; } if (a.place) { a.phase = 'plan'; a.t = 0; a.way = null; a.search = null; } else this.think(p); }
@@ -83,6 +86,8 @@ class Errands {
   step(p, dt, player) {
     const a = p.plan, q = a.place; a.met += dt; let go = 0; p.vx = p.vz = 0; const ox = p.x, oz = p.z, out = p.floor == null && !p.mount;
     if (a.phase === 'think') { p.rate *= 1-Math.min(1, dt*6); a.t -= dt; if (a.t <= 0) { const next = this.choose(p); if (next) { a.place = next; next.by = p; a.phase = 'plan'; a.t = 0; } else { a.t = 1.5; a.past = a.past.slice(0, 2); } } }
+    if (p.officer && a.place && a.place.type !== 'ride' && !p.mount && (a.phase === 'go' || a.phase === 'do' && a.place.post) && this.due(p)) { this.think(p); a.t = .5; }
+    if (a.phase === 'mount') { p.mount = Math.min(1, p.mount+dt/1.35); const o = p.ride.o, k = ease(1-p.mount); p.x = o.x+(Math.cos(o.a)*.72+a.from[0])*k; p.z = o.z+(Math.sin(o.a)*.72+a.from[1])*k; p.pace = p.step = 0; if (p.mount === 1) p.ride.ready = true; return; }
     if (a.phase === 'dismount') { p.mount = Math.max(0, p.mount-dt/1.35); const o = p.ride.o, k = ease(1-p.mount); p.x = o.x+Math.cos(o.a)*.72*k; p.z = o.z+Math.sin(o.a)*.72*k; p.pace = p.step = 0; if (!p.mount) this.think(p); return; }
     if (a.phase === 'plan' && !a.queued) { a.queued = true; this.queue.push(p); }
     if (a.phase === 'go') go = this.follow(p, dt); else if (a.phase === 'do') this.busy(p, dt); else if (a.phase === 'chat') this.chat(p, dt);
@@ -91,6 +96,7 @@ class Errands {
     p.pace += clamp(go-p.pace, -3.2*dt, 1.9*dt); if (p.pace < .01 && !go) p.pace = 0; if (p.sore) p.sore = Math.max(0, p.sore-dt*.05);
     if (p.pace && a.phase !== 'do') { p.vx = Math.sin(p.face)*p.pace; p.vz = -Math.cos(p.face)*p.pace; const x = p.x+p.vx*dt, z = p.z+p.vz*dt; if (!this.city.inside(x+p.vx*.12, z+p.vz*.12)) { p.x = x; p.z = z; } else if (!this.city.inside(x, p.z)) p.x = x; else if (!this.city.inside(p.x, z)) p.z = z; }
     if (out && p.floor == null && this.city.inside(p.x, p.z)) { const k = this.town.near(ox, oz, 1.5), [x, z] = k < 0 ? [ox, oz] : this.town.at(k), l = Math.hypot(x-ox, z-oz)||1, m = Math.min(l, .7*dt); p.x = ox+(x-ox)/l*m; p.z = oz+(z-oz)/l*m; if (this.city.inside(p.x, p.z) && !this.city.inside(ox, oz)) { p.x = ox; p.z = oz; } } // not even a shoulder through the corner of a house
+    if (a.phase === 'go') { a.snag = p.pace > .3 && Math.hypot(p.x-ox, p.z-oz) < p.pace*dt*.4 ? (a.snag||0)+dt : 0; if (a.snag > .7) { a.snag = a.side = a.shift = 0; p.pace = 0; const k = this.town.near(ox, oz, 1.5); if (k >= 0) a.way = [[p.x, p.z], this.town.at(k), ...a.way.slice(Math.min(a.i+1, a.way.length-1))], a.i = 1; } } // caught on a corner: one step back, then on
     const feet = Math.max(p.pace, Math.min(.42, Math.abs(p.rate)*.2)); p.step += (feet-p.step)*Math.min(1, dt*10); p.phase += p.step*dt*2*Math.PI/Doll.stride(p.step, p.size);
   }
   follow(p, dt) {
@@ -131,9 +137,11 @@ class Errands {
       if (a.k === 1) { p.pose = 'sit'; p.sit = clamp(a.t/1.25, 0, 1); this.turn(p, q.face, dt); this.slide(p, a.from, [q.x, q.z], p.sit); if (p.sit === 1) { a.k = 2; a.t = 0; } return; }
       if (a.k === 2) { p.rate = 0; if (a.t > a.long || q.o?.gone) { a.k = 3; a.t = 0; } return; }
       p.sit = clamp(1-a.t/1.1, 0, 1); this.slide(p, [q.x, q.z], a.from, 1-p.sit); if (!p.sit) { p.pose = ''; a.long = 0; this.finish(p, .2); } return; }
+    if (q.type === 'ride') { a.own = 0; if (p.ride.gone) { this.finish(p); return; } if (this.turn(p, q.face, dt, 2.8) < .12 && p.pace < .05 || a.t > 3) { p.face = p.ride.o.a; a.phase = 'mount'; p.mount = .001; const o = p.ride.o; a.from = [p.x-o.x-Math.cos(o.a)*.72, p.z-o.z-Math.sin(o.a)*.72]; } return; }
+    if (q.type === 'beat' && q.post) { a.own = 0; this.turn(p, q.face+Math.sin(a.t*.35)*.5, dt, .8); return; } // keeps an eye on the street, see due()
     if (q.type === 'beat') { a.own = 0; this.turn(p, q.face, dt, 2.2); if (!a.long) a.long = 7+this.rand()*8; if (a.t > a.long) { a.long = 0; this.finish(p, .2); } return; }
     // The number plate, a few lines, tear it off, under the wiper with it.
-    if (q.type === 'ticket') { a.own = 0; const off = this.turn(p, q.face, dt, 2.6); if (off > .3 && a.t < 2) return; if (a.k === 0) { p.act = 'write'; if (a.t > 7.5) { a.k = 1; a.t = 0; p.act = 'place'; } } else { if (a.t > 1 && !q.done) { q.done = true; this.traffic.events.push({ type: 'ticket', o: q.o }); } if (a.t > 1.7) { p.act = ''; this.finish(p, .5); } } return; }
+    if (q.type === 'ticket') { a.own = 0; const off = this.turn(p, q.face, dt, 2.6); if (off > .3 && a.t < 2) return; if (a.k === 0) { p.act = 'write'; if (a.t > 5.5) { a.k = 1; a.t = 0; p.act = 'place'; } } else { if (a.t > 1 && !q.done) { q.done = true; this.traffic.events.push({ type: 'ticket', o: q.o }); } if (a.t > 1.7) { p.act = ''; this.finish(p, .5); } } return; }
     // Doors: wait for it to swing, go in, stay a while, come out again.
     const [x, z] = [q.x, q.z], n = q.n, inside = d => [x-n[0]*d, z-n[1]*d], depth = -((p.x-x)*n[0]+(p.z-z)*n[1]); if (a.k > 0 && a.k < 7) { const f = clamp((depth+.55)/.5, 0, 1); p.floor = this.city.ground(x+n[0]*.5, z+n[1]*.5)*(1-f)+q.floor*f; }
     if (a.k === 0) { a.own = 0; q.wants = a.t > .35; p.act = 'door'; if (this.turn(p, q.face, dt, 3) < .25 && q.open > .85) { a.k = 1; p.act = ''; } if (a.t > 6) this.finish(p); }

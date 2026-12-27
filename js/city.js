@@ -80,6 +80,7 @@ const alleys = {
       round: [...uphill, ...eastward.slice(0, -1),[118,-59],...arc(121.1,-54.8,4.2,-Math.PI/2,0,7),[125.6,-42],[125.9,-35],[125.8,-24],...arc(120.6,-17.4,5.1,0,Math.PI/2,8),[100,-12.35],[-52,-12.35],...arc(-61,-10.9,4.9,-.59,-Math.PI-.7,11),[-62.5,-4.7],[-60.2,-1.2],[-58.7,3],[-58.3,8],[-58.3,36],...arc(-53.8,43.8,4.5,Math.PI,Math.PI/2,7),[-30,48.3],...arc(-2.7,43.8,4.5,Math.PI/2,0,7),[1.8,40]],
       down: [[-.4,-99],[.1,-84],[.6,-77],[.95,-72.5],[.98,-62.5],[1.05,-60.2],...arc(5.2,-59.1,4.1,Math.PI,Math.PI/2),[9,-54.7],...eastward.slice(0, 4)], // joins "round" at its end
       patrol: [[128.4,-55],[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[94,-94.9],[88,-92.4],[84.6,-90.8],[82.2,-90]],
+      beat: [[84.6,-90.9],[83.4,-90.4],[82.2,-90.2],[80.8,-90.5],[79,-91.3],[76.5,-92.2],[73,-92.65],[66,-92.7],[59,-92.8],[53,-92.9],[49,-92.6],[45.5,-91.7],[42.5,-90.7],[40.4,-90.2]], // on to the square
       back: [[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[86,-92.9],[72,-92.6],[62,-93.1],[54,-93.3],[50,-93.2],...arc(49.6,-88.4,4.8,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,38],...arc(-6,41,4.2,0,Math.PI/2,7),[-30,45.2],...arc(-50.9,41,4.2,Math.PI/2,Math.PI,7),[-55.1,20],...arc(-50.9,-5.2,4.2,Math.PI,Math.PI*1.5,7),[-30,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-.7,12),[131.2,-19],[129,-24],[128.4,-32],[129,-42],[128.4,-56],[128.2,-64]]
     },
     lights: { avenue: [{ at: [-5.8,-9.4] }, { at: [6.1,-12.35] }], round: [{ at: [1.8,-6.6], own: true }, { at: [6.1,-12.35] }], back: [{ at: [-1.72,-15.2], own: true }, { at: [-5.8,-9.4] }] }, // where they stop for red; "own" is the player's street
@@ -98,8 +99,9 @@ const alleys = {
       { path: [[-52.8,-2],[-52.8,38]], look: 6 }, { path: [[-48,42.8],[-10,42.8]], look: 9 }, { path: [[122.9,-18],[123.6,-34],[122.7,-53]], look: 4 }, { path: [[62,-14.4],[118,-14.4]], look: 2 }, ...corner.flatMap(t => t.people)
     ]
   },
-  // Someone in uniform rides in from the far street, stops by the parked cars at second "arrive" of the run and writes them up.
-  officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 14, cars: [[75.3,-88.95],[79.2,-88.9]], beat: [[64.5,-94.25,Math.PI],[82.5,-94.4,Math.PI-.3],[84.4,-88.75,-1.2]] },
+  // Someone in uniform rides in from the far street, stops by the parked cars at second "arrive" of the run and writes them up. With at least one ticket
+  // given they wait at the "post" until the player is within "near" metres, then ride on to the next stop and work there.
+  officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 14, near: 13, stops: [{ cars: [[75.3,-88.95],[79.2,-88.9]], post: [80.7,-91.3,-E] }, { line: 'beat', cars: [[38.6,-94.3],[36.2,-94.5]], beat: [[41.4,-93.4,E],[41,-86.6,E+.6],[48.4,-97,-2.2]] }] },
   trench: { x0: -2.02, z0: -71, x1: -1.02, z1: -66, deep: .62 }, // road works: the paving is up
   flags: [{ x: -2.35, z: -19.5, y: 4.5, kind: 'country' }, { x: 33, z: -50.2, y: 4.7, kind: 'town' }, { x: 38.3, z: -101.6, y: 4.5, kind: 'country' }, { x: 40.6, z: -101.8, y: 4.5, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, // 0 is a billiard table, 1.5 is punishing

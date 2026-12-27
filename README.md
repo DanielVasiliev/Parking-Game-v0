@@ -29,7 +29,7 @@ Edit a file and reload the page to see the change.
 | Reverse and back to drive | R (up to 10 km/h) | R, D |
 | Park, which ends the run | P | P |
 | Camera | C | camera button |
-| Hand gesture at whoever is in front | G | 🤌🏼 button |
+| Hand gesture at whoever is in front (two take turns) | G | 🤌🏼 button |
 
 ## Test it
 
@@ -45,6 +45,11 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/town.js         # errands, road works, flags and the parking officer's timing
 
 All of them at once: `sh test/all.sh`
+
+## Version number
+
+The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
+`sh tools/version.sh next` so that a copy run from the files shows the same number.
 
 ## Package it
 

@@ -24,8 +24,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version on the start screen counts all commits
       - name: Collect the game's files
         run: |
+          sh tools/version.sh
           mkdir _site
           # The SOURCES.md and license files go along, because they hold the credits.
           cp -r index.html style.css js lib models sounds textures _site/

@@ -52,10 +52,14 @@ function driver(look, place, stick, level = 0) {
   }
   // An arm that talks: where the elbow goes, how the forearm swings, where fingers and palm point. Out of the window on the left, or in front of the windscreen on the right.
   function speech(mood, side, inside) {
-    const t = mood.beat*2*Math.PI, purse = mood.kind === 'purse', far = side < 0, s = purse ? Math.sin(t*2.3)*(mood.beat%1.25 < .95 ? 1 : .2) : Math.sin(t*2.7), o = far ? -1 : 1;
-    const e = far ? V(-place.sill[0]-.06, place.sill[1]+.06, place.wheel+.2) : V(-place.x+(inside ? .235 : .34), place.sill[1]-.1, place.wheel+.15), lean = purse ? .42+s*.2 : .2+s*.55;
-    const fore = far ? V(-.48, 1, -lean*1.1).normalize() : V((inside ? -.66 : -.12)+(purse ? 0 : s*.12), .5+(purse ? s*.05 : 0), -.42-lean*.3).normalize(), tip = V(far ? -.15 : -.1, 1, purse ? .1-s*.28 : -.15-s*.75).normalize();
-    return { w: mood.w, kind: mood.kind, u: e, f: fore, h: tip, palm: purse ? V(-o*.45, .1, 1) : V(o*.1, .1, -1) };
+    const purse = mood.kind === 'purse', far = side < 0, o = far ? -1 : 1, e = far ? V(-place.sill[0]-.06, place.sill[1]+.06, place.wheel+.2) : V(-place.x+(inside ? .235 : .34), place.sill[1]-.1, place.wheel+.15);
+    if (!purse) { // the open hand, palm up, chops down hard, stops dead with a small bounce and is lifted again
+      const c = (mood.beat*1.9+.25)%1, down = c < .5 ? 1-ease(c/.5) : c < .62 ? ((c-.5)/.12)**2 : 1-.13*Math.sin((c-.62)/.38*Math.PI)*(1-(c-.62)/.38), up = (far ? 1.2 : 1.14)-down*(far ? 1.25 : .52), flat = Math.cos(up), rise = Math.sin(up), out = far ? -.5 : inside ? -.6 : -.1, l = Math.hypot(out, .85), aim = (k, h) => V(out/l*Math.cos(k), Math.sin(k), -.85/l*Math.cos(k)+h);
+      return { w: mood.w, kind: mood.kind, u: e.add(V(0, .05*(1-down), 0)), f: aim(up, 0).normalize(), h: aim(up-.12+.3*(1-down), 0).normalize(), palm: V(-out/l*rise, Math.max(.05, flat), .85/l*rise) };
+    }
+    const s = Math.sin(mood.beat*2*Math.PI*2.3)*(mood.beat%1.25 < .95 ? 1 : .2), lean = .42+s*.2;
+    const fore = far ? V(-.48, 1, -lean*1.1).normalize() : V((inside ? -.66 : -.12), .5+s*.05, -.42-lean*.3).normalize();
+    return { w: mood.w, kind: mood.kind, u: e, f: fore, h: V(far ? -.15 : -.1, 1, .1-s*.28).normalize(), palm: V(-o*.45, .1, 1) };
   }
   const rest = Doll.places(base.root, base.Q, 1, joints)[2], nod = V(), quat = (x, y, z) => Doll.about(x, y, z);
   function update(dt, wheel, gear, steer, inside, jolt, mood) {

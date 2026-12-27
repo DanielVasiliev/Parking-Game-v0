@@ -1,4 +1,4 @@
-// What the player's driver thinks of everybody else, said with the hands: an angry wave, or all fingertips together and shaken.
+// What the player's driver thinks of everybody else, said with the hands: an open palm that chops down, or all fingertips together and shaken.
 // Temper knows which one and at whom; Hands makes the two shapes a gripping hand cannot take. crowd.js moves the arm.
 (function () {
 'use strict';

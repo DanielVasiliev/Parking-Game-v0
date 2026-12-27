@@ -53,3 +53,4 @@ fieldset{border:0;padding:0;margin:0 0 12px}legend{padding:0;margin-bottom:5px;f
 @media(min-width:800px){#controls{padding:0 32px 28px}#sheet{justify-items:start;padding:32px;align-items:center;background:linear-gradient(90deg,#2b211a99,#2b211a00 70%)}}
 @media(max-width:400px){#mute{display:none!important}}
 .credit{font-size:13px;margin:10px 0 0;opacity:.7}.credit a{color:inherit}
+#card{position:relative}.version{position:absolute;top:14px;right:18px;margin:0;font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
