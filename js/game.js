@@ -24,7 +24,7 @@ let quality, film, tired = false; // tired: Auto has found this device too slow 
 function setLevel() { const l = LEVELS[save.level === 'auto' && tired ? 'low' : save.level], { ratio, relief, shadow, sharp } = l; film = l.film; quality = Math.min(devicePixelRatio||1, ratio); Object.assign(Surface.quality, { relief, sharp: Math.min(sharp, gl.capabilities.getMaxAnisotropy()), shadow: Math.min(shadow, gl.capabilities.maxTextureSize) }); }
 if (!LEVELS[save.level]) save.level = 'auto'; setLevel();
 const scene = new T.Scene, camera = new T.PerspectiveCamera(60, 1, .12, 900), pmrem = new T.PMREMGenerator(gl);
-let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit;
+let world, city, car, model, others, env, run, mode = 'menu', cam = 0, clock = 0, camYaw = 0, camPos = new T.Vector3, built = '', traffic, crowd, smoke, water, guide, temper, habit, peal;
 const skids = (() => { const N = 700, g = new T.BufferGeometry, p = new Float32Array(N*12), i = []; for (let k = 0; k < N; k++) i.push(k*4, k*4+1, k*4+2, k*4+1, k*4+3, k*4+2); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(i); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: '#15120f', transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return { N, p, g, at: 0, last: [] }; })();
 
 function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
@@ -44,7 +44,7 @@ function setup() { // (re)build the street when the conditions change, and put t
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
   Crash.start(city); others.follow(city, true); others.clear(); world.entries.close(); city.doors = world.doors;
-  if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
+  if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); if (world.dark) traffic.people = traffic.people.filter(p => !p.day); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
   if (water) { scene.remove(water.points); water.dispose(); } water = Splash.make(world, city); scene.add(water.points);
   if (guide) { scene.remove(guide.mesh); guide.dispose(); } guide = Guide.make(city, sc, along, p.weather === 'snow' ? '#c9771e' : undefined); scene.add(guide.mesh);
@@ -52,6 +52,7 @@ function setup() { // (re)build the street when the conditions change, and put t
   car = new Vehicle(CARS[p.car], city, sc.start.x, sc.start.z, sc.start.heading); model = CarModel.player(CARS[p.car]); model.lights = world.dark || p.weather === 'fog' || p.weather === 'rain'; scene.add(model.root);
   if (model.lights) { model.mats.head.emissiveIntensity = 2.2; if (world.dark) for (const x of [-1, 1]) { const l = new T.SpotLight('#ffe2a8', 60, 38, .5, .7, 1.5); l.position.set(x*car.spec.width*.32, .62, -1.1); l.target.position.set(x*.9, -.5, -14); model.body.add(l, l.target); } }
   skids.p.fill(0); skids.g.attributes.position.needsUpdate = true; skids.last = [];
+  peal = new Bells.Peal(sc.city); if (world.bell) world.bell.quaternion.identity();
   run = { time: 0, wait: 0, green: 4.2+Math.random()*1.4, scared: 0, struck: 0, go: false, redLight: false, hits: [], rough: 0, walkTime: 0, finished: false, launched: false };
   input.steer = input.gas = input.brake = 0; release(); gear('D'); camYaw = car.heading; camPos.set(0, 0, 0); world.signal('red'); applyCam(); habit = new Signals.Habit(Object.assign(new Traffic.Line(sc.path), { meets: sc.city.traffic.meets })); temper = new Temper(p.weather !== 'rain' && p.weather !== 'snow'); model.update(car, 0, 'D', temper); hud();
 }
@@ -174,7 +175,7 @@ function frame(now) {
   const real = (now-last)/1000, dt = Math.min(.05, real); last = now; tick(dt); draw(dt);
   if (document.visibilityState === 'visible' && ++frames > 20) { slow = slow*.95+real*.05; if (LEVELS[save.level].eases && frames > 90 && slow > .027 && !tired) { if (quality > .8) quality *= .82; else { tired = true; setLevel(); } frames = 0; size(); } }
 }
-function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') { Sound.listen(camera); Sound.update(car, save.pick.weather === 'rain', cam === 1); Sound.train(traffic.rail?.heard()); } } }
+function tick(dt) { clock += dt; if (mode === 'drive') { acc += dt; while (acc >= DT && mode === 'drive') { step(); acc -= DT; } marks(); if (mode === 'drive') { Sound.listen(camera); Sound.update(car, save.pick.weather === 'rain', cam === 1); Sound.train(traffic.rail?.heard()); Sound.bells(peal.step(dt, car.p[0], car.p[2])); if (world.bell) world.bell.quaternion.setFromAxisAngle(world.bell.userData.axis, peal.angle); } } }
 // Wheels that go through puddles, the player's and everybody else's.
 function puddles(dt) {
   for (const w of car.wheels) if (w.ground) { const hit = water.wheel(dt, { x: w.px, z: w.pz, vx: car.v[0], vz: car.v[2] }, w.water ??= {}, clock); if (hit) Sound.splash(hit); }

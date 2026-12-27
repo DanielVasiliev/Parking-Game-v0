@@ -12,7 +12,7 @@ function start() {
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
     e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1), water: noise('lowpass', 900, .3) };
     const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
-    fetchThumps(); fetchHorns();
+    fetchThumps(); fetchHorns(); fetchBells();
     e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out);
   } catch { ac = null; }
 }
@@ -83,6 +83,14 @@ function train(r) {
   if (r.v > .8 && Math.floor(r.gone/12) !== q.joint) { q.joint = Math.floor(r.gone/12); for (const k of [0, 2.3/r.v]) tap(r, t+k); }
 }
 function tap(at, t) { if (!thumps) return; const s = ac.createBufferSource(), piece = thumps.list[Math.floor(Math.random()*thumps.list.length)]; s.buffer = thumps.sound; s.playbackRate.value = 1.35; s.connect(spot(at, .5)); s.start(t, piece.at, piece.long); }
+// The church bells (sounds/bells.mp3, see tools/bells.py) carry much further than anything else in the street.
+let peal = null, chimes = null;
+async function fetchBells() { try { chimes = await ac.decodeAudioData(await (await fetch(fresh('sounds/bells.mp3'))).arrayBuffer()); } catch (x) { console.warn('No bells', x); } }
+function bells(at) {
+  if (!e) return; const t = ac.currentTime; if (!at) { if (peal) { peal.g.gain.setTargetAtTime(0, t, .15); peal.s.stop(t+1); peal = null; } return; }
+  if (!peal) { if (!chimes) return; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), pan = ac.createStereoPanner(), wet = ac.createGain(); s.buffer = chimes; g.gain.value = 0; f.type = 'lowpass'; wet.gain.value = .3; s.connect(g).connect(f).connect(pan).connect(e.out); f.connect(wet).connect(e.echo); s.start(t); peal = { s, g, f, pan }; }
+  const dx = at.x-ear.x, dz = at.z-ear.z, d = Math.hypot(dx, dz); peal.g.gain.setTargetAtTime(.5/(1+(d/45)**1.6), t, .12); peal.f.frequency.setTargetAtTime(7500/(1+d/70), t, .12); peal.pan.pan.setTargetAtTime(Math.max(-.6, Math.min(.6, (dx*Math.cos(ear.a)+dz*Math.sin(ear.a))/(d+14))), t, .12);
+}
 // The guard's whistle: a high note with a pea rattling in it. The railcar answers with two deep horns.
 function whistle(at) { if (!e) return; const t = ac.currentTime+.02, out = spot(at, .34), g = ac.createGain(), trill = ac.createOscillator(), deep = ac.createGain(), sway = ac.createGain(), L = .85; g.connect(out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t+.03); g.gain.setValueAtTime(.3, t+L); g.gain.linearRampToValueAtTime(0, t+L+.07); trill.frequency.setValueAtTime(26, t); trill.frequency.linearRampToValueAtTime(37, t+.2); deep.gain.value = 120; sway.gain.value = .13; trill.connect(deep); trill.connect(sway).connect(g.gain);
   for (const [f, v] of [[2780, 1], [3060, .5], [5560, .12]]) { const o = ac.createOscillator(), a = ac.createGain(); a.gain.value = v; o.frequency.setValueAtTime(f*.93, t); o.frequency.exponentialRampToValueAtTime(f, t+.06); deep.connect(o.frequency); o.connect(a).connect(g); o.start(t); o.stop(t+L+.1); } trill.start(t); trill.stop(t+L+.1); }
@@ -110,6 +118,6 @@ async function learn(language) {
   if (!ac || !language || language === tongue) return; tongue = language; const all = {};
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(fresh(file+'.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh(file+'.mp3'))).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
-function quiet() { hoot(); train(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { train, whistle, railhorn, start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+function quiet() { hoot(); train(); bells(); motor?.hush(); if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
+window.Sound = { train, bells, whistle, railhorn, start, update, knock, bump, splash, horn, hoot, clink, relay, say, chant, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

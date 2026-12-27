@@ -26,3 +26,6 @@ by keweldog; the saloon and other saloons are from [Old Car Horns](https://frees
 [Car Horn Beeps](https://freesound.org/people/craigsmith/sounds/438616/), both by craigsmith from old film sound reels. The scooter's is a car's horn: no free recording of a scooter's was found.
 
 Everything else is generated while you play, see `js/sound.js`.
+
+`bells.mp3` is [Italian church bell close up no background noise](https://freesound.org/people/Paul368/sounds/369678/) by Paul368, cut by
+`tools/bells.py`. Public domain (CC0), no credit needed.

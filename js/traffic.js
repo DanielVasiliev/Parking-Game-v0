@@ -28,13 +28,13 @@ class Traffic {
       const a = { ...r, way: r.line, line, spec, o, s: line.nearest(r.at), trip: 0, v: r.wait ? 0 : r.speed, gap: 99, turn: 0, stuck: 0, gone: false, shock: 3.6+rand()*2.5, patience: (def.riders.indexOf(r)*.7)%2.8, driver: [5, 7, 4, 0, 1, 8, 6, 9, 3, 2, 7][def.riders.indexOf(r)%11] }; if (!spec) a.who = this.person({ look: r.look||0, state: 'ride' }); this.place(a); city.obstacles.push(o); return a;
     });
     if (city.def.officer) { const w = city.def.officer, line = this.lines[w.line], o = { a: 0, kind: w.type, driven: true, ...SIZE[w.type] }, a = { type: w.type, paint: w.paint, way: w.line, line, o, s: SIZE[w.type].hz+.1, trip: 0, v: 0, gap: 99, turn: 0, stuck: 0, gone: false, shock: 4, patience: 1, wait: .2, speed: 6, duty: w }; a.who = this.person({ look: 10, state: 'ride', officer: true, speed: 1.25, stop: 0, ride: a }); this.place(a); city.obstacles.push(o); this.riders.push(a); }
-    this.people = def.people.map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||1.25+rand()*.25, state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
+    this.people = def.people.map(p => p.deck ? { ...p, floor: city.ground(p.x, p.z)+p.deck } : p).map((p, i) => this.person({ look: i, ...p, line: p.path && new Line(p.path), s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: p.speed||(p.day ? 1.3 : 1.25+rand()*.25), state: p.path ? (p.when ? 'wait' : 'walk') : 'stay', rest: 0 }));
     this.parties = []; if (!['Rain', 'Snow'].includes(city.weather)) for (const q of this.people) if (q.toast) { const [x, z] = q.toast; let b = this.parties.find(b => b.x === x && b.z === z); if (!b) this.parties.push(b = { x, z, t: -4-this.parties.length*5, list: [], table: city.obstacles.find(o => o.kind === 'table' && o.x === x && o.z === z), late: p => b.list.indexOf(p)*.13 }); b.list.push(q); q.party = b; }
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
     if (def.rally) this.gather(def.rally);
     if (city.def.station) this.rail = new Railway.Railway(this, city.def.station, Line, SIZE_OF);
   }
-  person(p) { return { jump: 0, pace: 0, phase: 0, clock: this.rand()*9, size: SIZE_OF[p.look%10]*(p.officer ? 1.03 : 1), quick: .85+this.rand()*.3, wits: .35+this.rand()*1.1, notice: 0, saw: false, react: 0, ...p }; }
+  person(p, rand = p.day ? () => .5 : this.rand) { return { jump: 0, pace: 0, phase: 0, clock: rand()*9, size: SIZE_OF[p.look%10]*(p.officer ? 1.03 : 1), quick: .85+rand()*.3, wits: .35+rand()*1.1, notice: 0, saw: false, react: 0, ...p }; }
   place(a) { this.set(a); const r = a.rest; if (r) { a.o.x += r.x; a.o.z += r.z; a.o.a += r.a; const k = 1-Math.min(1, Math.abs(a.o.x-(a.lx??a.o.x))*.5+Math.abs(a.o.z-(a.lz??a.o.z))*.5); r.x *= k; r.z *= k; r.a *= k; a.lx = a.o.x; a.lz = a.o.z; if (Math.abs(r.x)+Math.abs(r.z)+Math.abs(r.a) < .004) a.rest = null; } }
   set(a) { const e = a.o.hz*.62, f = a.line.at(a.s+e), r = a.line.at(a.s-e); a.o.x = (f[0]+r[0])/2; a.o.z = (f[1]+r[1])/2; a.o.a = Math.atan2(f[0]-r[0], r[1]-f[1]); }
   // Everything that stands or moves near a spot, as circles [x, z, radius, what it is]. "ahead" adds where moving things will be soon.
@@ -213,7 +213,7 @@ class Traffic {
   vent(p, dt, player) {
     p.heard = Math.max(0, (p.heard||0)-dt); p.hurry = Math.max(0, (p.hurry||0)-dt); if (!(p.ire > 0) && !p.mad) return false; if (p.fuse > 0) { p.fuse -= dt; return false; }
     if (!p.mad && p.pace > .2 && p.kept < 3.5 && this.errands.town.isRoad(p.x, p.z)) { p.kept += dt; return false; } // off the road first
-    const a = p.plan, busy = p.act === 'dig' || p.act === 'lean' || p.act === 'write' || p.act === 'place', sits = p.pose === 'sit', still = p.state === 'stay', free = still || p.state === 'walk' && (!a || a.phase !== 'do' || ['window', 'fountain', 'beat'].includes(a.place?.type));
+    const a = p.plan, busy = p.act === 'trowel' || p.act === 'dig' || p.act === 'lean' || p.act === 'write' || p.act === 'place', sits = p.pose === 'sit', still = p.state === 'stay', free = still || p.state === 'walk' && (!a || a.phase !== 'do' || ['window', 'fountain', 'beat'].includes(a.place?.type));
     if (busy || !sits && !free || sits && !still && a?.k !== 2) { p.ire = p.mad = 0; return false; }
     if (p.shout) { p.shout = false; this.soon.push({ t: this.t+.15, at: p, look: p.look, mood: 'angry', as: 'drivers', soft: p.vexed > 2 ? 1 : .7 }); }
     p.ire -= dt; p.mad = clamp((p.mad||0)+(p.ire > .3 ? dt*4.5 : -dt*3), 0, 1); if (p.ire <= 0 && !p.mad) { p.ire = 0; return false; }
@@ -254,7 +254,7 @@ class Traffic {
     const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt); this.rail?.step(dt, player);
     for (const p of this.people) {
       if (p.rail) continue; // on the platform, see railway.js
-      if (p.floor != null) { p.clock += dt; p.glance = 0; this.errands.step(p, dt, player); continue; } // indoors
+      if (p.floor != null) { p.clock += dt; p.glance = 0; if (p.plan) this.errands.step(p, dt, player); continue; } // indoors, or up on a scaffold
       const dx = p.x-player.p[0]+sn*mid, dz = p.z-player.p[2]-cs*mid, ahead = dx*sn-dz*cs, side = dx*cs+dz*sn, dir = Math.sign(v)||1, front = ahead*dir-s.length/2; p.clock += dt;
       const upright = !p.doll || (p.doll.phase === 'rise' && p.doll.k > 2), pace = Math.hypot(player.v[0], player.v[2]);
       if (p.mount > 0) { this.errands.step(p, dt, player); continue; }

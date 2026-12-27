@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 57 · Bells and scaffolding
+
+- The church bells ring the first time you come up to the church in a drive, and you see the bell swing in the tower. They are a recording of real ones and carry across the town.
+- The house next to the church is being repaired. It stands behind scaffolding of steel tubes and planks, and by day three masons are at work.
+
 ## 56 · Every district its own houses
 
 - The parts of town now look different. Along the main street the houses are tall and proper, with narrow railings in front of long windows. On the church hill they are low and overgrown, with bars on the lower windows. Families live in the upper town and behind the market, with washing at the windows. The workshops are low and plain.
