@@ -41,6 +41,8 @@ function survey(city) {
     for (const [a, b] of rays) { let r = 1; for (; r < FAR; r++) { const x = Math.round(i+a*r), y = Math.round(j+b*r); if (x < 0 || y < 0 || x >= w || y >= h) { r = FAR; break; } if (solid[x+y*w]) break; } near = Math.min(near, r); const q = r*C; sky += r >= FAR ? 1 : q*q/(q*q+HIGH*HIGH); }
     const o = (i+j*w)*4; d[o] = Math.sqrt(sky/16)*255; d[o+1] = Math.min(1, (near-.5)*C/1.6)*255; d[o+2] = near/FAR*255; d[o+3] = 255; }
   for (let j = 1; j < h-1; j++) for (let i = 1; i < w-1; i++) if (solid[i+j*w]) { let n = 0, a = 0; for (const k of [-1, 1, -w, w, -w-1, w+1, w-1, 1-w]) if (!solid[i+j*w+k]) { n++; a += d[(i+j*w+k)*4]; } if (n) d[(i+j*w)*4] = a/n; }
+  for (const q of city.def.arches||[]) { const L = Math.hypot(q.b[0]-q.a[0], q.b[1]-q.a[1]), u = [(q.b[0]-q.a[0])/L, (q.b[1]-q.a[1])/L]; // under an arch only the light from its two ends arrives
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0+(i+.5)*C-q.a[0], z = z0+(j+.5)*C-q.a[1], s = x*u[0]+z*u[1], o = Math.abs(z*u[0]-x*u[1])-q.deep/2; if (s > -1 && s < L+1 && o < 1) d[(i+j*w)*4] *= o < -.5 ? .4 : .4+.6*(o+.5)/1.5; } }
   const t = new T.DataTexture(d, w, h); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
   uniforms.uSky.value.dispose(); uniforms.uSky.value = t; uniforms.uArea.value.set(x0, z0, w*C, h*C);
 }

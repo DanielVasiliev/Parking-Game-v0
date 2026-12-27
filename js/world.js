@@ -30,7 +30,7 @@ function build(city, weather, time, wkey) {
   const patch = (skin, a, b, c, d, lift = 0, size = SIZE.cobble) => { const at = ([x, z]) => [x, city.smooth(x, z)+lift, z], o = skin.p.length/3; for (const q of [a, b, c, d]) { skin.p.push(...at(q)); skin.n.push(...up(...q)); skin.c.push(1, 1, 1); skin.s.push(1, q[2] ?? 0); skin.t.push(q[0]/size, q[1]/size); } skin.i.push(o, o+1, o+2, o, o+2, o+3); };
   for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
     if ([[-1,-1],[2,-1],[2,2],[-1,2]].every(([i, j]) => city.inside(x+i, z+j))) continue;
-    const kind = z >= -15 ? 'asphalt' : 'cobble'; patch(G[kind], [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
+    const kind = city.zone(x+.5, z+.5) === 'asphalt' ? 'asphalt' : 'cobble'; patch(G[kind], [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
   }
   for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G.gravel, ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
   for (const k in ground) { const m = G[k].mesh(ground[k]); m.castShadow = false; root.add(m); }
@@ -85,14 +85,14 @@ function build(city, weather, time, wkey) {
   const green = new Grove(city.random(def.seed+5), snow), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green });
   let sinceLamp = 9;
   for (const e of city.walls) {
-    if (e.a[1] > 41 && e.b[1] > 41 && e.len > 50) continue;
     let s = .05; const end = e.len-.05, own = (def.shops||[]).map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
     while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; row.house(e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
   }
-  if (shops.length) root.add(Shops.build(shops, dark, city.random));
+  const trade = shops.length ? Shops.build(shops, dark, city.random) : new T.Group; root.add(trade);
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
-  for (const m of row.meshes({ wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
-    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) })) root.add(m);
+  const skins = { wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
+    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.meshes(skins)) root.add(m);
+  const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
 
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
@@ -119,6 +119,9 @@ function build(city, weather, time, wkey) {
       for (const [r, y, n] of [[1.8, .0, 14], [1.54, .19, 12]]) for (let i = 0; i < n; i++) { const a = (i+.5)/n*Math.PI*2; k.box(Math.cos(a)*(r-.06), y+(r > 1.7 ? .02 : -.0), Math.sin(a)*(r-.06), .13, r > 1.7 ? .225 : .125, .006, '#6d6455', -a); }
       k.of(); for (let i = 0; i < 4; i++) { const a = i*Math.PI/2+.4; k.add(new T.SphereGeometry(.05, 10, 8), '#a89d86', new T.Matrix4().setPosition(Math.cos(a)*.61, 1.40, Math.sin(a)*.61)); } },
     bollard(k) { k.of('stone').disc(0, .4, 0, .13, .8, '#b7ab93', 'y', 12).add(new T.SphereGeometry(.14, 12, 8), '#b7ab93', new T.Matrix4().setPosition(0, .82, 0)); },
+    bed(k, p, leaves) { // a round stone bed with a tree and flowers, in the middle of a small square
+      k.of('stone').add(new T.LatheGeometry([[1.62, .3], [1.62, .44], [1.66, .47], [1.88, .47], [1.92, .44], [1.9, .36], [1.84, .33], [1.86, -.3]].reverse().map(([r, y]) => new T.Vector2(r, y)), 36), '#b3a88f').of(); k.disc(0, .33, 0, 1.64, .1, '#5a4a36', 'y', 30); make.tree(k, p, leaves);
+      for (let i = 0; i < 90; i++) { const a = rnd()*6.283, r = Math.sqrt(rnd())*1.5; if (r > .3) leaves.add(Math.cos(a)*r, .42+rnd()*.12, Math.sin(a)*r, .1+rnd()*.08, pick(['#6b8349','#7a8f52','#5d7741']), 'grass', 2); } for (let i = 0; i < 26; i++) { const a = rnd()*6.283, r = 1.05+rnd()*.42; leaves.add(Math.cos(a)*r, .5+rnd()*.12, Math.sin(a)*r, .07+rnd()*.03, pick(['#d8505a','#e0b83a','#e8e0d0']), 'bloom', 2); } },
     tree(k, p, leaves) { // a leaning trunk that forks into boughs, each carrying its own cloud of leaves
       k.of('bark'); const limb = (a, b, r0, r1) => { const d = new T.Vector3().subVectors(b, a), m = new T.Matrix4().compose(a.clone().addScaledVector(d, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), new T.Vector3(1, 1, 1)); k.add(new T.CylinderGeometry(r1, r0, d.length()*1.03, 9), '#6d5a49', m); }, V = (x, y, z) => new T.Vector3(x, y, z);
       const bough = (pts, r0, r1, seg = 9) => { const c = new T.CatmullRomCurve3(pts), n = Math.max(4, Math.round(c.getLength()*4)), g = new T.TubeGeometry(c, n, 1, seg), P = g.attributes.position, m = seg+1; for (let i = 0; i < P.count; i++) { const u = Math.floor(i/m)/n, q = c.getPointAt(u), a = i%m/seg*6.283, e = (r0+(r1-r0)*u)*(1+.13*Math.sin(a*3+u*9)+.07*Math.sin(a*5-u*17)); P.setXYZ(i, q.x+(P.getX(i)-q.x)*e, q.y+(P.getY(i)-q.y)*e, q.z+(P.getZ(i)-q.z)*e); } g.computeVertexNormals(); k.add(g, '#6d5a49', new T.Matrix4()); };
@@ -139,7 +142,7 @@ function build(city, weather, time, wkey) {
   }
   root.add(...green.meshes());
   // Dark where things stand on the ground, so nothing seems to float.
-  { const FEET = { pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
+  { const FEET = { pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bed: [[0,0,4.5,4.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
     for (const q of props) { const p = q.p, h = p.heading||0, c = Math.cos(h), s = Math.sin(h); q.dots = [list.length, 0]; for (const [x, z, w, l] of FEET[p.type]||[]) { const X = p.x+x*c-z*s, Z = p.z+x*s+z*c; list.push([X, [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i, j]) => { const a = i*w/2, b = j*l/2, gx = X+a*c-b*s, gz = Z+a*s+b*c; return (Math.hypot(w, l) > 1.2 ? city.smooth(gx, gz)+Math.max(0, city.ground(X, Z)-city.smooth(X, Z)) : city.ground(X, Z)+(city.smooth(gx, gz)-city.smooth(X, Z)))+.012; }), Z, w, l, h]); } q.dots[1] = list.length; }
     const m = Surface.touches(list, .62), P = m.geometry.attributes.position; root.add(m); clearDots = q => { if (!q.dots) return; for (let i = q.dots[0]*4; i < q.dots[1]*4; i++) P.setY(i, -50); P.needsUpdate = true; q.dots = null; }; }
 
@@ -191,10 +194,12 @@ function build(city, weather, time, wkey) {
     fallers = (t, cam) => { for (let i = 0; i < n; i++) { const s = seeds[i], x = cam.x-R+wrap(s[0]-cam.x+(snow ? Math.sin(t*.9+i)*.4 : 0), R*2), y = cam.y-5+wrap(s[1]-t*(wet ? 15 : 1.5)*s[3]-cam.y, 12), z = cam.z-R+wrap(s[2]-cam.z, R*2); if (wet) pos.set([x, y, z, x+.015, y+.2+s[3]*.12, z], i*6); else pos.set([x, y, z], i*3); } g.attributes.position.needsUpdate = true; };
   }
   signal('red');
+  const sight = Sight.make(city); sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
-  return { root, signal, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  return { root, signal, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
+      sight.look(cam.x, cam.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
       Surface.uniforms.uClock.value = t; for (const f of anim) f(t); dome.position.copy(cam);
       sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sunDir, 80); fallers?.(t, cam); splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
       if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 16*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }

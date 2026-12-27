@@ -56,7 +56,7 @@ function makeCity(def, weather) {
     for (let s = 0; s < len; s += 12) { const l = Math.min(12, len-s), c = s+l/2; obstacles.push({ x: a[0]+u[0]*c-n[0]*.3, z: a[1]+u[1]*c-n[1]*.3, hx: l/2, hz: .3, a: Math.atan2(u[1], u[0]), kind: 'wall' }); }
   }
   const MASS = { scooter: 95, pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9 };
-  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3] };
+  const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
   return { def, weather: weather.name, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
@@ -65,69 +65,82 @@ function makeCity(def, weather) {
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
 const E = Math.PI/2; // heading east
 
-const uphill = [[1.8,40],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5)], eastward = [[15,-54],[25,-53.1],[36,-52.6],[48,-52.7],[70,-53],[78,-55.2],[88,-59],[121,-59]];
+const uphill = [[1.8,40],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5)], eastward = [[15,-54],[25,-53.1],[36,-52.6],[48,-52.7],[70,-53],[78,-55.2],[88,-59],[121,-59]]; // where the way up from the lights leads
 // Tables with their chairs and, now and then, a guest. Angles go around the table; a guest is given as a "look".
 const seats = (x, z, list, table = {}) => { const props = [{ type: 'table', x, z, ...table }], people = []; for (const [a, look] of list) { const p = { x: x+.68*Math.sin(a), z: z-.68*Math.cos(a) }, face = a+Math.PI; props.push({ type: 'chair', ...p, heading: face }); if (look !== undefined) people.push({ ...p, face, pose: 'sit', look }); } return { props, people }; };
 const cafe = [seats(38, -84.4, [[1.73,0],[-1.1]]), seats(40.4, -83.8, [[-1.74,2],[1.6]]), seats(36.4, -83.6, [[2.6],[-1]])];
 const patio = [seats(42.7, -100.4, [[-1.57],[1.57],[0]], { cloth: '#b8483c' }), seats(45, -100.5, [[-1.57,4],[1.57,2],[0]], { cloth: '#b8483c' }), seats(47.3, -100.7, [[-1.57],[1.57]], { cloth: '#b8483c' }), seats(51.2, -100.9, [[-1.57,1],[1.57],[0,9]], { cloth: '#b8483c' }), seats(49.6, -98.4, [[-1.57],[1.57,5]], { cloth: '#b8483c' })];
+const corner = [seats(138.5, -6.2, [[-.3,3],[2.9]]), seats(138.5, -13.6, [[.2],[-2.8,7]])];
 const alleys = {
   traffic: {
     lines: { // a line along the road; everyone drives on the right
-      east: [[-51,-9.4],[121,-9.4]], west: [[121,-12.35],[-51,-12.35]], follow: [...uphill, ...eastward],
-      down: [[-.4,-99],[.3,-84],[.35,-61],...arc(4.7,-59.3,4.4,Math.PI,Math.PI/2),[9,-54.6],...eastward],
-      scooter: [[121,-97.8],[104,-97.6],[86,-92.9],[72,-92.5],[60,-92.7],[50,-92.6],...arc(49.6,-88.2,4.6,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,40]]
+      // Three closed circuits. "avenue" runs up and down the wide street and round the trees at its ends, "round" and "back" go around the whole town, one each way.
+      avenue: [[-51,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-2.55,17),[122,-12.35],[-52,-12.35],...arc(-61,-10.9,4.9,-.59,-5.69,17),[-51,-9.4]],
+      round: [...uphill, ...eastward.slice(0, -1),[118,-59],...arc(121.1,-54.8,4.2,-Math.PI/2,0,7),[125.6,-42],[125.9,-35],[125.8,-24],...arc(120.6,-17.4,5.1,0,Math.PI/2,8),[100,-12.35],[-52,-12.35],...arc(-61,-10.9,4.9,-.59,-Math.PI-.7,11),[-62.5,-4.7],[-60.2,-1.2],[-58.7,3],[-58.3,8],[-58.3,36],...arc(-53.8,43.8,4.5,Math.PI,Math.PI/2,7),[-30,48.3],...arc(-2.7,43.8,4.5,Math.PI/2,0,7),[1.8,40]],
+      down: [[-.4,-99],[.3,-84],[.35,-61],...arc(4.7,-59.3,4.4,Math.PI,Math.PI/2),[9,-54.6],...eastward.slice(0, 4)], // joins "round" at its end
+      back: [[128.2,-64],[127.9,-78],[128.1,-93.8],...arc(123.9,-93.8,4.2,0,-Math.PI/2,7),[104,-97.6],[86,-92.9],[72,-92.5],[60,-92.7],[50,-92.6],...arc(49.6,-88.2,4.6,-Math.PI/2,-Math.PI,7),[44.9,-78],[44.95,-66],[45.1,-59.5],...arc(41,-59.6,4.1,0,Math.PI/2,6).map(p => [p[0]-.2,p[1]+1.2]),[37,-54.08],[31,-54.1],[25,-54.5],[15,-55.6],[7,-56.2],...arc(5,-49.8,6.5,-Math.PI/2,-Math.PI,7),[-1.2,-46],[-.95,-37],[-.75,-28],[-.8,-20],[-1.7,-13],[-1.8,-6],[-1.8,38],...arc(-6,41,4.2,0,Math.PI/2,7),[-30,45.2],...arc(-50.9,41,4.2,Math.PI/2,Math.PI,7),[-55.1,20],...arc(-50.9,-5.2,4.2,Math.PI,Math.PI*1.5,7),[-30,-9.4],[122,-9.4],...arc(131,-10.9,4.9,2.55,-.7,12),[131.2,-19],[129,-24],[128.4,-32],[129,-42],[128.4,-56],[128.2,-64]]
     },
-    riders: [ // "s" metres along the line at the start, "light" where it stops for red, "wait" seconds after green
-      { line: 'east', type: 'saloon66', paint: '#7f8d92', s: 33, speed: 8, light: 45.2 }, { line: 'east', type: 'city65', paint: '#b7a98a', s: 20, speed: 7.5, light: 45.2 }, { line: 'east', type: 'city65', paint: '#5f7466', s: 6, speed: 8, light: 45.2 },
-      { line: 'west', type: 'city65', paint: '#a24a3a', s: 104, speed: 7.5, light: 114.9 }, { line: 'west', type: 'bike', paint: '#39453f', look: 1, s: 113, speed: 3.6, light: 114.9 }, { line: 'west', type: 'saloon66', paint: '#ded8c6', s: 84, speed: 8, light: 114.9 },
-      { line: 'follow', type: 'saloon66', paint: '#4e5f73', s: 6, speed: 6, light: [1.8,-6.6], own: true }, { line: 'down', type: 'city65', paint: '#c9b26a', s: 3, speed: 4.6, wait: 1.5 }, { line: 'scooter', type: 'scooter', paint: '#9fb4a6', look: 0, s: 34, speed: 5.4, wait: 1, light: [-1.72,-15.2], own: true }
+    lights: { avenue: [{ at: [-5.8,-9.4] }, { at: [6.1,-12.35] }], round: [{ at: [1.8,-6.6], own: true }, { at: [6.1,-12.35] }], back: [{ at: [-1.72,-15.2], own: true }, { at: [-5.8,-9.4] }] }, // where they stop for red; "own" is the player's street
+    riders: [ // "at" is where they start, "wait" seconds after green, "then" the line they take when theirs ends
+      { line: 'avenue', type: 'saloon66', paint: '#7f8d92', at: [-18,-9.4], speed: 8 }, { line: 'avenue', type: 'city65', paint: '#b7a98a', at: [-31,-9.4], speed: 7.5 }, { line: 'avenue', type: 'city65', paint: '#5f7466', at: [-45,-9.4], speed: 8 },
+      { line: 'avenue', type: 'city65', paint: '#a24a3a', at: [17,-12.35], speed: 7.5 }, { line: 'avenue', type: 'bike', paint: '#39453f', look: 1, at: [8,-12.35], speed: 3.6 }, { line: 'avenue', type: 'saloon66', paint: '#ded8c6', at: [37,-12.35], speed: 8 },
+      { line: 'round', type: 'saloon66', paint: '#4e5f73', at: [1.8,34], speed: 6 }, { line: 'down', then: 'round', type: 'city65', paint: '#c9b26a', at: [-.35,-96], speed: 4.6, wait: 1.5 }, { line: 'back', type: 'scooter', paint: '#9fb4a6', look: 0, at: [87.3,-93.2], speed: 5.4, wait: 1 },
+      { line: 'round', type: 'city65', paint: '#8a5a4a', at: [-58.3,20], speed: 6.4 }, { line: 'back', type: 'scooter', paint: '#b5483a', look: 6, at: [128.4,-34], speed: 6 }
     ],
     people: [ // "path" is walked back and forth, or once; "when" = [x, z, distance of the player that sets them off]
       { path: [[4.7,-5.65],[-4.8,-5.65],[-5.3,2],[-5.3,34]], once: true, look: 0, speed: 1.55 }, { path: [[-2.6,-6.3],[4.9,-6.3],[5.3,0],[5.3,30]], once: true, look: 2, speed: 1.55 },
       { path: [[-5.3,28],[-5.3,-4]], look: 3 }, { path: [[5.3,24],[5.3,6]], look: 6 }, { path: [[9,-14.4],[44,-14.4]], look: 5 }, { path: [[-9,-14.4],[-42,-14.4]], look: 4 }, { path: [[10,-7.2],[46,-7.2]], look: 7 },
       { path: [[2.3,-30],[2.72,-40.5]], look: 9 }, { x: -1.95, z: -39.5, face: 1.9, look: 8 }, { path: [[26.6,-55.28],[26.3,-51.1]], when: [26,-53,19], once: true, look: 7, speed: 1.7 },
       { path: [[48.65,-68],[48.75,-81]], look: 4 }, ...cafe.concat(patio).flatMap(t => t.people), { x: 41.6, z: -82.6, face: 2.6, look: 1 },
-      { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { path: [[62,-94.05],[83,-94.2]], look: 5 }
+      { path: [[43.4,-90],[52.8,-96.4]], when: [46.4,-82,14], once: true, look: 3, speed: 1.7 }, { x: 46.3, z: -97.6, face: -1.2, look: 6 }, { path: [[62,-94.05],[83,-94.2]], look: 5 },
+      { path: [[-52.8,-2],[-52.8,38]], look: 6 }, { path: [[-48,42.8],[-10,42.8]], look: 9 }, { path: [[122.9,-18],[123.6,-34],[122.7,-53]], look: 4 }, { path: [[62,-14.4],[118,-14.4]], look: 2 }, ...corner.flatMap(t => t.people)
     ]
   },
   rough: 1, // 0 is a billiard table, 1.5 is punishing
-  sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035]], // x, z, half-sizes, depth
+  sunk: [[.2,-23,1.6,1.3,.05],[-.6,-33.5,1.2,1.8,.055],[1.2,-41.5,1.3,1.2,.05],[9.5,-54.6,1.7,1.2,.05],[20,-54.6,1.5,1.2,.045],[37.5,-52.8,1.8,1.3,.055],[47.4,-61.8,1.3,1.6,.05],[45.6,-80,1.6,1.4,.055],[61.5,-91.8,1.8,1.3,.05],[1.5,-12.5,1.8,1,.035],[-57.5,14,1.6,2,.05],[-35,46.6,2,1.4,.05],[126.6,-46,1.6,1.8,.05],[126,-84,1.6,2,.055]], // x, z, half-sizes, depth
   tongue: 'it', // the language people call out in, see sounds/
-  seed: 77, bounds: [-52, -106, 122, 42],
-  base: (x, z) => 3.9*ease(-z, 12, 52)+2.3*ease(-z, 56, 84)+.016*x*ease(-z, 30, 50)-1.5*ease(x, 58, 100)*ease(-z, 68, 86),
+  seed: 77, bounds: [-72, -106, 142, 56],
+  base: (x, z) => { const far = ease(x, 100, 122), up = 3.9*ease(-z, 12, 52), side = ease(-z, 30, 50), long = ease(-z, 9, 60); return up+(3.9*long-up)*far+2.3*ease(-z, 56, 84)+.016*(x-34*ease(x, 92, 128))*(side+(long-side)*far)-1.5*ease(x, 58, 100)*ease(-z, 68, 86); }, // the far street climbs more evenly
   blocks: [
     [[-6,-6.5],[-52,-6.5],[-52,42],[-6,42]],
-    [[6,-6.5],[122,-6.5],[122,42],[6,42]],
-    [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-15]],
-    [[2.4,-15],[3.1,-35],[2.9,-49.5],[5.2,-52.3],[25,-50.5],[43,-49.8],[70,-50],[90,-56],[122,-56],[122,-15]],
+    [[6,-6.5],[122,-6.5],[122,-1],[122,70],[6,70]],
+    [[-2.6,-15],[-1.8,-35],[-2.5,-52],[-2.9,-75],[-3,-101],[-52,-101],[-52,-21],[-52,-15]],
+    [[2.4,-15],[3.1,-35],[2.9,-49.5],[5.2,-52.3],[25,-50.5],[43,-49.8],[70,-50],[90,-56],[122,-56],[123.2,-35],[122,-15]],
     [[2.2,-57.8],[25,-55.6],[42.5,-55],[44.2,-56.8],[43.6,-80],[34,-82],[33.5,-97],[1.5,-97],[1.6,-75]],
-    [[49.6,-55.5],[70,-56],[88,-62],[122,-62],[122,-94],[105,-94],[85,-88],[58,-88],[51.5,-86.6],[49.2,-83.5],[49,-75]],
-    [[-52,-101],[34,-101.2],[56,-103],[58,-94.8],[85,-95],[105,-101],[122,-101],[122,-130],[-52,-130]],
-    [[-70,-20],[-52,-20],[-52,-4],[-70,-4]], [[122,-20],[140,-20],[140,-4],[122,-4]], [[122.4,-103],[134,-103],[134,-92],[122.4,-92]], [[122.4,-64],[134,-64],[134,-54],[122.4,-54]], [[-20,42],[20,42],[20,56],[-20,56]]
+    [[49.6,-55.5],[70,-56],[88,-62],[122,-62],[122.4,-78],[122,-94],[105,-94],[85,-88],[58,-88],[51.5,-86.6],[49.2,-83.5],[49,-75]],
+    [[-52,-101],[34,-101.2],[56,-103],[58,-94.8],[85,-95],[105,-101],[124.5,-101.3],[130.6,-96],[130.6,-130],[-52,-130]],
+    [[-52,-21],[-70,-21],[-90,-21],[-90,-130],[-52,-130]], [[-70,-21],[-70,-3],[-64.5,.5],[-60.4,6],[-60,24],[-60.3,44],[-57.5,49.8],[-40,50.2],[-20,49.8],[6,50],[6,70],[-90,70],[-90,-21]],
+    [[122,-1],[140,-1],[150,-1],[150,70],[122,70]], [[140,-1],[150,-1],[150,-130],[130.6,-130],[130.6,-96],[130.2,-78],[130.4,-60],[130.8,-42],[131,-28],[134,-23.5],[140,-19]]
   ],
   walks: [
-    { height: .13, wall: [[6,42],[6,-5.6],[6,-6.5],[6.6,-6.5],[8,-6.5],[122,-6.5]], kerb: [[4.5,42],[4.5,-6.3],[4.75,-7.2],[5.3,-7.75],[6.2,-8],[122,-8]] },
-    { height: .13, wall: [[-122,-6.5],[-8,-6.5],[-6.6,-6.5],[-6,-6.5],[-6,-5.6],[-6,42]].map(p => [Math.max(p[0], -52), p[1]]), kerb: [[-52,-8],[-6.2,-8],[-5.3,-7.75],[-4.75,-7.2],[-4.5,-6.3],[-4.5,42]] },
-    { height: .13, wall: [[-52,-15],[-2.6,-15]], kerb: [[-52,-13.8],[-3.1,-13.8]] },
-    { height: .13, wall: [[2.4,-15],[122,-15]], kerb: [[3,-13.8],[122,-13.8]] },
+    { height: .13, wall: [[6,50],[6,-5.6],[6,-6.5],[6.6,-6.5],[8,-6.5],[122,-6.5],[122,-1]], kerb: [[4.5,50],[4.5,-6.3],[4.75,-7.2],[5.3,-7.75],[6.2,-8],[123.3,-8],[123.3,-1]] },
+    { height: .13, wall: [[-52,-6.5],[-8,-6.5],[-6.6,-6.5],[-6,-6.5],[-6,-5.6],[-6,42],[-6,42],[-52,42],[-52,42],[-52,-6.5]], kerb: [[-53.5,-8],[-6.2,-8],[-5.3,-7.75],[-4.75,-7.2],[-4.5,-6.3],[-4.5,42.4],[-5.6,43.5],[-52.4,43.5],[-53.5,42.4],[-53.5,-8]] },
+    { height: .13, wall: [[-52,-21],[-52,-15],[-2.6,-15]], kerb: [[-53.2,-21],[-53.2,-13.8],[-3.1,-13.8]] },
+    { height: .13, wall: [[2.4,-15],[122,-15],[122,-15],[123.2,-35],[122,-56]], kerb: [[3,-13.8],[122.2,-13.8],[122.9,-14.5],[124.1,-35],[122.9,-56]] },
     { height: .09, wall: [[2.45,-16.4],[3.1,-35],[2.93,-47]], kerb: [[1.72,-16.4],[2.32,-35],[2.2,-47]] },
     { height: .09, wall: [[49.55,-57.5],[49,-75],[49.2,-83.4]], kerb: [[48.7,-57.5],[48.15,-75],[48.35,-82.8]] },
     { height: .1, wall: [[58.5,-94.81],[85,-95]], kerb: [[59.2,-93.6],[84.6,-93.75]] }
   ],
   surfaces: [{ type: 'asphalt', x0: -52, x1: 122, z0: -15, z1: 42 }, { type: 'gravel', x: 24, z: -53, r: [4.6,2.1] }, { type: 'gravel', x: 47.4, z: -72, r: [1.7,3.4] }],
-  holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08,1],[12.6,-54.9,.46,.075],[46,-66,.5,.08,1]], // x, z, radius, depth, 1 = holds water in dry weather too
-  drains: [[-.6,-11.6],[.95,-20.5],[-.15,-38.5],[17,-53.1],[33,-53.3],[46.1,-76.5],[56,-91.6]], // sewer caps
+  holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08,1],[12.6,-54.9,.46,.075],[46,-66,.5,.08,1],[-56.6,24,.5,.075],[127.2,-70,.5,.08,1]], // x, z, radius, depth, 1 = holds water in dry weather too
+  drains: [[-.6,-11.6],[.95,-20.5],[-.15,-38.5],[17,-53.1],[33,-53.3],[46.1,-76.5],[56,-91.6],[-56.8,4],[-24,46.8],[127,-30],[126,-90]], // sewer caps
   parked: [
     { x: -3.6, z: 6, heading: Math.PI, type: 'city65', paint: '#e8e4d6' }, { x: -3.6, z: 11, heading: Math.PI, type: 'city65', paint: '#8c9a7c' }, { x: 3.7, z: 9, heading: 0, type: 'city65', paint: '#7e8f96' },
     { x: 75.3, z: -88.95, heading: E, type: 'city65', paint: '#e8dcb8' }, { x: 79.2, z: -88.9, heading: E, type: 'city65', paint: '#6f8f6b' },
-    { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.7, z: -66, heading: Math.PI, type: 'city65', paint: '#4d6076' }
+    { x: 36.2, z: -94.5, heading: .05, type: 'city65', paint: '#a63e33' }, { x: 38.6, z: -94.3, heading: -.04, type: 'saloon66', paint: '#c9c2b0' }, { x: -1.7, z: -66, heading: Math.PI, type: 'city65', paint: '#4d6076' },
+    { x: -68.4, z: -18.6, heading: .1, type: 'city65', paint: '#c98f4e' }, { x: 138.6, z: -17.2, heading: Math.PI+.1, type: 'city65', paint: '#5f7a86' }, { x: 126.6, z: -99.4, heading: E+.4, type: 'saloon66', paint: '#7d8a74' }
   ],
+  arches: [{ a: [-1.8,-36.9], b: [3.05,-36.9], deep: 3.3 }], // a room built across the street, from wall to wall
   shops: [ // a point on a house wall, the width of the front and the trade, see shops.js
     { x: -6, z: -1.4, w: 4.2, kind: 'bar' }, { x: -7.6, z: -15, w: 4.4, kind: 'alimentari' }, { x: 8.4, z: -15, w: 4.2, kind: 'fiori' }, { x: -2.2, z: -24.5, w: 4, kind: 'sartoria' }, { x: 2.96, z: -31, w: 4.2, kind: 'libri' },
-    { x: 7.2, z: -57.32, w: 4.2, kind: 'frutta' }, { x: 18, z: -51.13, w: 4.2, kind: 'forno' }, { x: 49.15, z: -70, w: 4.2, kind: 'scarpe' }, { x: 38.6, z: -81.04, w: 4.2, kind: 'bar' }, { x: 46.9, z: -102.26, w: 5, kind: 'trattoria' }, { x: 68.6, z: -94.88, w: 4.4, kind: 'vino' }
+    { x: 7.2, z: -57.32, w: 4.2, kind: 'frutta' }, { x: 18, z: -51.13, w: 4.2, kind: 'forno' }, { x: 49.15, z: -70, w: 4.2, kind: 'scarpe' }, { x: 38.6, z: -81.04, w: 4.2, kind: 'bar' }, { x: 46.9, z: -102.26, w: 5, kind: 'trattoria' }, { x: 68.6, z: -94.88, w: 4.4, kind: 'vino' },
+    { x: 140, z: -10, w: 4.4, kind: 'bar' }, { x: -60.2, z: 15, w: 4.2, kind: 'vino' }, { x: -28, z: 42, w: 4.2, kind: 'alimentari' }, { x: 130.9, z: -35, w: 4.2, kind: 'libri' }
   ],
   props: [
-    ...cafe.concat(patio).flatMap(t => t.props),
+    ...cafe.concat(patio, corner).flatMap(t => t.props), { type: 'bed', x: 131, z: -10.9 }, { type: 'bed', x: -61, z: -10.9, heading: 2 },
+    { type: 'pot', x: 139.4, z: -8 }, { type: 'pot', x: 139.4, z: -12 }, { type: 'bench', x: -69.3, z: -9, heading: E }, { type: 'bench', x: -69.3, z: -13, heading: E }, { type: 'bin', x: -69.5, z: -11 }, { type: 'scooter', x: -52.6, z: 27, heading: 0, paint: '#a8b49a' }, { type: 'bicycle', x: -35, z: 42.4, heading: E, paint: '#54443a' }, { type: 'bicycle', x: 130.4, z: -54, heading: 0, paint: '#3a4f48' }, { type: 'scooter', x: 129.9, z: -72, heading: .03, paint: '#c9bfa2' },
+    { type: 'pot', x: -59.6, z: 11.2 }, { type: 'pot', x: -59.6, z: 19 }, { type: 'pot', x: -14, z: 49.2 }, { type: 'pot', x: -15, z: 49.2 }, { type: 'pot', x: 122.8, z: -74 }, { type: 'pot', x: 122.8, z: -75 }, { type: 'pot', x: 130.1, z: -48 }, { type: 'crate', x: -31.2, z: 42.35, fill: '#c8432f' }, { type: 'crate', x: -24.9, z: 42.35, fill: '#7a9a3c' }, { type: 'bench', x: -44, z: 42.5, heading: Math.PI }, { type: 'cat', x: -20, z: 49.4, heading: 1.4 }, { type: 'bin', x: -50, z: 42.4 },
+    { type: 'line', a: [-60,30], b: [-52,30.6] }, { type: 'line', a: [-40,42], b: [-39.5,50.1] }, { type: 'line', a: [122.4,-80], b: [130.2,-80.5] }, { type: 'line', a: [122.8,-41], b: [130.8,-40.6] },
     { type: 'pot', x: 41.2, z: -100.6 }, { type: 'pot', x: 41.2, z: -99.4 }, { type: 'pot', x: 52.6, z: -100.4 }, { type: 'pot', x: 41.3, z: -98.3 }, { type: 'board', x: 48.5, z: -100.6, heading: .1 }, { type: 'board', x: -5.35, z: -4.1, heading: 2.5 }, { type: 'board', x: 71.3, z: -94.3, heading: .5 },
     { type: 'crate', x: 5.7, z: -57.12, heading: -.09, fill: '#d98a2c' }, { type: 'crate', x: 6.4, z: -57.07, heading: -.09, fill: '#c8432f' }, { type: 'crate', x: 7.1, z: -57, heading: -.09, fill: '#7a9a3c' }, { type: 'crate', x: 6.6, z: -14.7, fill: '#c8485a', plant: true }, { type: 'crate', x: 7.3, z: -14.7, fill: '#e0b83a', plant: true }, { type: 'crate', x: 8, z: -14.7, fill: '#e8e0d0', plant: true }, { type: 'crate', x: -9.4, z: -14.7, fill: '#e0c04a' }, { type: 'crate', x: 67, z: -94.55, heading: .02, fill: '#4a1a20', bottles: true }, { type: 'crate', x: 19.3, z: -51.4, heading: -.09, fill: '#c08a4c' },
     { type: 'bicycle', x: 4.6, z: -14.72, heading: E, paint: '#3a4f48' }, { type: 'bicycle', x: 48.75, z: -63.4, heading: .02, paint: '#6b2f2a' }, { type: 'bicycle', x: 61.5, z: -94.62, heading: E+.01, paint: '#33404f' }, { type: 'bicycle', x: -10.6, z: -6.85, heading: E, paint: '#4a4036' },
@@ -138,7 +151,7 @@ const alleys = {
     { type: 'fountain', x: 44.4, z: -96.5 }, { type: 'tree', x: 54.4, z: -99.6 },
     { type: 'bollard', x: 50.8, z: -88 }, { type: 'bollard', x: 43.2, z: -82.3 }, { type: 'bollard', x: -2, z: -15.6 },
     { type: 'pole', x: 5, z: -7.15 },
-    { type: 'line', a: [-1.9,-32], b: [3,-31.5] }, { type: 'line', a: [15,-51.4], b: [15.4,-56.5] }, { type: 'line', a: [43.8,-73], b: [49,-73.5] }, { type: 'line', a: [30,-50.3], b: [30.2,-55.4] }
+    { type: 'line', a: [-2.2,-21.6], b: [2.6,-21.2] }, { type: 'line', a: [15,-51.4], b: [15.4,-56.5] }, { type: 'line', a: [43.8,-73], b: [49,-73.5] }, { type: 'line', a: [30,-50.3], b: [30.2,-55.4] }
   ],
   bay: { x: 70, z: -89.2, heading: E, length: 6.2, width: 2.2 },
   signals: [{ x: 5, z: -7.15 }, { x: .5, z: -14.2, hang: 3.6 }]
@@ -148,7 +161,7 @@ const SCENARIOS = [{
   cars: ['city65','saloon66'], car: 'city65', weather: 'clear', time: 'sunset', city: alleys,
   start: { x: 1.8, z: -4.2, heading: 0 }, stopLine: -7.1, bay: alleys.bay,
   path: [[1.8,-4.2],[1.8,-8],[1,-13],[.25,-19],[.5,-30],[.65,-36],[.35,-43],[.2,-46],...arc(6.1,-49,5.9,Math.PI,Math.PI*1.5),[15,-54],[25,-53.1],[36,-52.55],...arc(40.5,-58.7,6.2,Math.PI/2,0),[46.6,-70],[46.4,-79],...arc(53.2,-84.2,6.9,Math.PI,Math.PI*1.5),[58,-91],[61,-90.6],[64.5,-89.75],[67.5,-89.3],[70,-89.2],[70.4,-89.2]],
-  par: 30, limit: 90
+  par: 30, limit: 300
 }];
 root.City = { makeCity, SCENARIOS };
 })(typeof module === 'undefined' ? window : module.exports);

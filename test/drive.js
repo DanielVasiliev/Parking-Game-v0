@@ -36,8 +36,8 @@ for (const id of ['city65', 'saloon66', 'ev23']) for (const [name, mu] of [['dry
 }
 { // everyone in traffic gets to where they are going when the player stays put
   const sc = SCENARIOS[0], city = makeCity(sc.city, WEATHER.clear), car = new Vehicle(CARS.city65, city, 70, -89.2, Math.PI/2), traffic = new Traffic(city, CARS, city.random(5)), run = { go: true, wait: 9, green: 5, time: 0 }, far = traffic.riders.map(() => 0);
-  for (let t = 0; t < 50; t += dt*4) { run.time = t; traffic.step(dt*4, car, run); traffic.riders.forEach((r, i) => far[i] = Math.max(far[i], r.s/r.line.len)); }
-  check(far.every(f => f > .95), `all ${far.length} drivers and riders finish their route`);
+  for (let t = 0; t < 130; t += dt*4) { run.time = t; traffic.step(dt*4, car, run); traffic.riders.forEach((r, i) => far[i] = r.trip/r.speed); }
+  check(far.every(f => f > 45), `all ${far.length} drivers and riders keep moving round the town: ${far.map(f => f.toFixed(0)).join(' ')} s of driving in 130 s`);
 }
 for (const sc of SCENARIOS) for (const id of sc.cars) for (const wk of Object.keys(WEATHER)) {
   const wx = WEATHER[wk], city = makeCity(sc.city, wx), car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading), pilot = new Pilot(sc), run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 }, traffic = new Traffic(city, CARS, city.random(5));

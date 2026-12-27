@@ -85,14 +85,16 @@ function view(traffic, city, dark) {
     const g = new T.Group, k = a.type === 'bike' ? bike(a.paint) : new Parts; if (a.type === 'scooter') World.scooter(k, a, 1); const body = new T.Mesh(k.geo(), a.type === 'scooter' ? enamel : mat); body.castShadow = true; g.add(body); root.add(g); g.add(Surface.touches([[0, .015, -.55, .17, .5], [0, .015, .55, .17, .5], [0, .012, 0, .6, 1.9]], .6));
     return { a, g };
   });
+  let hidden;
   function draw(p, pose, eye, seated) {
-    const f = figure(p); if (!f) return; const [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (d > 75) { f.hide(); return; }
+    const f = figure(p); if (!f) return; const [x, , z] = pose.root, d = Math.hypot(x-eye.x, z-eye.z); if (hidden(x, z)) { f.hide(); return; }
     f.show(pose, d > 13 ? 1 : 0, seated || p.doll || (p.state === 'jump' && p.jump < (p.leap||.42)) ? null : ground, X); f.under.visible = f.soles.visible = !seated; if (!seated) { const A = f.soles.geometry.attributes.position, c = Math.cos(p.face||0), s = Math.sin(p.face||0); [11, 12].forEach((b, i) => { const F = f.at[b], X = F[0]+s*.07, Z = F[2]-c*.07, y = ground(X, Z), up = Math.max(0, F[1]-y-.1), k = up > .16 ? 0 : 1-up*4; [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([u, v], q) => A.setXYZ(i*4+q, X+(u*.095*c-v*.18*s)*k, y+.014, Z+(u*.095*s+v*.18*c)*k)); }); A.needsUpdate = true; } f.under.position.set(x, ground(x, z), z); f.under.rotation.y = -(p.face||0);
   }
-  function update(dt, eye) {
+  function update(dt, eye, sees = () => true) {
+    hidden = (x, z) => Math.hypot(x-eye.x, z-eye.z) > 75 || !sees(x, z);
     for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && p.state === 'stay');
     for (const r of riders) {
-      const o = r.a.o; if (r.m) { r.m.update(city, o, r.a.turn); continue; }
+      const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn); continue; } r.g.visible = sees(o.x, o.z);
       if (r.a.gone && o.gone) { // the machine falls over
         if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); } else { const k = o.gone, e = Math.exp(-k.t*3); k.t += dt; const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ'); }
         continue;
