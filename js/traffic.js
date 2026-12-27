@@ -45,8 +45,8 @@ class Traffic {
   }
   // Free distance along a line before something stands in the way, and what that is.
   gapAhead(line, s, half, me, player, reach = 13) {
-    const [mx, mz] = line.at(s), seen = this.solids(mx, mz, reach, me, player);
-    for (let d = 0; d < reach; d += .5) { const [x, z] = line.at(s+d); for (const q of seen) if (Math.hypot(q[0]-x, q[1]-z) < q[2]+half+.12) return { d, who: q[3] }; }
+    const [mx, mz] = line.at(s), seen = this.solids(mx, mz, reach, me, player), two = !!me && me.kind !== 'car'; // people on two wheels leave a turning car more room
+    for (let d = 0; d < reach; d += .5) { const [x, z] = line.at(s+d); for (const q of seen) if (Math.hypot(q[0]-x, q[1]-z) < q[2]+half+(two && q[3] === player ? .4 : .12)) return { d, who: q[3] }; }
     return { d: 99 };
   }
 
@@ -118,7 +118,7 @@ class Traffic {
         this.city.loose?.drop(o); a.gone = false; a.daze = 0; a.shock = 3.6+this.rand()*2.5; a.v = 0; b.vx = b.vz = b.w = 0; this.near(a, 14); this.leave(a); a.free.next = 0; }
       if (a.free && o.body?.awake && Math.abs(player.speed) < .5 && Math.hypot(o.body.vx, o.body.vz) < 1.6) { this.city.loose?.drop(o); o.body.awake = false; a.v = clamp(a.v, -.7, .7); a.free.next = 0; } // two bumpers rubbing as they part is no new crash
       if (o.gone || o.body?.awake) { a.gone = true; this.events.push({ type: 'crash', a }); if (a.spec) this.yell(a.o, a.driver, this.rand() < .5 ? 'angry' : 'shock', 1+this.rand()*.8);
-        if (a.who) { const k = o.gone, q = a.who, h = o.a; Object.assign(q, { x: o.x, z: o.z, face: h, state: 'stay', vx: Math.sin(h)*a.v, vz: -Math.cos(h)*a.v }); this.people.push(q); this.knock(q, k ? [k.vx*1.2, k.vz*1.2] : [q.vx, q.vz], Doll.riding(a, this.city)); if (!q.doll) { q.state = 'jump'; q.jx = q.jz = 0; q.fx = q.x; q.fz = q.z; } }
+        if (a.who) { const k = o.gone, q = a.who, h = o.a; Object.assign(q, { x: o.x, z: o.z, face: h, state: 'stay', vx: Math.sin(h)*a.v, vz: -Math.cos(h)*a.v }); this.people.push(q); this.knock(q, k ? [k.vx*1.2, k.vz*1.2] : [q.vx, q.vz], Doll.riding(a, this.city)); if (!q.doll) { q.state = 'jump'; q.leap = .42; q.jx = q.jz = 0; q.fx = q.x; q.fz = q.z; } }
         a.v = 0; a.free = null; continue; }
       if (a.wait) { if (!run.go || run.time < a.wait) continue; a.wait = 0; }
       if (a.free) { const x = o.x, z = o.z, h = o.a; this.detour(a, dt, player); if (o.body) { o.body.vx = (o.x-x)/dt; o.body.vz = (o.z-z)/dt; o.body.w = wrap(o.a-h)/dt; this.point(a, dt); } this.irk(a, dt, player, run, a.free?.room < 1.4 ? a.free.who : null, a.free?.room??9); continue; }

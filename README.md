@@ -1,7 +1,13 @@
 # Parking game
 
-A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive a few turns
-through old alleys and park at the marked spot. Each run is scored from 0 to 100.
+**Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
+
+A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive up through the
+old alleys, past the fountain, and park at the marked spot on the church square. A run takes about a minute, in one of two small
+cars, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
+
+Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
+The game keeps your best run for each car, time of day and weather in your own browser.
 
 Plain JavaScript files, no build step. [Three.js](https://threejs.org) r159 draws the picture (loaded from a CDN, so the page needs
 the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib/`). Car physics, traffic and people are our own.
@@ -10,7 +16,17 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 
 ![Map of the town seen from above: four quarters (fountain, church, market and workshops), and the route from the red light through the alleys to the parking spot on the church square](docs/map.png)
 
-Drawn from the game's own street data. After changing `js/city.js` or `js/quarters.js`, draw it again with `node tools/map.js`
+The town has four quarters, and every street leads back into the others:
+
+- **Old town:** the start, the alleys, the fountain, shops, the restaurant with its terrace, and the theatre
+- **Church hill:** the hill with the church and its square, where the run ends
+- **Market:** rows of stalls, with food shops around them
+- **Workshops:** garages, a tire shop, a carpenter and a blacksmith
+
+The marked route is about 280 meters. You can also ignore it and drive around the whole town: a run ends after 10 minutes at the
+latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket.
+
+The map is drawn from the game's own street data. After changing `js/city.js` or `js/quarters.js`, draw it again with `node tools/map.js`
 (needs `npm install playwright` for the picture).
 
 ## Run it
@@ -20,7 +36,7 @@ You need any small web server, because browsers do not load the models from a fi
     python3 -m http.server 8000        # or: npx serve -l 8000
 
 Then open <http://localhost:8000>. To play on a phone in the same Wi-Fi, open `http://<your computer's address>:8000` there.
-Edit a file and reload the page to see the change.
+Edit a file and reload the page to see the change. Every update of the `main` branch goes to the live site by itself.
 
 | | Keyboard | Touch |
 |---|---|---|
@@ -43,6 +59,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 1     # people who are hit fall, are driven over and get up again
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
+    node test/bests.js        # which of your runs are kept as your best
 
 All of them at once: `sh test/all.sh`
 
@@ -83,7 +100,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/world.js`, `js/facade.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `sounds/` | engine, road, horns and voices |
-| `js/game.js`, `js/score.js` | the game itself: controls, cameras, menu, score |
+| `js/game.js`, `js/score.js`, `js/bests.js` | the game itself: controls, cameras, menu, score, the player's own best runs (kept in the browser) |
 | `js/leaderboard.js`, `server/` | the shared top 10, and the small online service that keeps it |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 
