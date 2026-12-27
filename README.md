@@ -8,9 +8,9 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 
 ## The town
 
-![Map of the town seen from above: the route from the red light through the alleys to the parking spot, shops, road works, arch and fountain](docs/map.png)
+![Map of the town seen from above: four quarters (fountain, church, market and workshops), and the route from the red light through the alleys to the parking spot on the church square](docs/map.png)
 
-Drawn from the game's own street data. After changing `js/city.js`, draw it again with `node tools/map.js`
+Drawn from the game's own street data. After changing `js/city.js` or `js/quarters.js`, draw it again with `node tools/map.js`
 (needs `npm install playwright` for the picture).
 
 ## Run it
@@ -63,11 +63,12 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | | |
 |---|---|
 | `js/city.js` | the place as data: streets, houses, shops, traffic lines, parked cars, road works, flags, the bay |
+| `js/quarters.js` | the same for the outer quarters: church, theatre, market, garages |
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
-| `js/world.js`, `js/facade.js`, `js/shops.js`, `js/street.js` | builds the street you see |
+| `js/world.js`, `js/facade.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `sounds/` | engine, road, horns and voices |
 | `js/game.js`, `js/score.js` | the game itself: controls, cameras, menu, score |

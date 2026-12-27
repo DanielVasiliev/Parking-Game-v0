@@ -16,7 +16,8 @@ class Skin { // quads with colour, texture coordinates and a soft shade by heigh
     this.t.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); this.i.push(o, o+1, o+2, o, o+2, o+3);
   }
   mesh(mat, shadow = true) {
-    const g = new T.BufferGeometry, f = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('uv', this.t, 2); f('shade', this.s, 2);
+    const g = new T.BufferGeometry, half = a => { const o = new Uint16Array(a.length); for (let i = 0; i < o.length; i++) o[i] = T.DataUtils.toHalfFloat(a[i]); return o; }, small = new Int8Array(this.n.length); for (let i = 0; i < small.length; i++) small[i] = Math.round(this.n[i]*127); // a whole town of this is a lot of memory, so only places and texture coordinates are kept in full
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.BufferAttribute(small, 3, true)); g.setAttribute('color', new T.Float16BufferAttribute(half(this.c), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.t, 2)); g.setAttribute('shade', new T.Float16BufferAttribute(half(this.s), 2));
     if (this.w.length*3 === this.p.length) g.setAttribute('stuff', new T.Uint8BufferAttribute(this.w, 1)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m;
   }
 }
@@ -163,8 +164,11 @@ function builder(k) {
     const b = y-.52; shell(.085, b, .135, b+.33, glow, new T.Color(k.dark ? '#ffcf85' : '#d8cfb4'), -.1); shell(.16, b+.33, .05, b+.44, trim, iron, 1.2); shell(.05, b+.44, .035, b+.5, trim, iron, .5); shell(.03, b-.05, .09, b, trim, iron, -.8); for (let i = 0; i < 6; i++) { const [a, c] = ring(.09, i), [d, f] = ring(.14, i); tube([s+a, b, O+c], [s+d, b+.33, O+f], .008, iron, 4); } tube([s, b+.48, O], [s, y+.02, O], .009, iron, 4);
     const p = at(s, b+.12, O); lit.push({ p, wall: at(s, v, .02), n: N });
   }
+  // One piece of town is finished before the next is begun, so the long lists behind it can go.
+  const cellOf = (e, s0, s1) => { const s = (s0+s1)/2; return Math.floor((e.a[0]+e.u[0]*s)/CELL)+','+Math.floor((e.a[1]+e.u[1]*s)/CELL); };
+  function* all(list, mats) { const by = new Map; for (const h of list) { const id = cellOf(...h); if (!by.has(id)) by.set(id, []); by.get(id).push(h); } for (const l of by.values()) { for (const h of l) house(...h); yield* meshes(mats); cells.clear(); } }
   const meshes = mats => [...cells.values()].flatMap(c => Object.entries(c).filter(([, sk]) => sk.i.length).map(([n, sk]) => sk.mesh(mats[n], n !== 'pane' && n !== 'glow')));
-  return { house, meshes };
+  return { all };
 }
 window.Facade = { builder, Skin };
 })();

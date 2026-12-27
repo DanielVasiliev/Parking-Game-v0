@@ -14,6 +14,8 @@ class Line {
 }
 const SIZE = { scooter: { hx: .33, hz: .88, mass: 170 }, bike: { hx: .28, hz: .85, mass: 85 } };
 
+// How deep two cars, seen from above, reach into each other: 0 while there is a hand's width between them.
+function overlap(a, b) { let least = 9; const dx = b.x-a.x, dz = b.z-a.z; for (const [s, c] of [[Math.sin(a.a), Math.cos(a.a)], [Math.sin(b.a), Math.cos(b.a)]]) for (const [x, z] of [[c, s], [s, -c]]) { const half = q => Math.abs((Math.cos(q.a)*x+Math.sin(q.a)*z)*q.hx)+Math.abs((Math.sin(q.a)*x-Math.cos(q.a)*z)*q.hz); least = Math.min(least, half(a)+half(b)+.05-Math.abs(dx*x+dz*z)); if (least <= 0) return 0; } return least; }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), BEND = .23; // tightest turn, 1/m
 
 class Traffic {
@@ -89,7 +91,7 @@ class Traffic {
     else { const left = a.light && !this.green(a) ? a.light-a.s-o.hz : 99, room = Math.min(F.room, left > -.5 ? left+.7 : 99); F.room -= Math.max(0, a.v)*dt; want = Math.min(2.8, Math.sqrt(2*2*Math.max(0, room-(F.who && this.riders.some(b => b.o === F.who && b.free) ? 2.4 : .55)))); k = this.bend(a, o.x, o.z, o.a, a.s, F.off);
       if (F.room < 1.4) { F.stall += dt; if (F.way && F.stall > turn+(F.tries||0)*2.5) { F.back = F.way.d-.1; F.k = F.way.k; F.stall = 0; F.next = .35; F.tries = (F.tries||0)+1; } } else { F.stall = Math.max(0, F.stall-dt); if (a.s > (F.far||0)+4) { F.far = a.s; F.tries = 0; } } }
     a.v += clamp(want-a.v, -4*dt, 1.6*dt); if (Math.abs(a.v) < .02 && Math.abs(want) < .05) a.v = 0;
-    a.curve = k; const p = { x: o.x, z: o.z, h: o.a }; this.roll(p, a.v*dt, k, e); o.x = p.x; o.z = p.z; o.a = p.h; a.s += a.v*dt; a.turn += a.v*dt; a.trip += Math.max(0, a.v)*dt; this.turnOver(a); const end = !a.line.closed && a.s > a.line.len-o.hz-1;
+    a.curve = k; const p = { x: o.x, z: o.z, h: o.a }; this.roll(p, a.v*dt, k, e); if (a.v && a.stuck < 20 && this.riders.some(b => b !== a && b.spec && !b.gone && Math.hypot(b.o.x-p.x, b.o.z-p.z) < 5 && overlap({ x: p.x, z: p.z, a: p.h, hx: o.hx, hz: o.hz }, b.o) > Math.max(.12, overlap(o, b.o)))) { a.v = 0; F.next = Math.min(F.next, .1); p.x = o.x; p.z = o.z; p.h = o.a; } o.x = p.x; o.z = p.z; o.a = p.h; a.s += a.v*dt; a.turn += a.v*dt; a.trip += Math.max(0, a.v)*dt; this.turnOver(a); const end = !a.line.closed && a.s > a.line.len-o.hz-1;
     if (due || end) { // back on the line, near enough to follow it again
       const was = { x: o.x, z: o.z, a: o.a }; this.set(a); const d = Math.hypot(was.x-o.x, was.z-o.z), t = wrap(was.a-o.a), side = (was.x-o.x)*Math.cos(o.a)+(was.z-o.z)*Math.sin(o.a); a.side = side;
       if ((F.off === 0 && a.v > .5 && d < .3 && Math.abs(t) < .1 && F.room > 5) || end) { a.free = null; a.rest = { x: was.x-o.x, z: was.z-o.z, a: t }; a.lx = was.x; a.lz = was.z; } Object.assign(o, was);

@@ -76,7 +76,7 @@ class Errands {
   // Would a car be where they are about to walk? "pts" are the next steps on the road: [x, z, seconds from now].
   clear(p, pts, margin) {
     const cars = this.traffic.riders, c = this.player; for (const [x, z, t] of pts) {
-      if (c && Math.abs(c.speed) > .4) for (const k of [t-margin, t, t+margin]) if (k >= 0 && near(c.p[0]+c.v[0]*k, c.p[2]+c.v[2]*k, c.heading, c.spec.length/2, c.spec.width/2)) return false;
+      if (c && Math.abs(c.speed) > .4) for (const k of [t-margin, t, t+margin]) { if (k < 0) continue; const r = Math.abs(c.w[1]) > .08 ? clamp(-c.w[1]*k, -1.7, 1.7) : 0, f = r ? Math.sin(r)/r : 1, s = r ? (1-Math.cos(r))/r : 0; if (near(c.p[0]+(c.v[0]*f-c.v[2]*s)*k, c.p[2]+(c.v[2]*f+c.v[0]*s)*k, c.heading+r, c.spec.length/2, c.spec.width/2)) return false; } // a car in a bend is on its way round it
       for (const a of cars) { if (a.gone || a.off || Math.hypot(a.o.x-x, a.o.z-z) > 40) continue; const v = Math.max(a.v, a.gap > 20 && !a.held ? a.v+1.2 : a.v); if (v < .4) { if (near(a.o.x, a.o.z, a.o.a, a.o.hz, a.o.hx)) return false; continue; } for (const k of [t-margin, t, t+margin]) { if (k < 0) continue; let X, Z, h = a.o.a; if (a.free) { X = a.o.x+Math.sin(h)*v*k; Z = a.o.z-Math.cos(h)*v*k; } else { const s = a.s+v*k; if (!a.line.closed && s > a.line.len) continue; [X, Z] = a.line.at(s); const [u, w] = a.line.at(s+.5); h = Math.atan2(u-X, Z-w); } if (near(X, Z, h, a.o.hz, a.o.hx)) return false; } }
       function near(X, Z, h, hz, hx) { const dx = x-X, dz = z-Z, f = Math.abs(dx*Math.sin(h)-dz*Math.cos(h)), s = Math.abs(dx*Math.cos(h)+dz*Math.sin(h)); return f < hz+.7 && s < hx+.45; }
     } return true;
