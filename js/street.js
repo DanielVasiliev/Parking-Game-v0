@@ -44,6 +44,31 @@ function trench(city, material, snow) {
   const x = new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); x.receiveShadow = true; g.add(x); return g;
 }
 
+// ---------- direction signs: white enamel with black letters on an iron bracket, chipped and rusty where the screws are (places: js/signs.js)
+const BOARD = { wide: 1.36, high: .27, tip: .17, step: .3, low: 2.75 }; let enamel = null;
+function faces() { // all boards on one picture: a row for every text and arrow
+  if (enamel) return enamel; const W = 1024, H = 204, texts = Object.values(Signs.TEXT), arrows = ['left', 'on', 'right'], c = document.createElement('canvas'); c.width = W; c.height = 2048; const g = c.getContext('2d'), tip = W*BOARD.tip/BOARD.wide; let seed = 7; const rnd = () => (seed = seed*16807%2147483647)/2147483647;
+  texts.forEach((text, i) => arrows.forEach((arrow, j) => { const y = (i*3+j)*H, ink = '#24221f', shape = d => { const l = arrow === 'left' ? tip : 0, r = arrow === 'right' ? tip : 0, k = l || r ? d*1.25 : d; g.beginPath(); g.moveTo(l ? k : d, y+H/2); g.lineTo(l||d, y+d); g.lineTo(W-(r||d), y+d); g.lineTo(W-(r ? k : d), y+H/2); g.lineTo(W-(r||d), y+H-d); g.lineTo(l||d, y+H-d); g.closePath(); };
+    g.fillStyle = '#e6dfcd'; g.fillRect(0, y, W, H); shape(15); g.strokeStyle = ink; g.lineWidth = 9; g.stroke(); g.fillStyle = ink; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '700 112px "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", Arial, sans-serif';
+    const from = arrow === 'left' ? tip*.8 : arrow === 'on' ? 150 : 64, to = W-(arrow === 'right' ? tip*.8 : 64), room = to-from, w = g.measureText(text).width, k = Math.min(.92, room/w); g.save(); g.translate((from+to)/2, y+H/2+7); g.scale(k, 1); g.fillText(text, 0, 0); g.restore();
+    if (arrow === 'on') { const x = 92; g.fillRect(x-10, y+74, 20, 92); g.beginPath(); g.moveTo(x, y+32); g.lineTo(x+40, y+92); g.lineTo(x-40, y+92); g.fill(); }
+    for (const x of [W*.27, W*.73]) for (const v of [24, H-24]) { g.fillStyle = '#5a3d28'; g.beginPath(); g.arc(x, y+v, 6, 0, 7); g.fill(); g.fillStyle = '#7b4a2a40'; g.fillRect(x-3, y+v, 6, 20+rnd()*46); } // screws, and what the rain has washed out of them
+    for (let n = 0; n < 11; n++) { const x = rnd()*W, v = rnd() < .6 ? (rnd() < .5 ? 3 : H-3) : rnd()*H, r = 3+rnd()*9; g.fillStyle = '#4d3524'; g.beginPath(); for (let a = 0; a < 7; a++) g.lineTo(x+Math.cos(a*.9)*r*(.6+rnd()*.6), y+Math.min(H-1, Math.max(1, v+Math.sin(a*.9)*r*(.6+rnd()*.5)))); g.fill(); } }));
+  const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; return enamel = { map, uv: (text, arrow) => { const y = (texts.indexOf(text)*3+arrows.indexOf(arrow))*H; return [1-(y+H-1)/2048, 1-(y+1)/2048]; } };
+}
+function signs(list, city, stuff) {
+  const { wide, high, tip, step, low } = BOARD, E = faces(), front = { p: [], n: [], t: [], c: [] }, iron = new Parts, M4 = new T.Matrix4; iron.of('metal'); let any = false;
+  for (const s of list) { if (!s.boards.length) continue; any = true; const [ox, oz] = s.n, [tx, tz] = s.to, y0 = city.ground(s.x+ox*.6, s.z+oz*.6)+(city.def.signals.some(q => Math.hypot(q.x-s.x, q.z-s.z) < 4) ? 3.6 : low), at = (o, v, f = 0) => [s.x+ox*o+tx*f, y0+v, s.z+oz*o+tz*f], tall = s.boards.length*step; // higher up beside a traffic light. o: out of the wall, f: away from the reader
+    const bar = (a, b, r) => { const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), g = new T.CylinderGeometry(r, r, d.length(), 6); iron.add(g, '#2f2d2a', M4.clone().compose(A.addScaledVector(d, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), new T.Vector3(1, 1, 1))); };
+    for (const o of [.42, wide*.85]) bar(at(o, -.02, .03), at(o, tall+.07, .03), .014); bar(at(-.05, tall+.05, .03), at(wide+.24, tall+.05, .03), .017); bar(at(-.03, tall+.46, .03), at(wide*.85, tall+.05, .03), .01); bar(at(-.05, -.01, .03), at(.42, -.01, .03), .014);
+    s.boards.forEach((b, i) => { const v0 = tall-(i+1)*step+.015, v1 = v0+high, vm = (v0+v1)/2, [t0, t1] = E.uv(b.text, b.arrow), tm = (t0+t1)/2, near = .3, away = near+wide, L = b.arrow === 'left' ? tip : 0, R = b.arrow === 'right' ? tip : 0; // seen by the reader the wall is on the right
+      const ring = [[0, vm, tm], [L, v0, t0], [wide-R, v0, t0], [wide, vm, tm], [wide-R, v1, t1], [L, v1, t1]], P = ([x, v], f) => at(away-x, v, f);
+      for (const [f, side] of [[0, -1], [.014, 1]]) for (let k = 1; k < 5; k++) { const tri = side < 0 ? [ring[0], ring[k], ring[k+1]] : [ring[0], ring[k+1], ring[k]]; for (const q of tri) { front.p.push(...P(q, f)); front.n.push(tx*side, 0, tz*side); front.t.push(side < 0 ? q[0]/wide : .004, side < 0 ? q[2] : t0+.001); const g = side < 0 ? 1 : .32; front.c.push(g, g, g); } } });
+  }
+  if (!any) return []; const g = new T.BufferGeometry; for (const [k, a, n] of [['position', front.p, 3], ['normal', front.n, 3], ['uv', front.t, 2], ['color', front.c, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n));
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: E.map, vertexColors: true, roughness: .42 })); m.material.userData.keep = true; m.userData.shared = true; m.castShadow = true; const q = new T.Mesh(iron.geo(), stuff); q.castShadow = true; return [m, q];
+}
+
 // ---------- flags: the pole leans out from the wall, the cloth hangs from it in folds and stirs with the washing
 const COLORS = { country: ['#4c7a58', '#e6dfcd', '#ad4a40'], town: ['#7a2f30', '#cf9f42'] };
 function flag(city, f, material, rnd) {
@@ -64,5 +89,5 @@ function doors(root, trade, homes) {
     let m = dark.get(q.x+','+q.z); if (!q.open && !m) continue; if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(.5, .5, 0), night); m.userData.shared = true; const d = q.door, k = -.085; m.position.set(d.mid[0]+q.n[0]*k, d.y, d.mid[1]+q.n[1]*k); m.rotation.y = Math.atan2(-d.u[1], d.u[0]); root.add(m); dark.set(q.x+','+q.z, m); } const W = q.door.w-.03; m.visible = q.open > .02; m.scale.set(W*(1-Math.cos(q.open*1.4)), q.door.h-.06, 1); } },
     close() { for (const l of leaves) l.hinge.rotation.y = 0; for (const m of dark.values()) m.visible = false; } };
 }
-window.Street = { make, lantern, trench, flag, doors };
+window.Street = { signs, make, lantern, trench, flag, doors };
 })();

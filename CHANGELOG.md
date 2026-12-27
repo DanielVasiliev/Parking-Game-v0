@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 60 · Signs at the corners
+
+- Small enamel signs on the walls show the way to the church (Chiesa), the bank (Banco dei Commerci) and the station (Stazione) from 21 corners around town, the first one right at the start.
+
 ## 59 · Loading bar
 
 - Switching the time of day, the weather or the graphics no longer freezes the page. A loading bar shows how far the street is, and you can change your mind or press Drive while it runs.

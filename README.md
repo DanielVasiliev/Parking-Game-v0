@@ -73,6 +73,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/horn.js         # what your horn does to people and to other drivers
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
+    node test/signs.js        # every direction sign points the right way
     node test/gesture.js      # the hand gesture works in every weather
     node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
@@ -118,7 +119,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
 | `js/signals.js` | turn signals: when a car blinks, and the relay |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
-| `js/world.js`, `js/facade.js`, `js/court.js`, `js/site.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
+| `js/world.js`, `js/facade.js`, `js/court.js`, `js/site.js`, `js/signs.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `js/motor.js`, `sounds/` | road, horns and voices; the engine, from recordings at several speeds |
 | `js/game.js`, `js/score.js`, `js/bests.js` | the game itself: controls, cameras, menu, score, the player's own best runs (kept in the browser) |
