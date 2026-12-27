@@ -29,6 +29,7 @@ Edit a file and reload the page to see the change.
 | Reverse and back to drive | R (up to 10 km/h) | R, D |
 | Park, which ends the run | P | P |
 | Camera | C | camera button |
+| Hand gesture at whoever is in front | G | 🤌🏼 button |
 
 ## Test it
 
@@ -60,6 +61,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
+| `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
 | `js/world.js`, `js/facade.js`, `js/shops.js`, `js/street.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |
 | `js/sound.js`, `sounds/` | engine, road, horns and voices |

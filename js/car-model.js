@@ -26,8 +26,8 @@ class Parts { // collects simple shapes into one mesh
 }
 
 // What shows through the windows: dashboard, front seats and a bench, for bodies that come without them.
-const place = s => { const k = s.look, z = k.ws[0]+.58; return { x: s.width*.2, y: k.hood, wheel: z, hip: z+.41, seat: k.roof-.98 }; };
-function dashboard(p, s) { const k = s.look; p.box(0, k.hood-.12, k.ws[0]+.32, s.width*.74, .16, .3, '#3a332c').box(0, k.hood-.2+(k.model ? .06 : 0), k.ws[0]+.18, s.width*.8, .4+(k.model ? .12 : 0), .03, '#1f1b17'); return p; }
+const place = s => { const k = s.look, small = k.model === 'fiat500', z = k.ws[0]+(small ? .42 : .48); return { x: s.width*.2, y: k.hood, wheel: z, hip: z+(small ? .27 : .36), eye: z+(small ? .45 : .47), seat: k.roof-.98, sill: k.model === 'saloon' ? [.7, 1.025] : k.model ? [.575, .905] : [s.width*.43, k.hood+.08] }; }; // sill: where an elbow rests in the open window
+function dashboard(p, s) { const k = s.look; p.box(0, k.hood-.12, place(s).wheel-.26, s.width*.74, .16, .3, '#3a332c').box(0, k.hood-.2+(k.model ? .06 : 0), k.ws[0]+.18, s.width*.8, .4+(k.model ? .12 : 0), .03, '#1f1b17'); return p; }
 function seating(p, s, wheel) {
   const { x, y, wheel: zw, hip, seat } = place(s), w = s.width*.32, hide = '#6b4a38', tip = a => new T.Matrix4().makeRotationX(a), at = (m, x, y, z) => m.setPosition(x, y, z), back = Math.min(s.look.rw[1]-.12, hip+.62);
   for (const q of [-x, x]) { p.box(q, seat-.1, hip-.1, w, .15, .46, hide); p.add(new T.BoxGeometry(w*.96, .5, .1), hide, at(tip(.22), q, seat+.17, hip+.19)); }
@@ -178,7 +178,7 @@ const clear = m => also(m, 'clear', '#include <opaque_fragment>', `{ float slant
 
 // The dashboard of the player's car: a painted steel panel with a rolled top, one round dial, a chrome strip, knobs and a glovebox.
 function panel(s, m) {
-  const k = s.look, g = new T.Group, w = s.width*.74, y = k.hood, z = k.ws[0]+.47, X = -s.width*.2, steel = new T.MeshStandardMaterial({ color: new T.Color(k.paint).multiplyScalar(.82), roughness: .38, metalness: .1, side: T.DoubleSide }), dark = new Parts, top = [[-.36, -.03], [-.06, -.028], [-.015, -.034], [.012, -.055], [.018, -.085], [.012, -.2], [-.03, -.225]], p = [], ix = [];
+  const k = s.look, g = new T.Group, w = s.width*.74, y = k.hood, z = place(s).wheel-.11, X = -s.width*.2, steel = new T.MeshStandardMaterial({ color: new T.Color(k.paint).multiplyScalar(.82), roughness: .38, metalness: .1, side: T.DoubleSide }), dark = new Parts, top = [[-.36, -.03], [-.06, -.028], [-.015, -.034], [.012, -.055], [.018, -.085], [.012, -.2], [-.03, -.225]], p = [], ix = [];
   for (const [a, b] of top) for (const q of [-1, 1]) p.push(q*w/2, y+b, z+a); for (let i = 0; i+1 < top.length; i++) ix.push(i*2, i*2+2, i*2+1, i*2+1, i*2+2, i*2+3); const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setIndex(ix); geo.computeVertexNormals(); const sheet = new T.Mesh(geo, steel); sheet.receiveShadow = true; g.add(sheet);
   dark.box(0, y-.33+(k.model ? .06 : 0), k.ws[0]+.18, s.width*.8, .3, .03, '#1f1b17').add(new T.CylinderGeometry(.018, .022, .3, 12).rotateX(Math.PI/2-.45).translate(X, y-.074, z-.044), '#26221e'); for (const [x, r] of [[.02, .013], [.075, .013], [.13, .013]]) dark.disc(x, y-.13, z+.028, r, .03, '#1c1916', 'z', 14); g.add(new T.Mesh(dark.geo(), m.trim));
   const shine = [new T.TorusGeometry(.07, .006, 8, 40).translate(X, y-.105, z+.03), new T.CylinderGeometry(.0035, .0035, w*.94, 6).rotateZ(Math.PI/2).translate(0, y-.178, z+.018)]; for (const q of shine) g.add(new T.Mesh(q, m.chrome)); { const e = [], a = .045, b = w/2-.05, c = y-.165, d = y-.075; for (const [u, v, U, V] of [[a+.13,c,b,c],[b,c,b,d],[b,d,a+.13,d],[a+.13,d,a+.13,c]]) e.push(new T.CylinderGeometry(.0022, .0022, Math.hypot(U-u, V-v), 5).rotateZ(U !== u ? Math.PI/2 : 0).translate((u+U)/2, (v+V)/2, z+.0165)); for (const q of e) g.add(new T.Mesh(q, m.seats)); }
@@ -186,30 +186,37 @@ function panel(s, m) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const dial = new T.Mesh(new T.CircleGeometry(.068, 40).translate(X, y-.105, z+.026), new T.MeshStandardMaterial({ map: t, roughness: .5, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .35 })), hand = new T.Mesh(new T.BoxGeometry(.0035, .056, .002).translate(0, .02, 0), new T.MeshBasicMaterial({ color: '#d8502c' })); hand.position.set(X, y-.105, z+.03); g.add(dial, hand); let now = 0;
   return { g, set(v) { now += (v-now)*.12; hand.rotation.z = -A(Math.min(120, now)); } };
 }
+// The driver's side window apart from the rest of the glass, so that it can be wound down.
+function doorGlass(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index?.array; if (!I) return null; const door = [], rest = [];
+  for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i+1], I[i+2]], mean = f => (f(t[0])+f(t[1])+f(t[2]))/3; (mean(k => N.getX(k)) < -.6 && mean(k => P.getX(k)) < 0 && Math.max(...t.map(k => P.getZ(k))) < .24 ? door : rest).push(...t); }
+  const part = list => { const g = new T.BufferGeometry; for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); g.setIndex(list); return g; }; return door.length ? { door: part(door), rest: part(rest) } : null;
+}
 // The player's car: body moves on its springs, wheels steer, spin and follow the road.
 function player(s) {
   const g = build(s), m = mats(), root = new T.Group, body = new T.Group; m.paint.color.set(s.look.paint);
   for (const n of PARTS) { if (!g[n]) continue; const x = new T.Mesh(g[n], m[n]); x.castShadow = !!THROWS[n]; x.receiveShadow = n === 'paint'; x.name = n; body.add(x); }
   if (s.look.model === 'saloon') for (const q of [-1, 1]) { // the bodywork stops short of the windscreen's lower corners
     const edge = [[.71, 1.045], [.66, 1.03], [.61, 1.012], [.55, .992], [.47, .97], [.47, .85], [.71, .85]], n = new T.ShapeGeometry(new T.Shape(edge.map(([x, y]) => new T.Vector2(x*q, y)))), x = new T.Mesh(n, m.paint); x.position.z = s.look.ws[0]-.012; body.add(x); }
+  const pane = doorGlass(g.glass), glazing = body.children.find(c => c.name === 'glass'); if (pane && glazing) { glazing.geometry = pane.rest; const x = new T.Mesh(pane.door, m.glass); x.name = 'window'; glazing.add(x); }
   const cloth = new T.MeshStandardMaterial({ color: '#1a1511', roughness: 1, side: T.DoubleSide }), lining = new T.Group; lining.visible = false; body.add(lining);
   { const k = s.look, wall = new T.Mesh(new T.PlaneGeometry(s.width*.9, k.hood-.2), cloth); wall.position.set(0, (k.hood+.2)/2-.02, k.ws[0]+.1); lining.add(wall);
     g.head.computeBoundingBox(); const b = g.head.boundingBox, h = b.max.y-.2+.04, nose = new T.Mesh(new T.PlaneGeometry(s.width*.86, h), cloth), shelf = new T.Mesh(new T.PlaneGeometry(s.width*.97, .55).rotateX(-Math.PI/2), cloth); nose.position.set(0, .2+h/2, b.min.z+.17); shelf.position.set(0, k.hood-.09, k.ws[0]-.12); lining.add(nose, shelf); } // behind the lamps, and under the foot of the windscreen
   const y = s.look.hood; const gauge = panel(s, m); body.add(gauge.g); const seat = place(s), stick = new T.Group, rod = new Parts; rod.add(new T.CylinderGeometry(.008, .01, .3, 7).translate(0, .15, 0), '#8d8f90').add(new T.SphereGeometry(.024, 10, 8).translate(0, .3, 0), '#17130f').add(new T.CylinderGeometry(.03, .055, .07, 9).translate(0, .02, 0), '#1d1a17');
   stick.add(new T.Mesh(rod.geo(), m.trim)); stick.position.set(.01, seat.seat-.17, seat.wheel+.2); body.add(stick); const who = Crowd.driver(1, seat, stick); if (who) body.add(who.g); let inside = false; const jolt = new Jolt, back = new T.Quaternion, local = v => new T.Vector3(...v).applyQuaternion(back).toArray();
   const rim = new T.Group, ring = new T.Mesh(new T.TorusGeometry(.19, .0115, 12, 64), new T.MeshStandardMaterial({ color: s.look.model === 'saloon' ? '#cfc5aa' : '#1b1714', roughness: .32 })), bar = new T.Mesh(new T.CylinderGeometry(.007, .007, .37, 8).rotateZ(Math.PI/2).translate(0, -.012, -.006), m.chrome), post = new T.Mesh(new T.CylinderGeometry(.034, .04, .03, 24).rotateX(Math.PI/2), ring.material); post.position.set(0, -.012, 0); { const horn = new T.Mesh(new T.CylinderGeometry(.02, .02, .008, 20).rotateX(Math.PI/2).translate(0, -.012, .017), ring.material), collar = new T.Mesh(new T.TorusGeometry(.0225, .0022, 8, 28).translate(0, -.012, .0165), m.chrome), low = new T.Mesh(new T.CylinderGeometry(.007, .007, .18, 8).translate(0, -.1, -.006), m.chrome); rim.add(horn, collar, low); }
-  rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-s.width*.2, y+.0, s.look.ws[0]+.58); tilt.rotation.x = -.45; body.add(tilt);
+  rim.add(ring, bar, post); const tilt = new T.Group; tilt.add(rim); tilt.position.set(-seat.x, y, seat.wheel); tilt.rotation.x = -.45; body.add(tilt);
   const wipe = wipers(s, g.glass, m.trim); if (wipe) body.add(wipe.g); { const x = signs(s, 3); if (x) body.add(x); }
   const sides = [wheelOf(s), wheelOf(s, 0, 1)], wheels = [0,1,2,3].map(i => { const h = new T.Group, w = new T.Mesh(sides[i%2], m.trim); w.castShadow = true; h.add(w); body.add(h); return { h, w }; });
   { const u = Surface.under(s.width*1.5, s.length*1.2, .05-s.cgHeight), blob = new T.Mesh(u.geo, u.mat); blob.position.z = (g.z0+g.z1)/2; root.add(blob); }
   body.position.y = -s.cgHeight; root.add(body);
-  return { root, body, wheels, mats: m, rim, spec: s, tail: g, jolt, nod: who?.nod,
+  return { root, body, wheels, mats: m, eye: seat.eye, rim, spec: s, tail: g, jolt, nod: who?.nod,
     // From the driver's seat the glass goes, and the lamps turn dark: they fill the round openings in the nose, through which the road would show.
     cockpit(on) { inside = on; for (const c of body.children) { if (c.name === 'glass') c.visible = !on; if (c.name === 'head') c.material = on ? cloth : m.head; } lining.visible = on; },
-    update(car, dt = 0, gear = 'D') { gauge.set(Math.abs(car.speed)*3.6);
+    update(car, dt = 0, gear = 'D', mood = null) { const pane = glazing?.children[0]; if (pane) pane.visible = !mood?.open; gauge.set(Math.abs(car.speed)*3.6);
       root.position.set(...car.p); root.quaternion.set(...car.q);
       car.wheels.forEach((w, i) => { const v = wheels[i]; v.h.position.set(w.x, s.radius+w.disp, w.z); v.h.rotation.y = -w.steer; v.w.rotation.x = -w.turn; });
-      const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); back.copy(root.quaternion).invert(); jolt.step(dt, car.v, -car.w[1], local); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside, jolt);
+      const wheel = car.steer*s.lockTurns*Math.PI/180; rim.rotation.z = -wheel; wipe?.set(0); back.copy(root.quaternion).invert(); jolt.step(dt, car.v, -car.w[1], local); who?.update(dt, wheel, gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear, car.steer, inside, jolt, mood);
       m.tail.emissiveIntensity = car.brake > .05 ? 1.6 : this.lights ? .45 : 0;
     } };
 }

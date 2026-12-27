@@ -33,33 +33,58 @@ function seated(look, level, pose) {
 // Everything is in the car's space: "place" has the seat, "stick" is the gear stick with its knob on top.
 function driver(look, place, stick, level = 0) {
   if (!kit) return null;
-  const { joints, geos } = kit.looks[look%LOOKS.length], g = new T.Group, bones = joints.map(() => { const b = new T.Bone; b.matrixAutoUpdate = false; g.add(b); return b; }), body = new T.SkinnedMesh(geos[level], cloth()); body.userData.shared = true; body.boundingSphere = new T.Sphere(new T.Vector3(-place.x, place.seat+.4, place.hip-.2), 1.1); body.castShadow = true; body.bind(new T.Skeleton(bones, joints.map(j => M(-j[0], -j[1], -j[2]))), new T.Matrix4); g.add(body);
+  const { joints: own, geos } = kit.looks[look%LOOKS.length], cut = stick && wrists(geos[level]), joints = cut ? [...own, ...cut.at] : own, g = new T.Group, bones = joints.map(() => { const b = new T.Bone; b.matrixAutoUpdate = false; g.add(b); return b; }), body = new T.SkinnedMesh(cut ? cut.geo : geos[level], cloth()); const talk = cut ? [-1, 1].map(side => { const h = Hands.make(side, cut.skin); g.add(h.g); return h; }) : null; let out = 0; body.userData.shared = true; body.boundingSphere = new T.Sphere(new T.Vector3(-place.x, place.seat+.4, place.hip-.2), 1.1); body.castShadow = true; body.bind(new T.Skeleton(bones, joints.map(j => M(-j[0], -j[1], -j[2]))), new T.Matrix4); g.add(body);
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), base = Doll.driving([-place.x, place.seat+.07, place.hip], [place.y, place.wheel]), RIM = .19, HOLD = 1.1, DEG = Math.PI/180, ease = t => { t = Math.min(1, Math.max(0, t)); return t*t*(3-2*t); };
-  const hands = [-1, 1].map(side => ({ side, off: 0, t: 1, from: 0, to: 0 })), at = { gear: 'N', from: [0, 0], to: [0, 0], t: 9 }, GATE = { R: [.16, -.2], N: [0, 0] }; let was = null, gaze = 0, u = V(), f = V(), m = new T.Matrix4, q = new T.Quaternion;
+  const hands = [-1, 1].map(side => ({ side, off: 0, t: 1, from: 0, to: 0 })), at = { gear: 'N', from: [0, 0], to: [0, 0], t: 9 }, GATE = { R: [.16, -.2], N: [0, 0] }; let was = null, was0 = true, quiet = 0, gaze = 0, u = V(), f = V(), m = new T.Matrix4, q = new T.Quaternion;
   const grip = (h, lift) => { const a = h.side*HOLD+h.off, r = RIM+.048+lift*.02, y = Math.cos(a)*r, z = .012+lift*.06; return V(-place.x+Math.sin(a)*r, place.y+y*Math.cos(.45)+z*Math.sin(.45), place.wheel-y*Math.sin(.45)+z*Math.cos(.45)); };
   // Shoulder, elbow and hand: the elbow hangs down and a little out.
-  function arm(P, b, hand, side) {
+  function arm(P, b, hand, side, lie, say) {
     const S = V(...P[b]), l = Math.hypot(...joints[b+2].map((x, i) => x-joints[b][i])), n = l*1.4, d = hand.clone().sub(S), D = Math.min(d.length(), l+n-.004); d.normalize(); const c = (l*l+D*D-n*n)/(2*l*D), high = l*Math.sqrt(Math.max(0, 1-c*c)), out = V(), E = V();
     for (let q = .45; q > -2.5; q -= .05) { out.set(side*q, -1, .15); out.addScaledVector(d, -out.dot(d)).normalize(); E.copy(S).addScaledVector(d, l*c).addScaledVector(out, high); if ((E.x+place.x)*side < .2) break; } // tucked in when the door is close
-    u.copy(E).sub(S).normalize(); f.copy(S).addScaledVector(d, D).sub(E).normalize(); const x = V().crossVectors(u, f).normalize();
+    u.copy(E).sub(S).normalize(); f.copy(S).addScaledVector(d, D).sub(E).normalize();
+    if (lie?.w > .001) { // the elbow on the window sill, the hand where the rim is just as far away as it reaches
+      const [sx, sy] = place.sill, X = -sx-S.x, Y = sy-S.y, flat = Math.min(1, (l-.02)/Math.hypot(X, Y)), e = V(X*flat, Y*flat, -Math.sqrt(Math.max(.0004, l*l-(X*X+Y*Y)*flat*flat))), at = e.clone().add(S); let best = 9, to = null; for (let a = -1.9; a < .3; a += .1) { const p = grip({ side: -1, off: a+HOLD }, 0), miss = Math.abs(p.distanceTo(at)-n)+Math.abs(a+.9)*.02; if (miss < best) { best = miss; to = p; } }
+      u.lerp(e.normalize(), lie.w).normalize(); f.lerp(to.sub(at).normalize(), lie.w).normalize(); }
+    if (say?.w > .001) { u.lerp(say.u.clone().sub(S).normalize(), say.w).normalize(); f.lerp(say.f, say.w).normalize(); }
+    E.copy(S).addScaledVector(u, l); const x = V().crossVectors(u, f).normalize();
     for (const [k, dir, from] of [[b, u, S], [b+2, f, E]]) { const y = dir.clone().negate(); m.makeBasis(x, y, V().crossVectors(x, y)); bones[k].matrix.copy(m).setPosition(from); }
+    if (talk) { const h = talk[side < 0 ? 0 : 1], k = b+10, on = say?.w > .45; bones[k].matrix.copy(bones[b+2].matrix).multiply(M(...joints[k].map((v, i) => v-joints[b+2][i]))); h.g.visible = on; if (on) { h.set(say.kind, V().setFromMatrixPosition(bones[k].matrix).addScaledVector(f, .012), say.h, say.palm); bones[k].matrix.scale(V(1e-3, 1e-3, 1e-3)); } }
+  }
+  // An arm that talks: where the elbow goes, how the forearm swings, where fingers and palm point. Out of the window on the left, or in front of the windscreen on the right.
+  function speech(mood, side, inside) {
+    const t = mood.beat*2*Math.PI, purse = mood.kind === 'purse', far = side < 0, s = purse ? Math.sin(t*2.3)*(mood.beat%1.25 < .95 ? 1 : .2) : Math.sin(t*2.7), o = far ? -1 : 1;
+    const e = far ? V(-place.sill[0]-.06, place.sill[1]+.06, place.wheel+.2) : V(-place.x+(inside ? .235 : .34), place.sill[1]-.1, place.wheel+.15), lean = purse ? .42+s*.2 : .2+s*.55;
+    const fore = far ? V(-.48, 1, -lean*1.1).normalize() : V((inside ? -.66 : -.12)+(purse ? 0 : s*.12), .5+(purse ? s*.05 : 0), -.42-lean*.3).normalize(), tip = V(far ? -.15 : -.1, 1, purse ? .1-s*.28 : -.15-s*.75).normalize();
+    return { w: mood.w, kind: mood.kind, u: e, f: fore, h: tip, palm: purse ? V(-o*.45, .1, 1) : V(o*.1, .1, -1) };
   }
   const rest = Doll.places(base.root, base.Q, 1, joints)[2], nod = V(), quat = (x, y, z) => Doll.about(x, y, z);
-  function update(dt, wheel, gear, steer, inside, jolt) {
+  function update(dt, wheel, gear, steer, inside, jolt, mood) {
     const turned = was === null ? 0 : wheel-was; was = wheel;
     if (stick && gear !== at.gear) { at.gear = gear; at.from = [stick.rotation.z, stick.rotation.x]; at.to = GATE[gear]||[gear < 2 ? -.12 : .1, gear%2 ? .2 : -.2]; if (at.to !== GATE.N) at.to = [-at.to[0], at.to[1]]; at.t = 0; }
     at.t += dt; const go = ease(at.t/.17), move = ease((at.t-.17)/.26), back = ease((at.t-.45)/.22), away = stick ? go*(1-back) : 0; if (stick) { stick.rotation.z = at.from[0]+(at.to[0]-at.from[0])*move; stick.rotation.x = at.from[1]+(at.to[1]-at.from[1])*move; }
     for (const h of hands) { const other = hands[h.side < 0 ? 1 : 0], free = h.side > 0 && at.t < .5;
       if (h.t < 1) { h.t = Math.min(1, h.t+dt/.24); h.off = h.from+(h.to-h.from)*ease(h.t); } else if (free) { if (at.t > .2) h.off = 0; } else { h.off += turned; const far = Math.abs(h.off) > 55*DEG, idle = Math.abs(turned) < .002 && Math.abs(h.off) > 14*DEG; if ((far || idle) && other.t >= 1 && !(other.side > 0 && at.t < .7)) { h.from = h.off; h.to = far ? -Math.sign(h.off)*30*DEG : 0; h.t = 0; } h.off = Math.max(-2, Math.min(2, h.off)); } }
-    gaze += ((gear === 'R' ? -.9 : -steer*.55)-gaze)*Math.min(1, dt*5);
+    const calm = mood?.open && gear !== 'R' && Math.abs(hands[0].off) < .3 && hands[0].t >= 1 && Math.abs(steer) < .22; quiet = calm ? quiet+dt : 0; out += ((calm && (quiet > .6 || was0) ? 1 : 0)-out)*Math.min(1, dt*(calm ? 3.5 : 9)); was0 = false; // small corrections with the elbow out, real turns with both hands
+    gaze += ((mood?.w > .3 ? mood.gaze : gear === 'R' ? -.9 : -steer*.55)-gaze)*Math.min(1, dt*(mood?.w > .3 ? 8 : 5));
     const Q = base.Q.slice(), turnHead = [0, Math.sin(gaze/2), 0, Math.cos(gaze/2)]; Q[2] = turnHead; let hip = base.root;
+    if (out > .001) Q[1] = Doll.mul(quat(0, 0, .1*out), Q[1]);
     if (jolt) { const a = jolt.ahead.x, s = jolt.side.x; hip = [hip[0], hip[1], hip[2]-jolt.slide.x]; Q[0] = Doll.mul(quat(-a*.3, 0, -s*.3), Q[0]); Q[1] = Doll.mul(quat(-a, -s*.25, -s), Q[1]); Q[2] = Doll.mul(quat(-a*.55-jolt.nod.x, -jolt.look.x, -s*.35-jolt.tilt.x), turnHead); }
     const P = Doll.places(hip, Q, 1, joints); nod.set(P[2][0]-rest[0], P[2][1]-rest[1], P[2][2]-rest[2]);
-    bones.forEach((b, i) => b.matrix.makeRotationFromQuaternion(q.set(...Q[i])).setPosition(...P[i])); if (inside) bones[2].matrix.makeScale(1e-4, 1e-4, 1e-4).setPosition(...P[2]);
+    Q.forEach((_, i) => bones[i].matrix.makeRotationFromQuaternion(q.set(...Q[i])).setPosition(...P[i])); if (inside) bones[2].matrix.makeScale(1e-4, 1e-4, 1e-4).setPosition(...P[2]);
     let knob = null; if (stick) { stick.updateMatrix(); knob = V(0, .3, 0).applyMatrix4(stick.matrix).add(V(.01, .035, .045)); }
-    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } arm(P, h.side < 0 ? 3 : 4, hand, h.side); }
+    for (const h of hands) { const hand = grip(h, h.t < 1 ? Math.sin(h.t*Math.PI) : 0); if (h.side > 0 && away > 0) { hand.lerp(knob, away); hand.y += Math.sin(Math.min(1, away)*Math.PI)*.04; } const speaks = mood?.w > .001 && (h.side < 0) === (mood.open && !inside); arm(P, h.side < 0 ? 3 : 4, hand, h.side, h.side < 0 ? { w: out } : null, speaks ? speech(mood, h.side, inside) : null); }
   }
   return { g, nod, update };
+}
+// The same skin with the hands on bones of their own, so that another hand can take their place. Also where the wrists are and the colour of the skin.
+const cuffs = new Map;
+function wrists(geo) {
+  if (cuffs.has(geo)) return cuffs.get(geo); const A = geo.attributes, n = A.position.count, bone = new Uint8Array(A.skinIndex.array), g = new T.BufferGeometry, at = [[0, 0, 0, 0], [0, 0, 0, 0]], uv = [0, 0, 0];
+  for (let i = 0; i < n; i++) { let b = 0, w = 0; for (let k = 0; k < 4; k++) if (A.skinWeight.getComponent(i, k) > w) { w = A.skinWeight.getComponent(i, k); b = A.skinIndex.getComponent(i, k); } const y = A.position.getY(i); if (b !== 5 && b !== 6 || y > .9) continue;
+    if (y > .87) { const q = at[b-5]; q[0] += A.position.getX(i); q[1] += y; q[2] += A.position.getZ(i); q[3]++; } else { uv[0] += A.uv.getX(i); uv[1] += A.uv.getY(i); uv[2]++; } for (let k = 0; k < 4; k++) if (bone[i*4+k] === b) bone[i*4+k] = b+8; }
+  for (const a in A) g.setAttribute(a, A[a]); g.setAttribute('skinIndex', new T.BufferAttribute(bone, 4)); g.setIndex(geo.index);
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), img = kit.map.image; c.canvas.width = c.canvas.height = 1; c.drawImage(img, uv[0]/uv[2]*img.width-6, uv[1]/uv[2]*img.height-6, 12, 12, 0, 0, 1, 1); const [r, v, b] = c.getImageData(0, 0, 1, 1).data, skin = new T.Color().setRGB(r/255, v/255, b/255, T.SRGBColorSpace); skin.r *= .86*.95; skin.g *= .71*.95; skin.b *= .6*.95;
+  const out = { geo: g, at: at.map(q => [q[0]/q[3], q[1]/q[3], q[2]/q[3]]), skin }; cuffs.set(geo, out); return out;
 }
 class Figure {
   constructor(root, look, mat) {

@@ -24,6 +24,8 @@ svg{display:block}
 #wheel{width:clamp(132px,41vw,176px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;background:#2b211a59}
 #wheel svg{width:100%;pointer-events:none}
 #right{display:grid;gap:10px;justify-items:end}
+#hand{align-self:flex-end;font-size:25px;line-height:1;width:52px;height:48px}
+#hand:active{transform:scale(.92)}
 #gears{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:12px}
 #gears button{background:none;font-weight:600}
 #gears button.on{background:var(--ink);color:#2b211a}
