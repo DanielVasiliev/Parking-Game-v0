@@ -21,7 +21,8 @@ const said = e => SAY[e.message]||'The leaderboard cannot be reached right now. 
 
 function list(top, rank) {
   if (!top.length) return el('p', { className: 'note', textContent: 'No scores yet. Yours could be the first.' });
-  return el('ol', { className: 'top' }, ...top.map((r, i) => el('li', { className: i+1 === rank ? 'me' : '' }, el('span', { textContent: i+1 }), el('b', { textContent: r.name }), el('span', { textContent: `${r.time.toFixed(1)} s` }), el('strong', { textContent: r.score }))));
+  const head = el('div', { className: 'heads' }, ...['', 'Name', 'Time', 'Score'].map(t => el('span', { textContent: t }))); head.setAttribute('aria-hidden', 'true');
+  return el('div', { className: 'top' }, head, el('ol', {}, ...top.map((r, i) => el('li', { className: i+1 === rank ? 'me' : '' }, el('span', { textContent: i+1 }), el('b', { textContent: r.name }), el('span', { textContent: `${r.time.toFixed(1)} s` }), el('strong', { textContent: r.score })))));
 }
 
 // When a drive begins the service hands out a signed start time, which it checks when the result is posted.
@@ -37,8 +38,8 @@ async function human(box) {
 // Under the result: nickname, Post, and then the list with the player's place.
 function offer(card, id, run) {
   if (!on(id) || !run.total) return;
-  const mine = ++posting, drive = ticket, name = el('input', { type: 'text', value: me.name, maxLength: 16, autocomplete: 'nickname', placeholder: 'Nickname', enterKeyHint: 'send' }), go = el('button', { type: 'submit', textContent: 'Post score' });
-  const note = el('p', { className: 'note' }), check = el('div', { className: 'check' }), form = el('form', { className: 'post' }, name, go), part = el('section', { className: 'board' }, form, check, note);
+  const mine = ++posting, drive = ticket, name = el('input', { type: 'text', value: me.name, maxLength: 16, autocomplete: 'nickname', placeholder: 'Your nickname', enterKeyHint: 'send' }), go = el('button', { type: 'submit', textContent: 'Post score' });
+  const note = el('p', { className: 'note' }), check = el('div', { className: 'check' }), form = el('form', { className: 'post' }, name, go), part = el('section', { className: 'board' }, el('p', { className: 'call', textContent: 'Join the top 10' }), form, check, note);
   name.setAttribute('aria-label', 'Nickname for the top 10'); note.setAttribute('role', 'status'); note.textContent = 'Everyone can see the nickname, so leave out your real name.';
   part.addEventListener('click', e => e.stopPropagation()); // the card would take any other button as Drive
   form.addEventListener('submit', async e => {
