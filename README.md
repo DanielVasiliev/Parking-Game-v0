@@ -62,10 +62,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/bests.js        # which of your runs are kept as your best
-<<<<<<< HEAD
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
-=======
->>>>>>> origin/main
     node test/horn.js         # what your horn does to people and to other drivers
 
 All of them at once: `sh test/all.sh`
