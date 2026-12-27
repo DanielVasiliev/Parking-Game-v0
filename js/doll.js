@@ -120,8 +120,9 @@ function riding(a, city) { // on a bicycle or scooter
 }
 
 // At the wheel of a car: "at" is the hip, "wheel" the height and place of the steering wheel, both in the car's own space.
-function driving(at, wheel) {
-  const back = .2, sy = at[1]+Math.cos(back)*.41, sz = at[2]+Math.sin(back)*.41, [u, e] = reach(UPPER, LOWER, sz-wheel[1]-.03, sy-wheel[0], false), [t, k] = reach(THIGH, CALF, .7, at[1]-.27, true), Q = spread(about(back), bend({ chest: 0, head: -back, armL: [u-back, 0, -.06], armR: [u-back, 0, .06], foreL: e, foreR: e, thighL: [t-back, .1], thighR: [t-back+.05, -.08], calfL: k, calfR: k-.05, footL: .5, footR: .4 }));
+// "upright": on a high seat right over the front wheels, as in a van, with the feet close by.
+function driving(at, wheel, upright) {
+  const back = .2, sy = at[1]+Math.cos(back)*.41, sz = at[2]+Math.sin(back)*.41, [u, e] = reach(UPPER, LOWER, sz-wheel[1]-.03, sy-wheel[0], false), [t, k] = reach(THIGH, CALF, upright ? .42 : .7, at[1]-(upright ? .4 : .27), true), Q = spread(about(back), bend({ chest: 0, head: -back, armL: [u-back, 0, -.06], armR: [u-back, 0, .06], foreL: e, foreR: e, thighL: [t-back, .1], thighR: [t-back+.05, -.08], calfL: k, calfR: k-.05, footL: .5, footR: .4 }));
   return { root: at, Q };
 }
 

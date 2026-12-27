@@ -17,6 +17,14 @@ root.CARS = {
     engine: { idle: 750, stall: 1900, redline: 5600, curve: [[700,68],[1800,92],[3000,106],[4400,98],[5600,76]], gears: [3.75,2.3,1.49,1], reverse: 3.9, final: 4.1, multiply: 1.3, creep: 12, drag: 18, inertia: .12, shiftUp: [2300,5000], shiftDown: [1200,2500], shiftTime: .4, cylinders: 4 },
     look: { paint: '#b9c49c', nose: .8, hood: .88, deck: .9, tail: .84, ws: [-.72,-.3], rw: [.78,1.2], roof: 1.39, chrome: true, lamps: 'round', square: .8, model: 'saloon' }
   },
+  van65: {
+    name: 'Delivery van', note: 'Tall and loaded, sits right over the front wheels, engine in the back', drive: 'rear',
+    mass: 980, length: 3.62, width: 1.5, height: 1.67, wheelbase: 2, track: 1.24, cgHeight: .62, frontWeight: .47, radius: .285,
+    rideHz: 1.5, damping: .27, travel: .08, antiRoll: .4, maxSteer: .6, lockTurns: 300, tyreGrip: .84, cornering: 22,
+    brakeForce: 7800, brakeBias: .58, dragArea: 1.15,
+    engine: { idle: 800, stall: 1900, redline: 5000, curve: [[700,42],[1600,54],[2600,58],[3800,53],[5000,42]], gears: [4.1,2.35,1.45,.96], reverse: 4.4, final: 5.4, multiply: 1.3, creep: 10, drag: 14, inertia: .09, shiftUp: [2300,4500], shiftDown: [1200,2300], shiftTime: .45, cylinders: 4 },
+    look: { model: 'van', paint: '#a9b7ae', hood: 1, ws: [-1.77,-1.52], rw: [1.3,1.8], roof: 1.67, reach: .37, shelf: .22, sill: [.7,1.02], load: true, upright: true, words: ['F.lli Conti', 'GENERI ALIMENTARI', 'consegne a domicilio'] }
+  },
   coupe68: {
     name: 'Big coupe', note: 'Heavy, soft springs, V8, drum brakes', drive: 'rear',
     mass: 1480, length: 4.75, width: 1.82, height: 1.36, wheelbase: 2.77, track: 1.48, cgHeight: .56, frontWeight: .55, radius: .335,

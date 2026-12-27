@@ -4,9 +4,12 @@
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
-A 3D driving and parking game that runs in the browser, on phones and computers. Wait at the red light, drive up the
-winding alley, past the church, and park at the marked spot on the small square at home. A run takes about a minute, in one of two small
-cars, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
+A 3D driving and parking game that runs in the browser, on phones and computers. Each car has a job of its own:
+
+- **Home from work**, in a small runabout: up the winding alley, past the church, and into the marked spot on the small square at home.
+- **Morning round**, in a grocer's delivery van: along the main street, round by the wine shop, and up to the kerb in front of a shop on the market square.
+
+Both start at the red light and take about a minute, at four times of day and in clear weather, fog, rain or snow. It runs smoothly on a Pixel 11.
 
 Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
 The game keeps your best run for each car, time of day and weather in your own browser.
@@ -16,7 +19,7 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 
 ## The town
 
-![Map of the town seen from above: an irregular old town with a main street from west to east, a church hill, an upper town, a market, workshops and a station, and the route from the red light up a winding alley and past the church to the parking spot on a small square](docs/map.png)
+![Map of the town seen from above: an irregular old town with a main street from west to east, a church hill, an upper town, a market, workshops and a station, and two routes from the red light: one up a winding alley and past the church to a small square, the other along the main street to the market](docs/map.png)
 
 An old town without a plan: the streets follow the hills and the old edge of the town, no two blocks are alike, and nearly every
 street leads back into another. One main street crosses it. Narrow alleys are for people on foot, but a small car fits through,
@@ -30,7 +33,7 @@ and one street is a staircase that you can drive.
 - **Market:** rows of stalls with food shops around them, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
-The marked route is about 310 meters. You can also ignore it and drive around the whole town: a run ends after 10 minutes at the
+The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run ends after 10 minutes at the
 latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket.
 
 The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The

@@ -18,6 +18,7 @@ CC0 asks for no credit; thanks all the same.
 ## Own work
 
 - `saloon.json`: the family saloon, sculpted in code by `tools/saloon.py` (with `tools/sculpt.py`). Not based on any downloaded model.
+- `van.json`: the delivery van, sculpted in code by `tools/van.py` (with `tools/sculpt.py`). Not based on any downloaded model.
 - `scooter.json`: the scooters, sculpted in code by `tools/scooter.py`.
 
 The tools write `.bin` files; `tools/pack.py` turns them into the `.json` files the game loads.

@@ -91,8 +91,12 @@ function makeCity(def, weather) {
 
 const SCENARIOS = [{
   id: 'home', title: 'Home from work', brief: 'Wait for green, follow the line up the winding alley and past the church, and park by the wall on the small square at home.',
-  cars: ['city65','saloon66'], car: 'city65', weather: 'clear', time: 'sunset', city: Town,
+  cars: ['city65'], car: 'city65', weather: 'clear', time: 'sunset', city: Town,
   start: { x: 129.55, z: 185.2, heading: 0 }, stopLine: 182.2, bay: Town.bay, path: Town.home, par: 60, limit: 600
+}, {
+  id: 'delivery', title: 'Morning round', brief: 'Wait for green, follow the line along the main street and round by the wine shop to the market, and pull in at the kerb in front of the grocer.',
+  cars: ['van65'], car: 'van65', weather: 'clear', time: 'sunrise', city: Town,
+  start: { x: 129.55, z: 185.2, heading: 0 }, stopLine: 182.2, bay: Town.shop, path: Town.delivery, par: 60, limit: 600
 }];
 root.City = { makeCity, SCENARIOS };
 })(typeof module === 'undefined' ? window : module.exports);

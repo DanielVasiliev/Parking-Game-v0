@@ -1,6 +1,10 @@
 (function () {
 'use strict';
-const T = THREE, $ = i => document.getElementById(i), { Vehicle, clamp, rot } = Physics, sc = City.SCENARIOS[0], DT = 1/300;
+const T = THREE, $ = i => document.getElementById(i), { Vehicle, clamp, rot } = Physics, DT = 1/300;
+// Each car has a scenario of its own: choosing the car chooses the job, the way there and the bay.
+let sc, path, along; const SCENES = City.SCENARIOS, sceneOf = id => SCENES.find(s => s.cars.includes(id));
+function choose(id) { const s = sceneOf(id)||SCENES[0]; if (s === sc) return; sc = s; path = s.path; along = [0]; for (let i = 1; i < path.length; i++) along.push(along[i-1]+Math.hypot(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1])); }
+choose();
 // Faded, slightly yellow film look, added to the end of every material.
 T.ShaderChunk.colorspace_pars_fragment += `
 vec3 faded(vec3 c) { vec3 k = min(c, 1.); float l = dot(k, vec3(.3,.59,.11)); k = mix(k, vec3(l)*vec3(1.085,.99,.83), .28); k = mix(k, k*k*(3.-2.*k), .22); return k*vec3(1.012,.966,.885)*.975+vec3(.032,.028,.021); }`;
@@ -8,7 +12,7 @@ T.ShaderChunk.colorspace_fragment += '\ngl_FragColor.rgb = faded(gl_FragColor.rg
 
 let save = { pick: { car: sc.car, weather: sc.weather, time: sc.time }, bests: {}, mute: false, level: 'auto' };
 try { const s = JSON.parse(localStorage.getItem('parking-sim')||'{}'); save = { ...save, ...s, pick: { ...save.pick, ...s.pick } }; } catch {}
-if (!sc.cars.includes(save.pick.car)) save.pick.car = sc.car;
+if (!sceneOf(save.pick.car)) save.pick.car = sc.car; choose(save.pick.car);
 const store = () => { try { localStorage.setItem('parking-sim', JSON.stringify(save)); } catch {} };
 
 const gl = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -33,7 +37,7 @@ addEventListener('resize', size); size();
 // (Re)builds the street when the conditions change, and puts the car at the light. It can stop between two steps, and then says how far it has come.
 let paint = []; // materials of towns that are gone
 function* rebuild() {
-  const p = save.pick, key = p.weather+p.time+save.level+tired;
+  const p = save.pick, key = p.weather+p.time+save.level+tired; choose(p.car);
   city?.loose?.free(); city = City.makeCity(sc.city, WEATHER[p.weather]);
   if (key !== built || world?.used) {
     if (world) { scene.remove(world.root); paint.push(world.dispose()); env?.dispose(); }
@@ -46,6 +50,7 @@ function* rebuild() {
     if (!others) { others = CarModel.parked(sc.city.parked, CARS, city); scene.add(others); }
   }
   if (guide) yield .98;
+  world.mark(sc.bay);
   Crash.start(city); others.follow(city, true); others.clear(); world.entries.close(); city.doors = world.doors;
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); if (world.dark) traffic.people = traffic.people.filter(p => !p.day); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
@@ -102,7 +107,6 @@ $('cam').onclick = nextCam; $('hand').onclick = () => { if (mode === 'drive') te
 $('menu').onclick = () => { if (run.launched) change(); menu(); };
 
 // ---------- one physics step
-const path = sc.path, along = [0]; for (let i = 1; i < path.length; i++) along.push(along[i-1]+Math.hypot(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]));
 const progress = (x, z) => { let best = 1e9, s = 0; for (let i = 1; i < path.length; i++) { const [a, b] = path[i-1], [c, d] = path[i], l = along[i]-along[i-1], t = clamp(((x-a)*(c-a)+(z-b)*(d-b))/(l*l), 0, 1), q = Math.hypot(x-a-(c-a)*t, z-b-(d-b)*t); if (q < best) { best = q; s = along[i-1]+l*t; } } return s; };
 function step() {
   const hook = window.game.hook;
@@ -167,9 +171,9 @@ function bests() {
   return `<p class="note best">${here ? `Your best with this setup: ${run(here)}${same ? ', your best of all' : ''}` : 'No score with this setup yet'}${same ? '' : `<br>Best of all: ${run(top)}${where}`}</p>`;
 }
 function menu() {
-  mode = 'menu'; Sound.quiet(); show(false, true); $('toast').hidden = true; const p = { ...save.pick, level: save.level };
+  choose(save.pick.car); mode = 'menu'; Sound.quiet(); show(false, true); $('toast').hidden = true; const p = { ...save.pick, level: save.level };
   const group = (name, title, all, ids) => `<fieldset><legend>${title}</legend><div class="opts">${ids.map(i => `<button data-set="${name}" data-v="${i}" class="${p[name] === i ? 'on' : ''}" aria-pressed="${p[name] === i}">${all[i].name}</button>`).join('')}</div>${all[p[name]].note ? `<p class="note">${all[p[name]].note}</p>` : ''}</fieldset>`;
-  $('card').innerHTML = `<p class="version">Version ${window.VERSION||'?'}</p><h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, sc.cars)}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts">${Leaderboard.on(sc.id) ? '<button data-do="top">Top 10</button>' : ''}<button class="go" data-do="drive">Drive</button></div>${bests()}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Voices: <a href="https://mlcommons.org/en/multilingual-spoken-words" target="_blank" rel="noopener">Multilingual Spoken Words Corpus</a>, MLCommons, cut to single words, CC BY 4.0, and <a href="https://github.com/fredbuhl/emogator" target="_blank" rel="noopener">EmoGator</a> by Fred Buhl, Apache 2.0</p>`;
+  $('card').innerHTML = `<p class="version">Version ${window.VERSION||'?'}</p><h1>${sc.title}</h1><p>${sc.brief}</p>${group('car', 'Car', CARS, SCENES.flatMap(s => s.cars))}${group('time', 'Time of day', TIMES, Object.keys(TIMES))}${group('weather', 'Weather', WEATHER, Object.keys(WEATHER))}${group('level', 'Graphics', LEVELS, Object.keys(LEVELS))}<div class="acts">${Leaderboard.on(sc.id) ? '<button data-do="top">Top 10</button>' : ''}<button class="go" data-do="drive">Drive</button></div>${bests()}<p class="credit">Small car: <a href="https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5" target="_blank" rel="noopener">3D model by Parsa Farvadian</a>, simplified, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Voices: <a href="https://mlcommons.org/en/multilingual-spoken-words" target="_blank" rel="noopener">Multilingual Spoken Words Corpus</a>, MLCommons, cut to single words, CC BY 4.0, and <a href="https://github.com/fredbuhl/emogator" target="_blank" rel="noopener">EmoGator</a> by Fred Buhl, Apache 2.0</p>`;
 }
 function drive() { setup(); go(); }
 function go() { mode = 'drive'; Leaderboard.start(sc.id); Sound.start(); Sound.learn(city.def.tongue); show(true, false); toast(innerWidth < innerHeight ? 'Press higher on a pedal for more' : 'Arrow keys drive. R reverse, P park, C camera', 4); $('sheet').hidden = true; }
@@ -180,7 +184,7 @@ function end() {
   Leaderboard.offer($('card'), sc.id, { total: r.total, parts: r.parts, time: run.time, car: save.pick.car, weather: save.pick.weather, light: save.pick.time });
   show(false, true); window.game.result = r;
 }
-$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { if (b.dataset.set === 'level') { save.level = b.dataset.v; setLevel(); } else save.pick[b.dataset.set] = b.dataset.v; store(); menu(); change(); } else if (b.dataset.do === 'menu') { menu(); change(); } else if (b.dataset.do === 'top') Leaderboard.show($('card'), sc.id); else { Sound.start(); change(go); } });
+$('card').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.set) { if (b.dataset.set === 'level') { save.level = b.dataset.v; setLevel(); } else save.pick[b.dataset.set] = b.dataset.v; store(); menu(); change(); } else if (b.dataset.do === 'menu') { menu(); change(); } else if (b.dataset.do === 'top') Leaderboard.show($('card'), sc.id, sc.title); else { Sound.start(); change(go); } });
 
 // ---------- main loop
 let last = 0, acc = 0, slow = 0, frames = 0;
@@ -206,7 +210,7 @@ function fumes() {
 // Soft leaf edges leave holes in the picture's alpha, through which the page would shine. Close them.
 function solid() { const c = gl.getContext(); c.colorMask(false, false, false, true); c.clearColor(0, 0, 0, 1); c.clear(c.COLOR_BUFFER_BIT); c.colorMask(true, true, true, true); }
 function draw(dt) { CarModel.tick(dt, save.pick.weather); smoke.update(dt, fumes(), camera.position, gl); puddles(dt); model.update(car, dt, input.gear, temper); if (model.signal(dt, mode === 'drive' ? habit.step(dt, car) : 0)) Sound.relay(model.lamp = !model.lamp); others.follow(city); others.show(world.sees, camera.position); crowd.update(dt, camera.position, world.sees); world.entries.update(traffic.errands.places); look(dt); world.update(clock, dt, P, camera.position); world.rail?.update(traffic.rail, dt, camera.position); guide.update(dt, progress(car.p[0], car.p[2]), car.p, mode === 'drive', world.dark ? .52 : .72); if (mode === 'drive') hud(); gl.render(scene, camera); solid(); if (film) Film.finish(gl, world.dark ? .3 : save.pick.weather === 'snow' ? .05 : .17); }
-window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, get world() { return world; }, gl, save, setup, change, menu, drive, get busy() { return busy; }, end, tick, draw, setCam(i) { cam = i; applyCam(); }, sc, scene, camera };
-const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sc.cars.includes(d.pick.car)) save.pick = d.pick; $('load').textContent = 'Building the street'; change(() => { menu(); requestAnimationFrame(t => { last = t; frame(t); }); }); };
+window.game = { solid, get car() { return car; }, get run() { return run; }, get traffic() { return traffic; }, get mode() { return mode; }, get temper() { return temper; }, get world() { return world; }, gl, save, setup, change, menu, drive, get busy() { return busy; }, end, tick, draw, setCam(i) { cam = i; applyCam(); }, get sc() { return sc; }, scene, camera };
+const begin = d => { if (d?.pick && WEATHER[d.pick.weather] && TIMES[d.pick.time] && sceneOf(d.pick.car)) save.pick = d.pick; $('load').textContent = 'Building the street'; change(() => { menu(); requestAnimationFrame(t => { last = t; frame(t); }); }); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ pick: save.pick })); Surface.load(k => { const e = $('load'); if (e) e.textContent = `Building the street, ${Math.round(k*100)}%`; }).then(() => Promise.all([CarModel.load(), Crowd.load()])).then(() => import('../lib/rapier.mjs').then(async m => { await m.default.init(); Crash.use(m.default); }).catch(e => console.warn('Crash library not loaded, using simple sliding:', e))).then(() => hot?.ready ? hot.ready(begin) : begin(hot?.data));
 })();

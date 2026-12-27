@@ -53,7 +53,7 @@ function spot(at, loud) {
 // Horns of the time, from recordings of real ones (sounds/horns.*, see tools/horns.py): the small car bleats, the saloon sounds its
 // two notes, a scooter croaks, bicycles ring. In every recording the middle goes round for as long as the horn is held; "off" is where
 // it was let go. Until the file is there, a horn is silent.
-const HORN = { city65: .7, saloon66: .65, scooter: .32 }, BEATS = { tap: [[0, .13]], double: [[0, .12], [.24, .2]], long: [[0, .75]] };
+const HORN = { city65: .7, saloon66: .65, van65: .65, scooter: .32 }, BEATS = { tap: [[0, .13]], double: [[0, .12], [.24, .2]], long: [[0, .75]] };
 let horns = null;
 async function fetchHorns() { try { const list = await (await fetch(fresh('sounds/horns.json'))).json(), sound = await ac.decodeAudioData(await (await fetch(fresh('sounds/horns.mp3'))).arrayBuffer()); horns = { list, sound }; } catch (x) { console.warn('No horn sounds:', x); } }
 // Presses the horn button at t. The answer lets go of it again, at a time of your choice.
@@ -64,7 +64,7 @@ function press(name, out, t, tune = 1) {
 function horn(at) {
   if (!e) return; const t = ac.currentTime+.01;
   if (at.kind === 'bike') { const out = spot(at, .12); for (const s of [0, .13, .42, .55]) for (const [f, v] of [[2350, 1], [3880, .5], [5900, .2]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, t+s); g.gain.linearRampToValueAtTime(v*.4, t+s+.003); g.gain.exponentialRampToValueAtTime(.001, t+s+.4); o.connect(g).connect(out); o.start(t+s); o.stop(t+s+.42); } return; }
-  if (!horns) return; const kind = HORN[at.kind] ? at.kind : 'city65', dice = Math.abs(at.x*7.3+at.z*3.1), name = kind === 'saloon66' && dice%2 < 1 ? 'other' : kind, out = spot(at, HORN[kind]), tune = .95+dice%1*.1; // no two cars alike
+  if (!horns) return; const kind = HORN[at.kind] ? at.kind : 'city65', dice = Math.abs(at.x*7.3+at.z*3.1), name = kind === 'van65' || kind === 'saloon66' && dice%2 < 1 ? 'other' : kind, out = spot(at, HORN[kind]), tune = .95+dice%1*.1; // no two cars alike
   for (const [s, l] of BEATS[at.style]||BEATS.tap) press(name, out, t+s, tune)(t+s+l);
 }
 // Glasses that touch: a few thin, high tones that ring for a moment, one glass after the other.
@@ -100,7 +100,7 @@ let own = null;
 function hoot(kind) {
   if (!e || !kind) { if (own) { own(Math.max(ac.currentTime+.005, own.from+.09)); own = null; } return; }
   if (own || !horns) return; const t = ac.currentTime+.005, g = ac.createGain(), low = ac.createBiquadFilter(), wet = ac.createGain(); g.gain.value = (HORN[kind]||HORN.city65)*.9; low.type = 'lowpass'; low.frequency.value = 5200; wet.gain.value = .3;
-  low.connect(g); g.connect(e.out); g.connect(wet).connect(e.echo); own = press(HORN[kind] ? kind : 'city65', low, t); own.from = t;
+  low.connect(g); g.connect(e.out); g.connect(wet).connect(e.echo); own = press(kind === 'van65' ? 'other' : HORN[kind] ? kind : 'city65', low, t); own.from = t;
 }
 // What people call out, in the language of the place: "drivers" shout from their cars, "people" on foot only mutter.
 // Each file is many short recordings in a row, sounds/<language>-<who>. See sounds/SOURCES.md.

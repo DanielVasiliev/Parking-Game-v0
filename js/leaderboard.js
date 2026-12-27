@@ -4,7 +4,7 @@
 // Public addresses, not secrets. With "url" empty the game runs without a leaderboard and shows nothing of it.
 // The service answers only to "site", so other copies of the game hide the leaderboard too.
 // "board" is this version of the route. Change it here and in server/worker.js when the route or the scoring changes.
-const SERVICE = { site: 'danielvasiliev.github.io', url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-2' }, ...window.SCORE_SERVICE };
+const SERVICE = { site: 'danielvasiliev.github.io', url: 'https://parking-scores.parking-game-v0.workers.dev', sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci', boards: { home: 'home-2', delivery: 'delivery-1' }, ...window.SCORE_SERVICE };
 const SAY = { name: 'Use 2 to 16 letters or numbers for the nickname, and keep it friendly.', human: 'The check that you are a person did not go through. Try again.', ticket: 'This drive is too old to post. Drive again and post right after.', run: 'This result was not accepted.', slow: 'Too many tries. Wait a minute and try again.' };
 let me = { player: '', name: '' }, ticket = null, posting = 0;
 try { me = { ...me, ...JSON.parse(localStorage.getItem('parking-board')||'{}') }; } catch {}
@@ -55,9 +55,9 @@ function offer(card, id, run) {
 }
 
 // The top 10 by itself, opened from the start screen.
-async function show(card, id) {
+async function show(card, id, title) {
   const spot = el('div', {}, el('p', { className: 'note', textContent: 'Loading…' })), back = el('button', { textContent: 'Back' }); back.dataset.do = 'menu';
-  card.replaceChildren(el('h1', { textContent: 'Top 10' }), spot, el('div', { className: 'acts' }, back));
+  card.replaceChildren(el('h1', { textContent: 'Top 10' }), el('p', { textContent: title||'' }), spot, el('div', { className: 'acts' }, back));
   try { spot.replaceChildren(list((await ask('/top?board='+SERVICE.boards[id])).top)); } catch (x) { spot.replaceChildren(el('p', { textContent: said(x) })); }
 }
 window.Leaderboard = { on, start, offer, show };

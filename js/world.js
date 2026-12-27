@@ -186,12 +186,17 @@ function* steps(city, weather, time, wkey) {
   const signal = on => { for (const n in lamps) for (const m of lamps[n]) m.material.color.set(COL[n][on === n ? 0 : 1]); };
 
   // ---------- the parking bay
-  const sketch = new Skin, B = def.bay, line = (u, f, w, l, a) => { const c = Math.cos(B.heading), s = Math.sin(B.heading), x = B.x+u*c+f*s, z = B.z+u*s-f*c, n = up(x, z), A = B.heading+a, C = Math.cos(A), S = Math.sin(A), q = [[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]].map(([i, j]) => { const X = x+i*C+j*S, Z = z+i*S-j*C; return [X, city.smooth(X, Z)+.035, Z]; }); sketch.quad(...q, n, white); };
-  for (let f = -B.length/2+.35; f < B.length/2; f += .78) for (const u of [-B.width/2, B.width/2]) line(u, f, .09, .5, 0);
-  for (let u = -B.width/2+.2; u < B.width/2; u += .6) for (const f of [-B.length/2, B.length/2]) line(u, f, .09, .4, Math.PI/2);
-  const bayMat = new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, side: T.DoubleSide }), bay = sketch.mesh(bayMat, false); root.add(bay);
-  const fill = new Skin; { const c = Math.cos(B.heading), s = Math.sin(B.heading); for (let i = 0; i < 6; i++) { const q = [[-1,i],[1,i],[1,i+1],[-1,i+1]].map(([u, k]) => { const U = u*B.width/2, f = -B.length/2+B.length*k/6, X = B.x+U*c+f*s, Z = B.z+U*s-f*c; return [X, city.smooth(X, Z)+.03, Z]; }); fill.quad(...q, [0,1,0], white); } }
-  const fillMat = new T.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: .15, side: T.DoubleSide, depthWrite: false }); root.add(fill.mesh(fillMat, false));
+  const bayMat = new T.MeshBasicMaterial({ color: '#ffe08a', transparent: true, side: T.DoubleSide }), fillMat = new T.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: .15, side: T.DoubleSide, depthWrite: false }); let marks = [];
+  // Drawn anew when the player takes on another job.
+  function outline(B) {
+    for (const m of marks) { root.remove(m); m.geometry.dispose(); }
+    const sketch = new Skin, fill = new Skin, line = (u, f, w, l, a) => { const c = Math.cos(B.heading), s = Math.sin(B.heading), x = B.x+u*c+f*s, z = B.z+u*s-f*c, n = up(x, z), A = B.heading+a, C = Math.cos(A), S = Math.sin(A), q = [[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]].map(([i, j]) => { const X = x+i*C+j*S, Z = z+i*S-j*C; return [X, city.smooth(X, Z)+.035, Z]; }); sketch.quad(...q, n, white); };
+    for (let f = -B.length/2+.35; f < B.length/2; f += .78) for (const u of [-B.width/2, B.width/2]) line(u, f, .09, .5, 0);
+    for (let u = -B.width/2+.2; u < B.width/2; u += .6) for (const f of [-B.length/2, B.length/2]) line(u, f, .09, .4, Math.PI/2);
+    { const c = Math.cos(B.heading), s = Math.sin(B.heading); for (let i = 0; i < 6; i++) { const q = [[-1,i],[1,i],[1,i+1],[-1,i+1]].map(([u, k]) => { const U = u*B.width/2, f = -B.length/2+B.length*k/6, X = B.x+U*c+f*s, Z = B.z+U*s-f*c; return [X, city.smooth(X, Z)+.03, Z]; }); fill.quad(...q, [0,1,0], white); } }
+    marks = [sketch.mesh(bayMat, false), fill.mesh(fillMat, false)]; root.add(...marks);
+  }
+  outline(def.bay);
 
   // ---------- light and sky
   const grey = { clear: 0, fog: .75, rain: .8, snow: .6 }[wkey], haze = dark ? '#1a2032' : { fog: '#d2cabb', rain: '#99999a', snow: '#dad9d6', clear: time.low }[wkey];
@@ -231,7 +236,7 @@ function* steps(city, weather, time, wkey) {
   yield .95; const sight = Sight.make(city); yield .96; sight.add([...root.children.filter(o => o !== trade && !arches.some(a => a.root === o)), ...trade.children]);
   Surface.uniforms.uLamps.value.forEach(v => v.set(0, 0, 0, 0));
   const entries = Street.doors(root, trade, homes);
-  return { root, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  return { root, mark: outline, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
