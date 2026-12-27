@@ -62,6 +62,10 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/bests.js        # which of your runs are kept as your best
+<<<<<<< HEAD
+    node test/signals.js      # who blinks when, and that a bend in the street is not a turn
+=======
+>>>>>>> origin/main
     node test/horn.js         # what your horn does to people and to other drivers
 
 All of them at once: `sh test/all.sh`
@@ -100,6 +104,7 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 | `js/cars.js` | cars, weather and times of day |
 | `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
 | `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
+| `js/signals.js` | turn signals: when a car blinks, and the relay |
 | `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
 | `js/world.js`, `js/facade.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
 | `js/surface.js`, `js/post.js` | materials, light and the film look |

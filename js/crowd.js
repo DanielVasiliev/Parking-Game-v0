@@ -153,7 +153,7 @@ function view(traffic, city, dark) {
     hidden = (x, z) => Math.hypot(x-eye.x, z-eye.z) > 75 || !sees(x, z);
     for (const p of traffic.people) draw(p, p.doll ? p.doll.pose : Doll.standing(p, city), eye, p.pose === 'sit' && (p.state === 'stay' || p.sit > .4) || p.mount > .5);
     for (const r of riders) {
-      const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn, dt, r.m.g.visible && Math.hypot(o.x-eye.x, o.z-eye.z) < 34, r.a.steer); continue; } r.g.visible = sees(o.x, o.z);
+      const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn, dt, r.m.g.visible && Math.hypot(o.x-eye.x, o.z-eye.z) < 34, r.a.steer); r.m.signal(dt, r.a.gone || r.a.wait || !r.m.g.visible ? 0 : Signals.due(r.a.line, r.a.s, o.hz)); continue; } r.g.visible = sees(o.x, o.z);
       if (r.a.gone && o.gone) { // the machine falls over
         if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); } else { const k = o.gone, e = Math.exp(-k.t*3); k.t += dt; const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ'); }
         continue;
