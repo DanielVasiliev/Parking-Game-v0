@@ -11,7 +11,7 @@ function scooter(k, p, level = 0) { const m = CarModel.scooter(level); if (m) re
    k.disc(0, .2, -.6, .2, .09, '#18181a', 'x').disc(0, .2, .55, .2, .1, '#18181a', 'x').box(0, .3, 0, .3, .06, .75, p.paint).box(0, .6, -.42, .42, .62, .05, p.paint).box(0, .48, .5, .4, .4, .62, p.paint).box(0, .74, .42, .27, .1, .62, '#3a2a20').box(0, .98, -.42, .6, .035, .035, '#b9bcc0').disc(0, .96, -.48, .08, .08, '#e8e2cc').box(0, .33, -.6, .16, .16, .34, p.paint); }
 
 function build(city, weather, time, wkey) {
-  let clearDots = () => {};
+  let clearDots = () => {}, pits = () => {};
   const root = new T.Group, def = city.def, rnd = city.random(def.seed), snow = wkey === 'snow', wet = wkey === 'rain', dark = !!time.dark;
   const made = (what, c) => { c.what = Surface.WHAT[what]; return c; }, darker = (c, k) => { const d = c.clone().multiplyScalar(k); d.what = c.what; return d; }; const pick = a => a[Math.floor(rnd()*a.length)], col = (h, v = 0) => new T.Color(h).offsetHSL((rnd()-.5)*.012, 0, (rnd()-.5)*v);
   const lit = [], anim = [], props = [], shops = [];
@@ -25,15 +25,15 @@ function build(city, weather, time, wkey) {
     asphalt: surface('asphalt', 'ground', { color: new T.Color(.62, .6, .57), roughness: .9 }, 1.2, { floor: true }),
     gravel: surface('gravel', 'ground', { color: new T.Color(.60, .55, .47), roughness: 1 }, 1.2, { floor: true, loose: true })
   };
-  const [x0, z0, x1, z1] = def.bounds, G = {}; for (const k in ground) G[k] = new Skin;
+  const [x0, z0, x1, z1] = def.bounds, TILE = 40, tiles = new Map, G = (k, x, z) => { const id = k+' '+Math.floor(x/TILE)+' '+Math.floor(z/TILE); if (!tiles.has(id)) tiles.set(id, { k, skin: new Skin }); return tiles.get(id).skin; }; // in pieces, so that streets out of sight are not drawn
   const white = new T.Color('#fff'), up = (x, z) => { const e = .5, a = (city.smooth(x+e, z)-city.smooth(x-e, z))/(2*e), b = (city.smooth(x, z+e)-city.smooth(x, z-e))/(2*e), l = Math.hypot(a, 1, b); return [-a/l, 1/l, -b/l]; };
   const patch = (skin, a, b, c, d, lift = 0, size = SIZE.cobble) => { const at = ([x, z]) => [x, city.smooth(x, z)+lift, z], o = skin.p.length/3; for (const q of [a, b, c, d]) { skin.p.push(...at(q)); skin.n.push(...up(...q)); skin.c.push(1, 1, 1); skin.s.push(1, q[2] ?? 0); skin.t.push(q[0]/size, q[1]/size); } skin.i.push(o, o+1, o+2, o, o+2, o+3); };
   for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++) {
     if ([[-1,-1],[2,-1],[2,2],[-1,2]].every(([i, j]) => city.inside(x+i, z+j))) continue;
-    const kind = city.zone(x+.5, z+.5) === 'asphalt' ? 'asphalt' : 'cobble'; patch(G[kind], [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
+    const kind = city.floor(x+.5, z+.5); patch(G(kind, x, z), [x, z], [x, z+1], [x+1, z+1], [x+1, z], 0, SIZE[kind]);
   }
-  for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G.gravel, ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
-  for (const k in ground) { const m = G[k].mesh(ground[k]); m.castShadow = false; root.add(m); }
+  for (const s of def.surfaces) if (s.r) { const n = 26, ring = [0,.5,.8,1].map((f, k) => Array.from({ length: n }, (_, i) => { const a = i/n*Math.PI*2, w = f*(k === 3 ? 1.08+.18*city.noise(Math.cos(a)*3+9, Math.sin(a)*3+s.x) : 1); return [s.x+Math.cos(a)*s.r[0]*w, s.z+Math.sin(a)*s.r[1]*w, k === 3 ? 1 : k === 2 ? .45 : 0]; })); for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) patch(G('gravel', s.x, s.z), ring[k][i], ring[k][(i+1)%n], ring[k+1][(i+1)%n], ring[k+1][i], .018, SIZE.gravel); }
+  for (const { k, skin } of tiles.values()) { const m = skin.mesh(ground[k]); m.castShadow = false; root.add(m); }
 
   // ---------- sidewalks: worn slabs with a stone kerb
   const slab = new Skin, kerb = new Skin, kc = [made('stone', col('#a69e8f')), made('stone', col('#90887a'))];
@@ -77,23 +77,26 @@ function build(city, weather, time, wkey) {
         for (let q = 0; q <= 4; q++) for (let i = 0; i <= n; i++) { const a = i/n*Math.PI*2, R = q/4*r*1.35, X = x+Math.cos(a)*R, Z = z+Math.sin(a)*R; pond.p.push(X, level(X, Z), Z); pond.n.push(0, 1, 0); pond.c.push(...tint); pond.s.push(1, 0); pond.t.push(X, Z); if (q && i) { const e = o+q*(n+1)+i, f = e-n-1; pond.i.push(f-1, e, e-1, f-1, f, e); } } }
       for (let i = 0; i < 16; i++) { const a = rnd()*6.3, R = r*Surface.ragged(a, x)*(i < 6 ? .3+rnd()*.5 : 1.08+rnd()*rnd()*.8), X = x+Math.cos(a)*R, Z = z+Math.sin(a)*R, w = (i < 6 ? .025 : .018)+rnd()*.04; k.box(X, city.smooth(X, Z)+w*.2-(i < 6 ? .03+deep*.7 : 0), Z, w*1.2, w*.8, w, snow ? '#b9bcbd' : pick(['#4c4a47','#5a544b','#3b3835']), rnd()*3); }
     }
-    Surface.uniforms.uHoles.value.forEach((v, i) => { const h = def.holes[i]; h ? v.set(h[0], h[1], h[2], h[4] && !snow ? 1 : 0) : v.set(0, 0, -1, 0); });
+    let hx = 1e9, hz = 1e9; pits = (x, z) => { if (Math.hypot(x-hx, z-hz) < 4) return; hx = x; hz = z; const near = def.holes.map(h => [Math.hypot(h[0]-x, h[1]-z), h]).sort((a, b) => a[0]-b[0]); Surface.uniforms.uHoles.value.forEach((v, i) => { const h = near[i]?.[1]; h ? v.set(h[0], h[1], h[2], h[4] && !snow ? 1 : 0) : v.set(0, 0, -1, 0); }); }; // the ground shader cuts six at a time: the nearest
     const b = bowl.mesh(earth); b.castShadow = false; root.add(b); if (pond.i.length) { const q = pond.mesh(Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, map: M.gravel, roughness: .08, transparent: true, depthWrite: false, side: T.DoubleSide }), 'ground', { skin: true, floor: true, wet: true, ice: snow, pond: true })); q.castShadow = false; q.renderOrder = -1; Surface.uniforms.uRain.value = wet ? 1 : 0; root.add(q); }
     const m = new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.castShadow = m.receiveShadow = true; root.add(m); }
   const pm = paint.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: wet ? .35 : .85, side: T.DoubleSide })); pm.castShadow = false; root.add(pm);
 
   // ---------- houses
-  const homes = [], green = new Grove(city.random(def.seed+5), snow), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes });
+  const homes = [], green = new Grove(city.random(def.seed+5), snow), plan = [], row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes });
   let sinceLamp = 9;
-  for (const e of city.walls) {
+  const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, inside = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => inside(...e.a) && inside(...e.b); });
+  for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
     let s = .05; const end = e.len-.05, own = (def.shops||[]).map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
-    while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; row.house(e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
+    while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; plan.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
   }
-  const trade = shops.length ? Shops.build(shops, dark, city.random) : new T.Group; root.add(trade);
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
   const skins = { wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
-    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.meshes(skins)) root.add(m);
+    pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.all(plan, skins)) root.add(m);
+  const trade = new T.Group, streets = new Map; trade.userData.leaves = []; for (const s of shops) { const id = Math.floor(s.p[0]/50)+' '+Math.floor(s.p[2]/50); if (!streets.has(id)) streets.set(id, []); streets.get(id).push(s); } // neighbours share their meshes
+  for (const list of streets.values()) { const g = Shops.build(list, dark, city.random); trade.userData.leaves.push(...g.userData.leaves); trade.add(...g.children); } root.add(trade);
   const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
+  for (const l of def.landmarks||[]) root.add(...Landmark.build({ city, dark, lit, materials: skins }, l).children);
 
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
@@ -109,7 +112,7 @@ function build(city, weather, time, wkey) {
     bicycle(k, p) { for (const z of [-.54, .54]) { k.add(new T.TorusGeometry(.32, .017, 6, 24), '#201e1c', new T.Matrix4().makeRotationY(Math.PI/2).setPosition(0, .34, z)); for (let i = 0; i < 6; i++) k.add(new T.BoxGeometry(.005, .62, .005), '#a8a8a2', Shops.M(0, .34, z, i*Math.PI/6)); k.disc(0, .34, z, .03, .08, '#8f8f88', 'x', 8); } const bar = (y0, z0, y1, z1) => k.add(new T.CylinderGeometry(.016, .016, Math.hypot(y1-y0, z1-z0), 6), p.paint, Shops.M(0, (y0+y1)/2, (z0+z1)/2, Math.atan2(z1-z0, y1-y0))); bar(.34, -.54, .9, -.38); bar(.86, -.4, .32, .06); bar(.82, -.38, .82, .22); bar(.32, .06, .92, .26); bar(.34, .54, .32, .06); bar(.34, .54, .82, .22); k.box(0, .96, .27, .15, .06, .25, '#4a2c1c').box(0, .98, -.38, .5, .025, .025, '#a8a8a2').box(.24, .98, -.32, .03, .03, .12, '#2a211c').box(-.24, .98, -.32, .03, .03, .12, '#2a211c').disc(.04, .32, .06, .09, .02, '#77766f', 'x', 12); },
     bench(k) { for (let i = 0; i < 3; i++) k.box(0, .45, -.14+i*.13, 1.5, .035, .11, '#7d5a36').box(0, .62+i*.13, .2+i*.02, 1.5, .1, .03, '#7d5a36'); for (const x of [-.6, .6]) k.box(x, .22, -.12, .05, .44, .05, '#2f302c').box(x, .45, .2, .05, .9, .05, '#2f302c'); },
     bin(k) { k.add(new T.CylinderGeometry(.2, .16, .66, 12), '#77807a', Shops.M(0, .35, 0)); k.disc(0, .69, 0, .215, .04, '#8d958e', 'y', 12).disc(0, .74, 0, .03, .06, '#5d645f', 'y', 6); },
-    ...Street.make,
+    ...Street.make, ...Goods.make,
     basin(k) { k.disc(0, .5, 0, .17, 1, '#4a5049', 'y', 12).disc(0, 1.03, 0, .2, .06, '#4a5049', 'y', 12).add(new T.SphereGeometry(.16, 12, 6, 0, 6.3, 0, 1.6), '#4a5049', Shops.M(0, 1.05, 0)); k.add(new T.CylinderGeometry(.018, .018, .2, 6), '#8d8264', Shops.M(0, .84, .24, 1.2)); k.disc(0, .02, .3, .24, .06, '#a0957f', 'y', 14).disc(0, .055, .3, .15, .01, '#4b5a5c', 'y', 12); },
     cat(k, p) { const c = p.paint||'#4a4640', b = (x, y, z, r, sx, sy, sz) => Shops.ball(k, x, y, z, r, c, sx, sy, sz, 2); b(0, .1, .02, .12, .9, .8, 1.6); b(0, .16, -.2, .068, 1, 1, 1); for (const s of [-1, 1]) { k.add(new T.ConeGeometry(.022, .05, 4), c, Shops.M(s*.035, .235, -.2)); b(s*.05, .035, -.15, .03, 1, .8, 2.4); } b(.1, .035, .17, .022, 1.2, 1, 5); },
     fountain(k) { // a moulded basin on two steps, a baluster and an upper bowl
@@ -145,7 +148,7 @@ function build(city, weather, time, wkey) {
   }
   root.add(...green.meshes());
   // Dark where things stand on the ground, so nothing seems to float.
-  { const FEET = { barrier: [[-.47,0,.12,.5],[.47,0,.12,.5],[0,0,1.4,.5]], warning: [[0,0,.6,.5]], barrow: [[0,-.6,.12,.3],[0,0,.7,1.3]], sand: [[0,0,2.3,2]], stones: [[0,0,1.3,1.2]], pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bed: [[0,0,4.5,4.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
+  { const FEET = { ...Goods.FEET, barrier: [[-.47,0,.12,.5],[.47,0,.12,.5],[0,0,1.4,.5]], warning: [[0,0,.6,.5]], barrow: [[0,-.6,.12,.3],[0,0,.7,1.3]], sand: [[0,0,2.3,2]], stones: [[0,0,1.3,1.2]], pot: [[0,0,.62,.62]], table: [[0,0,.55,.55],[0,0,1.1,1.1]], chair: [[-.2,-.2,.16,.16],[.2,-.2,.16,.16],[-.2,.2,.16,.16],[.2,.2,.16,.16],[0,0,.7,.7]], fountain: [[0,0,4.3,4.3]], tree: [[0,0,1.5,1.5]], bed: [[0,0,4.5,4.5]], bollard: [[0,0,.5,.5]], bin: [[0,0,.66,.66]], basin: [[0,0,.62,.62]], bicycle: [[0,-.54,.14,.5],[0,.54,.14,.5],[0,0,.4,1.9]], scooter: [[0,-.62,.2,.5],[0,.6,.2,.5],[0,0,.75,1.9]], crate: [[0,0,.85,.68]], board: [[0,0,.75,.6]], bench: [[-.62,0,.3,.6],[.62,0,.3,.6],[0,0,1.8,.8]], pole: [[0,0,.4,.4]] }, list = [];
     for (const q of props) { const p = q.p, h = p.heading||0, c = Math.cos(h), s = Math.sin(h); q.dots = [list.length, 0]; for (const [x, z, w, l] of FEET[p.type]||[]) { const X = p.x+x*c-z*s, Z = p.z+x*s+z*c; list.push([X, [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i, j]) => { const a = i*w/2, b = j*l/2, gx = X+a*c-b*s, gz = Z+a*s+b*c; return (Math.hypot(w, l) > 1.2 ? city.smooth(gx, gz)+Math.max(0, city.ground(X, Z)-city.smooth(X, Z)) : city.ground(X, Z)+(city.smooth(gx, gz)-city.smooth(X, Z)))+.012; }), Z, w, l, h]); } q.dots[1] = list.length; }
     const m = Surface.touches(list, .62), P = m.geometry.attributes.position; root.add(m); clearDots = q => { if (!q.dots) return; for (let i = q.dots[0]*4; i < q.dots[1]*4; i++) P.setY(i, -50); P.needsUpdate = true; q.dots = null; }; }
 
@@ -204,7 +207,7 @@ function build(city, weather, time, wkey) {
   return { root, signal, entries, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
-      sight.look(cam.x, cam.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
+      sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof
       Surface.uniforms.uClock.value = Leaves.wind.uAir.value = t; for (const f of anim) f(t); dome.position.copy(cam);
       sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(sunDir, 80); fallers?.(t, cam); splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
       if (spots.length) { const near = lit.map(l => [Math.hypot(l.p[0]-focus.x, l.p[2]-focus.z), l]).sort((a, b) => a[0]-b[0]); if (wet) Surface.uniforms.uLamps.value.forEach((v, i) => { const l = near[i]; l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46-l[0])/12))) : v.set(0, 0, 0, 0); }); spots.forEach((s, i) => { const l = near[i][1]; s.position.set(...l.p); s.position.x += l.n[0]*.25; s.position.z += l.n[2]*.25; s.intensity = 16*Math.min(1, Math.max(0, (34-near[i][0])/10)); }); }

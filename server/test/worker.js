@@ -18,15 +18,15 @@ for (const s of read('../schema.sql').replace(/^--.*$/gm, '').split(';')) if (s.
 let ip = 0, tokens = 0;
 const call = async (path, body, { origin = ORIGIN, from = `10.0.0.${++ip}` } = {}) => { const r = await mf.dispatchFetch('https://scores.test'+path, { method: body ? 'POST' : 'GET', headers: { Origin: origin, 'CF-Connecting-IP': from }, body: body && (typeof body === 'string' ? body : JSON.stringify(body)) }); return { status: r.status, headers: r.headers, ...(await r.json()) }; };
 const ticket = (player, ago = 90, board = 'home-1', key = KEY) => { const b = `${board}|${player}|${Date.now()-ago*1000}`; return `${b}|${createHmac('sha256', key).update(b).digest('hex')}`; };
-const run = (player, extra = {}) => ({ ticket: ticket(player), name: 'Anna', parts: { park: 38, clean: 30, time: 20, smooth: 9 }, time: 28.4, car: 'city65', weather: 'clear', light: 'sunset', human: `ok${++tokens}`, ...extra });
+const run = (player, extra = {}) => ({ ticket: ticket(player), name: 'Anna', parts: { park: 38, clean: 30, time: 20, smooth: 9 }, time: 58.4, car: 'city65', weather: 'clear', light: 'sunset', human: `ok${++tokens}`, ...extra });
 const refused = async (what, body, status, code, o) => { const r = await call('/score', body, o); assert.deepEqual([r.status, r.error], [status, code], what); };
 const A = randomUUID(), B = randomUUID();
 try {
   // a ticket from the service itself, and the order of the list
   const s = await call('/start', { board: 'home-1', player: A }); assert.equal(s.status, 200); assert.equal(s.headers.get('access-control-allow-origin'), ORIGIN);
   await refused('faster than the real clock', run(A, { ticket: s.ticket }), 422, 'run');
-  let r = await call('/score', run(A)); assert.deepEqual([r.status, r.rank, r.best], [200, 1, { score: 97, time: 28.4 }]);
-  r = await call('/score', run(B, { name: '  Bjørn  O. ', time: 27 })); assert.equal(r.rank, 1); assert.deepEqual(r.top.map(x => x.name), ['Bjørn O.', 'Anna']);
+  let r = await call('/score', run(A)); assert.deepEqual([r.status, r.rank, r.best], [200, 1, { score: 97, time: 58.4 }]);
+  r = await call('/score', run(B, { name: '  Bjørn  O. ', time: 57 })); assert.equal(r.rank, 1); assert.deepEqual(r.top.map(x => x.name), ['Bjørn O.', 'Anna']);
   assert.ok(!JSON.stringify(r.top).includes(B), 'player ids stay private');
   // a worse run keeps the best score but takes the new name, a better one replaces it
   r = await call('/score', run(A, { name: 'Anna B', parts: { park: 20, clean: 10, time: 20, smooth: 5 } })); assert.deepEqual([r.best.score, r.rank, r.top[1].name, r.top.length], [97, 2, 'Anna B', 2]);
@@ -38,7 +38,7 @@ try {
   await refused('no ticket', run(A, { ticket: null }), 400, 'ticket');
   await refused('unknown board', run(A, { ticket: ticket(A, 90, 'constructor') }), 404, 'board');
   await refused('impossible time', run(A, { time: 5 }), 422, 'run');
-  await refused('time points that do not fit', run(A, { time: 50 }), 422, 'run');
+  await refused('time points that do not fit', run(A, { time: 80 }), 422, 'run');
   for (const parts of [{ park: 41, clean: 30, time: 20, smooth: 9 }, { park: 0, clean: 30, time: 20, smooth: 9 }, { park: 30.5, clean: 30, time: 20, smooth: 9 }, { park: 30, clean: 30, time: 20 }, null]) await refused('parts', run(A, { parts }), 422, 'run');
   await refused('car', run(A, { car: 'tank' }), 422, 'run');
   for (const name of ['', 'x', 'a'.repeat(17), '<b>hi</b>', 'a\u202Eb', '...', 'sh1t', null]) await refused(`name ${name}`, run(A, { name }), 422, 'name');
@@ -55,6 +55,6 @@ try {
   let last; for (let i = 0; i < 25; i++) last = await call('/start', { board: 'home-1', player: A }, { from: '10.9.9.9' }); assert.equal(last.status, 429);
   // the service and the game agree on the points for time
   const sc = SCENARIOS[0], at = { x: sc.bay.x, z: sc.bay.z }, car = { heading: sc.bay.heading, corners: () => [[at.x, at.z], [at.x, at.z], [at.x, at.z], [at.x, at.z]] };
-  for (const time of [20, 30.1, 37.77, 44.25, 59.9, 80, 299]) { const g = Score.score({ finished: true, hits: [], rough: 0, walkTime: 0, scared: 0, time }, car, sc), q = await call('/score', run(randomUUID(), { parts: g.parts, time, ticket: ticket(A, 400) })); assert.equal(q.status, 200, `the game's own result at ${time} s`); }
+  for (const time of [40, 60.1, 67.77, 74.25, 89.9, 110, 599]) { const g = Score.score({ finished: true, hits: [], rough: 0, walkTime: 0, scared: 0, time }, car, sc), q = await call('/score', run(randomUUID(), { parts: g.parts, time, ticket: ticket(A, 700) })); assert.equal(q.status, 200, `the game's own result at ${time} s`); }
   console.log('Score service: all checks passed');
 } finally { await mf.dispose(); }

@@ -15,7 +15,7 @@ let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok
     for (let t = 0; t < limit; t += dt*3) { run.time = t; const n = performance.now(); traffic.step(dt*3, car, run); slow = Math.max(slow, performance.now()-n);
       traffic.riders.forEach((r, i) => { if (r.trip > 150) done[i] = 1; }); if (t < 110 && Math.round(t/dt/3)%30 === 0) { const live = traffic.riders.filter(r => r.spec); for (const r of live) for (const o of city.obstacles) if (o !== r.o && o.kind === 'car' && Math.hypot(o.x-r.o.x, o.z-r.o.z) < 5) { const q = Physics.touch(Physics.boxCorners(o), o.a, Physics.boxCorners(r.o), r.o.a); if (q && q.depth > .12) { touch++; worst = `${r.way} ${r.o.x.toFixed(1)},${r.o.z.toFixed(1)} ${q.depth.toFixed(2)}`; } } } }
     const left = traffic.riders.filter((r, i) => !done[i] && r.spec); check(!left.length && touch < 3, `${name}: ${traffic.riders.filter(r => r.spec).length-left.length} of ${traffic.riders.filter(r => r.spec).length} cars got through in ${limit} s, touching ${touch} ${worst}, slowest step ${slow.toFixed(1)} ms ${left.map(r => `[${r.way} at ${r.o.x.toFixed(1)},${r.o.z.toFixed(1)} v ${r.v.toFixed(1)} ${r.free ? 'free off '+r.free.off+' room '+r.free.room.toFixed(1) : 'jam '+(r.jam||0).toFixed(1)}]`).join(' ')}`); city.loose.free(); };
-  jam('player parked in the bay', () => [70, -89.2, Math.PI/2], 70);
+  jam('player parked in the bay', () => [sc.city.bay.x, sc.city.bay.z, sc.city.bay.heading], 70);
   jam('player stopped across the intersection', () => [.6, -9.8, .5], 240);
   jam('player stopped in the alley', () => [.9, -33, .1], 240);
   jam('player sideways in the far street', () => [29.5, -54.1, 1.9], 110);
