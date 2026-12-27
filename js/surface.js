@@ -28,7 +28,7 @@ const noise = (() => {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
 
-const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uSnowy: { value: 0 }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+const uniforms = { uNoise: { value: noise }, uSky: { value: dot(255, 255, 255) }, uArea: { value: new T.Vector4(0, 0, 1, 1) }, uBounce: { value: new T.Color(1, 1, 1) }, uMirrorSky: { value: new T.Color(.7, .75, .8) }, uMirrorWall: { value: new T.Color(.4, .3, .2) }, uDetailA: { value: null }, uDetailB: { value: null }, uHoles: { value: Array.from({ length: 6 }, () => new T.Vector4(0, 0, -1, 0)) }, uSnowy: { value: 0 }, uClock: { value: 0 }, uRain: { value: 0 }, uStir: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uLamps: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
 // The ragged outline of a pothole, as a share of its radius. The shader below uses the same formula.
 const ragged = (a, x) => 1+.13*Math.sin(a*3+x)+.08*Math.sin(a*5+x*1.7)+.05*Math.sin(a*9+x*3);
 
@@ -78,6 +78,19 @@ vec3 street(vec3 from, vec3 dir, float soft) {
   return mix(mix(uMirrorWall, vec3(dot(uMirrorWall, vec3(.33))), .35)*mix(vec3(1.2, 1.05, .85), vec3(1.05, .8, .68), smoothstep(.35, .65, tone))*(.75+.5*tone)*(1.-.22*pane*(1.-soft))*1.45, uMirrorSky*1.15, over);
 }
 #endif
+#ifdef POND
+uniform float uClock, uRain; uniform vec4 uStir[4]; // where wheels went in: place, moment, strength
+vec3 ripples(vec2 at) {
+  vec2 tilt = (texture2D(uNoise, at*.55+uClock*vec2(.021, .013)).rg-.5)*.05+(texture2D(uNoise, at*1.7-uClock*vec2(.03, .041)).gb-.5)*.03;
+  #ifdef ICE
+  tilt = (texture2D(uNoise, at*.8).rg-.5)*.09;
+  #else
+  for (int i = 0; i < 4; i++) { vec2 q = at-uStir[i].xy; float d = length(q), age = uClock-uStir[i].z; if (age < 4.) tilt += q/max(d, .02)*sin(d*48.-age*17.)*uStir[i].w*.32*exp(-age*1.3)*smoothstep(0., .12, age*.9-d); }
+  if (uRain > .5) for (int i = 0; i < 3; i++) { float k = float(i)*7.3, beat = uClock*1.7+float(i)*.37; vec2 cell = floor(at*4.+k), q = fract(at*4.+k)-.5+.5*(texture2D(uNoise, (cell+floor(beat)*3.)*.0371).rg-.5); float d = length(q), life = fract(beat); tilt += q/max(d, .03)*sin((d-life*.5)*50.)*.22*(1.-life)*smoothstep(.09, .0, abs(d-life*.45)); }
+  #endif
+  return normalize(vec3(tilt.x, 1., tilt.y));
+}
+#endif
 #ifdef WALL
 uniform sampler2D uPeel, uBrick, uPeelRelief, uBrickRelief;
 #endif
@@ -124,11 +137,11 @@ const ROOM = `vec3 room; float lampOn = vColor.r;
 diffuseColor.rgb = room*(1.-lampOn);`;
 const WEATHERED = `
   #if defined(FLOOR) && !defined(POND)
-  for (int i = 0; i < 6; i++) { vec4 h = uHoles[i]; vec2 q = vPlace.xz-h.xy; float r = length(q); if (h.z > 0. && r < h.z*1.5) { float a = atan(q.y, q.x), edge = h.z*(1.+.13*sin(a*3.+h.x)+.08*sin(a*5.+h.x*1.7)+.05*sin(a*9.+h.x*3.)); 
+  for (int i = 0; i < 6; i++) { vec4 h = uHoles[i]; vec2 q = vPlace.xz-h.xy; float r = length(q); if (h.z > 0. && r < h.z*2.4) { float a = atan(q.y, q.x), edge = h.z*(1.+.13*sin(a*3.+h.x)+.08*sin(a*5.+h.x*1.7)+.05*sin(a*9.+h.x*3.)); 
     #if defined(RELIEF) && defined(USE_NORMALMAP)
     edge *= 1.18-.34*texture2D(normalMap, vNormalMapUv).b;
     #endif
-    if (r < edge) discard; diffuseColor.rgb *= mix(.62, 1., smoothstep(edge, edge*1.3, r)); } }
+    if (r < edge) discard; diffuseColor.rgb *= mix(.62, 1., smoothstep(edge, edge*1.3, r)); if (h.w > .5) diffuseColor.rgb *= mix(.6, 1., smoothstep(edge*1.15, edge*1.9, r+(fine-.5)*.35+(patches.b-.5)*.5)); } } // damp stones round a puddle
   #endif
   #if defined(RELIEF) && defined(USE_NORMALMAP)
   vec4 relief = texture2D(normalMap, vNormalMapUv); float high = relief.b;
@@ -224,17 +237,31 @@ reflectedLight.indirectDiffuse *= mix(uBounce, vec3(1.), open)*close; reflectedL
 #endif
 #if defined(WET) && !defined(WALL)
 #ifdef FLOOR
-{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, normalize(mix(up, vec3(0., 1., 0.), .45+.5*pool))); ray.y = abs(ray.y);
+{ vec3 eye = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix), ray = reflect(eye, normalize(mix(up, vec3(0., 1., 0.), .45+.5*pool)));
+#ifdef POND
+ray = reflect(eye, ripples(vPlace.xz));
+#endif
+ray.y = abs(ray.y);
 float glance = pow(1.-clamp(-eye.y, 0., 1.), 4.); vec3 seen = street(vPlace, ray, 1.-pool); // a lamp draws out into a long streak
 for (int i = 0; i < 6; i++) if (uLamps[i].w > 0.) { vec3 to = uLamps[i].xyz-vPlace; float far = length(to); to /= far; vec2 a = normalize(ray.xz), b = normalize(to.xz); float aside = 1.-dot(a, b), rise = abs(ray.y-to.y); float wide = mix(.012, .0016, pool); seen += vec3(1., .62, .3)*uLamps[i].w*exp(-aside/wide)*exp(-rise*rise/mix(.06, .012, pool))*mix(2.2, 5., pool); }
-reflectedLight.indirectSpecular = seen*level*mix(.05+.5*glance*(.35+.65*high), .1+.85*glance, pool); }
+reflectedLight.indirectSpecular = seen*level*mix(.05+.5*glance*(.35+.65*high), .1+.85*glance, pool);
+#ifdef POND
+glance = pow(1.-clamp(-eye.y, 0., 1.), 2.2); reflectedLight.indirectSpecular = seen*(.12+.88*glance);
+  #ifdef ICE
+diffuseColor.a = .62+.3*glance;
+  #else
+diffuseColor.a = .5+.5*glance;
+  #endif
+reflectedLight.indirectSpecular /= diffuseColor.a;
+#endif
+}
 #endif
 #endif
 }`);
 };
 // kind: wall, ground, plain (vertex colours only) or car. Options: skin (mesh made by Skin), floor, snow, wet.
 function shade(m, kind = 'car', o = {}) {
-  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet', 'dust', 'loose', 'pond']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
+  const flags = { [kind === 'wall' ? 'WALL' : 'OTHER']: '' }; for (const k of ['skin', 'floor', 'snow', 'wet', 'dust', 'loose', 'pond', 'ice']) if (o[k]) flags[k.toUpperCase()] = ''; if (quality.relief) flags.RELIEF = '';
   m.defines = { ...m.defines, ...flags }; m.onBeforeCompile = patch(kind, o); m.customProgramCacheKey = () => kind+Object.keys(flags)+(o.settle ? 'settle' : ''); return m;
 }
 

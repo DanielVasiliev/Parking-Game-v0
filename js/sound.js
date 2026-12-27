@@ -10,7 +10,7 @@ function start() {
     const osc = (type, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = vol; o.connect(g); o.start(); return { o, g }; };
     const low = ac.createBiquadFilter(), eng = ac.createGain(); low.type = 'lowpass'; low.frequency.value = 400; eng.gain.value = 0; low.connect(eng).connect(out);
     const a = osc('sawtooth', .5), b = osc('square', .28), c = osc('sawtooth', .2); for (const x of [a, b, c]) x.g.connect(low);
-    e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1) };
+    e = { out, low, eng, a, b, c, squeal: noise('bandpass', 950, 6), road: noise('lowpass', 210, .7), rain: noise('highpass', 2600, .3), knock: noise('lowpass', 380, 1), water: noise('bandpass', 1500, .6) };
     const hall = ac.createBuffer(2, ac.sampleRate*.9, ac.sampleRate); for (let k = 0; k < 2; k++) { const h = hall.getChannelData(k); for (let i = 0; i < h.length; i++) { const t = i/ac.sampleRate; h[i] = t < .012 ? 0 : (Math.random()*2-1)*Math.exp(-t*7)*.5; } for (const [t, v] of [[.017, .7], [.031, .5], [.049, .4], [.078, .25]]) h[Math.floor((t+k*.003)*ac.sampleRate)] += v; }
     e.echo = ac.createConvolver(); e.echo.buffer = hall; const wet = ac.createGain(); wet.gain.value = .8; e.echo.connect(wet).connect(out);
   } catch { ac = null; }
@@ -22,6 +22,8 @@ function update(car, wet) {
   set(e.squeal.g.gain, Math.min(.09, Math.max(0, slip-1.4)*.03)*(wet ? .35 : 1)); set(e.squeal.b.frequency, 760+slip*40); set(e.road.g.gain, Math.min(.32, v*.03*(car.wheels[0].surface === 'asphalt' ? .35 : 1))); set(e.rain.g.gain, wet ? .035 : 0);
 }
 function knock(power) { if (!e) return; const g = e.knock.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.min(.9, .2+power*.18), t); g.exponentialRampToValueAtTime(.001, t+.28); }
+// A wheel through a puddle: a short wet slap that darkens as the drops fall back.
+function splash(power) { if (!e) return; const g = e.water.g.gain, f = e.water.b.frequency, t = ac.currentTime, v = Math.min(.3, .05+power*.035); for (const p of [g, f]) p.cancelScheduledValues(t); g.setValueAtTime(.001, t); g.exponentialRampToValueAtTime(v, t+.03); g.exponentialRampToValueAtTime(v*.3, t+.18); g.exponentialRampToValueAtTime(.001, t+.55); f.setValueAtTime(2600, t); f.exponentialRampToValueAtTime(700, t+.5); }
 // ---------- the street around the car: every sound has a place, fades with distance and echoes off the walls
 const ear = { x: 0, z: 0, a: 0 }; let words = null, spoke = -9;
 function listen(camera) { const m = camera.matrixWorld.elements; ear.x = m[12]; ear.z = m[14]; ear.a = Math.atan2(-m[8], m[10]); }
@@ -49,5 +51,5 @@ async function learn(language) {
   await Promise.all(Object.keys(LOUD).map(async who => { try { const file = `sounds/${language}-${who}`, list = await (await fetch(file+'.json')).json(), sound = await ac.decodeAudioData(await (await fetch(file+'.mp3')).arrayBuffer()); all[who] = { list, sound, past: [] }; } catch (x) { console.warn('No voices:', x); } })); if (tongue === language) words = all;
 }
 function quiet() { if (e) for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) set(g, 0); }
-window.Sound = { start, update, knock, horn, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
+window.Sound = { start, update, knock, splash, horn, say, learn, listen, quiet, set on(v) { on = v; if (e) e.out.gain.value = v ? 1 : 0; } };
 })();

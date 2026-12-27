@@ -38,6 +38,7 @@ function makeCity(def, weather) {
     return h+most;
   }
   const bump = (x, z) => holes.some(o => Math.hypot(x-o[0], z-o[1]) < o[2]*.8) ? 2 : drains.some(d => Math.hypot(x-d[0], z-d[1]) < .34) ? 1 : 0;
+  const puddle = (x, z) => weather.name !== 'Snow' && holes.some(o => (o[4] || weather.name === 'Rain') && Math.hypot(x-o[0], z-o[1]) < o[2]*.85); // liquid water under a wheel
   function surface(x, z) {
     if (walkAt(x, z)) return { mu: weather.grip.pavement, type: 'pavement', drag: weather.name === 'Snow' ? .02 : 0 };
     let type = zone(x, z);
@@ -58,7 +59,7 @@ function makeCity(def, weather) {
   const SIZE = { scooter: [.32,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3] };
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p });
-  return { def, weather: weather.name, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, height, surface, obstacles, walls, random, noise };
+  return { def, weather: weather.name, inside, zone, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
 }
 
 const arc = (cx, cz, r, a0, a1, n = 9) => Array.from({ length: n }, (_, i) => { const a = a0+(a1-a0)*i/(n-1); return [cx+r*Math.cos(a), cz+r*Math.sin(a)]; });
@@ -114,7 +115,7 @@ const alleys = {
     { height: .1, wall: [[58.5,-94.81],[85,-95]], kerb: [[59.2,-93.6],[84.6,-93.75]] }
   ],
   surfaces: [{ type: 'asphalt', x0: -52, x1: 122, z0: -15, z1: 42 }, { type: 'gravel', x: 24, z: -53, r: [4.6,2.1] }, { type: 'gravel', x: 47.4, z: -72, r: [1.7,3.4] }],
-  holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08],[12.6,-54.9,.46,.075],[46,-66,.5,.08]], // x, z, radius, depth
+  holes: [[2.3,-10.4,.5,.07],[1.1,-27,.48,.08,1],[12.6,-54.9,.46,.075],[46,-66,.5,.08,1]], // x, z, radius, depth, 1 = holds water in dry weather too
   drains: [[-.6,-11.6],[.95,-20.5],[-.15,-38.5],[17,-53.1],[33,-53.3],[46.1,-76.5],[56,-91.6]], // sewer caps
   parked: [
     { x: -3.6, z: 6, heading: Math.PI, type: 'city65', paint: '#e8e4d6' }, { x: -3.6, z: 11, heading: Math.PI, type: 'city65', paint: '#8c9a7c' }, { x: 3.7, z: 9, heading: 0, type: 'city65', paint: '#7e8f96' },
