@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 83 · Market moved south
+
+- The market stands further south on a longer square, and the main street goes round it in a bow with a line down the middle.
+- An island with four trees, benches and stone posts lies between the street and the stalls.
+- Through traffic stays on the main street now instead of driving round the stalls.
+
 ## 82 · Monastery and wall fountain
 
 - In the west, past the road works, a small old monastery closes the view: a church with a porch of old columns, a brick bell tower and cypresses.

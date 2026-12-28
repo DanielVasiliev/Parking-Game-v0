@@ -233,7 +233,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **15.11 Guard.** Calls people to board, and whistles before the train leaves. **Test:** `station`
 - **15.12 Road works.** A trench with barriers, a warning sign, sand, and two workers. Traffic squeezes past. **Test:** `town`
 - **15.13 Scaffolding.** A house under repair beside the church, with three masons at work by day. **Test:** `bells`
-- **15.14 Main street through the whole map.** Tarred from end to end, past the small western square and the market stalls. It leaves town on both sides and bends out of sight. **Test:** `town`
+- **15.14 Main street through the whole map.** Tarred from end to end, past the small western square and round the market. It leaves town on both sides and bends out of sight. **Test:** `town`
 - **15.15 Western end closed.** Road works with barriers, a steamroller, cement pipes, piles of gravel and two workers by day. No car fits past. **Test:** `town`
 - **15.16 Eastern end closed.** A town bus stands across the street with a car in its side. The drivers argue, a few people watch, nobody is hurt. No car fits past. **Test:** `town`
 - **15.17 Monastery.** Past the road works, where the street bends away: an old church with a porch, a brick bell tower and the monks' house. **Test:** `town`
@@ -254,7 +254,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
 - **16.12 Shops.** 52 shops of 16 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
 - **16.13 Opening doors.** Shop and house doors swing open when people go through.
-- **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth.
+- **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
 - **16.16 Trattoria tables.** Tables, chairs, guests and umbrellas outdoors.
 - **16.17 Street furniture.** Benches, bins, pots, bicycles, carts, trees, flower beds, cats and workshop goods.

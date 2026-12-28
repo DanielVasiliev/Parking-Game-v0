@@ -35,9 +35,9 @@ let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok
     check(all.length === 10 && new Set(all.map(b => b.walk)).size >= 8 && apart > 20 && !wrong.length, `${all.length} broken kerbs on ${new Set(all.map(b => b.walk)).size} sidewalks, at least ${apart.toFixed(0)} m apart ${wrong.map(b => [b.x, b.z].join()).join(' ')}`); }
   { // sidewalks: both ends meet a wall, no slit between the slabs and the houses, no kink in the kerb
     const { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear), wall = p => Math.min(...walls.map(e => { const s = Math.min(e.len, Math.max(0, (p[0]-e.a[0])*e.u[0]+(p[1]-e.a[1])*e.u[1])); return Math.hypot(p[0]-e.a[0]-e.u[0]*s, p[1]-e.a[1]-e.u[1]*s); })), wrong = [];
-    for (const w of def.walks.slice(1)) { for (const p of [w.kerb[0], w.kerb.at(-1)]) if (wall(p) > .12) wrong.push(p); for (const p of w.wall) if (!inside(...p)) wrong.push(p); // the first one is the station's platform
+    for (const w of def.walks.slice(1).filter(w => !w.island)) { for (const p of [w.kerb[0], w.kerb.at(-1)]) if (wall(p) > .12) wrong.push(p); for (const p of w.wall) if (!inside(...p)) wrong.push(p); // the first one is the station's platform
       for (let i = 1; i < w.kerb.length-1; i++) { const [a, b, c] = w.kerb.slice(i-1, i+2); if ((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]) < 0) wrong.push(b); } }
-    check(def.walks.length > 15 && !wrong.length, `${def.walks.length-1} sidewalks start and end at a wall ${wrong.map(p => p.map(v => v.toFixed(0)).join()).join(' ')}`); }
+    check(def.walks.length > 15 && !wrong.length, `${def.walks.filter(w => !w.island).length-1} sidewalks start and end at a wall ${wrong.map(p => p.map(v => v.toFixed(0)).join()).join(' ')}`); }
   { // courtyards: behind a front, inside the block, clear of shops and of the houses on the other side
     const { Court } = require('../js/court.js'), { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear), wrong = Court.find(def, walls).filter(q => {
       const at = (a, o) => [q.x+q.u[0]*a-q.n[0]*o, q.z+q.u[1]*a-q.n[1]*o], spots = [-Court.WIDE, 0, Court.WIDE].flatMap(a => [Court.DEEP+1, 9, Court.BACK].map(o => at(a, o)));

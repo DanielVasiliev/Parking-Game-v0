@@ -47,7 +47,7 @@ class Chart {
     g.save(); g.translate(X(B.x), Z(B.z)); g.rotate(B.heading); const bw = Math.max(9, B.width*k), bl = Math.max(16, B.length*k); g.fillStyle = '#fff6df'; g.fillRect(-bw/2, -bl/2, bw, bl); g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeStyle = WAY; g.strokeRect(-bw/2, -bl/2, bw, bl); g.restore();
     g.textAlign = 'center'; g.textBaseline = 'middle'; const name = (s, x, z, size) => { g.font = `italic 600 ${size}px Georgia, "Noto Serif", serif`; g.lineWidth = 4; g.strokeStyle = '#efe4cae0'; g.strokeText(s, X(x), Z(z)); g.fillStyle = INK; g.fillText(s, X(x), Z(z)); }, size = clamp(k*4, 11, 17);
     for (const l of this.of.landmarks) if (NAMES[l.kind] && (l.kind !== 'office' || k > 2.6)) { const deep = l.kind === 'church' ? 12 : l.kind === 'station' ? -4 : l.kind === 'mostra' ? -9 : 7; name(NAMES[l.kind], l.x-l.n[0]*deep, l.z-l.n[1]*deep, size); }
-    const m = Plan.squares.mercato; name('Mercato', m.reduce((a, p) => a+p[0], 0)/m.length, 196.5, size);
+    const m = Plan.squares.mercato; name('Mercato', m.reduce((a, p) => a+p[0], 0)/m.length, 206, size);
     // the car
     g.save(); g.translate(X(car.p[0]), Z(car.p[2])); g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fillStyle = '#2f5f8a33'; g.fill(); g.rotate(car.heading); g.beginPath(); g.moveTo(0, -14); g.lineTo(9.5, 11); g.lineTo(0, 6); g.lineTo(-9.5, 11); g.closePath(); g.lineWidth = 4; g.strokeStyle = '#fffaf0'; g.stroke(); g.fillStyle = '#2f5f8a'; g.fill(); g.restore();
   }
