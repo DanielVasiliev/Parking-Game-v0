@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 81 · Main road out of town
+
+- The main street now runs across the whole map, past the small square in the west and past the stalls on the market. It leaves town at both ends and bends out of sight.
+- Road works close the western end: barriers, a steamroller, cement pipes, piles of gravel and two workers.
+- A bus and a car have run into each other at the eastern end and stand across the street. Nobody is hurt, but the drivers have a lot to say.
+- The map shows the new street and where it is closed.
+- People and traffic need less than half the computing time.
+
 ## 80 · Broken curbs
 
 - The curb has broken away in ten places, spread over the whole town. Stones are missing or lean into the street, the slabs behind them are torn, and rubble lies in the gutter.

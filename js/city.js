@@ -86,10 +86,12 @@ function makeCity(def, weather) {
   }
   const MASS = { stall: 95, scooter: 170, /* as much as one with a rider, see SIZE in traffic.js: both kinds take a hit the same way */ pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9, barrier: 13, warning: 8, barrow: 32, tyres: 28, drum: 35, cart: 60 };
   const SIZE = { scooter: [.33,.88], pot: [.24,.24], table: [.42,.42], fountain: [1.25,1.25], bollard: [.14,.14], chair: [.2,.2], crate: [.3,.22], board: [.28,.2], bicycle: [.16,.85], bench: [.75,.22], bin: [.2,.2], basin: [.2,.2], pole: [.09,.09], tree: [.3,.3], bed: [1.6,1.6], barrier: [.62,.17], warning: [.26,.16], barrow: [.3,.62], sand: [.78,.68], stones: [.45,.4], stall: [1.25,.62], tyres: [.34,.34], drum: [.3,.3], timber: [.45,1.3], cart: [.55,.95], pump: [.27,.22] };
+  const BLOCK = { bus: [1.22,4.3], wreck: [.8,2.1], roller: [1.02,2.15], pipes: [1.27,1.1], heap: [.8,.68], tools: [.27,.27] }; // what closes the main street, see js/roadblock.js
   const { Court } = root.Court ? root : require('./court.js'), { Site } = root.Site ? root : require('./site.js'), { Fronts } = root.Fronts ? root : require('./fronts.js'), courts = Court.find(def, walls), sites = Site.find(def, walls);
   Fronts.clear({ def, walls, courts, sites, inside, random }, SIZE);
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p, ...(p.type === 'stall' ? { firm: .9 } : {}) }); // firm: slower than this, in m/s, it stands like a wall
+  for (const q of def.shut||[]) if (BLOCK[q.type]) obstacles.push({ x: q.x, z: q.z, hx: BLOCK[q.type][0]*(q.size||1), hz: BLOCK[q.type][1]*(q.size||1), a: q.heading, kind: q.type });
   for (const q of sites) obstacles.push({ x: q.x+q.n[0]*.75, z: q.z+q.n[1]*.75, hx: .72, hz: q.w/2+.1, a: Math.atan2(q.u[0], -q.u[1]), kind: 'scaffold' });
   return { def, courts, sites, tar, tarred, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, broken, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
 }

@@ -27,7 +27,10 @@ const ways = {
   libri: { via: [J.books, [241,149], [236,130], J.well], wide: 6.8 },
   casa: { via: [J.well, [236,79], [229,56], J.ridge], wide: 6.8 },
   orto: { via: [[293,160], [288,137], J.garden], wide: 6.6 },
-  est: { via: [[316,177], J.line], wide: 7.4 },
+  est: { via: [[316,177], J.line], wide: 10.4, walk: 'lr' },
+  // The main street goes on out of town at both ends and bends away out of sight. Nobody gets that far by car: see "shut" in js/town.js.
+  ponente: { via: [[8,185], [-14,186.4], [-29,190.5], [-40,199], [-45,213], [-44,234]], wide: 10.4, walk: 'lr', out: true },
+  levante: { via: [J.line, [363,173.4], [379,172.4], [391,177.5], [397.5,190], [398,211]], wide: 10.4, walk: 'lr', out: true },
   stazione: { via: [[297,202], [304,235], [297,260], [308,288]], wide: 9, walk: 'lr' },
   tintori: { via: [[270,199], [237,214], [211,238], J.bridge, J.wool], wide: 6.6 },
   ponte: { via: [J.corner, [189,209], J.bridge, [180,262], [180,276], J.dock], wide: 7 },
@@ -83,5 +86,5 @@ const dents = [
   if (kind === 'back') shape = [[-a/2,-1],[a/2,-1],[a/2-.1,b],[-a/2,b*.93]]; else if (kind === 'yard') shape = [[-1.6,-1],[1.6,-1],[1.6,1.9],[3.9*k,1.9],[3.6*k,7.4],[-3.3*k,7.9],[-3.5*k,2.1],[-1.6*k,1.9]].map(([s, o], j) => j === 0 || j === 1 ? [s*k, o] : j === 2 ? [1.6*k, o] : [s, o]);
   else { line = curve([[0,-1],[0,2.4],[.5*a,4.8],[2.4*a,6.9],[5.4*a,7.9],[9*a,7.3]]); shape = [...beside(line, -.575), ...beside(line, .575).reverse()]; }
   return { way, t, kind, shape: shape.map(P), mid: P(kind === 'yard' ? [0, 4.8] : [0, 1]), at: (s, o) => P([s, o]), u: c.u }; });
-root.Plan = { J, ways, steps, squares, yard, dents, landmarks, trades, path, on, bounds: [-46, 4, 366, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
+root.Plan = { J, ways, steps, squares, yard, dents, landmarks, trades, path, on, bounds: [-70, 4, 420, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
 })(typeof module === 'undefined' ? window : module.exports);

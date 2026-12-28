@@ -169,7 +169,7 @@ function* steps(city, weather, time, wkey) {
   for (const q of city.sites) root.add(Site.build({ city, dark, snow, wet, stuff }, q));
   root.add(...Street.signs(Signs.place(city, lit.filter(l => !l.shop)), city, stuff));
   const rnd2 = city.random(def.seed+31); { const t = Street.trench(city, earth, snow); if (t) root.add(t); } for (const f of def.flags||[]) { const g = Street.flag(city, f, stuff, rnd2); if (g) { root.add(g); if (!anim.includes(Water.breeze)) anim.push(Water.breeze); } }
-  yield .86; let n = 0;
+  yield .86; root.add(...Roadblock.build(city, { dark, stuff, crumple, rnd: city.random(def.seed+67), noise: city.noise })); let n = 0;
   for (const p of def.props) { if (++n%12 === 0) yield .86+.07*n/def.props.length;
     if (p.type === 'line') { // washing across the alley
       const up = p.high||5.4, y = city.smooth(p.a[0], p.a[1])+up, L = Math.hypot(p.b[0]-p.a[0], p.b[1]-p.a[1]), g = new T.Group; g.position.set(p.a[0], y, p.a[1]); g.rotation.y = -Math.atan2(p.b[1]-p.a[1], p.b[0]-p.a[0]);
