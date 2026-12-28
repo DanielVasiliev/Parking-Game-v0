@@ -19,9 +19,11 @@
     run: 'This result was not accepted.',
     slow: 'Too many tries. Wait a minute and try again.',
   };
-  let me = { player: '', name: '' };
+  // Who plays on this device. "best" is the best saved run on each board.
+  let me = { player: '', name: '', best: {} };
   let ticket = null;
   let posting = 0;
+  let unsaved = null; // the last result, until it is saved or given up
   try {
     me = { ...me, ...JSON.parse(localStorage.getItem('parking-board') || '{}') };
   } catch {}
@@ -103,6 +105,7 @@
   // is posted.
   function start(id) {
     ticket = null;
+    unsaved = null;
     if (!on(id)) {
       return;
     }
@@ -154,6 +157,19 @@
     );
   }
 
+  const isBetter = (a, b) => a.score > b.score || (a.score === b.score && a.time < b.time);
+
+  /** The place this result would take in the top 10, or null if it would not get in. */
+  async function placeOf(board, result) {
+    if (me.best[board] && !isBetter(result, me.best[board])) {
+      return null;
+    }
+
+    const { top } = await ask(`/top?board=${board}`);
+    const place = top.filter((entry) => !isBetter(result, entry)).length + 1;
+    return place <= 10 ? place : null;
+  }
+
   // Under the result: nickname, Post, and then the list with the player's place.
   function offer(card, id, run) {
     if (!on(id) || !run.total) {
@@ -161,6 +177,7 @@
     }
 
     const mine = ++posting;
+    const board = SERVICE.boards[id];
     const drive = ticket;
     const name = el('input', {
       type: 'text',
@@ -220,7 +237,9 @@
         }
 
         me.name = nick;
+        me.best[board] = { score: a.best.score, time: a.best.time };
         keep();
+        unsaved = null;
         part.replaceChildren(
           el('p', {
             textContent:
@@ -237,6 +256,85 @@
       }
     });
     card.querySelector('.acts').before(part);
+    unsaved = {
+      part,
+      button: go,
+      total: run.total,
+      place: placeOf(board, { score: run.total, time: run.time }).catch(() => null),
+    };
+  }
+
+  /**
+   * Called when the player wants to go on from the result. If a top 10 score would be lost, asks
+   * first, with the same nickname form as under the result. "goOn" runs once the score is saved or
+   * given up, and never if the player closes the question to stay.
+   */
+  async function leave(goOn) {
+    if (!unsaved) {
+      goOn();
+      return;
+    }
+
+    const result = unsaved;
+    const tooLong = new Promise((resolve) => setTimeout(resolve, 2000, null));
+    const place = await Promise.race([result.place, tooLong]);
+    if (result !== unsaved || document.querySelector('dialog[open]')) {
+      return; // saved meanwhile, or tapped twice
+    }
+
+    if (!place) {
+      unsaved = null;
+      goOn();
+      return;
+    }
+
+    askBeforeLeaving(result, place, goOn);
+  }
+
+  function askBeforeLeaving({ part, button, total }, place, goOn) {
+    const home = el('span'); // marks where the form goes back to if the player stays
+    const giveUp = el('button', { textContent: 'Leave without saving' });
+    const question = el(
+      'dialog',
+      { className: 'unsaved' },
+      el('h2', { textContent: "Your score isn't saved yet" }),
+      el('p', { textContent: `${total} points would be number ${place} in the top 10.` }),
+    );
+    part.before(home);
+    question.append(part, el('div', { className: 'acts' }, giveUp));
+    question.setAttribute('aria-label', "Your score isn't saved yet");
+    button.textContent = 'Save';
+
+    let going = false;
+    giveUp.addEventListener('click', () => {
+      going = true;
+      unsaved = null;
+      question.close();
+    });
+    question.addEventListener('click', (e) => {
+      if (e.target === question) {
+        question.close(); // a tap beside the question: stay
+      }
+    });
+    question.addEventListener('close', () => {
+      button.textContent = 'Post score';
+      home.replaceWith(part);
+      question.remove();
+      if (going || !unsaved) {
+        goOn();
+      }
+    });
+    // Once it is saved, the form shows the list, and there is nothing left to give up.
+    new MutationObserver(() => {
+      if (!unsaved) {
+        giveUp.textContent = 'Continue';
+        giveUp.className = 'go';
+        question.querySelector('h2').textContent = 'Your score is saved';
+        question.querySelector('h2 + p')?.remove();
+      }
+    }).observe(part, { childList: true });
+    document.body.append(question);
+    question.showModal();
   }
 
   // The top 10 by itself, opened from the start screen.
@@ -257,5 +355,5 @@
     }
   }
 
-  window.Leaderboard = { on, start, offer, show };
+  window.Leaderboard = { on, start, offer, leave, show };
 })();

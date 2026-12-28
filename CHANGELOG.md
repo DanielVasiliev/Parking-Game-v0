@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 90 · Unsaved scores ask first
+
+- When you tap "Again" or "Change setup" with a top 10 score that is not saved, the game asks: "Your score isn't saved yet". The nickname box is right there, with "Save" and "Leave without saving".
+- A tap beside the question takes you back to your result.
+- The game remembers the nickname on your phone for the next time, as before.
+
 ## 89 · One step per line
 
 - The code is laid out in the usual way: one statement per line, lines of up to 100 characters, comments above what they describe. The programs that run on the graphics card and the tools are laid out too.

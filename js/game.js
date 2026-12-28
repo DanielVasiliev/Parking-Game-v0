@@ -1186,13 +1186,15 @@
       menu();
       change();
     } else if (b.dataset.do === 'menu') {
-      menu();
-      change();
+      Leaderboard.leave(() => {
+        menu();
+        change();
+      });
     } else if (b.dataset.do === 'top') {
       Leaderboard.show($('card'), sc.id, sc.title);
     } else {
       Sound.start();
-      change(go);
+      Leaderboard.leave(() => change(go));
     }
   });
 
