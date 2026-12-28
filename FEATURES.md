@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 253 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 256 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (90 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (93 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -18,7 +18,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (4)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (15)
+13. [People on foot](#13-people-on-foot) (18)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (29)
@@ -208,6 +208,9 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.13 Outdoor seats and rain.** Nobody chooses a bench or a café seat in rain and snow.
 - **13.14 People coming home.** Now and then somebody near your way opens a house door inwards, goes in and shuts it. **Test:** `comings`
 - **13.15 People going out.** Others step out of a house, shut the door and walk to a shop. **Test:** `comings`
+- **13.16 Washing taken in.** Now and then a woman opens her window and takes the washing off the line, piece by piece. **Test:** `sills`
+- **13.17 Flowers watered.** Another waters the box outside her window with a tin can. **Test:** `sills`
+- **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut. **Test:** `sills`
 
 ## 14. Other traffic
 

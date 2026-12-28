@@ -21,7 +21,7 @@ class Skin { // quads with colour, texture coordinates and a soft shade by heigh
   mesh(mat, shadow = true) {
     const g = new T.BufferGeometry, half = a => { const o = new Uint16Array(a.length); for (let i = 0; i < o.length; i++) o[i] = T.DataUtils.toHalfFloat(a[i]); return o; }, small = new Int8Array(this.n.length); for (let i = 0; i < small.length; i++) small[i] = Math.round(this.n[i]*127); // a whole town of this is a lot of memory, so only places and texture coordinates are kept in full
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.BufferAttribute(small, 3, true)); g.setAttribute('color', new T.Float16BufferAttribute(half(this.c), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.t, 2)); g.setAttribute('shade', new T.Float16BufferAttribute(half(this.s), 2));
-    if (this.w.length*3 === this.p.length) g.setAttribute('stuff', new T.Uint8BufferAttribute(this.w, 1)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m;
+    if (this.w.length*3 === this.p.length) g.setAttribute('stuff', new T.Uint8BufferAttribute(this.w, 1)); g.setIndex(this.i); const m = this.made = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = shadow; return m;
   }
 }
 
@@ -31,7 +31,7 @@ const mixed = (what, c) => { c.what = Surface.WHAT[what]; return c; };
 
 // k: { city, rnd, dark, snow, lit, shops, leaves }. Returns house(edge, from, to, shops) and meshes(materials).
 function builder(k) {
-  const { city, dark, lit, shops, leaves, doors, wash } = k, cells = new Map, ins = Fronts.doors(city);
+  const { city, dark, lit, shops, leaves, doors, wash, sills } = k, cells = new Map, ins = Fronts.doors(city);
   const cellAt = (x, z) => { const id = Math.floor(x/CELL)+','+Math.floor(z/CELL); if (!cells.has(id)) cells.set(id, { wall: new Skin, roof: new Skin, trim: new Skin, pane: new Skin, glow: new Skin }); return cells.get(id); };
 
   // Each house has its own chance, so a change in one never moves the rest of the street. Every part of it ("turn") starts with fresh dice, so a lamp that is on at night never moves a door.
@@ -99,14 +99,16 @@ function builder(k) {
       if (banded) { const b = base+f*tall; box(s0, s1, b-.07, b+.05, 0, .055, stone, trim, 'tbf'); if (rnd() < .5) box(s0, s1, v-.13, v-.07, 0, .035, stone, trim, 'tbf'); }
       for (let i = 0; i < cols; i++) {
         turn(1+f*20+i); if (w < Fronts.NARROW) continue; const c = s0+step*(i+.5), h = { a: c-ww/2, b: c+ww/2, v0: v, v1: v+hh }, on = rnd() < (dark ? .36 : .05), shut = !on && rnd() < .27; holes.push(h); const balcony = !shut && !bare && f === 0 && floors > 1 && w > 5 && i === Math.floor(cols/2) && rnd() < .16+.2*K.rich, rail = !balcony && !shut && !last && !bare && rnd() < K.rail, long = balcony || rail, barred = !long && !site && f === 0 && (bare || rnd() < K.bars); if (long) h.v0 = base+f*tall+.12;
-        reveal(h, .2, wall, tone(shade, .92)); if (shut) front(trim, h.a, h.b, h.v0, h.v1, -.1, new T.Color('#0c0a08')); else casement(h, .19, on, rnd(), long ? two+1 : two);
+        reveal(h, .2, wall, tone(shade, .92)); const mark = [trim, pane].map(skin => ({ skin, part: [skin.i.length] })); if (shut) front(trim, h.a, h.b, h.v0, h.v1, -.1, new T.Color('#0c0a08')); else casement(h, .19, on, rnd(), long ? two+1 : two); for (const b of mark) b.part[1] = b.skin.i.length;
         if (framed) surround(h, .12, .035, !balcony); else { box(h.a-.05, h.b+.05, h.v0-.07, h.v0, 0, .1, stone); } if (hood && !last) { box(h.a-.2, h.b+.2, h.v1+.2, h.v1+.27, 0, .17, stone); box(h.a-.15, h.b+.15, h.v1+.12, h.v1+.2, 0, .1, stone); }
-        const fold = q => Math.PI-(rnd() < .22 ? .5+rnd()*1.15 : .05+rnd()*.13); if (barred) { for (let q = 0; q < 7; q++) { const x = h.a+.06+q*(ww-.12)/6; box(x-.008, x+.008, h.v0-.03, h.v1+.03, .05, .066, iron, trim, 'lrf'); } for (const q of [.12, .5, .88]) { const y = h.v0+(h.v1-h.v0)*q; box(h.a-.03, h.b+.03, y-.012, y+.012, .035, .05, iron, trim, 'tbf'); } }
+        let angles = null, built = null, line = null, kind = shut ? 'open' : 'close'; const fold = q => Math.PI-(rnd() < .22 ? .5+rnd()*1.15 : .05+rnd()*.13); if (barred) { for (let q = 0; q < 7; q++) { const x = h.a+.06+q*(ww-.12)/6; box(x-.008, x+.008, h.v0-.03, h.v1+.03, .05, .066, iron, trim, 'lrf'); } for (const q of [.12, .5, .88]) { const y = h.v0+(h.v1-h.v0)*q; box(h.a-.03, h.b+.03, y-.012, y+.012, .035, .05, iron, trim, 'tbf'); } }
         if (rail) { const a = h.a-.1, b = h.b+.1, o = .17, y = h.v0; box(a-.03, b+.03, y-.09, y, 0, .2, stone); for (let q = 0; q <= 9; q++) { const x = a+(b-a)*q/9; box(x-.007, x+.007, y, y+.95, o-.014, o, iron, trim, 'lrf'); } box(a-.01, b+.01, y+.95, y+.98, 0, o+.012, iron, trim, 'tflrb'); box(a, b, y+.06, y+.08, o-.014, o, iron, trim, 'tf'); }
-        if ((barred || bare) && !shut || last && rnd() < .3 && !shut) { /* small attic windows and those behind bars have none */ } else for (const q of [-1, 1]) shutter(q < 0 ? h.a+.004 : h.b-.004, -q, ww/2-.006, h.v0+.015, h.v1-.01, shut ? (still ? 0 : rnd() < .3 ? .12+rnd()*.3 : 0) : fold(q));
+        if ((barred || bare) && !shut || last && rnd() < .3 && !shut) { /* small attic windows and those behind bars have none */ } else { const part = [trim.i.length]; angles = [-1, 1].map(q => { const open = shut ? (still ? 0 : rnd() < .3 ? .12+rnd()*.3 : 0) : fold(q); shutter(q < 0 ? h.a+.004 : h.b-.004, -q, ww/2-.006, h.v0+.015, h.v1-.01, open); return open; }); part[1] = trim.i.length; built = [{ skin: trim, part }]; }
         if (balcony) { const a = h.a-.45, b = h.b+.45, y = h.v0-.02, o = .72; box(a, b, y-.14, y, 0, o, stone); for (const x of [a+.12, b-.24]) box(x, x+.12, y-.36, y-.14, 0, .42, stone); for (let x = a+.04; x < b; x += .115) box(x-.007, x+.007, y, y+.92, o-.05, o-.036, iron, trim, 'lrf'); for (const x of [a+.03, b-.045]) for (let q = .1; q < o-.05; q += .115) box(x, x+.014, y, y+.92, q, q+.014, iron, trim, 'lrf'); box(a+.02, b-.02, y+.92, y+.95, o-.06, o-.02, iron); for (const x of [a+.02, b-.055]) box(x, x+.035, y+.92, y+.95, 0, o-.03, iron); box(a+.02, b-.02, y+.08, y+.1, o-.052, o-.032, iron); for (let q = 0; q < 14; q++) { const p = at(a+.15+rnd()*(b-a-.3), y+.12+rnd()*.5, o-.14+rnd()*.16); leaves.add(p[0], p[1], p[2], .12+rnd()*.06, pick(['#58794a','#6b8c56']), 'small', 3); } }
-        else if (!shut && !long && !barred && wash && rnd() < K.wash) { const v = h.v0-.2, a = h.a-.32, b = h.b+.32; for (const s of [a, b]) tube([s, v-.02, 0], [s, v, .56], .011, iron, 4); wash.push({ a: at(a, v, .5), b: at(b, v, .5), n: e.n }); for (const o of [.5, .3]) tube([a, v, o], [b, v, o], .004, mixed('cloth', new T.Color('#cfc8b8')), 3); }
-        else if (!shut && !last && !long && !barred && rnd() < K.flowers) flowers(h);
+        else if (!shut && !long && !barred && wash && rnd() < K.wash) { const v = h.v0-.2, a = h.a-.32, b = h.b+.32; for (const s of [a, b]) tube([s, v-.02, 0], [s, v, .56], .011, iron, 4); wash.push(line = { a: at(a, v, .5), b: at(b, v, .5), n: e.n }); kind = 'wash'; for (const o of [.5, .3]) tube([a, v, o], [b, v, o], .004, mixed('cloth', new T.Color('#cfc8b8')), 3); }
+        else if (!shut && !last && !long && !barred && rnd() < K.flowers) { flowers(h); kind = 'water'; }
+        // Windows where somebody can turn up, see sills.js.
+        if (sills && f < 2 && !on && !long && !barred && !last && (kind === 'wash' || kind === 'water' || angles && (shut || angles.every(q => q > 2.9)))) { const p = at(c, h.v0, 0), other = e.u[0]*e.n[1]-e.u[1]*e.n[0] < 0; sills.push({ kind, x: p[0], y: p[1], z: p[2], n: e.n, w: ww, h: hh, bars: two, framed, frame, tint: wood, angles: angles && (other ? [...angles].reverse() : angles), glass: mark.filter(b => b.part[1] > b.part[0]), leaves: built, line }); }
       }
     }
     // ---------- ground floor: arched and plain doors, workshop gates, barred windows

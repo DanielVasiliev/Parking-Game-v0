@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 86 · Women at the windows
+
+- Now and then a woman opens her window and takes in the washing, or waters the flowers outside.
+- Others open their shutters and look down the street, or pull them shut.
+- In rain and snow only the shutters move, and at night they are only closed.
+
 ## 85 · People at house doors
 
 - Now and then somebody opens a house door inwards, goes in and shuts it behind them.
