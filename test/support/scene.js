@@ -263,4 +263,4 @@ async function playScene({ pick, controls: wanted }) {
   return { shapes, moments, pictures, texts, controls, sounds: window.soundLog };
 }
 
-module.exports = { fixChance, playScene };
+export { fixChance, playScene };

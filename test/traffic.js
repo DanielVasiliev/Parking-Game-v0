@@ -1,10 +1,12 @@
 // node test/traffic.js : do people notice the car the way real ones would, and do other cars find
 // their way out of a jam?
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Crash } = require('../js/crash.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

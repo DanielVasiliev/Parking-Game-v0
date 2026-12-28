@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 91 · Folders by subject
+
+- The code is sorted into folders: game, driving, traffic, people, town, scenery, picture and sound. Many files have clearer names.
+- Each file now says at its top which others it uses.
+- Nothing changes in the game.
+
 ## 90 · Unsaved scores ask first
 
 - When you tap "Again" or "Change setup" with a top 10 score that is not saved, the game asks: "Your score isn't saved yet". The nickname box is right there, with "Save" and "Leave without saving".

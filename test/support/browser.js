@@ -2,11 +2,12 @@
 // install` once: Playwright brings the browser, and three.js is served from node_modules so that no
 // internet is needed.
 
-const fs = require('node:fs');
-const http = require('node:http');
-const path = require('node:path');
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { chromium } from 'playwright';
 
-const REPOSITORY = path.join(__dirname, '..', '..');
+const REPOSITORY = path.join(import.meta.dirname, '..', '..');
 const TYPES = {
   '.css': 'text/css',
   '.html': 'text/html',
@@ -51,7 +52,7 @@ function threeFile() {
 }
 
 function launch() {
-  return require('playwright').chromium.launch({ args: SOFTWARE_GRAPHICS });
+  return chromium.launch({ args: SOFTWARE_GRAPHICS });
 }
 
 /**
@@ -104,4 +105,4 @@ async function openGame(browser, url, options = {}) {
   return { page, problems, close: () => context.close() };
 }
 
-module.exports = { REPOSITORY, launch, openGame, serve };
+export { REPOSITORY, launch, openGame, serve };

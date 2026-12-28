@@ -1,11 +1,13 @@
 // node test/people.js : what happens to people who are hit: they fall, the car bounces over whoever
 // lies in its way, and they get up again.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Crash } = require('../js/crash.js');
-const { Doll } = require('../js/doll.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import * as Doll from '../js/people/figure.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

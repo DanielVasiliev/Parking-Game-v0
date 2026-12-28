@@ -1,10 +1,12 @@
 // node test/toasts.js : at the tables with Prosecco the glasses go up, meet in the middle and come
 // down again. Nobody does it in the rain or after the table is hit.
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Doll } = require('../js/doll.js');
-const { Physics } = require('../js/physics.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Physics from '../js/driving/vehicle.js';
+import * as Doll from '../js/people/figure.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const sc = SCENARIOS[0];
 const dt = 1 / 60;
 let bad = 0;

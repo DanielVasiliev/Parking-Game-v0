@@ -1,9 +1,11 @@
 // node test/crash.js : checks what happens to parked cars, pots and scooters after a hit, with the
 // Rapier library.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Crash } = require('../js/crash.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

@@ -1,7 +1,7 @@
 // node test/unsaved-score.js : a top 10 score is not lost when the player drives on without saving it.
 // Plays the real page against a pretend score service.
 
-const { REPOSITORY, launch, openGame, serve } = require('./support/browser.js');
+import { REPOSITORY, launch, openGame, serve } from './support/browser.js';
 
 const SERVICE = 'https://scores.test';
 const START_TIME = 50; // seconds of driving, enough for full time points
@@ -97,7 +97,8 @@ async function testHighScore(browser, url, picture) {
   }
 
   await page.keyboard.press('Escape');
-  check(await page.isVisible('#card .post'), 'closing the question goes back to the result');
+  await page.waitForSelector('#card .post');
+  check(!(await page.$('dialog')), 'closing the question goes back to the result');
   await page.click('#card [data-do="menu"]');
   await page.waitForSelector(question);
   check(true, '"Change setup" asks too');

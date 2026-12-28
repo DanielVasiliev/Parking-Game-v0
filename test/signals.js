@@ -1,9 +1,11 @@
 // node test/signals.js : cars blink before and during a turn into another street, on the right
 // side, and never on a street that only bends.
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic, Line } = require('../js/traffic.js').Traffic;
-const { corners, due, Habit, Relay } = require('../js/signals.js').Signals;
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic, Line } from '../js/traffic/traffic.js';
+import { corners, due, Habit, Relay } from '../js/traffic/turn-signals.js';
+
 const sc = SCENARIOS[0];
 let bad = 0;
 const check = (ok, text) => {

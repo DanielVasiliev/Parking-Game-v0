@@ -1,10 +1,12 @@
 // node test/station.js : the station. People wait until somebody comes by, get in through open
 // doors, the guard whistles, the railcar leaves and comes back, and the next ones stand where the
 // first ones stood.
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { PLAN } = require('../js/railway.js').Railway;
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { PLAN } from '../js/traffic/railway.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {

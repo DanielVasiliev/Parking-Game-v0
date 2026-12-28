@@ -5,18 +5,18 @@
 //     node test/recorded-drives.js            compare with test/recorded/drives.json
 //     node test/recorded-drives.js --record   write a new record, after a change that is meant to alter the drives
 
-const { execFile } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { SCENARIOS, makeCity } = require('../js/city.js').City;
-const { Vehicle } = require('../js/physics.js').Physics;
-const { Pilot } = require('../js/pilot.js');
-const { score } = require('../js/score.js').Score;
-const { Traffic } = require('../js/traffic.js').Traffic;
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import { Vehicle } from '../js/driving/vehicle.js';
+import { score } from '../js/game/score.js';
+import { SCENARIOS, makeCity } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+import { Pilot } from './support/pilot.js';
 
-const RECORD_FILE = path.join(__dirname, 'recorded', 'drives.json');
+const RECORD_FILE = path.join(import.meta.dirname, 'recorded', 'drives.json');
 const TIME_STEP = 1 / 300;
 const LONGEST_DRIVE = 150; // seconds
 const SECONDS_BETWEEN_SAMPLES = 5;
@@ -79,7 +79,7 @@ async function driveAll(names) {
     while (waiting.length) {
       const name = waiting.shift();
       drives[name] = await new Promise((resolve, reject) => {
-        const args = [__filename, '--drive', ...name.split(' ')];
+        const args = [import.meta.filename, '--drive', ...name.split(' ')];
         execFile(process.execPath, args, (error, output) =>
           error ? reject(error) : resolve(JSON.parse(output)),
         );

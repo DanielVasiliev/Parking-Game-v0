@@ -1,10 +1,13 @@
 // node test/rally.js : the rally in front of the bank. They call and answer, walk their ring, hold
 // their poles with both hands, and go back to their places after a car drove through.
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Doll } = require('../js/doll.js');
-const { Physics } = require('../js/physics.js');
+
+import fs from 'node:fs';
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Physics from '../js/driving/vehicle.js';
+import * as Doll from '../js/people/figure.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const sc = SCENARIOS[0];
 const dt = 1 / 60;
 let bad = 0;
@@ -21,7 +24,9 @@ const traffic = new Traffic(city, CARS, city.random(5));
 const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, 0);
 const go = () => traffic.step(dt, car, { go: false, wait: 0, green: 5, time: 0 });
 const all = traffic.rally.list;
-const words = require('../sounds/it-people.json');
+const words = JSON.parse(
+  fs.readFileSync(`${import.meta.dirname}/../sounds/it-people.json`, 'utf8'),
+);
 const hand = (p, pose, b) => {
   const P = Doll.places(pose.root, pose.Q, p.size);
   const d = Doll.turn(pose.Q[b], [0, -0.3 * p.size, 0]);

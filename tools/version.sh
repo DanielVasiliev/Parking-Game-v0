@@ -11,7 +11,7 @@ n=$(git rev-list --count HEAD)
 [ "$1" = next ] && n=$((n+1))
 cat > js/version.js <<END
 window.VERSION = $n; // written by tools/version.sh
-window.fresh = url => url; // on GitHub Pages tools/stamp.py puts another one here
+window.fresh = (url) => url; // on GitHub Pages tools/stamp.py puts another one here
 END
 awk 'NR == FNR { if (/^## [0-9]/ && k < 5) { sub(/^## [0-9]+ · /, ""); list[++k] = $0 } next } /^<!-- latest:/ { print; print ""; for (i = 1; i <= k; i++) print "- " list[i]; print ""; skip = 1; next } /^<!-- \/latest/ { skip = 0 } !skip' CHANGELOG.md README.md > README.new && mv README.new README.md
 w=$((13+${#n}*8)); all=$((52+w)); mid=$((52+w/2))

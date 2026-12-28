@@ -5,13 +5,13 @@
 //     node test/compare.js                  against origin/main
 //     node test/compare.js <branch, tag or commit> [folder for the pictures]
 
-const { execFileSync } = require('node:child_process');
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { REPOSITORY, launch, openGame, serve } = require('./support/browser.js');
-const { fixChance, playScene } = require('./support/scene.js');
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { REPOSITORY, launch, openGame, serve } from './support/browser.js';
+import { fixChance, playScene } from './support/scene.js';
 
 // "controls": 'route' follows the marked way, 'crash' drives straight on at full speed into
 // whatever is there.
@@ -67,6 +67,19 @@ async function recordOnce(browser, version, folder, scene) {
   return recording;
 }
 
+/** The driver for scenes along the route. */
+async function addPilot(page, folder) {
+  const before91 = path.join(folder, 'js/pilot.js');
+  if (fs.existsSync(before91)) {
+    await page.addScriptTag({ path: before91 });
+    return;
+  }
+
+  await page.evaluate(async () => {
+    window.Pilot = (await import('/test/support/pilot.js')).Pilot;
+  });
+}
+
 async function record(browser, folder, scene) {
   const server = await serve(folder);
   const game = await openGame(browser, server.url, {
@@ -74,8 +87,7 @@ async function record(browser, folder, scene) {
     viewport: { width: 600, height: 420 },
   });
   try {
-    // the driver for scenes along the route
-    await game.page.addScriptTag({ path: path.join(folder, 'js/pilot.js') });
+    await addPilot(game.page, folder);
     return { ...(await game.page.evaluate(playScene, scene)), problems: game.problems };
   } finally {
     await game.close();

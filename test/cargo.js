@@ -1,12 +1,14 @@
 // node test/cargo.js : the loose boxes on the three-wheeled pickup slide, but only one can ever
 // fall off, and only when it is thrown about.
-const Crash = require('../js/crash.js').Crash;
-const { Vehicle } = require('../js/physics.js').Physics;
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Pilot } = require('../js/pilot.js');
-const { Cargo } = require('../js/cargo.js');
+
+import * as Cargo from '../js/driving/cargo.js';
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import { Vehicle } from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+import { Pilot } from './support/pilot.js';
+
 const dt = 1 / 300;
 const spec = CARS.truck64;
 const sc = SCENARIOS.find((s) => s.cars.includes('truck64'));
