@@ -187,5 +187,7 @@ class Doll {
     const y = settle(x, z, Q, this.size, g); this.pose = { root: [x, this.k ? y : this.y0+(y-this.y0)*ease(this.t/key.s*2), z], Q };
   }
 }
-root.Doll = { Doll, TOAST, stride, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
+// Any pose: where the pelvis is, which way it faces, and the angles of the joints.
+const posed = (at, face, o) => ({ root: at, Q: spread(mul(heading(face), about(o.tilt||0)), bend(o)) });
+root.Doll = { Doll, posed, grasp, TOAST, stride, mul, about, standing, riding, driving, places, turn, NAMES, PARENT, TALL };
 })(typeof module === 'undefined' ? window : module.exports);

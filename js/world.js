@@ -111,7 +111,7 @@ function* steps(city, weather, time, wkey) {
 
   yield .17;
   // ---------- houses
-  const homes = [], wash = wet || snow ? null : [], green = new Grove(city.random(def.seed+5), snow), plan = Fronts.plan(city), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash });
+  const homes = [], wash = wet || snow ? null : [], sills = [], green = new Grove(city.random(def.seed+5), snow), plan = Fronts.plan(city), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash, sills });
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
   const skins = { wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
     pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.all(plan, skins)) if (m.isMesh) root.add(m); else yield .17+.5*m;
@@ -126,10 +126,10 @@ function* steps(city, weather, time, wkey) {
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
   const stuff = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 'plain', { snow, wet });
   { // washing at the windows, and across the courtyards
-    const own = city.random(def.seed+53), any = a => a[Math.floor(own()*a.length)]; for (const { a, b, n, cord } of wash||[]) { const L = Math.hypot(b[0]-a[0], b[2]-a[2]), g = new T.Group, u = [(b[0]-a[0])/L, (b[2]-a[2])/L], flip = u[0]*n[1]-u[1]*n[0] < 0, from = flip ? b : a; g.position.set(...from); g.rotation.y = -Math.atan2(flip ? -u[1] : u[1], flip ? -u[0] : u[0]);
+    const own = city.random(def.seed+53), any = a => a[Math.floor(own()*a.length)]; for (const line of wash||[]) { const { a, b, n, cord } = line, L = Math.hypot(b[0]-a[0], b[2]-a[2]), g = new T.Group, u = [(b[0]-a[0])/L, (b[2]-a[2])/L], flip = u[0]*n[1]-u[1]*n[0] < 0, from = flip ? b : a; g.position.set(...from); g.rotation.y = -Math.atan2(flip ? -u[1] : u[1], flip ? -u[0] : u[0]);
       if (cord) { const k = new Parts; k.box(L/2, 0, 0, L, .012, .012, '#cfc8b8'); g.add(new T.Mesh(k.geo(), stuff)); }
       for (let s = cord ? .9 : .06+own()*.15; s < L-.3;) { const kind = any(cord ? ['sheet', 'sheet', 'shirt', 'towel'] : ['shirt', 'towel', 'towel', 'socks', 'shirt']), w = Math.min(L-s-.04, kind === 'sheet' ? 1.1+own()*.4 : kind === 'shirt' ? .56 : kind === 'socks' ? .3 : .36+own()*.16); if (w < .25) break; const q = Water.cloth(kind, w, own, any(['#f0ebdf','#e8e2d2','#b9685a','#8398a4','#d3b77e','#efe9db','#7d8c74','#c9a09a'])); q.position.x = s; g.add(q); s += w+.03+own()*(cord ? .5 : .1); }
-      root.add(g); } }
+      line.group = g; root.add(g); } }
   const enamel = Surface.shade(new T.MeshStandardMaterial({ vertexColors: true, roughness: Surface.gloss(.34, .12), metalness: .13, envMapIntensity: Surface.gloss(1, 1.5) }), 'car', { settle: true }); enamel.userData.shiny = true;
   const make = {
     scooter: (k, p) => scooter(k, p),
@@ -249,7 +249,7 @@ function* steps(city, weather, time, wkey) {
   // A stall or crate that lost what was in it is drawn anew, without it.
   const empty = q => { const k = new Parts, leaves = new Leaves(rnd, snow); make[q.p.type](k, q.p, leaves, city.noise, rnd2, true); keep(q); q.m.geometry.dispose(); q.m.geometry = k.geo(); for (const c of q.m.children) c.visible = false; q.bare = true; };
   const keep = q => { if (!q.whole) { q.whole = q.m.geometry; q.m.geometry = q.whole.clone(); } };
-  return { root, mark: outline, signal, entries, rail, bell, doors: homes, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
+  return { root, mark: outline, signal, entries, rail, bell, doors: homes, sills, sees: sight.sees, dome, sun, haze: new T.Color(haze).lerp(low, wkey === 'clear' ? 1 : .1), density: weather.fog, dark, bayMat, fillMat,
     update(t, dt, focus, cam) {
       const yaw = Math.atan2(cam.x-focus.x, cam.z-focus.z);
       sight.look(cam.x, cam.z); pits(focus.x, focus.z); for (const a of arches) a.root.visible = !(cam.y-city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11); // seen from high above, the car must not vanish under the roof

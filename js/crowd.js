@@ -212,5 +212,5 @@ function view(traffic, city, dark) {
 }
 // Somebody who sits on a bench in a train for good: facing -z, feet on the floor at 0.
 function sat(look) { const geo = seated(look, 1, Doll.standing({ x: 0, z: 0, face: 0, state: 'stay', pose: 'sit', look, phase: look, clock: look, pace: 0, jump: 0 }, { ground: () => 0, smooth: () => 0, base: () => 0 })); if (!geo) return null; const m = new T.Mesh(geo, cloth()); m.userData.shared = 'geometry'; return m; }
-window.Crowd = { sat, sex: look => kit?.sex[LOOKS[look%LOOKS.length][0]]||'m', view, load, seated, driver, cloth };
+window.Crowd = { women: () => kit ? LOOKS.flatMap(([k, , duty], i) => kit.sex[k] === 'female' && !duty ? [i] : []) : [], figure: (root, look) => new Figure(root, look, cloth()), sat, sex: look => kit?.sex[LOOKS[look%LOOKS.length][0]]||'m', view, load, seated, driver, cloth };
 })();
