@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 72 · Clear doorways
+
+- Nothing stands in front of a door, gate, shop entrance or courtyard any more: about 60 pots, bins, benches, bicycles, scooters and other things moved aside along the wall.
+- Climbing plants may frame a door, but no longer hang across it.
+- Every house has the same doors and windows by day, by night and in every weather. Snow used to change the houses.
+
 ## 71 · Half the gloss
 
 - Paint, chrome and glass are half as glossy: midway between version 67, which was too matt, and version 70, which was too much.

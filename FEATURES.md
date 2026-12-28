@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 232 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 233 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (74 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (75 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (13)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (13)
-16. [The town](#16-the-town) (20)
+16. [The town](#16-the-town) (21)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (12)
@@ -251,6 +251,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.18 Washing lines.** Cloth hung across alleys and at windows, moving in the wind.
 - **16.19 Flags.** Eight flags on wall poles that move in the wind.
 - **16.20 Road markings.** Stop lines, lane lines and zebra crossings.
+- **16.21 Clear doorways.** Nothing stands in front of a door, gate, shop entrance or courtyard, and climbing plants stay off them. Every house has the same doors in every weather. **Test:** `doors`
 
 ## 17. Weather and time of day
 

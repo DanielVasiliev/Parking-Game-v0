@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Clear doorways
 - Half the gloss
 - Glossier cars and glass
 - List of all features
 - Parked scooters react like ridden ones
-- Reflections and glow
 
 <!-- /latest -->
 
