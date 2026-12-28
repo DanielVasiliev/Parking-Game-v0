@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 237 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 238 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (79 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (80 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -256,6 +256,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.19 Flags.** Eight flags on wall poles that move in the wind.
 - **16.20 Road markings.** Stop lines, lane lines and zebra crossings.
 - **16.21 Clear doorways.** Nothing stands in front of a door, gate, shop entrance or courtyard, and climbing plants stay off them. Every house has the same doors in every weather. **Test:** `doors`
+- **16.22 Newspapers in the wind.** Sixteen lie in the streets. From about 14 km/h a passing car stirs them, and a fast one lifts them. They stay put in rain and are gone in snow. **Test:** `props`
 
 ## 17. Weather and time of day
 
