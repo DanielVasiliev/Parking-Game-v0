@@ -1,55 +1,66 @@
-// The player's own best runs, kept in this browser: one for each car, weather and time of day. A
-// run is { score, time }.
-// raise a scene's number when its route changes, so that old scores are not compared with new
-// ones
-const ROUTE = { home: 3, delivery: 2 };
-const scene = (sc) => sc.id + (ROUTE[sc.id] || 1);
-const slot = (p) => [p.car, p.weather, p.time].join(' ');
-const good = (r) => !!r && Number.isFinite(r.score) && Number.isFinite(r.time) && r.score > 0;
-const beats = (a, b) => !good(b) || a.score > b.score || (a.score === b.score && a.time < b.time);
-const own = (o, k) => (o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined);
+// The player's own best runs, kept in this browser: one for each car, weather and time of day.
+// "settings.bests" holds them as { 'home3': { 'city65 clear noon': { score, time } } }.
 
-function get(save, sc, pick) {
-  const r = own(own(save.bests, scene(sc)), slot(pick));
-  return good(r) ? r : null;
+// Raise a scenario's number when its route changes, so that old scores are not compared with new
+// ones.
+const ROUTE_VERSION = { home: 3, delivery: 2 };
+
+const scenarioKey = (scenario) => scenario.id + (ROUTE_VERSION[scenario.id] || 1);
+const pickKey = ({ car, weather, time }) => [car, weather, time].join(' ');
+
+// The browser's storage may hold anything, so nothing in it is taken for granted.
+const isObject = (value) => !!value && typeof value === 'object';
+const ownValue = (object, key) =>
+  isObject(object) && Object.hasOwn(object, key) ? object[key] : undefined;
+const isRun = (run) =>
+  !!run && Number.isFinite(run.score) && Number.isFinite(run.time) && run.score > 0;
+
+const beats = (run, other) =>
+  !isRun(other) || run.score > other.score || (run.score === other.score && run.time < other.time);
+
+/** The best run with this car, weather and time of day, or null. */
+function get(settings, scenario, pick) {
+  const run = ownValue(ownValue(settings.bests, scenarioKey(scenario)), pickKey(pick));
+  return isRun(run) ? run : null;
 }
 
-// The best run of all in this scene, with the car, weather and time of day it was driven in.
-function top(save, sc) {
-  const all = own(save.bests, scene(sc));
+/** The best run of all in this scenario, with the pick it was driven with, or null. */
+function top(settings, scenario) {
+  const runs = ownValue(settings.bests, scenarioKey(scenario));
   let best = null;
-  if (all && typeof all === 'object') {
-    for (const [k, r] of Object.entries(all)) {
-      if (good(r) && beats(r, best)) {
-        const [car, weather, time] = k.split(' ');
-        best = { score: r.score, time: r.time, pick: { car, weather, time } };
-      }
+  for (const [key, run] of Object.entries(isObject(runs) ? runs : {})) {
+    if (isRun(run) && beats(run, best)) {
+      const [car, weather, time] = key.split(' ');
+      best = { score: run.score, time: run.time, pick: { car, weather, time } };
     }
   }
 
   return best;
 }
 
-// Notes a finished run. Says what it beat: { fresh, before, overall }, where fresh means a new
-// best for these conditions.
-function add(save, sc, pick, run) {
-  const before = get(save, sc, pick);
-  const first = top(save, sc);
-  const fresh = good(run) && beats(run, before);
+/**
+ * Notes a finished run. Says what it beat: "fresh" means a new best with this pick, "before" was
+ * the best with it until now, "overall" means the best with any pick.
+ */
+function add(settings, scenario, pick, run) {
+  const before = get(settings, scenario, pick);
+  const topBefore = top(settings, scenario);
+  const fresh = isRun(run) && beats(run, before);
   if (fresh) {
-    if (!save.bests || typeof save.bests !== 'object') {
-      save.bests = {};
+    if (!isObject(settings.bests)) {
+      settings.bests = {};
     }
 
-    const s = scene(sc);
-    if (!own(save.bests, s) || typeof save.bests[s] !== 'object') {
-      save.bests[s] = {};
+    const key = scenarioKey(scenario);
+    if (!isObject(ownValue(settings.bests, key))) {
+      settings.bests[key] = {};
     }
 
-    save.bests[s][slot(pick)] = { score: run.score, time: Math.round(run.time * 10) / 10 };
+    const time = Math.round(run.time * 10) / 10;
+    settings.bests[key][pickKey(pick)] = { score: run.score, time };
   }
 
-  return { fresh, before, overall: fresh && beats(run, first) };
+  return { fresh, before, overall: fresh && beats(run, topBefore) };
 }
 
 export { get, top, add };

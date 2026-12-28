@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Main game files
 - Folders by subject
 - Unsaved scores ask first
 - One step per line
 - Safety net for a cleanup
-- Longer evolution video
 
 <!-- /latest -->
 
@@ -131,10 +131,10 @@ D1 database: `server/worker.js` and `server/schema.sql`. It keeps each player's 
 is possible: a signed start time, points that fit the driving time, and Turnstile's check for robots. A browser game cannot rule
 out cheating completely. Test it with `cd server && npm install && npm test`.
 
-The service's address and the public Turnstile key are at the top of `js/game/leaderboard.js`. With an empty address the game hides the
+The service's address and the public Turnstile key are at the top of `js/game/score-service.js`. With an empty address the game hides the
 top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Cloudflare and never in this repository.
 **When the route or the scoring changes**, add a new board in `server/worker.js` (with its `par`, `limit` and `fastest` time), put
-the worker online again, then name the new board in `js/game/leaderboard.js`. Old and new scores then stay apart.
+the worker online again, then name the new board in `js/game/score-service.js`. Old and new scores then stay apart.
 
 ## Version number
 
@@ -158,7 +158,7 @@ know nothing of pictures, so the tests can run them without a browser.
 
 | Folder in `js/` | What is in it |
 |---|---|
-| `game/` | the game itself: controls, cameras, menu (`game.js`), the score, your own best runs, the shared top 10, the map behind the map button, the line on the road |
+| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the shared top 10 and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`), what happens after a hit (`crash.js`), loose boxes, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street, turn signals, the railcar |
 | `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |

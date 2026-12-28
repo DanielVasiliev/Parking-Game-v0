@@ -158,12 +158,12 @@ try {
   }
 
   assert.equal(last.status, 429);
-  // the service accepts what the game can give: every scenario, on the board js/game/leaderboard.js
+  // the service accepts what the game can give: every scenario, on the board js/game/score-service.js
   // names, with each of its cars
   const boards = Object.fromEntries(
     [
       .../boards: \{([^}]*)\}/
-        .exec(read('../../js/game/leaderboard.js'))[1]
+        .exec(read('../../js/game/score-service.js'))[1]
         .matchAll(/(\w+): '([\w-]+)'/g),
     ].map((m) => [m[1], m[2]]),
   );

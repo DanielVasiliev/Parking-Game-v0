@@ -1,158 +1,94 @@
-// The shared top 10: asks for a nickname after a drive and talks to the score service in server/.
-// Public addresses, not secrets. With "url" empty the game runs without a leaderboard and shows
-// nothing of it. The service answers only to "site", so other copies of the game hide the
-// leaderboard too. "board" is this version of the route. Change it here and in server/worker.js
-// when the route or the scoring changes.
-const SERVICE = {
-  site: 'danielvasiliev.github.io',
-  url: 'https://parking-scores.parking-game-v0.workers.dev',
-  sitekey: '0x4AAAAAAHEIVdYJOtSJ1Bci',
-  boards: { home: 'home-2', delivery: 'delivery-2' },
-  ...window.SCORE_SERVICE,
-};
-const SAY = {
-  name: 'Use 2 to 16 letters or numbers for the nickname, and keep it friendly.',
-  human: 'The check that you are a person did not go through. Try again.',
-  ticket: 'This drive is too old to post. Drive again and post right after.',
-  run: 'This result was not accepted.',
-  slow: 'Too many tries. Wait a minute and try again.',
-};
-// Who plays on this device. "best" is the best saved run on each board.
-let me = { player: '', name: '', best: {} };
-let ticket = null;
-let posting = 0;
+// The shared top 10 on the cards: asks for a nickname after a drive, shows the list, and asks
+// before a top 10 score is lost. score-service.js talks to the service.
+
+import {
+  PROBLEMS,
+  askTicket,
+  askTop,
+  boardOf,
+  explain,
+  postScore,
+  proveHuman,
+} from './score-service.js';
+
+const KEY = 'parking-board';
+const PLACES = 10;
+
+// Who plays on this device, kept in the browser. "best" is the best saved run on each board.
+const me = { player: '', name: '', best: {}, ...readSaved() };
+let ticket = null; // a promise of the signed start time of this drive
+let latestOffer = 0;
 let unsaved = null; // the last result, until it is saved or given up
-try {
-  me = { ...me, ...JSON.parse(localStorage.getItem('parking-board') || '{}') };
-} catch {}
 
-const keep = () => {
+function readSaved() {
   try {
-    localStorage.setItem('parking-board', JSON.stringify(me));
-  } catch {}
-};
-
-const el = (tag, set = {}, ...inside) => {
-  const e = Object.assign(document.createElement(tag), set);
-  e.append(...inside);
-  return e;
-}; // nicknames only ever go in as text
-
-const on = (id) => !!(SERVICE.url && SERVICE.site === location.hostname && SERVICE.boards[id]);
-
-async function ask(path, body) {
-  let r;
-  let a;
-  try {
-    r = await fetch(SERVICE.url + path, {
-      method: body ? 'POST' : 'GET',
-      body: body && JSON.stringify(body),
-      signal: AbortSignal.timeout(12000),
-    });
-    a = await r.json();
+    return JSON.parse(localStorage.getItem(KEY) || '{}');
   } catch {
-    throw new Error('away');
+    return {};
   }
-
-  if (!r.ok) {
-    throw new Error(a.error);
-  }
-
-  return a;
 }
 
-const said = (e) =>
-  SAY[e.message] || 'The leaderboard cannot be reached right now. Try again in a moment.';
+function saveMe() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(me));
+  } catch {
+    // private browsing: the nickname lasts until the page is closed
+  }
+}
 
-function list(top, rank) {
+/** Makes an element. Nicknames only ever go in as text, never as HTML. */
+function element(tag, settings = {}, ...inside) {
+  const made = Object.assign(document.createElement(tag), settings);
+  made.append(...inside);
+  return made;
+}
+
+/** Whether this scenario has a leaderboard here. */
+const on = (scenarioId) => !!boardOf(scenarioId);
+
+/** The top 10 as a list, with the player's own rank marked. */
+function topList(top, rank) {
   if (!top.length) {
-    return el('p', {
+    return element('p', {
       className: 'note',
       textContent: 'No scores yet. Yours could be the first.',
     });
   }
 
-  const head = el(
-    'div',
-    { className: 'heads' },
-    ...['', 'Name', 'Time', 'Score'].map((t) => el('span', { textContent: t })),
+  const titles = ['', 'Name', 'Time', 'Score'].map((textContent) =>
+    element('span', { textContent }),
   );
+  const head = element('div', { className: 'heads' }, ...titles);
   head.setAttribute('aria-hidden', 'true');
-  return el(
-    'div',
-    { className: 'top' },
-    head,
-    el(
-      'ol',
-      {},
-      ...top.map((r, i) =>
-        el(
-          'li',
-          { className: i + 1 === rank ? 'me' : '' },
-          el('span', { textContent: i + 1 }),
-          el('b', { textContent: r.name }),
-          el('span', { textContent: `${r.time.toFixed(1)} s` }),
-          el('strong', { textContent: r.score }),
-        ),
-      ),
+  const rows = top.map(({ name, score, time }, i) =>
+    element(
+      'li',
+      { className: i + 1 === rank ? 'me' : '' },
+      element('span', { textContent: i + 1 }),
+      element('b', { textContent: name }),
+      element('span', { textContent: `${time.toFixed(1)} s` }),
+      element('strong', { textContent: score }),
     ),
   );
+  return element('div', { className: 'top' }, head, element('ol', {}, ...rows));
 }
 
-// When a drive begins the service hands out a signed start time, which it checks when the result
-// is posted.
-function start(id) {
+/** A drive begins. */
+function start(scenarioId) {
+  const board = boardOf(scenarioId);
   ticket = null;
   unsaved = null;
-  if (!on(id)) {
+  if (!board) {
     return;
   }
 
   if (!me.player) {
     me.player = crypto.randomUUID();
-    keep();
+    saveMe();
   }
 
-  ticket = ask('/start', { board: SERVICE.boards[id], player: me.player }).then((a) => a.ticket);
-  ticket.catch(() => {});
-}
-
-let script;
-const checker = () =>
-  (script ??= new Promise((yes, no) => {
-    const s = el('script', {
-      src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
-      onload: () => yes(window.turnstile),
-      onerror: () => {
-        script = null;
-        s.remove();
-        no(new Error('away'));
-      },
-    });
-    document.head.append(s);
-  }));
-
-async function human(box) {
-  const t = await checker();
-  box.replaceChildren();
-  const spot = el('div');
-  box.append(spot);
-  return new Promise((yes, no) =>
-    t.render(spot, {
-      sitekey: SERVICE.sitekey,
-      action: 'score',
-      theme: 'dark',
-      size: 'flexible',
-      appearance: 'interaction-only',
-      callback: yes,
-      'error-callback': () => {
-        no(new Error('human'));
-        return true;
-      },
-      'timeout-callback': () => no(new Error('human')),
-      'unsupported-callback': () => no(new Error('human')),
-    }),
-  );
+  ticket = askTicket(board, me.player);
+  ticket.catch(() => {}); // told when the score is posted
 }
 
 const isBetter = (a, b) => a.score > b.score || (a.score === b.score && a.time < b.time);
@@ -163,21 +99,14 @@ async function placeOf(board, result) {
     return null;
   }
 
-  const { top } = await ask(`/top?board=${board}`);
+  const top = await askTop(board);
   const place = top.filter((entry) => !isBetter(result, entry)).length + 1;
-  return place <= 10 ? place : null;
+  return place <= PLACES ? place : null;
 }
 
-// Under the result: nickname, Post, and then the list with the player's place.
-function offer(card, id, run) {
-  if (!on(id) || !run.total) {
-    return;
-  }
-
-  const mine = ++posting;
-  const board = SERVICE.boards[id];
-  const drive = ticket;
-  const name = el('input', {
+/** The form under the result: nickname, Post score, and a line that says how it went. */
+function makeForm() {
+  const name = element('input', {
     type: 'text',
     value: me.name,
     maxLength: 16,
@@ -185,81 +114,103 @@ function offer(card, id, run) {
     placeholder: 'Your nickname',
     enterKeyHint: 'send',
   });
-  const go = el('button', { type: 'submit', textContent: 'Post score' });
-  const note = el('p', { className: 'note' });
-  const check = el('div', { className: 'check' });
-  const form = el('form', { className: 'post' }, name, go);
-  const part = el(
+  name.setAttribute('aria-label', 'Nickname for the top 10');
+  const button = element('button', { type: 'submit', textContent: 'Post score' });
+  const form = element('form', { className: 'post' }, name, button);
+  const check = element('div', { className: 'check' }); // for the check that a person is playing
+  const note = element('p', {
+    className: 'note',
+    textContent: 'Everyone can see the nickname, so leave out your real name.',
+  });
+  note.setAttribute('role', 'status');
+  const part = element(
     'section',
     { className: 'board' },
-    el('p', { className: 'call', textContent: 'Join the top 10' }),
+    element('p', { className: 'call', textContent: 'Join the top 10' }),
     form,
     check,
     note,
   );
-  name.setAttribute('aria-label', 'Nickname for the top 10');
-  note.setAttribute('role', 'status');
-  note.textContent = 'Everyone can see the nickname, so leave out your real name.';
-  // the card would take any other button as Drive
-  part.addEventListener('click', (e) => e.stopPropagation());
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (go.disabled) {
+  // The card would take any other button as Drive.
+  part.addEventListener('click', (event) => event.stopPropagation());
+  return { part, form, name, button, check, note };
+}
+
+/** Puts the form on the result card. "result" is what the service needs to know of the run. */
+function offer(card, scenarioId, result) {
+  const board = boardOf(scenarioId);
+  if (!board || !result.total) {
+    return;
+  }
+
+  const thisOffer = ++latestOffer;
+  const thisTicket = ticket;
+  const { part, form, name, button, check, note } = makeForm();
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) {
       return;
     }
 
-    const nick = name.value.trim();
-    if (nick.length < 2) {
-      note.textContent = SAY.name;
+    const nickname = name.value.trim();
+    if (nickname.length < 2) {
+      note.textContent = PROBLEMS.name;
       name.focus();
       return;
     }
 
     name.blur();
-    go.disabled = true;
+    button.disabled = true;
     note.textContent = 'Posting…';
     try {
-      const pass = await drive;
-      const a = await ask('/score', {
-        ticket: pass,
-        name: nick,
-        parts: run.parts,
-        time: run.time,
-        car: run.car,
-        weather: run.weather,
-        light: run.light,
-        human: await human(check),
-      });
-      if (mine !== posting) {
-        return;
+      const answer = await post(result, nickname, thisTicket, check);
+      if (thisOffer === latestOffer) {
+        remember(board, nickname, answer.best);
+        part.replaceChildren(...rankAndList(answer, result.total));
       }
-
-      me.name = nick;
-      me.best[board] = { score: a.best.score, time: a.best.time };
-      keep();
-      unsaved = null;
-      part.replaceChildren(
-        el('p', {
-          textContent:
-            a.best.score > run.total
-              ? `You are number ${a.rank} with your best score, ${a.best.score}.`
-              : `You are number ${a.rank}.`,
-        }),
-        list(a.top, a.rank),
-      );
-    } catch (x) {
+    } catch (error) {
       check.replaceChildren();
-      note.textContent = said(x);
-      go.disabled = false;
+      note.textContent = explain(error);
+      button.disabled = false;
     }
   });
   card.querySelector('.acts').before(part);
   unsaved = {
     part,
-    button: go,
-    total: run.total,
-    place: placeOf(board, { score: run.total, time: run.time }).catch(() => null),
+    button,
+    total: result.total,
+    place: placeOf(board, { score: result.total, time: result.time }).catch(() => null),
   };
+}
+
+async function post(result, name, ticketPromise, checkBox) {
+  const { parts, time, car, weather, light } = result;
+  return postScore({
+    ticket: await ticketPromise,
+    name,
+    parts,
+    time,
+    car,
+    weather,
+    light,
+    human: await proveHuman(checkBox),
+  });
+}
+
+/** The score is saved. */
+function remember(board, name, { score, time }) {
+  me.name = name;
+  me.best[board] = { score, time };
+  saveMe();
+  unsaved = null;
+}
+
+function rankAndList({ rank, best, top }, total) {
+  const isOlderRun = best.score > total;
+  const textContent = isOlderRun
+    ? `You are number ${rank} with your best score, ${best.score}.`
+    : `You are number ${rank}.`;
+  return [element('p', { textContent }), topList(top, rank)];
 }
 
 /**
@@ -290,16 +241,16 @@ async function leave(goOn) {
 }
 
 function askBeforeLeaving({ part, button, total }, place, goOn) {
-  const home = el('span'); // marks where the form goes back to if the player stays
-  const giveUp = el('button', { textContent: 'Leave without saving' });
-  const question = el(
+  const home = element('span'); // marks where the form goes back to if the player stays
+  const giveUp = element('button', { textContent: 'Leave without saving' });
+  const question = element(
     'dialog',
     { className: 'unsaved' },
-    el('h2', { textContent: "Your score isn't saved yet" }),
-    el('p', { textContent: `${total} points would be number ${place} in the top 10.` }),
+    element('h2', { textContent: "Your score isn't saved yet" }),
+    element('p', { textContent: `${total} points would be number ${place} in the top 10.` }),
   );
   part.before(home);
-  question.append(part, el('div', { className: 'acts' }, giveUp));
+  question.append(part, element('div', { className: 'acts' }, giveUp));
   question.setAttribute('aria-label', "Your score isn't saved yet");
   button.textContent = 'Save';
 
@@ -309,8 +260,8 @@ function askBeforeLeaving({ part, button, total }, place, goOn) {
     unsaved = null;
     question.close();
   });
-  question.addEventListener('click', (e) => {
-    if (e.target === question) {
+  question.addEventListener('click', (event) => {
+    if (event.target === question) {
       question.close(); // a tap beside the question: stay
     }
   });
@@ -335,21 +286,22 @@ function askBeforeLeaving({ part, button, total }, place, goOn) {
   question.showModal();
 }
 
-// The top 10 by itself, opened from the start screen.
-async function show(card, id, title) {
-  const spot = el('div', {}, el('p', { className: 'note', textContent: 'Loading…' }));
-  const back = el('button', { textContent: 'Back' });
+/** The top 10 by itself, opened from the start screen. */
+async function show(card, scenarioId, title) {
+  const loading = element('p', { className: 'note', textContent: 'Loading…' });
+  const spot = element('div', {}, loading);
+  const back = element('button', { textContent: 'Back' });
   back.dataset.do = 'menu';
   card.replaceChildren(
-    el('h1', { textContent: 'Top 10' }),
-    el('p', { textContent: title || '' }),
+    element('h1', { textContent: 'Top 10' }),
+    element('p', { textContent: title }),
     spot,
-    el('div', { className: 'acts' }, back),
+    element('div', { className: 'acts' }, back),
   );
   try {
-    spot.replaceChildren(list((await ask('/top?board=' + SERVICE.boards[id])).top));
-  } catch (x) {
-    spot.replaceChildren(el('p', { textContent: said(x) }));
+    spot.replaceChildren(topList(await askTop(boardOf(scenarioId))));
+  } catch (error) {
+    spot.replaceChildren(element('p', { textContent: explain(error) }));
   }
 }
 

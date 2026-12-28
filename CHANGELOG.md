@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 92 · Main game files
+
+- The main file of the game, which held almost everything, is now 14 small files: controls, cameras, instruments, menu and so on.
+- They, the score, the top 10 and the map use plain names, short functions and comments that say why.
+- Nothing changes in the game.
+
 ## 91 · Folders by subject
 
 - The code is sorted into folders: game, driving, traffic, people, town, scenery, picture and sound. Many files have clearer names.

@@ -1,0 +1,384 @@
+// Builds the town for the chosen car, weather and time of day, and puts the car at the red light.
+
+import * as Cargo from '../driving/cargo.js';
+import { CARS, TIMES, WEATHER } from '../driving/cars.js';
+import * as Crash from '../driving/crash.js';
+import { Vehicle } from '../driving/vehicle.js';
+import * as Crowd from '../people/crowd.js';
+import { Temper } from '../people/driver-gestures.js';
+import * as WindowLife from '../people/window-life-view.js';
+import * as CarModel from '../picture/car-model.js';
+import * as Exhaust from '../picture/exhaust.js';
+import * as Reflections from '../picture/reflections.js';
+import * as Splashes from '../picture/splashes.js';
+import * as Newspapers from '../scenery/newspapers.js';
+import * as World from '../scenery/world.js';
+import * as Bells from '../sound/church-bells.js';
+import * as City from '../town/city.js';
+import * as Traffic from '../traffic/traffic.js';
+import * as TurnSignals from '../traffic/turn-signals.js';
+import { applyView, restartCamera } from './camera.js';
+import { resetControls } from './controls.js';
+import { updateDashboard } from './dashboard.js';
+import { draw } from './draw.js';
+import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
+import * as GuideLine from './guide-line.js';
+import { settings } from './settings.js';
+import { clearSkidMarks } from './skid-marks.js';
+import { chooseScenario, game } from './state.js';
+
+const LONGEST_STEP = 28; // milliseconds of building before the loading bar is drawn again
+const LONGEST_SHADER_WAIT = 6000; // milliseconds
+
+const $ = (id) => document.getElementById(id);
+const environmentMaker = new THREE.PMREMGenerator(renderer);
+let environment; // what shiny things mirror: sky, houses, stones
+let streetPicture; // the same in more detail, for the cars
+let builtFor = ''; // the conditions the town that stands there was built for
+let leftovers = []; // functions that free the materials of towns that are gone
+
+/**
+ * Everything from the ground up, in pieces: it stops between two steps, and then says how far it
+ * has come (0 to 1). The houses are only built again when the conditions have changed.
+ */
+function* build() {
+  const { pick } = settings;
+  const conditions = pick.weather + pick.time + levelKey();
+  chooseScenario(pick.car);
+  const { scenario } = game;
+  game.city?.loose?.free();
+  game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
+  if (conditions !== builtFor || game.town?.used) {
+    yield* buildScenery(conditions);
+  }
+
+  if (game.guideLine) {
+    yield 0.98;
+  }
+
+  resetScenery();
+  addTrafficAndPeople();
+  addEffects();
+  addCar();
+  startOver();
+}
+
+function* buildScenery(conditions) {
+  const { pick } = settings;
+  const { city, scenario } = game;
+  if (game.town) {
+    scene.remove(game.town.root);
+    leftovers.push(game.town.dispose());
+    environment?.dispose();
+    streetPicture?.dispose();
+  }
+
+  game.town = null;
+  builtFor = '';
+  yield 0;
+  const town = yield* World.steps(city, WEATHER[pick.weather], TIMES[pick.time], pick.weather);
+  game.town = town;
+  builtFor = conditions;
+  scene.add(town.root);
+  yield 0.97;
+  scene.fog = new THREE.FogExp2(town.haze, town.density);
+  scene.background = town.haze;
+  streetPicture = Reflections.picture(environmentMaker, {
+    dome: town.dome,
+    clear: { clear: 1, snow: 0.2 }[pick.weather] ?? 0,
+    dark: town.dark,
+    wet: pick.weather === 'rain',
+    snow: pick.weather === 'snow',
+  });
+  environment = environmentMaker.fromScene(makeSurroundings(town, pick.weather), 0.03, 1, 1000);
+  scene.environment = environment.texture;
+  if (!game.parkedCars) {
+    game.parkedCars = CarModel.parked(scenario.city.parked, CARS, city);
+    scene.add(game.parkedCars);
+  }
+}
+
+/** What shines also mirrors the street: the sky, a ring of house colours, stones below. */
+function makeSurroundings(town, weather) {
+  const COLUMNS = 24;
+  const ring = new THREE.CylinderGeometry(10, 10, 9, COLUMNS, 3, true);
+  const { position } = ring.attributes;
+  const plaster = ['#c79a62', '#b5745c', '#8d7355', '#d6c8a6', '#5d4c3a'];
+  const colors = [];
+  const color = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const column = Math.round(Math.atan2(position.getX(i), position.getZ(i)) * 3.8);
+    const isFoot = position.getY(i) < -1;
+    const brightness = town.dark ? 0.05 : isFoot ? 0.28 : 0.5;
+    color.set(plaster[((column % 5) + 5) % 5]).multiplyScalar(brightness);
+    colors.push(color.r, color.g, color.b);
+  }
+
+  ring.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const houses = new THREE.Mesh(
+    ring,
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }),
+  );
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(10.5, COLUMNS).rotateX(-Math.PI / 2).translate(0, -1.2, 0),
+    new THREE.MeshBasicMaterial({
+      color: town.dark ? '#0b0c10' : weather === 'snow' ? '#c9ced4' : '#5b564e',
+      toneMapped: false,
+    }),
+  );
+  const sky = new THREE.Mesh(town.dome.geometry, town.dome.material);
+  return new THREE.Scene().add(sky, houses, ground);
+}
+
+/** Puts back in place what the last drive knocked over, opened or moved. */
+function resetScenery() {
+  const { city, parkedCars, scenario, town } = game;
+  town.mark(scenario.bay);
+  Crash.start(city);
+  town.renew(city);
+  parkedCars.follow(city, true);
+  parkedCars.clear();
+  town.entries.close();
+  city.doors = town.doors;
+}
+
+function addTrafficAndPeople() {
+  const { city, town } = game;
+  if (game.crowd) {
+    scene.remove(game.crowd.root);
+    game.crowd.dispose();
+  }
+
+  game.traffic = new Traffic.Traffic(city, CARS);
+  if (town.dark) {
+    game.traffic.people = game.traffic.people.filter((person) => !person.day);
+  }
+
+  game.crowd = Crowd.view(game.traffic, city, town.dark);
+  scene.add(game.crowd.root);
+}
+
+function addEffects() {
+  const { city, scenario, town } = game;
+  const { weather } = settings.pick;
+  const replace = (name, part, meshOf) => {
+    if (game[name]) {
+      scene.remove(meshOf(game[name]));
+      game[name].dispose();
+    }
+
+    game[name] = part();
+    scene.add(meshOf(game[name]));
+  };
+
+  game.windowLife?.dispose();
+  game.windowLife = WindowLife.view(scene, city, town.sills, {
+    wet: weather === 'rain' || weather === 'snow',
+    dark: town.dark,
+  });
+  replace(
+    'exhaust',
+    () => Exhaust.make(weather, town.haze, town.dark),
+    (exhaust) => exhaust.points,
+  );
+  replace(
+    'newspapers',
+    () => Newspapers.make(city, scenario.path, Object.values(scenario.city.traffic.lines), weather),
+    (newspapers) => newspapers.mesh,
+  );
+  replace(
+    'splashes',
+    () => Splashes.make(town, city),
+    (splashes) => splashes.points,
+  );
+  replace(
+    'guideLine',
+    () =>
+      GuideLine.make(
+        city,
+        scenario,
+        game.pathDistances,
+        weather === 'snow' ? '#c9771e' : undefined,
+      ),
+    (guideLine) => guideLine.mesh,
+  );
+}
+
+function addCar() {
+  const { city, scenario, town } = game;
+  const { pick } = settings;
+  const spec = CARS[pick.car];
+  if (game.carModel) {
+    scene.remove(game.carModel.root);
+  }
+
+  const { x, z, heading } = scenario.start;
+  game.car = new Vehicle(spec, city, x, z, heading);
+  game.car.cargo = Cargo.make(spec);
+  const model = CarModel.player(spec);
+  model.lights = town.dark || pick.weather === 'fog' || pick.weather === 'rain';
+  if (model.lights) {
+    model.mats.head.emissiveIntensity = 2.2;
+  }
+
+  if (town.dark) {
+    addHeadlights(model, spec);
+  }
+
+  game.carModel = model;
+  scene.add(model.root);
+}
+
+function addHeadlights(model, spec) {
+  const add = (side, brightness, angle, height, front) => {
+    const light = new THREE.SpotLight('#ffe2a8', brightness, 38, angle, 0.7, 1.5);
+    light.position.set(side * spec.width * 0.32, height, front);
+    light.target.position.set(side * 0.9, -0.5, -14);
+    model.body.add(light, light.target);
+  };
+
+  if (spec.single) {
+    add(0, 95, 0.58, 0.775, -1.75); // one lamp in the middle
+  } else {
+    add(-1, 60, 0.5, 0.62, -1.1);
+    add(1, 60, 0.5, 0.62, -1.1);
+  }
+}
+
+/** Everything a run counts, at zero. */
+const newRun = () => ({
+  time: 0, // seconds since green
+  wait: 0, // seconds at the red light
+  green: 4.2 + Math.random() * 1.4, // when it turns green
+  go: false, // it has turned green
+  isLightGreen: null, // what the light at the start shows after that
+  redLight: false, // drove off before that
+  launched: false, // has touched the pedal
+  scared: 0, // people who had to jump away or were hit
+  struck: 0, // people who were hit
+  hits: [], // walls and things, { speed, t, ... }
+  lost: false, // a box fell off
+  rough: 0, // seconds of hard braking and cornering
+  walkTime: 0, // seconds with a wheel on the sidewalk
+  finished: false, // parked
+  toldToPark: false, // has been told about the P button
+});
+
+function startOver() {
+  const { car, scenario, town } = game;
+  const { traffic: trafficPlan } = scenario.city;
+  const { weather } = settings.pick;
+  clearSkidMarks();
+  game.churchBells = new Bells.Peal(scenario.city);
+  town.bell?.quaternion.identity();
+  game.run = newRun();
+  $('tyres').classList.toggle('three', !!car.spec.single);
+  resetControls();
+  restartCamera();
+  town.signal('red');
+  applyView();
+  const route = Object.assign(new Traffic.Line(scenario.path), { meets: trafficPlan.meets });
+  game.turnSignals = new TurnSignals.Habit(route);
+  game.gestures = new Temper(weather !== 'rain' && weather !== 'snow');
+  game.carModel.update(car, 0, 'D', game.gestures);
+  Reflections.reflect(scene, streetPicture.texture);
+  updateDashboard();
+}
+
+function freeLeftovers() {
+  for (const free of leftovers.splice(0)) {
+    free();
+  }
+}
+
+/** Builds it all in one go. The page stands still meanwhile, so this is only for the tests. */
+function buildAtOnce() {
+  Array.from(build());
+
+  freeLeftovers();
+}
+
+const nextFrame = () =>
+  new Promise((resolve) => {
+    if (document.hidden) {
+      setTimeout(resolve); // a hidden page gets no frames
+    } else {
+      requestAnimationFrame(() => setTimeout(resolve));
+    }
+  });
+
+let latestBuild = 0;
+let whenBuilt = null;
+
+/**
+ * Builds it in small bites with a loading bar, so that the page never stands still. "then" runs
+ * once it is done, just before the first picture. Whoever calls this again meanwhile starts it
+ * over with the new choice.
+ */
+async function rebuild(then) {
+  const thisBuild = ++latestBuild;
+  const isOutdated = () => thisBuild !== latestBuild;
+  const bar = $('busy');
+  const showProgress = (part) => {
+    bar.querySelector('i').style.transform = `scaleX(${part})`;
+  };
+
+  whenBuilt = then;
+  game.loading = true;
+  let lastPause = performance.now();
+  let progress = 0;
+  for (const step of build()) {
+    if (step === undefined || performance.now() - lastPause <= LONGEST_STEP) {
+      continue;
+    }
+
+    progress = Math.max(progress, step);
+    bar.hidden = false;
+    showProgress(progress * 0.9);
+    await nextFrame();
+    if (isOutdated()) {
+      return;
+    }
+
+    lastPause = performance.now();
+  }
+
+  if (!bar.hidden) {
+    showProgress(0.92);
+    await nextFrame();
+    if (isOutdated()) {
+      return;
+    }
+
+    await prepareShaders();
+    if (isOutdated()) {
+      return;
+    }
+
+    showProgress(1);
+  }
+
+  game.loading = false;
+  fitToWindow();
+  const next = whenBuilt;
+  whenBuilt = null;
+  next?.();
+  draw(0.001);
+  freeLeftovers();
+  restartFrameCount();
+  bar.hidden = true;
+}
+
+/** Without this the first picture would take seconds on a phone. */
+async function prepareShaders() {
+  const place = new THREE.Vector3(...game.car.p);
+  game.town.update(game.clock, 0, place, camera.position);
+  const tooLong = new Promise((resolve) => setTimeout(resolve, LONGEST_SHADER_WAIT));
+  try {
+    await Promise.race([renderer.compileAsync(scene, camera), tooLong]);
+  } catch (error) {
+    console.warn('Shaders come later', error);
+  }
+}
+
+export { buildAtOnce, rebuild };
