@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 251 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 253 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (88 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (90 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -18,7 +18,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (4)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (13)
+13. [People on foot](#13-people-on-foot) (15)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (29)
@@ -206,6 +206,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.11 Getting out of the way.** A few quick steps if there is time, otherwise a jump. **Test:** `traffic`, `drive`
 - **13.12 Reactions to a crash.** Someone close by gasps.
 - **13.13 Outdoor seats and rain.** Nobody chooses a bench or a café seat in rain and snow.
+- **13.14 People coming home.** Now and then somebody near your way opens a house door inwards, goes in and shuts it. **Test:** `comings`
+- **13.15 People going out.** Others step out of a house, shut the door and walk to a shop. **Test:** `comings`
 
 ## 14. Other traffic
 
@@ -253,7 +255,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
 - **16.12 Shops.** 52 shops of 16 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
-- **16.13 Opening doors.** Shop and house doors swing open when people go through.
+- **16.13 Opening doors.** Shop doors swing open when people go through; house doors swing inwards, with a dark hall behind.
 - **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
 - **16.16 Trattoria tables.** Tables, chairs, guests and umbrellas outdoors.

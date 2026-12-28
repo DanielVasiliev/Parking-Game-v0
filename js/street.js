@@ -81,13 +81,24 @@ function flag(city, f, material, rnd) {
   const cloth = Water.linen(p, uv, c, st, ix); g.add(cloth); return g;
 }
 
-// ---------- doors. Shops have a glazed leaf on a hinge; house doors open inwards into the dark.
-let night = null;
+// ---------- doors. Shops have a glazed leaf on a hinge. House doors open inwards: a flat piece in the doorway works out for every point
+// what one would see through it, the leaf on its hinge as far as it has swung, and the dark hall behind.
+const LEAF = `uniform vec3 uTint, uIn, uAlong; uniform float uOpen; uniform vec2 uSize; varying vec3 vAt; varying vec2 vLeaf;
+vec3 doorway(out float lit) {
+  vec3 ray = vAt-cameraPosition; vec2 d = vec2(dot(ray, uAlong), max(.02, dot(ray, uIn))); float turn = uOpen*1.45, c = cos(turn), s = sin(turn), u = (uSize.x-vLeaf.x)/max(.001, c+s*d.x/d.y), deep = u*s, y = vLeaf.y+ray.y*deep/d.y;
+  if (u >= 0. && u <= uSize.x && y > 0. && y < uSize.y) { // the leaf, with three sunk panels
+    vec2 p = vec2(abs(u/uSize.x-.5)*2., fract(y/uSize.y*3.)); float edge = max(p.x-.68, abs(p.y-.5)*2.-.78), line = smoothstep(-.02, .03, edge)-smoothstep(.05, .1, edge); lit = mix(.62, .26, smoothstep(0., .5, uOpen))*(1.-.45*line)*(.86+.14*sin(u*190.+sin(y*7.)*2.)*sin(u*83.)); return uTint; }
+  float floor_ = -vLeaf.y/min(-.001, ray.y)*d.y; lit = ray.y < 0. && floor_ < 1.6 ? .16*(1.-floor_/1.6) : .012; return vec3(.5, .42, .33); // a bit of floor, then darkness
+}`;
+function leaf(d, n) {
+  const u = { uTint: { value: d.tint ? new T.Color(d.tint.r, d.tint.g, d.tint.b) : new T.Color('#4a3324') }, uIn: { value: new T.Vector3(-n[0], 0, -n[1]) }, uAlong: { value: new T.Vector3(d.u[0], 0, d.u[1]) }, uOpen: { value: 0 }, uSize: { value: new T.Vector2(d.w-.03, d.h-.06) } }, m = new T.MeshStandardMaterial({ roughness: .8, side: T.DoubleSide });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; varying vec2 vLeaf; uniform vec2 uSize;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = position.xy*uSize; vAt = (modelMatrix*vec4(position, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n'+LEAF).replace('#include <color_fragment>', 'float lit_; diffuseColor.rgb = doorway(lit_)*lit_;'); }; m.customProgramCacheKey = () => 'doorway'; m.userData.u = u; return m;
+}
 function doors(root, trade, homes) {
-  const leaves = trade.userData.leaves||[], dark = new Map; night ??= new T.MeshBasicMaterial({ color: '#14100c', side: T.DoubleSide });
+  const leaves = trade.userData.leaves||[], ways = new Map;
   return { homes, update(places) { for (const q of places) { if (q.open === undefined) continue; if (q.type === 'shop') { q.leaf ??= leaves.find(l => Math.hypot(l.x-q.x, l.z-q.z) < .6)||null; if (q.leaf) q.leaf.hinge.rotation.y = q.leaf.way*1.45*q.open; continue; }
-    let m = dark.get(q.x+','+q.z); if (!q.open && !m) continue; if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(.5, .5, 0), night); m.userData.shared = true; const d = q.door, k = -.085; m.position.set(d.mid[0]+q.n[0]*k, d.y, d.mid[1]+q.n[1]*k); m.rotation.y = Math.atan2(-d.u[1], d.u[0]); root.add(m); dark.set(q.x+','+q.z, m); } const W = q.door.w-.03; m.visible = q.open > .02; m.scale.set(W*(1-Math.cos(q.open*1.4)), q.door.h-.06, 1); } },
-    close() { for (const l of leaves) l.hinge.rotation.y = 0; for (const m of dark.values()) m.visible = false; } };
+    const id = q.x+','+q.z; let m = ways.get(id); if (!q.open && !m) continue; if (!m) { const d = q.door, k = -.085; m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(.5, .5, 0), leaf(d, q.n)); m.receiveShadow = true; m.position.set(d.mid[0]+q.n[0]*k, d.y, d.mid[1]+q.n[1]*k); m.rotation.y = Math.atan2(-d.u[1], d.u[0]); m.scale.set(d.w-.03, d.h-.06, 1); root.add(m); ways.set(id, m); } m.visible = q.open > .004; m.material.userData.u.uOpen.value = q.open*q.open*(3-2*q.open); } },
+    close() { for (const l of leaves) l.hinge.rotation.y = 0; for (const m of ways.values()) m.visible = false; } };
 }
 // ---------- what nobody sweeps up. The poorer the place (see "wealth" in js/town.js), the more lies along the walls: paper, cabbage leaves, rags, tins, and bricks and plaster that fell off the houses.
 // All flat or small enough to drive over without noticing. One mesh for every bit of town, so that hidden streets cost nothing.

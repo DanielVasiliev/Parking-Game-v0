@@ -57,9 +57,10 @@ class Errands {
   }
   rand() { return this.mine ? this.mine() : this.traffic.odd(); } // "mine": the dice of the one whose turn it is, if they have some
   // Gives someone a life: "first" is a way they are already on.
-  enlist(p, first) { this.mine = p.local ? this.traffic.local : null; p.plan = { phase: first ? 'go' : 'think', t: this.rand()*2, way: first||null, i: 1, past: [], place: null, quarter: [p.x, p.z], met: 9, side: 0, sense: this.rand()*.05, stuck: 0 }; p.state = p.state === 'wait' ? 'wait' : 'walk'; p.rate = 0; p.step = 0; }
+  enlist(p, first) { this.mine = p.guest ? p.guest.dice : p.local ? this.traffic.local : null; p.plan = { phase: first ? 'go' : 'think', t: this.rand()*2, way: first||null, i: 1, past: [], place: null, quarter: [p.x, p.z], met: 9, side: 0, sense: this.rand()*.05, stuck: 0 }; p.state = p.state === 'wait' ? 'wait' : 'walk'; p.rate = 0; p.step = 0; }
   // What next? A place that fits what they did last, is free, and not at the other end of town.
   choose(p) {
+    if (p.guest) return p.guest.next(p);
     if (p.officer) { const o = p.ride.o; if (this.due(p)) return { type: 'ride', x: o.x+Math.cos(o.a)*.74, z: o.z+Math.sin(o.a)*.74, face: o.a }; if (p.ride.gone) p.stop = 1; // no scooter any more: on foot, then
       const free = this.places.filter(q => q.type === 'ticket' && q.stop === p.stop && !q.done && !q.o.gone && !q.o.moved && !q.o.body?.awake); if (free.length) return free[0]; const beat = this.places.filter(q => q.type === 'beat' && q.stop === p.stop && !p.plan.past.slice(0, 2).includes(q)); return beat[Math.floor(this.rand()*beat.length)]; }
     const a = p.plan, W = { ticket: 0, beat: 0, shop: p.bag ? .25 : 2.2, window: .45, seat: this.wet ? 0 : .5, bench: this.wet ? 0 : p.bag ? .8 : .45, fountain: this.wet ? .1 : .5, home: p.bag ? 6 : .5 }; let sum = 0; const list = [];
@@ -75,7 +76,7 @@ class Errands {
   // The spot they walk to: in front of the door, beside the chair, at the window.
   goal(q) { if (q.n) return [q.x+q.n[0]*.62, q.z+q.n[1]*.62]; if (q.type !== 'seat') return q.type === 'bench' ? [q.x+Math.sin(q.face)*.55, q.z-Math.cos(q.face)*.55] : [q.x, q.z]; const c = Math.cos(q.face), s = Math.sin(q.face); let best = null, most = -9; for (const [u, f] of [[.62, -.1], [-.62, -.1], [.5, -.5], [-.5, -.5], [0, -.7]]) { const x = q.x+c*u+s*f, z = q.z+s*u-c*f; let room = this.town.free(x, z) ? .8 : -3; for (const o of this.city.obstacles) if (o.kind !== 'wall' && o !== q.o) room = Math.min(room, Math.hypot(o.x-x, o.z-z)-Math.max(o.hx, o.hz)-.2); if (room > most) { most = room; best = [x, z]; } } return best; }
   // One search at a time, a slice of it per step, so nobody's thinking is ever felt in the picture.
-  tick(player) { this.player = player; for (const q of this.places) if (q.open !== undefined) q.open = clamp(q.open+(q.wants ? .009 : -.006), 0, 1), q.wants = false; if (!this.now) { const p = this.queue.shift(); if (!p) return; const a = p.plan; if (a.phase !== 'plan' || !a.place) { a.queued = false; return; } this.now = { p, it: this.town.find([p.x, p.z], this.goal(a.place), this.solids(p)) }; } const { p, it } = this.now, r = it.next(); if (r.done) { this.now = null; const a = p.plan; a.queued = false; if (a.phase !== 'plan') return; if (r.value && r.value.length > 1) { const g = this.goal(a.place); a.way = [[p.x, p.z], ...r.value.slice(1, -1), g]; a.i = 1; a.phase = 'go'; a.side = 0; a.stuck = 0; } else { a.past = [a.place, ...a.past].slice(0, 6); this.think(p); } } }
+  tick(player) { this.player = player; for (const q of this.places) if (q.open !== undefined) q.open = clamp(q.open+(q.wants ? .009 : -.006), 0, 1), q.wants = false; if (!this.now) { const p = this.queue.shift(); if (!p) return; const a = p.plan; if (!a) return; if (a.phase !== 'plan' || !a.place) { a.queued = false; return; } this.now = { p, a, it: this.town.find([p.x, p.z], this.goal(a.place), this.solids(p)) }; } const { p, it } = this.now, r = it.next(); if (r.done) { const a = this.now.a; this.now = null; a.queued = false; if (p.plan !== a) return; if (a.phase !== 'plan') return; if (r.value && r.value.length > 1) { const g = this.goal(a.place); a.way = [[p.x, p.z], ...r.value.slice(1, -1), g]; a.i = 1; a.phase = 'go'; a.side = 0; a.stuck = 0; } else { a.past = [a.place, ...a.past].slice(0, 6); this.think(p); } } }
   // Would a car be where they are about to walk? "pts" are the next steps on the road: [x, z, seconds from now].
   clear(p, pts, margin, bold) { // "bold": tired of waiting, no longer put off by cars that only shuffle about
     const cars = this.traffic.riders, c = this.player; for (const [x, z, t] of pts) {
@@ -87,7 +88,7 @@ class Errands {
   // Turns towards "want" the way a body does: it takes a moment to start and to stop turning.
   turn(p, want, dt, most = 3.4) { const d = wrap(want-p.face), rate = clamp(d*4.5, -most, most); p.rate += (rate-p.rate)*Math.min(1, dt*9); p.face += p.rate*dt; return Math.abs(d); }
   step(p, dt, player) {
-    this.mine = p.local ? this.traffic.local : null;
+    this.mine = p.guest ? p.guest.dice : p.local ? this.traffic.local : null;
     const a = p.plan, q = a.place; a.met += dt; let go = 0; p.vx = p.vz = 0; const ox = p.x, oz = p.z, out = p.floor == null && !p.mount;
     if (a.phase === 'think') { p.rate *= 1-Math.min(1, dt*6); a.t -= dt; if (a.t <= 0) { const next = this.choose(p); if (next) { a.place = next; next.by = p; a.phase = 'plan'; a.t = 0; } else { a.t = 1.5; a.past = a.past.slice(0, 2); } } }
     if (p.officer && a.place && a.place.type !== 'ride' && !p.mount && (a.phase === 'go' || a.phase === 'do' && a.place.post) && this.due(p)) { this.think(p); a.t = .5; }
@@ -149,12 +150,12 @@ class Errands {
     if (q.type === 'ticket') { a.own = 0; const off = this.turn(p, q.face, dt, 2.6); if (off > .3 && a.t < 2) return; if (a.k === 0) { p.act = 'write'; if (a.t > 5.5) { a.k = 1; a.t = 0; p.act = 'place'; } } else { if (a.t > 1 && !q.done) { q.done = true; this.traffic.events.push({ type: 'ticket', o: q.o }); } if (a.t > 1.7) { p.act = ''; this.finish(p, .5); } } return; }
     // Doors: wait for it to swing, go in, stay a while, come out again.
     const [x, z] = [q.x, q.z], n = q.n, inside = d => [x-n[0]*d, z-n[1]*d], depth = -((p.x-x)*n[0]+(p.z-z)*n[1]); if (a.k > 0 && a.k < 7) { const f = clamp((depth+.55)/.5, 0, 1); p.floor = this.city.ground(x+n[0]*.5, z+n[1]*.5)*(1-f)+q.floor*f; }
-    if (a.k === 0) { a.own = 0; q.wants = a.t > .35; p.act = 'door'; if (this.turn(p, q.face, dt, 3) < .25 && q.open > .85) { a.k = 1; p.act = ''; } if (a.t > 6) this.finish(p); }
+    if (a.k === 0) { a.own = 0; if (a.hold) { p.act = 'door'; this.turn(p, q.face, dt, 3); a.t = Math.max(.2, a.t); return; } q.wants = a.t > .35; p.act = 'door'; if (this.turn(p, q.face, dt, 3) < .25 && q.open > .85) { a.k = 1; p.act = ''; } if (a.t > 6) this.finish(p); }
     else if (a.k === 1) { q.wants = true; if (this.into(p, ...inside(q.type === 'shop' ? .75 : .8), dt)) { a.k = q.type === 'shop' ? 2 : 3; a.t = 0; a.spot = q.spots?.[Math.floor(this.rand()*q.spots.length)]; a.long = q.type === 'shop' ? 7+this.rand()*12 : 9+this.rand()*24; } }
     else if (a.k === 2) { if (this.into(p, a.spot.x, a.spot.z, dt, .7)) { a.k = 3; a.t = 0; } }
-    else if (a.k === 3) { a.own = 0; if (q.type === 'home') { p.away = true; p.bag = ''; } else { this.turn(p, q.face+.25, dt, 2.4); p.act = a.t%5 < 2.4 ? 'talk' : 'listen'; } if (a.t > a.long) { p.act = ''; a.k = q.type === 'shop' ? 4 : 5; a.t = 0; if (q.type === 'shop' && BUYS[q.kind]) p.bag = BUYS[q.kind]; } }
+    else if (a.k === 3) { a.own = 0; if (q.type === 'home') { if (q.open > .03) { p.act = 'door'; this.turn(p, Math.atan2(n[0], -n[1]), dt, 3.4); return; } p.act = ''; p.away = true; p.bag = ''; if (p.guest) { p.guest.retire(p); return; } } else { this.turn(p, q.face+.25, dt, 2.4); p.act = a.t%5 < 2.4 ? 'talk' : 'listen'; } if (a.t > a.long) { p.act = ''; a.k = q.type === 'shop' ? 4 : 5; a.t = 0; if (q.type === 'shop' && BUYS[q.kind]) p.bag = BUYS[q.kind]; } }
     else if (a.k === 4) { if (this.into(p, ...inside(.75), dt, .8)) a.k = 5; }
-    else if (a.k === 5) { q.wants = true; if (q.type === 'home') p.face = Math.atan2(n[0], -n[1]); const off = this.turn(p, Math.atan2(n[0], -n[1]), dt, 3.4); a.own = 0; if (q.open > .85 && off < .4) { a.k = 6; p.away = false; } }
+    else if (a.k === 5) { if (a.hold) return; q.wants = true; if (q.type === 'home' && q.open > .02) p.away = false; if (q.type === 'home') p.face = Math.atan2(n[0], -n[1]); const off = this.turn(p, Math.atan2(n[0], -n[1]), dt, 3.4); a.own = 0; if (q.open > .85 && off < .4) { a.k = 6; p.away = false; } }
     else if (a.k === 6) { q.wants = depth > -.35; if (this.into(p, x+n[0]*.75, z+n[1]*.75, dt)) { p.floor = null; a.k = 7; a.long = 0; this.finish(p, .1); } }
   }
 }

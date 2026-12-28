@@ -6,7 +6,7 @@
 (function (root) {
 'use strict';
 const Doll = root.Doll||require('./doll.js').Doll, SIZE_OF = [.99, 1.03, .94, 1.01, .93, 1.05, .9, 1.02, 1, .95]; // by "look", see crowd.js
-const Errands = root.Errands||require('./errands.js').Errands, clamp = (x, a, b) => x < a ? a : x > b ? b : x, Railway = root.Railway||require('./railway.js').Railway;
+const Errands = root.Errands||require('./errands.js').Errands, clamp = (x, a, b) => x < a ? a : x > b ? b : x, Railway = root.Railway||require('./railway.js').Railway, Comings = root.Comings||require('./comings.js').Comings;
 class Line {
   constructor(p) { this.p = p; this.d = [0]; for (let i = 1; i < p.length; i++) this.d.push(this.d[i-1]+Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); this.len = this.d[p.length-1]; const a = p[0], b = p.at(-1); this.closed = p.length > 9 && Math.hypot(a[0]-b[0], a[1]-b[1]) < .01; }
   nearest([x, z]) { let best = 1e9, at = 0; for (let s = 0; s < this.len; s += .5) { const q = this.at(s), d = Math.hypot(q[0]-x, q[1]-z); if (d < best) { best = d; at = s; } } return at; }
@@ -33,6 +33,7 @@ class Traffic {
     this.errands = new Errands.Errands(this); for (const q of this.people) if (q.line) { let way = q.line.p; if (q.state === 'walk' && !q.once) { q.s = rand()*q.line.len; this.walkTo(q); way = null; } if (way) { const [u, w] = way[1]; q.face = Math.atan2(u-q.x, q.z-w); } this.errands.enlist(q, way); q.line = null; if (way) q.plan.scripted = true; } for (const a of this.riders) if (a.duty) this.errands.enlist(a.who);
     // The people of the shacks come last and have their own dice, so nobody else in town does anything different because of them.
     { const rest = this.rand; let luck = 60623; this.rand = this.local = () => (luck = luck*16807%2147483647)/2147483647; for (const [i, p] of (def.locals||[]).entries()) { const q = this.person({ ...p, local: true, line: null, s: 0, x: p.path ? p.path[0][0] : p.x, z: p.path ? p.path[0][1] : p.z, face: p.face||0, way: 1, pace: 0, phase: i, speed: 1.2+this.local()*.2, state: p.path ? 'walk' : 'stay', rest: 0 }); this.people.push(q); if (p.path) { this.errands.enlist(q, p.path); q.plan.scripted = true; const [u, w] = p.path[1]; q.face = Math.atan2(u-q.x, q.z-w); } } this.rand = rest; }
+    if (city.doors) this.comings = new Comings.Comings(this);
     if (def.rally) this.gather(def.rally);
     if (city.def.station) this.rail = new Railway.Railway(this, city.def.station, Line, SIZE_OF);
   }
@@ -253,7 +254,7 @@ class Traffic {
     if (p.react > 0) p.react -= dt; const rel = p.saw && v > .5 && d < 16 || p.heard > 0 ? clamp(-wrap(Math.atan2(-dx, dz)-p.face), -1.15, 1.15) : 0; p.glance = (p.glance||0)+(rel-(p.glance||0))*Math.min(1, dt*8);
   }
   walk(dt, player, run) {
-    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt); this.rail?.step(dt, player);
+    const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt); this.rail?.step(dt, player); this.comings?.step(dt, player);
     const rolling = this.city.loose ? this.city.obstacles.filter(o => o.body?.awake) : [];
     for (const p of this.people) {
       if (p.rail) continue; // on the platform, see railway.js
