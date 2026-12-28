@@ -4,104 +4,259 @@
 //   GET  /top?board=home-1                        -> { top }
 // Secrets: TICKET_KEY signs tickets, TURNSTILE_SECRET checks the human check. Neither belongs in the repository.
 
-// A board is one version of one route. When a route or its scoring changes, add a new board (home-2) and point
-// js/leaderboard.js at it, so old scores are not compared with new ones. par and limit repeat js/city.js.
-// fastest: quicker than anybody could drive it, in seconds from green. cars: the ones this route is driven with.
+// A board is one version of one route. When a route or its scoring changes, add a new board
+// (home-2) and point js/leaderboard.js at it, so old scores are not compared with new ones. par and
+// limit repeat js/city.js. fastest: quicker than anybody could drive it, in seconds from green.
+// cars: the ones this route is driven with.
 const BOARDS = {
-  'home-1': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }, // to the church square, up to version 54
-  'home-2': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] }, // the saloon only in copies older than the van
+  // to the church square, up to version 54
+  'home-1': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] },
+  // the saloon only in copies older than the van
+  'home-2': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] },
   'delivery-1': { par: 60, limit: 600, fastest: 30, cars: ['van65'] }, // the van, up to version 65
-  'delivery-2': { par: 60, limit: 600, fastest: 30, cars: ['truck64'] }
+  'delivery-2': { par: 60, limit: 600, fastest: 30, cars: ['truck64'] },
 };
-const WEATHER = ['clear', 'fog', 'rain', 'snow'], LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
+const WEATHER = ['clear', 'fog', 'rain', 'snow'];
+const LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
-const TICKET_LIFE = 60*60*1000, SLACK = 1; // a drive is posted within the hour; clocks may differ by a second
-const RUDE = /fuck|shit|cunt|nigg|fagg|bitch|whore|rape|nazi|hitler|porn|penis|vagina|cazzo|puttan|хуй|пизд|бляд/;
+const TICKET_LIFE = 60 * 60 * 1000;
+const SLACK = 1; // a drive is posted within the hour; clocks may differ by a second
+const RUDE =
+  /fuck|shit|cunt|nigg|fagg|bitch|whore|rape|nazi|hitler|porn|penis|vagina|cazzo|puttan|хуй|пизд|бляд/;
 
-class Refusal extends Error { constructor(status, code) { super(code); this.status = status; } }
-const refuse = (status, code) => { throw new Refusal(status, code); };
-const text = new TextEncoder;
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-const unhex = s => new Uint8Array(s.match(/../g).map(x => parseInt(x, 16)));
-const key = env => crypto.subtle.importKey('raw', text.encode(env.TICKET_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+class Refusal extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+  }
+}
+const refuse = (status, code) => {
+  throw new Refusal(status, code);
+};
 
-// A ticket says when a player's drive began. It is signed, so the claimed time can be held against the real clock.
+const text = new TextEncoder();
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const unhex = (s) => new Uint8Array(s.match(/../g).map((x) => parseInt(x, 16)));
+const key = (env) =>
+  crypto.subtle.importKey(
+    'raw',
+    text.encode(env.TICKET_KEY),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+
+// A ticket says when a player's drive began. It is signed, so the claimed time can be held against
+// the real clock.
 async function sign(env, board, player, now) {
   const body = `${board}|${player}|${now}`;
   return `${body}|${hex(await crypto.subtle.sign('HMAC', await key(env), text.encode(body)))}`;
 }
+
 async function unsign(env, ticket) {
-  const m = typeof ticket === 'string' && ticket.length < 300 && /^([\w-]+)\|([\w-]+)\|(\d+)\|([0-9a-f]{64})$/.exec(ticket);
-  if (!m || !await crypto.subtle.verify('HMAC', await key(env), unhex(m[4]), text.encode(`${m[1]}|${m[2]}|${m[3]}`))) refuse(400, 'ticket');
+  const m =
+    typeof ticket === 'string' &&
+    ticket.length < 300 &&
+    /^([\w-]+)\|([\w-]+)\|(\d+)\|([0-9a-f]{64})$/.exec(ticket);
+  if (
+    !m ||
+    !(await crypto.subtle.verify(
+      'HMAC',
+      await key(env),
+      unhex(m[4]),
+      text.encode(`${m[1]}|${m[2]}|${m[3]}`),
+    ))
+  ) {
+    refuse(400, 'ticket');
+  }
+
   return { board: m[1], player: m[2], began: +m[3] };
 }
 
 function cleanName(raw) {
-  if (typeof raw !== 'string') return null;
+  if (typeof raw !== 'string') {
+    return null;
+  }
+
   const name = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
-  if ([...name].length < 2 || [...name].length > 16 || !/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name) || !/[\p{L}\p{N}]/u.test(name) || /\p{M}{3}/u.test(name)) return null;
-  const plain = name.toLowerCase().replace(/0/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/[^\p{L}]/gu, '');
+  if (
+    [...name].length < 2 ||
+    [...name].length > 16 ||
+    !/^[\p{L}\p{M}\p{N} ._'-]+$/u.test(name) ||
+    !/[\p{L}\p{N}]/u.test(name) ||
+    /\p{M}{3}/u.test(name)
+  ) {
+    return null;
+  }
+
+  const plain = name
+    .toLowerCase()
+    .replace(/0/g, 'o')
+    .replace(/[1!]/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/4/g, 'a')
+    .replace(/5/g, 's')
+    .replace(/[^\p{L}]/gu, '');
   return RUDE.test(plain) ? null : name;
 }
 
 // The parts have to be ones js/score.js can give, and the time points have to follow from the time.
 function checkRun(b, board, elapsed) {
-  const p = b.parts, t = b.time;
-  if (!p || Object.keys(MOST).some(k => !Number.isInteger(p[k]) || p[k] < 0 || p[k] > MOST[k]) || !p.park) refuse(422, 'run');
-  if (typeof t !== 'number' || !(t >= board.fastest && t <= board.limit+1) || t > elapsed+SLACK) refuse(422, 'run');
-  const points = 20*Math.min(1, Math.max(0, 1-(t-board.par)/30));
-  if (Math.abs(points-p.time) > .51) refuse(422, 'run');
-  if (!board.cars.includes(b.car) || !WEATHER.includes(b.weather) || !LIGHT.includes(b.light)) refuse(422, 'run');
+  const p = b.parts;
+  const t = b.time;
+  if (
+    !p ||
+    Object.keys(MOST).some((k) => !Number.isInteger(p[k]) || p[k] < 0 || p[k] > MOST[k]) ||
+    !p.park
+  ) {
+    refuse(422, 'run');
+  }
+
+  if (
+    typeof t !== 'number' ||
+    !(t >= board.fastest && t <= board.limit + 1) ||
+    t > elapsed + SLACK
+  ) {
+    refuse(422, 'run');
+  }
+
+  const points = 20 * Math.min(1, Math.max(0, 1 - (t - board.par) / 30));
+  if (Math.abs(points - p.time) > 0.51) {
+    refuse(422, 'run');
+  }
+
+  if (!board.cars.includes(b.car) || !WEATHER.includes(b.weather) || !LIGHT.includes(b.light)) {
+    refuse(422, 'run');
+  }
 }
 
 async function human(env, token) {
-  if (typeof token !== 'string' || !token || token.length > 2048) refuse(403, 'human');
+  if (typeof token !== 'string' || !token || token.length > 2048) {
+    refuse(403, 'human');
+  }
+
   let r;
   try {
-    const a = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token }), signal: AbortSignal.timeout(8000) });
+    const a = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token }),
+      signal: AbortSignal.timeout(8000),
+    });
     r = await a.json();
-  } catch { refuse(503, 'busy'); }
-  if (!r.success || r.action !== 'score' || !origins(env).some(o => new URL(o).hostname === r.hostname)) refuse(403, 'human');
+  } catch {
+    refuse(503, 'busy');
+  }
+
+  if (
+    !r.success ||
+    r.action !== 'score' ||
+    !origins(env).some((o) => new URL(o).hostname === r.hostname)
+  ) {
+    refuse(403, 'human');
+  }
 }
 
-const origins = env => env.ORIGINS.split(',');
-const top = async (env, board) => (await env.DB.prepare('SELECT name, score, time FROM scores WHERE board = ? ORDER BY score DESC, time, at LIMIT 10').bind(board).all()).results;
+const origins = (env) => env.ORIGINS.split(',');
+const top = async (env, board) =>
+  (
+    await env.DB.prepare(
+      'SELECT name, score, time FROM scores WHERE board = ? ORDER BY score DESC, time, at LIMIT 10',
+    )
+      .bind(board)
+      .all()
+  ).results;
 
 async function limit(env, request, what) {
-  const { success } = await env.LIMIT.limit({ key: `${what} ${request.headers.get('CF-Connecting-IP')}` }); // the address is counted for a minute and not stored
-  if (!success) refuse(429, 'slow');
+  const { success } = await env.LIMIT.limit({
+    key: `${what} ${request.headers.get('CF-Connecting-IP')}`,
+  }); // the address is counted for a minute and not stored
+  if (!success) {
+    refuse(429, 'slow');
+  }
 }
+
 async function body(request) {
   const raw = await request.text();
-  if (raw.length > 5000) refuse(413, 'run');
-  try { const b = JSON.parse(raw); if (b && typeof b === 'object') return b; } catch {}
+  if (raw.length > 5000) {
+    refuse(413, 'run');
+  }
+
+  try {
+    const b = JSON.parse(raw);
+    if (b && typeof b === 'object') {
+      return b;
+    }
+  } catch {}
+
   refuse(400, 'run');
 }
 
 async function start(request, env) {
   await limit(env, request, 'start');
   const { board, player } = await body(request);
-  if (!Object.hasOwn(BOARDS, board)) refuse(404, 'board');
-  if (typeof player !== 'string' || !/^[0-9a-f-]{36}$/.test(player)) refuse(400, 'player');
+  if (!Object.hasOwn(BOARDS, board)) {
+    refuse(404, 'board');
+  }
+
+  if (typeof player !== 'string' || !/^[0-9a-f-]{36}$/.test(player)) {
+    refuse(400, 'player');
+  }
+
   return { ticket: await sign(env, board, player, Date.now()) };
 }
 
 async function post(request, env) {
   await limit(env, request, 'score');
-  const b = await body(request), now = Date.now(), { board, player, began } = await unsign(env, b.ticket);
-  if (!Object.hasOwn(BOARDS, board)) refuse(404, 'board');
-  if (now-began > TICKET_LIFE) refuse(400, 'ticket');
-  checkRun(b, BOARDS[board], (now-began)/1000);
-  const name = cleanName(b.name); if (!name) refuse(422, 'name');
+  const b = await body(request);
+  const now = Date.now();
+  const { board, player, began } = await unsign(env, b.ticket);
+  if (!Object.hasOwn(BOARDS, board)) {
+    refuse(404, 'board');
+  }
+
+  if (now - began > TICKET_LIFE) {
+    refuse(400, 'ticket');
+  }
+
+  checkRun(b, BOARDS[board], (now - began) / 1000);
+  const name = cleanName(b.name);
+  if (!name) {
+    refuse(422, 'name');
+  }
+
   await human(env, b.human); // last, because each check can be used only once
-  const p = b.parts, score = p.park+p.clean+p.time+p.smooth, time = Math.round(b.time*100)/100;
+  const p = b.parts;
+  const score = p.park + p.clean + p.time + p.smooth;
+  const time = Math.round(b.time * 100) / 100;
   const [, , mine] = await env.DB.batch([
-    env.DB.prepare(`INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
+    env.DB.prepare(
+      `INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
       ON CONFLICT (board, player) DO UPDATE SET score = excluded.score, park = excluded.park, clean = excluded.clean, quick = excluded.quick, smooth = excluded.smooth, time = excluded.time, car = excluded.car, weather = excluded.weather, light = excluded.light, at = excluded.at
-      WHERE excluded.score > scores.score OR (excluded.score = scores.score AND excluded.time < scores.time)`).bind(board, player, name, score, p.park, p.clean, p.time, p.smooth, time, b.car, b.weather, b.light, now),
-    env.DB.prepare('UPDATE scores SET name = ?3 WHERE board = ?1 AND player = ?2').bind(board, player, name),
-    env.DB.prepare(`SELECT m.score, m.time, (SELECT COUNT(*) FROM scores s WHERE s.board = m.board AND (s.score > m.score OR (s.score = m.score AND (s.time < m.time OR (s.time = m.time AND s.at < m.at)))))+1 AS rank
-      FROM scores m WHERE m.board = ? AND m.player = ?`).bind(board, player)
+      WHERE excluded.score > scores.score OR (excluded.score = scores.score AND excluded.time < scores.time)`,
+    ).bind(
+      board,
+      player,
+      name,
+      score,
+      p.park,
+      p.clean,
+      p.time,
+      p.smooth,
+      time,
+      b.car,
+      b.weather,
+      b.light,
+      now,
+    ),
+    env.DB.prepare('UPDATE scores SET name = ?3 WHERE board = ?1 AND player = ?2').bind(
+      board,
+      player,
+      name,
+    ),
+    env.DB.prepare(
+      `SELECT m.score, m.time, (SELECT COUNT(*) FROM scores s WHERE s.board = m.board AND (s.score > m.score OR (s.score = m.score AND (s.time < m.time OR (s.time = m.time AND s.at < m.at)))))+1 AS rank
+      FROM scores m WHERE m.board = ? AND m.player = ?`,
+    ).bind(board, player),
   ]);
   const { rank, ...best } = mine.results[0];
   return { rank, best, top: await top(env, board) };
@@ -109,18 +264,62 @@ async function post(request, env) {
 
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get('Origin'), known = origins(env).includes(origin), url = new URL(request.url), route = `${request.method} ${url.pathname}`;
-    const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin', ...(known && { 'Access-Control-Allow-Origin': origin }) };
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, ...(known && { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' }) } });
+    const origin = request.headers.get('Origin');
+    const known = origins(env).includes(origin);
+    const url = new URL(request.url);
+    const route = `${request.method} ${url.pathname}`;
+    const headers = {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Origin',
+      ...(known && { 'Access-Control-Allow-Origin': origin }),
+    };
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...headers,
+          ...(known && {
+            'Access-Control-Allow-Methods': 'GET, POST',
+            'Access-Control-Allow-Headers': 'Content-Type',
+            'Access-Control-Max-Age': '86400',
+          }),
+        },
+      });
+    }
+
     try {
-      if (request.method === 'POST' && !known) refuse(403, 'origin');
-      if (route === 'POST /start') return Response.json(await start(request, env), { headers });
-      if (route === 'POST /score') return Response.json(await post(request, env), { headers });
-      if (route === 'GET /top') { const board = url.searchParams.get('board'); if (!Object.hasOwn(BOARDS, board)) refuse(404, 'board'); return Response.json({ top: await top(env, board) }, { headers }); }
+      if (request.method === 'POST' && !known) {
+        refuse(403, 'origin');
+      }
+
+      if (route === 'POST /start') {
+        return Response.json(await start(request, env), { headers });
+      }
+
+      if (route === 'POST /score') {
+        return Response.json(await post(request, env), { headers });
+      }
+
+      if (route === 'GET /top') {
+        const board = url.searchParams.get('board');
+        if (!Object.hasOwn(BOARDS, board)) {
+          refuse(404, 'board');
+        }
+
+        return Response.json({ top: await top(env, board) }, { headers });
+      }
+
       refuse(404, 'page');
     } catch (e) {
-      if (!(e instanceof Refusal)) console.error(e);
-      return Response.json({ error: e instanceof Refusal ? e.message : 'busy' }, { status: e.status||500, headers });
+      if (!(e instanceof Refusal)) {
+        console.error(e);
+      }
+
+      return Response.json(
+        { error: e instanceof Refusal ? e.message : 'busy' },
+        { status: e.status || 500, headers },
+      );
     }
-  }
+  },
 };

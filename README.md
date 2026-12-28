@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- One step per line
 - Safety net for a cleanup
 - Longer evolution video
 - Women at the windows
 - People at house doors
-- Evolution video
 
 <!-- /latest -->
 
@@ -73,6 +73,13 @@ Edit a file and reload the page to see the change. Every update of the `main` br
 | Camera | C | camera button |
 | Hand gesture at whoever is in front (two take turns) | G | 🤌🏼 button |
 | Horn, for as long as it is held (people do not like it) | H | Horn button |
+
+## Change it
+
+Before you commit a change, let the formatter lay the code out (after `npm install` once):
+
+    npm run format      # one statement per line, lines of up to 100 characters
+    npm run lint        # only says what it would change
 
 ## Test it
 

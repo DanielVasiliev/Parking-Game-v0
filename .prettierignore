@@ -1,0 +1,15 @@
+# Made by tools/blocks.js and tools/version.sh
+js/blocks.js
+js/version.js
+
+# Data and code of others
+lib/
+models/
+sounds/
+textures/
+docs/
+test/recorded/
+server/package-lock.json
+package-lock.json
+*.md
+index.html

@@ -1,5 +1,6 @@
-// Drives every scenario in every weather with fixed dice and compares each drive with the one on record.
-// A change that should not affect driving, traffic or people must leave these drives exactly as they are.
+// Drives every scenario in every weather with fixed dice and compares each drive with the one on
+// record. A change that should not affect driving, traffic or people must leave these drives
+// exactly as they are.
 //
 //     node test/recorded-drives.js            compare with test/recorded/drives.json
 //     node test/recorded-drives.js --record   write a new record, after a change that is meant to alter the drives
@@ -51,9 +52,15 @@ function drive(scenarioId, carId, weatherId) {
     parked = pilot.update(car, TIME_STEP, grip, run.go, traffic);
     car.step(TIME_STEP);
     traffic.step(TIME_STEP, car, run);
-    if (run.go) run.time += TIME_STEP;
-    else if ((run.wait += TIME_STEP) > run.green) run.go = true;
-    if (step % (SECONDS_BETWEEN_SAMPLES * 300) === 0) samples.push(sample(car, traffic));
+    if (run.go) {
+      run.time += TIME_STEP;
+    } else if ((run.wait += TIME_STEP) > run.green) {
+      run.go = true;
+    }
+
+    if (step % (SECONDS_BETWEEN_SAMPLES * 300) === 0) {
+      samples.push(sample(car, traffic));
+    }
   }
 
   run.finished = parked;
@@ -73,23 +80,35 @@ async function driveAll(names) {
       const name = waiting.shift();
       drives[name] = await new Promise((resolve, reject) => {
         const args = [__filename, '--drive', ...name.split(' ')];
-        execFile(process.execPath, args, (error, output) => (error ? reject(error) : resolve(JSON.parse(output))));
+        execFile(process.execPath, args, (error, output) =>
+          error ? reject(error) : resolve(JSON.parse(output)),
+        );
       });
     }
   };
+
   await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, worker));
   return Object.fromEntries(names.map((name) => [name, drives[name]]));
 }
 
 function firstDifference(expected, actual) {
-  if (!expected) return 'not on record';
+  if (!expected) {
+    return 'not on record';
+  }
+
   const last = Math.max(expected.samples.length, actual.samples.length);
   for (let i = 0; i < last; i++) {
-    if (JSON.stringify(expected.samples[i]) === JSON.stringify(actual.samples[i])) continue;
+    if (JSON.stringify(expected.samples[i]) === JSON.stringify(actual.samples[i])) {
+      continue;
+    }
+
     const show = (value) => JSON.stringify(value) ?? 'nothing';
     return `differs from second ${i * SECONDS_BETWEEN_SAMPLES} on: ${show(expected.samples[i])} became ${show(actual.samples[i])}`;
   }
-  return JSON.stringify(expected) === JSON.stringify(actual) ? null : `scored ${actual.total} instead of ${expected.total}`;
+
+  return JSON.stringify(expected) === JSON.stringify(actual)
+    ? null
+    : `scored ${actual.total} instead of ${expected.total}`;
 }
 
 async function main() {
@@ -100,7 +119,9 @@ async function main() {
   }
 
   const names = SCENARIOS.flatMap((scenario) =>
-    scenario.cars.flatMap((car) => Object.keys(WEATHER).map((weather) => `${scenario.id} ${car} ${weather}`)),
+    scenario.cars.flatMap((car) =>
+      Object.keys(WEATHER).map((weather) => `${scenario.id} ${car} ${weather}`),
+    ),
   );
   const drives = await driveAll(names);
   if (option === '--record') {
@@ -113,9 +134,17 @@ async function main() {
   let changed = 0;
   for (const name of names) {
     const difference = firstDifference(record[name], drives[name]);
-    if (difference) changed++;
-    console.log(difference ? `FAIL ${name}: ${difference}` : `ok   ${name}: ${drives[name].total}/100, exactly as recorded`);
+    if (difference) {
+      changed++;
+    }
+
+    console.log(
+      difference
+        ? `FAIL ${name}: ${difference}`
+        : `ok   ${name}: ${drives[name].total}/100, exactly as recorded`,
+    );
   }
+
   console.log(changed ? `${changed} drives changed` : 'all passed');
   process.exitCode = changed ? 1 : 0;
 }
