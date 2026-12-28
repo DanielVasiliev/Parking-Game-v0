@@ -1,7 +1,7 @@
 // The town map behind the map button: a folded paper sheet drawn from the town's own data, with the car as a triangle that points where it is heading.
 (function () {
 'use strict';
-const INK = '#4a3b2c', ROAD = '#e9dcbc', HOUSE = '#cf9f6e', EDGE = '#8d6440', WAY = '#a8402f', K = 5, X0 = -46, Z0 = 0, X1 = 374, Z1 = 332;
+const INK = '#4a3b2c', ROAD = '#e9dcbc', HOUSE = '#cf9f6e', EDGE = '#8d6440', WAY = '#a8402f', K = 5, X0 = -72, Z0 = 0, X1 = 414, Z1 = 332;
 const NAMES = { church: 'Chiesa', bank: 'Banco', office: 'Finanza', theatre: 'Teatro', station: 'Stazione' }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const trace = (g, l, closed) => { g.beginPath(); l.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); if (closed) g.closePath(); };
 
@@ -22,7 +22,7 @@ function sheet(def, walks) {
   for (const a of def.arches) line([a.a, a.b], a.deep, 'rgba(141,100,64,.55)');
   for (const p of def.props) if (p.type === 'tree') disc(p.x, p.z, 1.7, '#7f8f58', '#5c6b3e'); else if (p.type === 'bed') disc(p.x, p.z, 1.9, '#8c9b62', '#5c6b3e'); else if (p.type === 'fountain') disc(p.x, p.z, 1.5, '#8fb1bd', INK); else if (p.type === 'stall') box(p.x, p.z, p.heading, 2.6, 1.7, ['#5d7a52','#a8503c','#b98a4e','#5f7480'][p.cloth]||'#b98a4e', INK);
   // Only the houses along the streets are on the map; behind them is bare paper.
-  const [m, h] = make(); h.strokeStyle = h.fillStyle = '#000'; h.lineCap = 'round'; for (const p of [...Object.values(Plan.path), Plan.yard, ...def.stairs.map(q => [q.a, q.b])]) { trace(h, p); h.lineWidth = 34; h.stroke(); } for (const p of Object.values(Plan.squares)) { trace(h, p, true); h.lineWidth = 30; h.stroke(); h.fill(); }
+  const [m, h] = make(); h.strokeStyle = h.fillStyle = '#000'; h.lineCap = 'round'; for (const p of [...Object.entries(Plan.path).map(([k, p]) => Plan.ways[k].out ? p.slice(0, 7) : p), Plan.yard, ...def.stairs.map(q => [q.a, q.b])]) { trace(h, p); h.lineWidth = 34; h.stroke(); } for (const p of Object.values(Plan.squares)) { trace(h, p, true); h.lineWidth = 30; h.stroke(); h.fill(); }
   g.globalCompositeOperation = 'destination-in'; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(m, 0, 0); return c;
 }
 

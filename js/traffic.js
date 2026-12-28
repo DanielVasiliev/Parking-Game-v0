@@ -254,6 +254,7 @@ class Traffic {
   }
   walk(dt, player, run) {
     const s = player.spec, h = player.heading, sn = Math.sin(h), cs = Math.cos(h), v = player.speed, half = s.width/2, mid = s.centre||0; this.errands.tick(player); this.toasts(dt); if (this.rally) this.chant(dt); this.rail?.step(dt, player);
+    const rolling = this.city.loose ? this.city.obstacles.filter(o => o.body?.awake) : [];
     for (const p of this.people) {
       if (p.rail) continue; // on the platform, see railway.js
       if (p.floor != null) { p.clock += dt; p.glance = 0; if (p.plan) this.errands.step(p, dt, player); continue; } // indoors, or up on a scaffold
@@ -262,7 +263,7 @@ class Traffic {
       if (p.mount > 0) { this.errands.step(p, dt, player); continue; }
       if (upright && this.city.loose && pace > 1.4 && !(p.safe > 0) && front < .16 && front > -s.length-.16 && Math.abs(side) < half+.14) { // did not get away in time
         const k = 70/(s.mass+70)*.8; this.knock(p, [player.v[0], player.v[2]]); player.v[0] *= 1-k; player.v[2] *= 1-k; player.w[0] += cs*pace*.02*dir; player.w[2] += sn*pace*.02*dir; p.safe = 1; }
-      if (upright && this.city.loose) for (const o of this.city.obstacles) if (o.body?.awake && !(p.safe > 0) && Math.abs(o.x-p.x) < 3 && Math.abs(o.z-p.z) < 3 && Math.hypot(o.body.vx, o.body.vz) > 1.4) { const a = Math.sin(o.a), c = Math.cos(o.a), x = p.x-o.x, z = p.z-o.z; if (Math.abs(x*c+z*a) < o.hx+.15 && Math.abs(x*a-z*c) < o.hz+.15) { this.knock(p, [o.body.vx, o.body.vz]); p.safe = 1; } } // a car that was pushed into them
+      if (upright) for (const o of rolling) if (o.body?.awake && !(p.safe > 0) && Math.abs(o.x-p.x) < 3 && Math.abs(o.z-p.z) < 3 && Math.hypot(o.body.vx, o.body.vz) > 1.4) { const a = Math.sin(o.a), c = Math.cos(o.a), x = p.x-o.x, z = p.z-o.z; if (Math.abs(x*c+z*a) < o.hx+.15 && Math.abs(x*a-z*c) < o.hz+.15) { this.knock(p, [o.body.vx, o.body.vz]); p.safe = 1; } } // a car that was pushed into them
       p.safe = Math.max(0, (p.safe||0)-dt);
       if (p.doll) { const d = p.doll; d.step(dt, player); p.x = d.pose.root[0]; p.z = d.pose.root[2]; p.state = 'down'; p.pace = 0; if (d.phase === 'done') { d.free(); p.doll = null; p.sore = 1; p.phase = 0; this.resume(p); } continue; }
       this.notice(p, dt, player, dx, dz);

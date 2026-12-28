@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Main road out of town
 - Broken curbs
 - Sidewalk ends
 - Bank corner fix
 - Depth behind the shacks
-- Rich hill, poor south
 
 <!-- /latest -->
 
@@ -36,7 +36,7 @@ the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib
 ![Map of the town seen from above: an irregular old town with a main street from west to east, a church hill, an upper town, a market, workshops and a station, and two routes from the red light: one up a winding alley and past the church to a small square, the other along the main street to the market](docs/map.png)
 
 An old town without a plan: the streets follow the hills and the old edge of the town, no two blocks are alike, and nearly every
-street leads back into another. One main street crosses it. Narrow alleys are for people on foot, but a small car fits through,
+street leads back into another. One main street crosses it and goes on out of town, but it is closed at both ends. Narrow alleys are for people on foot, but a small car fits through,
 and one street is a staircase that you can drive.
 
 - **Along the main street:** the start, most of the shops, the theatre, and a square with the tax office and a bank, where people
