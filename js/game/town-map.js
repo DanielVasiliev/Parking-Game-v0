@@ -1,378 +1,452 @@
 // The town map behind the map button: a folded paper sheet drawn from the town's own data, with the
-// car as a triangle that points where it is heading.
+// car as a triangle that points where it is heading. North is up.
 
 import * as Plan from '../town/street-plan.js';
 
 const INK = '#4a3b2c';
 const ROAD = '#e9dcbc';
+const PAPER = '#efe4ca';
 const HOUSE = '#cf9f6e';
-const EDGE = '#8d6440';
-const WAY = '#a8402f';
-const K = 5;
-const X0 = -72;
-const Z0 = 0;
-const X1 = 414;
-const Z1 = 332;
-const NAMES = {
-  church: 'Chiesa',
-  bank: 'Banco',
-  office: 'Finanza',
-  theatre: 'Teatro',
-  station: 'Stazione',
-  convent: 'Convento',
-  mostra: 'Fontana',
+const HOUSE_EDGE = '#8d6440';
+const LANDMARK = '#b06a40';
+const LEAF_EDGE = '#5c6b3e';
+const ROUTE = '#a8402f';
+const ROUTE_EDGE = '#fff6df';
+const CAR = '#2f5f8a';
+const AWNINGS = ['#5d7a52', '#a8503c', '#b98a4e', '#5f7480'];
+
+// The part of the town on the sheet, in metres.
+const WEST = -72;
+const EAST = 414;
+const NORTH = 0;
+const SOUTH = 332;
+const WIDTH = EAST - WEST;
+const HEIGHT = SOUTH - NORTH;
+const MARGIN = 12; // how far the sheet can be dragged past its edge
+const SHEET_SCALE = 5; // pixels per metre on the sheet
+const CLOSEST = 9; // the same on the screen, zoomed in
+
+// What is written on the map: the name, how deep the building is drawn, and how far back from its
+// front the name stands.
+const LANDMARKS = {
+  church: { name: 'Chiesa', depth: 24, nameBack: 12 },
+  bank: { name: 'Banco', depth: 14, nameBack: 7 },
+  office: { name: 'Finanza', depth: 14, nameBack: 7 },
+  theatre: { name: 'Teatro', depth: 14, nameBack: 7 },
+  station: { name: 'Stazione', nameBack: -4 }, // has no outline of its own
+  convent: { name: 'Convento', depth: 14, nameBack: 7 },
+  mostra: { name: 'Fontana', depth: 4, nameBack: -9 },
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const trace = (g, l, closed) => {
-  g.beginPath();
-  l.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
-  if (closed) {
-    g.closePath();
+
+const clamp = (value, least, most) => Math.max(least, Math.min(most, value));
+
+function trace(context, points, isClosed) {
+  context.beginPath();
+  points.forEach(([x, z], i) => (i ? context.lineTo(x, z) : context.moveTo(x, z)));
+  if (isClosed) {
+    context.closePath();
   }
-};
-
-// The sheet itself, drawn once: streets, houses, sidewalks, stairs, trees and stalls.
-function sheet(def, walks) {
-  const make = () => {
-    const c = document.createElement('canvas');
-    const g = c.getContext('2d');
-    c.width = (X1 - X0) * K;
-    c.height = (Z1 - Z0) * K;
-    g.setTransform(K, 0, 0, K, -X0 * K, -Z0 * K);
-    g.lineJoin = 'round';
-    return [c, g];
-  };
-
-  const [c, g] = make();
-  const line = (l, wide, tone, cap = 'butt') => {
-    trace(g, l);
-    g.lineCap = cap;
-    g.lineWidth = wide;
-    g.strokeStyle = tone;
-    g.stroke();
-  };
-
-  const disc = (x, z, r, tone, rim) => {
-    g.beginPath();
-    g.arc(x, z, r, 0, 7);
-    g.fillStyle = tone;
-    g.fill();
-    if (rim) {
-      g.lineWidth = 0.4;
-      g.strokeStyle = rim;
-      g.stroke();
-    }
-  };
-
-  const box = (x, z, a, w, l, tone, rim) => {
-    g.save();
-    g.translate(x, z);
-    g.rotate(a || 0);
-    g.fillStyle = tone;
-    g.fillRect(-w / 2, -l / 2, w, l);
-    if (rim) {
-      g.lineWidth = 0.35;
-      g.strokeStyle = rim;
-      g.strokeRect(-w / 2, -l / 2, w, l);
-    }
-
-    g.restore();
-  };
-
-  g.fillStyle = ROAD;
-  g.fillRect(X0, Z0, X1 - X0, Z1 - Z0);
-  for (const s of def.surfaces) {
-    if (s.path) {
-      line(s.path, s.wide, '#c9bfa8');
-    } else if (!s.r && s.type === 'gravel') {
-      g.fillStyle = '#d3c094';
-      g.fillRect(s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0);
-    }
-  }
-
-  for (const w of walks) {
-    trace(g, [...w.wall, ...w.kerb.slice().reverse()], true);
-    g.fillStyle = '#f6eed9';
-    g.fill();
-  }
-
-  // One building nobody asks about gets a plain wall.
-  const quiet = def.landmarks.find((l) => l.kind === 'palazzo');
-  const plain = (b) =>
-    quiet
-      ? b.filter((p) => {
-          const x = p[0] - quiet.x;
-          const z = p[1] - quiet.z;
-          const [n, m] = quiet.n;
-          return (
-            Math.abs(x * m - z * n) > quiet.w / 2 + 0.3 ||
-            Math.abs(x * n + z * m) > quiet.step - 0.2
-          );
-        })
-      : b;
-  for (const b of def.blocks) {
-    trace(g, plain(b), true);
-    g.fillStyle = HOUSE;
-    g.fill();
-    g.lineWidth = 0.5;
-    g.strokeStyle = EDGE;
-    g.stroke();
-  }
-
-  for (const [z, l] of [
-    [18.8, 15.4],
-    [306, 13],
-  ]) {
-    box(150, z, 0, 1.4, l, HOUSE);
-  } // where the houses around the town were cut in two
-
-  for (const q of def.stairs) {
-    const l = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]);
-    const u = [(q.b[0] - q.a[0]) / l, (q.b[1] - q.a[1]) / l];
-    const w = q.wide / 2;
-    for (let s = 3; s < l - 3; s += 1.7) {
-      const x = q.a[0] + u[0] * s;
-      const z = q.a[1] + u[1] * s;
-      line(
-        [
-          [x + u[1] * w, z - u[0] * w],
-          [x - u[1] * w, z + u[0] * w],
-        ],
-        0.5,
-        '#a08a68',
-      );
-    }
-  }
-
-  for (const l of def.landmarks) {
-    if (NAMES[l.kind] && l.kind !== 'station') {
-      const [a, b] = l.n;
-      const deep = l.kind === 'church' ? 24 : l.kind === 'mostra' ? 4 : 14;
-      box(l.x - (a * deep) / 2, l.z - (b * deep) / 2, Math.atan2(a, -b), l.w, deep, '#b06a40', INK);
-    }
-  }
-
-  for (const a of def.arches) {
-    line([a.a, a.b], a.deep, 'rgba(141,100,64,.55)');
-  }
-
-  for (const p of def.props) {
-    if (p.type === 'tree') {
-      disc(p.x, p.z, 1.7, '#7f8f58', '#5c6b3e');
-    } else if (p.type === 'bed') {
-      disc(p.x, p.z, 1.9, '#8c9b62', '#5c6b3e');
-    } else if (p.type === 'fountain') {
-      disc(p.x, p.z, 1.5, '#8fb1bd', INK);
-    } else if (p.type === 'stall') {
-      box(
-        p.x,
-        p.z,
-        p.heading,
-        2.6,
-        1.7,
-        ['#5d7a52', '#a8503c', '#b98a4e', '#5f7480'][p.cloth] || '#b98a4e',
-        INK,
-      );
-    }
-  }
-
-  // Only the houses along the streets are on the map; behind them is bare paper.
-  const [m, h] = make();
-  h.strokeStyle = h.fillStyle = '#000';
-  h.lineCap = 'round';
-  for (const p of [
-    ...Object.entries(Plan.path).map(([k, p]) => (Plan.ways[k].out ? p.slice(0, 7) : p)),
-    Plan.yard,
-    ...def.stairs.map((q) => [q.a, q.b]),
-  ]) {
-    trace(h, p);
-    h.lineWidth = 34;
-    h.stroke();
-  }
-
-  for (const p of Object.values(Plan.squares)) {
-    trace(h, p, true);
-    h.lineWidth = 30;
-    h.stroke();
-    h.fill();
-  }
-
-  g.globalCompositeOperation = 'destination-in';
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(m, 0, 0);
-  return c;
 }
 
-// "canvas" fills its parent. show(car, scene) opens the map around the car; it can be dragged and
-// zoomed. north is up.
-class Chart {
+// ---------- the sheet, drawn once
+/** An empty canvas on which one unit is a metre. */
+function makeSheet() {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  canvas.width = WIDTH * SHEET_SCALE;
+  canvas.height = HEIGHT * SHEET_SCALE;
+  context.setTransform(SHEET_SCALE, 0, 0, SHEET_SCALE, -WEST * SHEET_SCALE, -NORTH * SHEET_SCALE);
+  context.lineJoin = 'round';
+  return { canvas, context };
+}
+
+function drawLine(context, points, width, color) {
+  trace(context, points);
+  context.lineCap = 'butt';
+  context.lineWidth = width;
+  context.strokeStyle = color;
+  context.stroke();
+}
+
+function drawArea(context, points, color, edge) {
+  trace(context, points, true);
+  context.fillStyle = color;
+  context.fill();
+  if (edge) {
+    context.lineWidth = 0.5;
+    context.strokeStyle = edge;
+    context.stroke();
+  }
+}
+
+function drawDisc(context, { x, z }, radius, color, edge) {
+  context.beginPath();
+  context.arc(x, z, radius, 0, 2 * Math.PI);
+  context.fillStyle = color;
+  context.fill();
+  context.lineWidth = 0.4;
+  context.strokeStyle = edge;
+  context.stroke();
+}
+
+function drawBox(context, { x, z, heading = 0, width, length }, color, edge) {
+  context.save();
+  context.translate(x, z);
+  context.rotate(heading);
+  context.fillStyle = color;
+  context.fillRect(-width / 2, -length / 2, width, length);
+  if (edge) {
+    context.lineWidth = 0.35;
+    context.strokeStyle = edge;
+    context.strokeRect(-width / 2, -length / 2, width, length);
+  }
+
+  context.restore();
+}
+
+/** Streets, houses, sidewalks, stairs, trees and stalls. */
+function drawTown(town, sidewalks) {
+  const { canvas, context } = makeSheet();
+  drawGround(context, town.surfaces, sidewalks);
+  drawHouses(context, town);
+  town.stairs.forEach((stairs) => drawStairs(context, stairs));
+  town.landmarks.forEach((landmark) => drawLandmark(context, landmark));
+  for (const arch of town.arches) {
+    drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');
+  }
+
+  town.props.forEach((prop) => drawProp(context, prop));
+  cutOut(context, town);
+  return canvas;
+}
+
+function drawGround(context, surfaces, sidewalks) {
+  context.fillStyle = ROAD;
+  context.fillRect(WEST, NORTH, WIDTH, HEIGHT);
+  for (const surface of surfaces) {
+    if (surface.path) {
+      drawLine(context, surface.path, surface.wide, '#c9bfa8');
+    } else if (!surface.r && surface.type === 'gravel') {
+      const { x0, z0, x1, z1 } = surface;
+      context.fillStyle = '#d3c094';
+      context.fillRect(x0, z0, x1 - x0, z1 - z0);
+    }
+  }
+
+  for (const { wall, kerb } of sidewalks) {
+    drawArea(context, [...wall, ...kerb.slice().reverse()], '#f6eed9');
+  }
+}
+
+function drawHouses(context, { blocks, landmarks }) {
+  // One building nobody asks about gets a plain wall.
+  const quiet = landmarks.find((landmark) => landmark.kind === 'palazzo');
+  const isOutsideQuiet = ([pointX, pointZ]) => {
+    const x = pointX - quiet.x;
+    const z = pointZ - quiet.z;
+    const [frontX, frontZ] = quiet.n;
+    return (
+      Math.abs(x * frontZ - z * frontX) > quiet.w / 2 + 0.3 ||
+      Math.abs(x * frontX + z * frontZ) > quiet.step - 0.2
+    );
+  };
+
+  for (const block of blocks) {
+    drawArea(context, quiet ? block.filter(isOutsideQuiet) : block, HOUSE, HOUSE_EDGE);
+  }
+
+  // Where the houses around the town were cut in two.
+  drawBox(context, { x: 150, z: 18.8, width: 1.4, length: 15.4 }, HOUSE);
+  drawBox(context, { x: 150, z: 306, width: 1.4, length: 13 }, HOUSE);
+}
+
+function drawStairs(context, { a: [fromX, fromZ], b: [toX, toZ], wide }) {
+  const length = Math.hypot(toX - fromX, toZ - fromZ);
+  const dirX = (toX - fromX) / length;
+  const dirZ = (toZ - fromZ) / length;
+  const half = wide / 2;
+  for (let along = 3; along < length - 3; along += 1.7) {
+    const x = fromX + dirX * along;
+    const z = fromZ + dirZ * along;
+    const step = [
+      [x + dirZ * half, z - dirX * half],
+      [x - dirZ * half, z + dirX * half],
+    ];
+    drawLine(context, step, 0.5, '#a08a68');
+  }
+}
+
+function drawLandmark(context, { kind, x, z, w: width, n: [frontX, frontZ] }) {
+  const depth = LANDMARKS[kind]?.depth;
+  if (depth) {
+    const box = {
+      x: x - (frontX * depth) / 2,
+      z: z - (frontZ * depth) / 2,
+      heading: Math.atan2(frontX, -frontZ),
+      width,
+      length: depth,
+    };
+    drawBox(context, box, LANDMARK, INK);
+  }
+}
+
+function drawProp(context, prop) {
+  switch (prop.type) {
+    case 'tree':
+      drawDisc(context, prop, 1.7, '#7f8f58', LEAF_EDGE);
+      break;
+    case 'bed':
+      drawDisc(context, prop, 1.9, '#8c9b62', LEAF_EDGE);
+      break;
+    case 'fountain':
+      drawDisc(context, prop, 1.5, '#8fb1bd', INK);
+      break;
+    case 'stall': {
+      const { x, z, heading, cloth } = prop;
+      const color = AWNINGS[cloth] || AWNINGS[2];
+      drawBox(context, { x, z, heading, width: 2.6, length: 1.7 }, color, INK);
+      break;
+    }
+  }
+}
+
+/** Only the houses along the streets are on the map; behind them is bare paper. */
+function cutOut(context, { stairs }) {
+  const { canvas: mask, context: pen } = makeSheet();
+  pen.strokeStyle = '#000';
+  pen.fillStyle = '#000';
+  pen.lineCap = 'round';
+  const streets = Object.entries(Plan.path).map(([name, path]) =>
+    Plan.ways[name].out ? path.slice(0, 7) : path,
+  );
+  for (const way of [...streets, Plan.yard, ...stairs.map(({ a, b }) => [a, b])]) {
+    trace(pen, way);
+    pen.lineWidth = 34;
+    pen.stroke();
+  }
+
+  for (const square of Object.values(Plan.squares)) {
+    trace(pen, square, true);
+    pen.lineWidth = 30;
+    pen.stroke();
+    pen.fill();
+  }
+
+  context.globalCompositeOperation = 'destination-in';
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.drawImage(mask, 0, 0);
+}
+
+// ---------- the map on the screen
+/** Fills the parent of "canvas". It can be dragged and zoomed. */
+class TownMap {
   constructor(canvas) {
     this.canvas = canvas;
-    this.g = canvas.getContext('2d');
-    this.touch = new Map();
-    const at = (e) => {
-      const r = canvas.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
+    this.context = canvas.getContext('2d');
+    this.fingers = new Map(); // where each finger on the map is, by its id
+    this.listen();
+  }
+
+  listen() {
+    const { canvas, fingers } = this;
+    const placeOf = (event) => {
+      const { left, top } = canvas.getBoundingClientRect();
+      return [event.clientX - left, event.clientY - top];
     };
 
-    canvas.addEventListener('pointerdown', (e) => {
-      canvas.setPointerCapture?.(e.pointerId);
-      this.touch.set(e.pointerId, at(e));
+    canvas.addEventListener('pointerdown', (event) => {
+      canvas.setPointerCapture?.(event.pointerId);
+      fingers.set(event.pointerId, placeOf(event));
     });
-    canvas.addEventListener('pointermove', (e) => {
-      const was = this.touch.get(e.pointerId);
-      if (!was) {
-        return;
+    canvas.addEventListener('pointermove', (event) => {
+      if (fingers.has(event.pointerId)) {
+        this.moveFinger(event.pointerId, placeOf(event));
       }
-
-      const now = at(e);
-      const other = [...this.touch].find(([id]) => id !== e.pointerId)?.[1];
-      if (other) {
-        this.zoom(
-          Math.hypot(now[0] - other[0], now[1] - other[1]) /
-            Math.max(20, Math.hypot(was[0] - other[0], was[1] - other[1])),
-          (now[0] + other[0]) / 2,
-          (now[1] + other[1]) / 2,
-        );
-      }
-
-      const part = other ? 2 : 1;
-      this.x -= (now[0] - was[0]) / this.k / part;
-      this.z -= (now[1] - was[1]) / this.k / part;
-      this.touch.set(e.pointerId, now);
-      this.draw();
     });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      canvas.addEventListener(n, (e) => this.touch.delete(e.pointerId));
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, (event) => fingers.delete(event.pointerId));
     }
 
     canvas.addEventListener(
       'wheel',
-      (e) => {
-        e.preventDefault();
-        this.zoom(Math.exp(-clamp(e.deltaY, -200, 200) * 0.0016), ...at(e));
+      (event) => {
+        event.preventDefault();
+        this.zoom(Math.exp(-clamp(event.deltaY, -200, 200) * 0.0016), ...placeOf(event));
         this.draw();
       },
       { passive: false },
     );
   }
 
-  zoom(f, px, py) {
-    const k = clamp(this.k * f, this.least, 9);
-    const x = this.x + (px - this.w / 2) / this.k;
-    const z = this.z + (py - this.h / 2) / this.k;
-    this.x = x - (px - this.w / 2) / k;
-    this.z = z - (py - this.h / 2) / k;
-    this.k = k;
-  }
-
-  size() {
-    const r = this.canvas.getBoundingClientRect();
-    const d = Math.min(3, devicePixelRatio || 1);
-    this.w = r.width;
-    this.h = r.height;
-    this.d = d;
-    this.canvas.width = Math.round(r.width * d);
-    this.canvas.height = Math.round(r.height * d);
-    this.least = Math.min(r.width / (X1 - X0), r.height / (Z1 - Z0));
-  }
-
-  show(city, scene, car) {
-    if (this.of !== city.def) {
-      this.of = city.def;
-      this.paper = sheet(city.def, city.walks);
+  /** One finger drags the map; two also zoom it, around the middle between them. */
+  moveFinger(id, now) {
+    const before = this.fingers.get(id);
+    const other = [...this.fingers].find(([otherId]) => otherId !== id)?.[1];
+    if (other) {
+      const distanceTo = (place) => Math.hypot(place[0] - other[0], place[1] - other[1]);
+      this.zoom(
+        distanceTo(now) / Math.max(20, distanceTo(before)),
+        (now[0] + other[0]) / 2,
+        (now[1] + other[1]) / 2,
+      );
     }
 
-    this.scene = scene;
-    this.car = car;
-    this.size();
-    this.touch.clear();
-    this.k = clamp(Math.max(this.w, this.h) / 210, this.least, 5);
-    this.x = car.p[0];
-    this.z = car.p[2];
+    const share = other ? 2 : 1;
+    this.x -= (now[0] - before[0]) / this.scale / share;
+    this.z -= (now[1] - before[1]) / this.scale / share;
+    this.fingers.set(id, now);
     this.draw();
   }
 
-  draw() {
-    const { g, w, h, d, k, car } = this;
-    const half = [w / 2 / k, h / 2 / k];
-    const keep = (v, a, b, m) => (a + m > b - m ? (a + b) / 2 : clamp(v, a + m, b - m));
-    this.x = keep(this.x, X0 - 12, X1 + 12, half[0]);
-    this.z = keep(this.z, Z0 - 12, Z1 + 12, half[1]);
-    const X = (x) => (x - this.x) * k + w / 2;
-    const Z = (z) => (z - this.z) * k + h / 2;
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.fillStyle = '#efe4ca';
-    g.fillRect(0, 0, w, h);
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(this.paper, X(X0), Z(Z0), (X1 - X0) * k, (Z1 - Z0) * k);
-    const path = this.scene.path.map(([x, z]) => [X(x), Z(z)]);
-    const B = this.scene.bay;
-    g.lineJoin = g.lineCap = 'round';
-    for (const [wide, tone] of [
-      [6.5, '#fff6df'],
-      [3.2, WAY],
-    ]) {
-      trace(g, path);
-      g.lineWidth = wide;
-      g.strokeStyle = tone;
-      g.stroke();
+  /** Whatever is at screenX, screenY stays there. */
+  zoom(factor, screenX, screenY) {
+    const scale = clamp(this.scale * factor, this.smallestScale, CLOSEST);
+    const right = screenX - this.width / 2;
+    const down = screenY - this.height / 2;
+    this.x += right / this.scale - right / scale;
+    this.z += down / this.scale - down / scale;
+    this.scale = scale;
+  }
+
+  fitToParent() {
+    const { width, height } = this.canvas.getBoundingClientRect();
+    this.width = width;
+    this.height = height;
+    this.pixelRatio = Math.min(3, devicePixelRatio || 1);
+    this.canvas.width = Math.round(width * this.pixelRatio);
+    this.canvas.height = Math.round(height * this.pixelRatio);
+    this.smallestScale = Math.min(width / WIDTH, height / HEIGHT);
+  }
+
+  /** Opens the map around the car. */
+  show(city, scenario, car) {
+    if (this.town !== city.def) {
+      this.town = city.def;
+      this.sheet = drawTown(city.def, city.walks);
     }
 
-    g.save();
-    g.translate(X(B.x), Z(B.z));
-    g.rotate(B.heading);
-    const bw = Math.max(9, B.width * k);
-    const bl = Math.max(16, B.length * k);
-    g.fillStyle = '#fff6df';
-    g.fillRect(-bw / 2, -bl / 2, bw, bl);
-    g.setLineDash([4, 3]);
-    g.lineWidth = 2;
-    g.strokeStyle = WAY;
-    g.strokeRect(-bw / 2, -bl / 2, bw, bl);
-    g.restore();
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const name = (s, x, z, size) => {
-      g.font = `italic 600 ${size}px Georgia, "Noto Serif", serif`;
-      g.lineWidth = 4;
-      g.strokeStyle = '#efe4cae0';
-      g.strokeText(s, X(x), Z(z));
-      g.fillStyle = INK;
-      g.fillText(s, X(x), Z(z));
+    this.scenario = scenario;
+    this.car = car;
+    this.fitToParent();
+    this.fingers.clear();
+    this.scale = clamp(Math.max(this.width, this.height) / 210, this.smallestScale, 5);
+    [this.x, , this.z] = car.p; // the middle of the screen
+    this.draw();
+  }
+
+  /** Keeps the sheet in view; one that is smaller than the screen stays in the middle. */
+  keepInView() {
+    const keep = (value, start, end, half) =>
+      start + half > end - half ? (start + end) / 2 : clamp(value, start + half, end - half);
+    const { width, height, scale } = this;
+    this.x = keep(this.x, WEST - MARGIN, EAST + MARGIN, width / 2 / scale);
+    this.z = keep(this.z, NORTH - MARGIN, SOUTH + MARGIN, height / 2 / scale);
+  }
+
+  toScreen(x, z) {
+    return [
+      (x - this.x) * this.scale + this.width / 2,
+      (z - this.z) * this.scale + this.height / 2,
+    ];
+  }
+
+  draw() {
+    const { context, height, pixelRatio, scale, width } = this;
+    this.keepInView();
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.fillStyle = PAPER;
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(this.sheet, ...this.toScreen(WEST, NORTH), WIDTH * scale, HEIGHT * scale);
+    this.drawRoute();
+    this.drawBay();
+    this.drawNames();
+    this.drawCar();
+  }
+
+  drawRoute() {
+    const { context } = this;
+    const route = this.scenario.path.map(([x, z]) => this.toScreen(x, z));
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    for (const [width, color] of [
+      [6.5, ROUTE_EDGE],
+      [3.2, ROUTE],
+    ]) {
+      trace(context, route);
+      context.lineWidth = width;
+      context.strokeStyle = color;
+      context.stroke();
+    }
+  }
+
+  drawBay() {
+    const { context, scale } = this;
+    const { bay } = this.scenario;
+    const width = Math.max(9, bay.width * scale);
+    const length = Math.max(16, bay.length * scale);
+    context.save();
+    context.translate(...this.toScreen(bay.x, bay.z));
+    context.rotate(bay.heading);
+    context.fillStyle = ROUTE_EDGE;
+    context.fillRect(-width / 2, -length / 2, width, length);
+    context.setLineDash([4, 3]);
+    context.lineWidth = 2;
+    context.strokeStyle = ROUTE;
+    context.strokeRect(-width / 2, -length / 2, width, length);
+    context.restore();
+  }
+
+  drawNames() {
+    const { context, scale } = this;
+    const size = clamp(scale * 4, 11, 17);
+    const write = (name, x, z) => {
+      context.font = `italic 600 ${size}px Georgia, "Noto Serif", serif`;
+      context.lineWidth = 4;
+      context.strokeStyle = `${PAPER}e0`;
+      context.strokeText(name, ...this.toScreen(x, z));
+      context.fillStyle = INK;
+      context.fillText(name, ...this.toScreen(x, z));
     };
 
-    const size = clamp(k * 4, 11, 17);
-    for (const l of this.of.landmarks) {
-      if (NAMES[l.kind] && (l.kind !== 'office' || k > 2.6)) {
-        const deep =
-          l.kind === 'church' ? 12 : l.kind === 'station' ? -4 : l.kind === 'mostra' ? -9 : 7;
-        name(NAMES[l.kind], l.x - l.n[0] * deep, l.z - l.n[1] * deep, size);
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    for (const { kind, x, z, n } of this.town.landmarks) {
+      const isCrowded = kind === 'office' && scale <= 2.6;
+      if (LANDMARKS[kind] && !isCrowded) {
+        const { name, nameBack } = LANDMARKS[kind];
+        write(name, x - n[0] * nameBack, z - n[1] * nameBack);
       }
     }
 
-    const m = Plan.squares.mercato;
-    name('Mercato', m.reduce((a, p) => a + p[0], 0) / m.length, 206, size);
-    // the car
-    g.save();
-    g.translate(X(car.p[0]), Z(car.p[2]));
-    g.beginPath();
-    g.arc(0, 0, 19, 0, 7);
-    g.fillStyle = '#2f5f8a33';
-    g.fill();
-    g.rotate(car.heading);
-    g.beginPath();
-    g.moveTo(0, -14);
-    g.lineTo(9.5, 11);
-    g.lineTo(0, 6);
-    g.lineTo(-9.5, 11);
-    g.closePath();
-    g.lineWidth = 4;
-    g.strokeStyle = '#fffaf0';
-    g.stroke();
-    g.fillStyle = '#2f5f8a';
-    g.fill();
-    g.restore();
+    const market = Plan.squares.mercato;
+    const middleX = market.reduce((sum, [x]) => sum + x, 0) / market.length;
+    write('Mercato', middleX, 206);
+  }
+
+  drawCar() {
+    const { car, context } = this;
+    context.save();
+    context.translate(...this.toScreen(car.p[0], car.p[2]));
+    context.beginPath();
+    context.arc(0, 0, 19, 0, 2 * Math.PI);
+    context.fillStyle = `${CAR}33`;
+    context.fill();
+    context.rotate(car.heading);
+    const arrow = [
+      [0, -14],
+      [9.5, 11],
+      [0, 6],
+      [-9.5, 11],
+    ];
+    trace(context, arrow, true);
+    context.lineWidth = 4;
+    context.strokeStyle = '#fffaf0';
+    context.stroke();
+    context.fillStyle = CAR;
+    context.fill();
+    context.restore();
   }
 }
-export { Chart };
+
+export { TownMap };

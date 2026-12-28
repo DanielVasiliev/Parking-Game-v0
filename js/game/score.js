@@ -1,105 +1,140 @@
-// 0-100: parking 40, clean driving 30, time 20, smooth ride 10.
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+// The score, 0 to 100: parking 40, clean driving 30, time 20, smooth ride 10. The score service
+// (server/worker.js) checks results against the same limits: change both together.
 
+const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
+
+/**
+ * How the car stands in the bay: metres off to the "side" and "along" it, the "angle" in degrees,
+ * whether it is "near" enough to park and whether it is all "inside" the lines.
+ */
 function bayError(car, bay) {
-  const c = car.corners();
-  const cx = (c[0][0] + c[2][0]) / 2;
-  const cz = (c[0][1] + c[2][1]) / 2;
-  const s = Math.sin(bay.heading);
-  const k = Math.cos(bay.heading);
-  const dx = cx - bay.x;
-  const dz = cz - bay.z;
-  let a = car.heading - bay.heading;
-  a -= Math.PI * Math.round(a / Math.PI);
-  const local = c.map(([x, z]) => [
-    (x - bay.x) * k + (z - bay.z) * s,
-    (x - bay.x) * s - (z - bay.z) * k,
-  ]);
+  const LINE = 0.08; // metres a corner may stick out: the width of the painted line
+  const corners = car.corners();
+  const sin = Math.sin(bay.heading);
+  const cos = Math.cos(bay.heading);
+  const inBay = (x, z) => ({
+    side: (x - bay.x) * cos + (z - bay.z) * sin,
+    along: (x - bay.x) * sin - (z - bay.z) * cos,
+  });
+
+  const middleX = (corners[0][0] + corners[2][0]) / 2;
+  const middleZ = (corners[0][1] + corners[2][1]) / 2;
+  let turn = car.heading - bay.heading;
+  turn -= Math.PI * Math.round(turn / Math.PI); // facing either way is fine
   return {
-    side: dx * k + dz * s,
-    along: dx * s - dz * k,
-    angle: (Math.abs(a) * 180) / Math.PI,
-    inside: local.every(
-      ([u, f]) => Math.abs(u) <= bay.width / 2 + 0.08 && Math.abs(f) <= bay.length / 2 + 0.08,
-    ),
-    near: Math.hypot(dx, dz) < 2.2,
+    ...inBay(middleX, middleZ),
+    angle: (Math.abs(turn) * 180) / Math.PI,
+    inside: corners.every(([x, z]) => {
+      const { side, along } = inBay(x, z);
+      return Math.abs(side) <= bay.width / 2 + LINE && Math.abs(along) <= bay.length / 2 + LINE;
+    }),
+    near: Math.hypot(middleX - bay.x, middleZ - bay.z) < 2.2,
   };
 }
 
-function score(run, car, sc) {
-  const e = bayError(car, sc.bay);
-  const notes = [];
-  let park = 0;
-  if (run.finished && e.near) {
-    park =
-      40 -
-      clamp((Math.abs(e.side) - 0.1) * 22, 0, 14) -
-      clamp((Math.abs(e.along) - 0.35) * 9, 0, 10) -
-      clamp((e.angle - 1.5) * 1.1, 0, 14) -
-      (e.inside ? 0 : 6);
-    if (!e.inside) {
-      notes.push('Part of the car is outside the bay');
-    } else if (e.angle > 4) {
-      notes.push(`Parked ${e.angle.toFixed(0)} degrees off straight`);
-    }
-  } else {
-    notes.push('The car is not in the bay');
+function parkingPoints(error) {
+  return (
+    40 -
+    clamp((Math.abs(error.side) - 0.1) * 22, 0, 14) -
+    clamp((Math.abs(error.along) - 0.35) * 9, 0, 10) -
+    clamp((error.angle - 1.5) * 1.1, 0, 14) -
+    (error.inside ? 0 : 6)
+  );
+}
+
+function parkingNote(isParked, error) {
+  if (!isParked) {
+    return 'The car is not in the bay';
   }
 
-  let clean = 30;
-  for (const h of run.hits) {
-    clean -= clamp(4 + h.speed * 4, 5, 25);
+  if (!error.inside) {
+    return 'Part of the car is outside the bay';
   }
 
-  if (run.hits.length) {
-    notes.push(
-      run.hits.length === 1
-        ? 'You hit something once'
-        : `You hit something ${run.hits.length} times`,
-    );
+  return error.angle > 4 ? `Parked ${error.angle.toFixed(0)} degrees off straight` : null;
+}
+
+function cleanPoints(run) {
+  let points = 30;
+  for (const hit of run.hits) {
+    points -= clamp(4 + hit.speed * 4, 5, 25);
   }
 
   if (run.redLight) {
-    clean -= 15;
-    notes.push('You ran the red light');
+    points -= 15;
   }
 
   if (run.scared) {
-    clean -= 20 * run.scared;
-    const hit = run.struck || 0;
-    const leapt = run.scared - hit;
-    if (hit) {
-      notes.push(hit === 1 ? 'You knocked someone over' : `You knocked ${hit} people over`);
-    }
-
-    if (leapt) {
-      notes.push(
-        leapt === 1
-          ? 'Someone had to jump out of your way'
-          : `${leapt} people had to jump out of your way`,
-      );
-    }
+    points -= 20 * run.scared;
   }
 
   if (run.lost) {
-    clean -= 10;
+    points -= 10;
+  }
+
+  if (wasOnSidewalk(run)) {
+    points -= clamp(2 + run.walkTime * 3, 0, 12);
+  }
+
+  return points;
+}
+
+const wasOnSidewalk = (run) => run.walkTime > 0.15;
+
+function cleanNotes(run) {
+  const notes = [];
+  const hits = run.hits.length;
+  const knocked = run.struck || 0;
+  const leapt = (run.scared || 0) - knocked;
+  if (hits) {
+    notes.push(hits === 1 ? 'You hit something once' : `You hit something ${hits} times`);
+  }
+
+  if (run.redLight) {
+    notes.push('You ran the red light');
+  }
+
+  if (run.scared && knocked) {
+    notes.push(knocked === 1 ? 'You knocked someone over' : `You knocked ${knocked} people over`);
+  }
+
+  if (run.scared && leapt) {
+    notes.push(
+      leapt === 1
+        ? 'Someone had to jump out of your way'
+        : `${leapt} people had to jump out of your way`,
+    );
+  }
+
+  if (run.lost) {
     notes.push('A box fell off the back');
   }
 
-  if (run.walkTime > 0.15) {
-    clean -= clamp(2 + run.walkTime * 3, 0, 12);
+  if (wasOnSidewalk(run)) {
     notes.push('A wheel went up on the sidewalk');
   }
 
-  const time = run.finished && park ? 20 * clamp(1 - (run.time - sc.par) / 30, 0, 1) : 0;
-  const smooth = run.finished && park ? clamp(10 - run.rough * 2.5, 0, 10) : 0;
+  return notes;
+}
+
+/** "run" is what drive.js counts, "scenario" has the bay and "par", the time for full points. */
+function score(run, car, scenario) {
+  const error = bayError(car, scenario.bay);
+  const isParked = run.finished && error.near;
+  const park = isParked ? parkingPoints(error) : 0;
+  // Without parking the rest doesn't count either.
   const parts = {
     park: Math.max(0, Math.round(park)),
-    clean: park ? Math.max(0, Math.round(clean)) : 0,
-    time: Math.round(time),
-    smooth: Math.round(smooth),
+    clean: park ? Math.max(0, Math.round(cleanPoints(run))) : 0,
+    time: park ? Math.round(20 * clamp(1 - (run.time - scenario.par) / 30, 0, 1)) : 0,
+    smooth: park ? Math.round(clamp(10 - run.rough * 2.5, 0, 10)) : 0,
   };
-  return { total: parts.park + parts.clean + parts.time + parts.smooth, parts, notes, error: e };
+  return {
+    total: parts.park + parts.clean + parts.time + parts.smooth,
+    parts,
+    notes: [parkingNote(isParked, error), ...cleanNotes(run)].filter(Boolean),
+    error,
+  };
 }
 
 export { score, bayError };

@@ -1,0 +1,64 @@
+// What is going on right now. The files in this folder share this one object: the town is put into
+// it by build-town.js, a drive changes it in drive.js, and the camera and the instruments read it.
+
+import * as City from '../town/city.js';
+
+const game = {
+  mode: 'menu', // 'menu' on the start screen, 'drive', or 'over' on the result card
+  loading: false, // the town is being built
+  clock: 0, // seconds this page has been playing, on the start screen too
+  view: 0, // which camera, see camera.js
+
+  // The job, the way there and the bay. Each car has a scenario of its own.
+  scenario: null,
+  path: null, // corners of the way, [x, z]
+  pathDistances: null, // metres driven at each corner
+
+  // How it is going: time, hits and everything else that counts. See newRun in build-town.js.
+  run: null,
+  result: null, // the last score
+
+  // The town: city is the ground and walls as the car feels them, town is what you see.
+  city: null,
+  town: null,
+  traffic: null,
+
+  car: null, // how it moves
+  carModel: null, // what you see of it
+  gestures: null, // of the player's driver
+  turnSignals: null, // the player's driver at the lever
+  churchBells: null,
+
+  // Other things you see.
+  parkedCars: null,
+  crowd: null,
+  exhaust: null,
+  splashes: null,
+  newspapers: null,
+  windowLife: null,
+  guideLine: null,
+};
+
+const scenarioOf = (carId) => City.SCENARIOS.find((scenario) => scenario.cars.includes(carId));
+
+/** Choosing the car chooses the scenario. */
+function chooseScenario(carId) {
+  const scenario = scenarioOf(carId) || City.SCENARIOS[0];
+  if (scenario === game.scenario) {
+    return;
+  }
+
+  const { path } = scenario;
+  const distances = [0];
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i];
+    const [lastX, lastZ] = path[i - 1];
+    distances.push(distances[i - 1] + Math.hypot(x - lastX, z - lastZ));
+  }
+
+  Object.assign(game, { scenario, path, pathDistances: distances });
+}
+
+chooseScenario();
+
+export { game, chooseScenario, scenarioOf };

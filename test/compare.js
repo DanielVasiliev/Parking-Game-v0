@@ -68,13 +68,7 @@ async function recordOnce(browser, version, folder, scene) {
 }
 
 /** The driver for scenes along the route. */
-async function addPilot(page, folder) {
-  const before91 = path.join(folder, 'js/pilot.js');
-  if (fs.existsSync(before91)) {
-    await page.addScriptTag({ path: before91 });
-    return;
-  }
-
+async function addPilot(page) {
   await page.evaluate(async () => {
     window.Pilot = (await import('/test/support/pilot.js')).Pilot;
   });
@@ -87,7 +81,7 @@ async function record(browser, folder, scene) {
     viewport: { width: 600, height: 420 },
   });
   try {
-    await addPilot(game.page, folder);
+    await addPilot(game.page);
     return { ...(await game.page.evaluate(playScene, scene)), problems: game.problems };
   } finally {
     await game.close();
@@ -98,9 +92,11 @@ async function record(browser, folder, scene) {
 const digest = (value) =>
   crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 10);
 
-/** The start screen shows the version number, which is meant to change. */
-const withoutVersion = (list) =>
-  list.map((entry) => (typeof entry === 'string' ? entry.replace(/Version \d+/, '') : entry));
+/** The start screen shows the version number, which is meant to change. Spaces are layout. */
+const comparable = (list) =>
+  list.map((entry) =>
+    typeof entry === 'string' ? entry.replace(/Version \d+/, '').replace(/\s+/g, '') : entry,
+  );
 
 /** Names what differs between two recordings of a scene. */
 function differences(before, after) {
@@ -110,7 +106,7 @@ function differences(before, after) {
   }
 
   for (const part of ['shapes', 'moments', 'sounds', 'texts']) {
-    const [old, now] = [before[part], after[part]].map(withoutVersion);
+    const [old, now] = [before[part], after[part]].map(comparable);
     if (digest(old) === digest(now)) {
       continue;
     }

@@ -1,0 +1,80 @@
+// Draws one picture: moves everything you see to where the simulation says it is, then renders.
+
+import * as CarModel from '../picture/car-model.js';
+import * as Surface from '../picture/surfaces.js';
+import * as Sound from '../sound/sound.js';
+import { updateAirAndWater } from './air-and-water.js';
+import { camera, renderer, scene, addFilmFinish, closeHoles } from './graphics.js';
+import { carPlace, moveCamera } from './camera.js';
+import { input } from './controls.js';
+import { updateDashboard } from './dashboard.js';
+import { distanceAlongRoute } from './route.js';
+import { settings } from './settings.js';
+import { game } from './state.js';
+
+const TAIL_LAMP = 7; // its place in the list of lamps that shine on wet stones
+const tailLight = new THREE.Vector3();
+
+function draw(dt) {
+  const { car, city, clock, traffic, town } = game;
+  const isDriving = game.mode === 'drive';
+  CarModel.tick(dt, settings.pick.weather);
+  updateAirAndWater(dt);
+  updateCar(dt);
+  game.parkedCars.follow(city);
+  game.parkedCars.show(town.sees, camera.position);
+  game.crowd.update(dt, camera.position, town.sees);
+  town.entries.update(traffic.errands.places);
+  game.windowLife.update(dt, car, isDriving);
+  moveCamera(dt);
+  shineTailLight();
+  town.update(clock, dt, carPlace, camera.position);
+  town.rail?.update(traffic.rail, dt, camera.position);
+  const [x, , z] = car.p;
+  const brightness = town.dark ? 0.52 : 0.72;
+  game.guideLine.update(dt, distanceAlongRoute(x, z), car.p, isDriving, brightness);
+  if (isDriving) {
+    updateDashboard();
+  }
+
+  renderer.render(scene, camera);
+  closeHoles();
+  addFilmFinish();
+}
+
+function updateCar(dt) {
+  const { car, carModel, gestures, mode, turnSignals } = game;
+  carModel.update(car, dt, input.gear, gestures);
+  const side = mode === 'drive' ? turnSignals.step(dt, car) : 0;
+  const hasClicked = carModel.signal(dt, side);
+  if (hasClicked) {
+    carModel.lamp = !carModel.lamp;
+    Sound.relay(carModel.lamp);
+  }
+}
+
+/** The tail lights of the player's car on wet stones, seen from behind. */
+function shineTailLight() {
+  const { car, carModel, town } = game;
+  const { quaternion, position } = carModel.root;
+  const { uLamps, uTint } = Surface.uniforms;
+  const isWetNight = town.dark && settings.pick.weather === 'rain';
+  let strength = 0;
+  if (isWetNight) {
+    const back = tailLight.set(0, 0, 1).applyQuaternion(quaternion);
+    const behind =
+      back.x * (camera.position.x - car.p[0]) + back.z * (camera.position.z - car.p[2]);
+    strength =
+      Math.min(0.6, carModel.mats.tail.emissiveIntensity * 0.35) *
+      Math.max(0, Math.min(1, behind / 2));
+  }
+
+  tailLight
+    .set(0, 0.55 - car.spec.cgHeight, car.spec.length * 0.42)
+    .applyQuaternion(quaternion)
+    .add(position);
+  uLamps.value[TAIL_LAMP].set(tailLight.x, tailLight.y, tailLight.z, strength);
+  uTint.value[TAIL_LAMP].setRGB(1, 0.1, 0.05);
+}
+
+export { draw };

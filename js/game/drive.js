@@ -1,0 +1,249 @@
+// A run while it lasts: moves the car and the street in small steps, plays what can be heard of
+// it, and counts what the score needs.
+
+import * as Crowd from '../people/crowd.js';
+import * as Sound from '../sound/sound.js';
+import { AT_THE_WHEEL } from './camera.js';
+import { isHornPressed, keepHonking, useControls } from './controls.js';
+import { toast } from './dashboard.js';
+import { camera } from './graphics.js';
+import { endRun } from './screens.js';
+import { settings } from './settings.js';
+import { drawSkidMarks } from './skid-marks.js';
+import { game } from './state.js';
+
+const STEP = 1 / 300; // seconds
+const SAME_HIT = 0.7; // seconds: hits closer together than this count as one
+const ROUGH = 4.5; // metres per second squared
+
+let timeToDrive = 0; // seconds that have passed but not been driven yet
+let lastCrunch = 0; // when loose things and the cargo were last heard
+let lastRattle = 0;
+
+/** "testDriver" takes the place of the controls: it gets the car, the step and the run. */
+function drive(dt, testDriver) {
+  timeToDrive += dt;
+  while (timeToDrive >= STEP && game.mode === 'drive') {
+    step(testDriver);
+    timeToDrive -= STEP;
+  }
+
+  bumpWheels();
+  drawSkidMarks();
+  if (game.mode === 'drive') {
+    updateSounds(dt);
+  }
+}
+
+function step(testDriver) {
+  const { car, gestures, run, traffic } = game;
+  if (testDriver) {
+    testDriver(car, STEP, run);
+  } else {
+    useControls(STEP);
+  }
+
+  const oldHits = car.hits.length;
+  const oldSpeed = Math.abs(car.speed);
+  car.step(STEP);
+  traffic.step(STEP, car, run);
+  run.scared = traffic.scared;
+  run.struck = traffic.struck;
+  changeLight();
+  gestures.honks = isHornPressed();
+  gestures.step(STEP, car);
+  keepHonking(STEP);
+  // Scares, knocks and a red light are not announced while driving: they count, and the card at
+  // the end tells.
+  traffic.events.splice(0).forEach(playEvent);
+  rattleCargo();
+  crunchLooseThings();
+  countHits(oldHits, oldSpeed);
+  if (run.go) {
+    run.time += STEP;
+  }
+
+  countRoughDriving();
+  waitForGreen();
+  countSidewalk();
+  if (run.time > game.scenario.limit) {
+    endRun();
+  }
+}
+
+/** The lights go on changing for the others after the start. */
+function changeLight() {
+  const { run, town, traffic } = game;
+  if (run.go && traffic.ownGreen !== run.isLightGreen) {
+    run.isLightGreen = traffic.ownGreen;
+    town.signal(run.isLightGreen ? 'green' : 'red');
+  }
+}
+
+function waitForGreen() {
+  const { car, run, scenario, town } = game;
+  if (run.go) {
+    return;
+  }
+
+  run.wait += STEP;
+  if (run.wait > run.green) {
+    run.go = true;
+    town.signal('green');
+    toast('Green. Off you go');
+    return;
+  }
+
+  const nose = Math.min(...car.corners().map(([, z]) => z));
+  if (nose < scenario.stopLine - 0.3) {
+    run.redLight = true;
+  }
+}
+
+/** What the street has to say. */
+function playEvent(event) {
+  switch (event.type) {
+    case 'horn':
+      Sound.horn(event);
+      break;
+    case 'yell':
+      Sound.say(event.mood, Crowd.sex(event.look), event);
+      break;
+    case 'clink':
+      Sound.clink(event);
+      break;
+    case 'whistle':
+      Sound.whistle(event);
+      break;
+    case 'railhorn':
+      Sound.railhorn(event);
+      break;
+    case 'chant':
+      Sound.chant(event, event.many ? null : Crowd.sex(event.look));
+      break;
+    case 'ticket':
+      game.parkedCars.ticket(event.o);
+      break;
+    case 'struck':
+      Sound.knock(event.speed * 0.6);
+      vibrate(60);
+      break;
+  }
+}
+
+function vibrate(milliseconds) {
+  try {
+    navigator.vibrate?.(milliseconds);
+  } catch {
+    // some browsers refuse
+  }
+}
+
+function rattleCargo() {
+  const { car, clock, run } = game;
+  const { cargo } = car;
+  if (!cargo) {
+    return;
+  }
+
+  if (cargo.lost) {
+    run.lost = true;
+  }
+
+  if (cargo.knock > 0.5 && clock - lastRattle > 0.14) {
+    lastRattle = clock;
+    Sound.bump(Math.min(0.7, cargo.knock * 0.22), 0);
+  }
+
+  if (clock !== lastRattle) {
+    cargo.knock *= 0.8;
+  }
+}
+
+function crunchLooseThings() {
+  const { loose } = game.city;
+  if (!loose?.noise) {
+    return;
+  }
+
+  if (game.clock - lastCrunch > 0.16) {
+    lastCrunch = game.clock;
+    Sound.knock(loose.noise.power);
+  }
+
+  loose.noise = null;
+}
+
+/** Hits since "first" count, unless the car stood still and something ran into it. */
+function countHits(first, speedBefore) {
+  const { car, clock, run, traffic } = game;
+  for (const hit of car.hits.slice(first)) {
+    Sound.knock(hit.speed);
+    if (speedBefore < 0.4) {
+      continue;
+    }
+
+    traffic.gasp(car.p[0], car.p[2], hit.speed);
+    vibrate(40);
+    const last = run.hits.at(-1);
+    if (last && clock - last.t <= SAME_HIT) {
+      last.speed = Math.max(last.speed, hit.speed);
+      last.t = clock;
+    } else {
+      run.hits.push({ ...hit, t: clock });
+    }
+  }
+}
+
+/** Hard braking and fast corners, but not the jolt of a hit, which costs points already. */
+function countRoughDriving() {
+  const { car, clock, run } = game;
+  const lastHit = run.hits.at(-1)?.t ?? -9;
+  if (Math.hypot(car.accel[0], car.accel[2]) > ROUGH && clock - lastHit > 0.5) {
+    run.rough += STEP;
+  }
+}
+
+function countSidewalk() {
+  if (game.car.wheels.some((wheel) => wheel.surface === 'pavement')) {
+    game.run.walkTime += STEP;
+  }
+}
+
+/** Kerbs, joints and potholes: a sound on the side of the wheel that went over them. */
+function bumpWheels() {
+  const { car, city } = game;
+  const speed = Math.abs(car.speed);
+  car.wheels.forEach((wheel, i) => {
+    const bump = wheel.ground ? city.bump(wheel.px, wheel.pz) : 0;
+    const lastBump = wheel.bump || 0;
+    wheel.bump = bump;
+    if (bump === lastBump || speed <= 0.8) {
+      return;
+    }
+
+    const force = Math.min(1, speed / 11);
+    const side = i % 2 ? 1 : -1;
+    if (bump === 1) {
+      Sound.bump(0.12 + 0.3 * force, side, true);
+    } else if (bump > 1) {
+      Sound.bump(0.1 + 0.35 * force, side); // into a pothole
+    } else if (lastBump > 1) {
+      Sound.bump(0.25 + 0.75 * force, side); // and out of it
+      vibrate(18);
+    }
+  });
+}
+
+function updateSounds(dt) {
+  const { car, churchBells, town, traffic } = game;
+  Sound.listen(camera);
+  Sound.update(car, settings.pick.weather === 'rain', game.view === AT_THE_WHEEL);
+  Sound.train(traffic.rail?.heard());
+  Sound.bells(churchBells.step(dt, car.p[0], car.p[2]));
+  if (town.bell) {
+    town.bell.quaternion.setFromAxisAngle(town.bell.userData.axis, churchBells.angle);
+  }
+}
+
+export { drive };

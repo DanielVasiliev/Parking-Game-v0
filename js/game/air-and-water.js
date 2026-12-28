@@ -1,0 +1,128 @@
+// What the cars stir up: exhaust smoke, water from puddles, and wind that moves the newspapers.
+
+import * as CarModel from '../picture/car-model.js';
+import { camera, renderer } from './graphics.js';
+import * as Sound from '../sound/sound.js';
+import { game } from './state.js';
+
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
+
+/** Other cars, not bicycles. */
+const otherCars = () => game.traffic.riders.filter((rider) => rider.spec && !rider.gone);
+
+/** How another car moves, in metres per second. */
+const velocityOf = (rider) => ({
+  x: Math.sin(rider.o.a) * rider.v,
+  z: -Math.cos(rider.o.a) * rider.v,
+});
+
+function updateSmoke(dt) {
+  const { car, city, exhaust, traffic } = game;
+  const sources = [];
+  const addSource = (spec, place, heading, velocity, work, keep) => {
+    const [pipeX, pipeY, pipeZ] = CarModel.pipe(spec);
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    sources.push({
+      p: [
+        place.x + pipeX * cos - pipeZ * sin,
+        city.ground(place.x, place.z) + pipeY,
+        place.z + pipeX * sin + pipeZ * cos,
+      ],
+      back: [-sin, cos],
+      v: [velocity.x, velocity.z],
+      work,
+      keep,
+    });
+  };
+
+  const [x, , z] = car.p;
+  const work = Math.min(1, car.throttle * 0.85 + Math.max(0, car.rpm - 1200) / 9000);
+  addSource(car.spec, { x, z }, car.heading, { x: car.v[0], z: car.v[2] }, work, exhaust);
+  for (const rider of traffic.riders) {
+    if (!rider.spec || rider.gone) {
+      continue;
+    }
+
+    // Their engines work when they speed up.
+    const gain = rider.v - (rider.smokeSpeed ?? rider.v);
+    const pull = Math.min(1, Math.max(0, gain * 40));
+    rider.smokeSpeed = rider.v;
+    rider.pull = (rider.pull || 0) + (pull - (rider.pull || 0)) * 0.1;
+    addSource(rider.spec, rider.o, rider.o.a, velocityOf(rider), rider.pull, rider);
+  }
+
+  exhaust.update(dt, sources, camera.position, renderer);
+}
+
+function updateSplashes(dt) {
+  const { car, clock, splashes } = game;
+  for (const wheel of car.wheels) {
+    if (!wheel.ground) {
+      continue;
+    }
+
+    wheel.water ??= {};
+    const place = { x: wheel.px, z: wheel.pz, vx: car.v[0], vz: car.v[2] };
+    const splash = splashes.wheel(dt, place, wheel.water, clock);
+    if (splash) {
+      Sound.splash(splash);
+    }
+  }
+
+  for (const rider of otherCars()) {
+    if (rider.o.pose || rider.v <= 0.3) {
+      continue; // knocked away, or standing
+    }
+
+    const { x, z, a: heading } = rider.o;
+    const { track, wheelbase } = rider.spec;
+    const sin = Math.sin(heading);
+    const cos = Math.cos(heading);
+    const velocity = velocityOf(rider);
+    rider.water ??= CORNERS.map(() => ({}));
+    CORNERS.forEach(([side, end], i) => {
+      const right = (side * track) / 2;
+      const back = (end * wheelbase) / 2;
+      const place = {
+        x: x + right * cos - back * sin,
+        z: z + right * sin + back * cos,
+        vx: velocity.x,
+        vz: velocity.z,
+      };
+      splashes.wheel(dt, place, rider.water[i], clock);
+    });
+  }
+
+  splashes.update(dt, renderer);
+}
+
+function updateNewspapers(dt) {
+  const { car, newspapers } = game;
+  const { width, length } = car.spec;
+  const movers = [
+    { x: car.p[0], z: car.p[2], vx: car.v[0], vz: car.v[2], hx: width / 2, hz: length / 2 },
+  ];
+  for (const rider of otherCars()) {
+    if (rider.v > 1) {
+      const { x, z, hx, hz } = rider.o;
+      const velocity = velocityOf(rider);
+      movers.push({ x, z, vx: velocity.x, vz: velocity.z, hx, hz });
+    }
+  }
+
+  newspapers.update(dt, movers);
+}
+
+function updateAirAndWater(dt) {
+  updateSmoke(dt);
+  updateSplashes(dt);
+  updateNewspapers(dt);
+}
+
+export { updateAirAndWater };
