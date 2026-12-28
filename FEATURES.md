@@ -1,6 +1,6 @@
 # Features
 
-Everything the game does today that can be tested: 238 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 241 features in 22 groups. Things that were removed are not listed.
 
 Where an entry ends with **Test:**, an automatic test covers it, at least in part (80 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
@@ -257,6 +257,9 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.20 Road markings.** Stop lines, lane lines and zebra crossings.
 - **16.21 Clear doorways.** Nothing stands in front of a door, gate, shop entrance or courtyard, and climbing plants stay off them. Every house has the same doors in every weather. **Test:** `doors`
 - **16.22 Newspapers in the wind.** Sixteen lie in the streets. From about 14 km/h a passing car stirs them, and a fast one lifts them. They stay put in rain and are gone in snow. **Test:** `props`
+- **16.23 Rich and poor quarters.** Up the hill in the north: fresh plaster, stone door frames, green shutters, flowers. In the south: crumbling plaster, bare brick, boarded windows, tangled wires, more washing. It changes house by house in between.
+- **16.24 Shacks.** One floor high, along the southern edge: planks, sheet metal and patched walls under roofing sheets held down with stones.
+- **16.25 Neglected streets.** In the south stones are missing from the road, and rubble, paper and scraps lie along the walls. The scored routes stay clear of the bare ground.
 
 ## 17. Weather and time of day
 

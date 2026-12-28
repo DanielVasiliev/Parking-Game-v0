@@ -9,11 +9,21 @@ const STYLES = {
   upper: { tall: [.08, .55], high: 2.95, framed: .6, banded: .55, hood: .16, rail: .13, bars: .05, wash: .2, flowers: .45, climb: .24, gates: .04, moulded: .45, bare: 0 }, // where families live
   folk: { tall: [.05, .3], high: 2.75, framed: .28, banded: .3, hood: .04, rail: .1, bars: .1, wash: .34, flowers: .22, climb: .1, gates: .14, moulded: .15, bare: .1, plaster: ['#b5745c','#bf8450','#c08e74','#bb8a6c','#c79a62','#b7a082','#b0654c'], shutter: ['#4a5746','#3e4a42','#4d3427','#6b5a48'] }, // behind the market: many floors, little plaster work, washing at every other window
   site: { tall: [0, 1], high: 2.95, framed: 0, banded: 0, hood: 0, rail: 0, bars: 0, wash: 0, flowers: 0, climb: 0, gates: 0, moulded: 1, bare: 1, site: true, plaster: ['#cdb48a'] }, // under repair: shutters taken off, old plaster knocked away
-  works: { tall: [.55, .95], high: 2.8, framed: .08, banded: .2, hood: 0, rail: 0, bars: .5, wash: .07, flowers: .05, climb: .06, gates: .42, moulded: .05, bare: .6, plaster: ['#ab9780','#b7a082','#a8957a','#b08a6c','#9f927e'], shutter: ['#42302a','#4a5746','#5b5a52'] } // workshops: low, plain, bars instead of shutters, wide gates
+  works: { tall: [.55, .95], high: 2.8, framed: .08, banded: .2, hood: 0, rail: 0, bars: .5, wash: .07, flowers: .05, climb: .06, gates: .42, moulded: .05, bare: .6, plaster: ['#ab9780','#b7a082','#a8957a','#b08a6c','#9f927e'], shutter: ['#42302a','#4a5746','#5b5a52'] }, // workshops: low, plain, bars instead of shutters, wide gates
+  shack: { hut: true, tall: [1, 1], high: 2.8, framed: 0, banded: 0, hood: 0, rail: 0, bars: 0, wash: 0, flowers: 0, climb: 0, gates: .16, moulded: 0, bare: 1, plaster: ['#a08f78','#9a8d7a','#ab9474'], shutter: ['#5b5a52'] } // built overnight along the southern edge: loose blocks, boards and roofing sheets
 };
+// What money does to a house, whatever its kind. A town says how well off each place is, from 0 to 1 ("wealth"); between the ends rich and poor houses stand side by side.
+const RICH = { framed: .97, banded: .9, hood: .45, rail: .3, bars: .02, wash: 0, flowers: .55, climb: .12, moulded: .95, bare: 0 }, POOR = { framed: .06, banded: .08, hood: 0, rail: .03, bars: .2, wash: .55, flowers: .06, climb: .03, moulded: .03, bare: .3 };
+const NEAT = { plaster: ['#e2d2ac','#d9b98a','#d8a986','#e6dcc6','#d3b083','#cf9c80','#d5cdb8','#dcc9a8','#c9b79c'], shutter: ['#40584a','#56685c','#66553f','#4a5a54'] }, WORN = { plaster: ['#a8957a','#9f8a70','#a67f62','#9c8f7c','#ad8a66','#978671','#a47660'], shutter: ['#4d4036','#59584c','#4b5148','#6b5f50'] };
+const soft = t => { t = Math.min(1, Math.max(0, t)); return t*t*(3-2*t); }, mix = (a, b, t) => a+(b-a)*t;
+// How far a house stands to either side: { rich, poor } from 0 to 1, and "lot", its own luck.
+function means(city, e, s0, s1) { const [x, z] = point(e, (s0+s1)/2), w = city.def.wealth?.(x, z) ?? .5, k = Math.sin(e.a[0]*12.9+e.a[1]*78.2+s0*37.7)*43758.5, lot = k-Math.floor(k); return { lot, rich: soft((w-.56)/.36+(lot-.5)*.35*(w > .56)), poor: soft((.46-w)/.36+(lot-.5)*.35*(w < .46)) }; }
 const seed = (e, s0) => Math.abs(Math.round(e.a[0]*131+e.a[1]*977+s0*57+e.n[0]*31+e.n[1]*17))%99991+7;
 const point = (e, s) => [e.a[0]+e.u[0]*s, e.a[1]+e.u[1]*s];
-const style = (city, e, s0, s1, own) => own.some(o => o.kind === 'site') ? STYLES.site : STYLES[city.def.district?.(...point(e, (s0+s1)/2))]||STYLES.main;
+function style(city, e, s0, s1, own) {
+  if (own.some(o => o.kind === 'site')) return { ...STYLES.site, rich: 0, poor: 0 }; const [x, z] = point(e, (s0+s1)/2), kind = city.def.district?.(x, z), m = means(city, e, s0, s1); if (kind === 'shack' && !own.length) return { ...STYLES.shack, rich: 0, poor: 1 };
+  const K = STYLES[kind === 'shack' ? 'works' : kind]||STYLES.main, side = m.rich > 0 ? RICH : POOR, t = Math.max(m.rich, m.poor), out = { ...K, rich: m.rich, poor: m.poor }; for (const k in side) out[k] = mix(K[k], side[k], t*.9); if (t > .15+m.lot*.6) Object.assign(out, m.rich > 0 ? NEAT : WORN); return out;
+}
 
 // Every front that faces a street, cut into houses: [wall, from, to, what belongs to it, has a lantern].
 function plan(city) {
@@ -30,7 +40,7 @@ function plan(city) {
 function entrances(city, [e, s0, s1, own = []]) {
   const rnd = city.random(seed(e, s0)*17+5), w = s1-s0, K = style(city, e, s0, s1, own); rnd(); rnd(); rnd();
   const cols = Math.max(1, Math.floor(w/(2.25+rnd()*.35))), step = w/cols, ways = []; let door = false;
-  for (let i = 0; i < cols; i++) { const c = s0+step*(i+.5), r = rnd(), arch = rnd() < .62; if (own.some(o => o.kind !== 'site' && c+1.05 > o.a && c-1.05 < o.b)) { ways.push(null); continue; }
+  for (let i = 0; i < cols; i++) { const c = s0+step*(i+.5), r = rnd(), arch = rnd() < .62 && !K.hut; if (own.some(o => o.kind !== 'site' && c+1.05 > o.a && c-1.05 < o.b)) { ways.push(null); continue; }
     const shut = (city.def.walled||[]).some(q => Math.hypot(q[0]-e.a[0]-e.u[0]*c, q[1]-e.a[1]-e.u[1]*c) < 1.3), kind = shut ? 'window' : !door || r < .22 ? 'door' : r < .22+K.gates && w > 5 && step > 2.2 ? 'gate' : 'window'; if (kind === 'door') door = true; ways.push({ c, kind, arch, half: kind === 'gate' ? .95 : arch ? .62 : .56 }); }
   return { cols, step, ways };
 }
@@ -68,5 +78,5 @@ function clear(city, SIZE) {
     let found = null; for (let k = 1; k <= 80 && !found; k++) for (const m of [k*.1, -k*.1]) { const x = p.x+d.u[0]*m, z = p.z+d.u[1]*m; if (fits(x, z)) { found = [x, z]; break; } }
     if (found) [p.x, p.z] = found.map(v => +v.toFixed(2)); else def.props.splice(i, 1); }
 }
-root.Fronts = { clear, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors };
+root.Fronts = { clear, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors, means };
 })(typeof module === 'undefined' ? window : module.exports);
