@@ -74,10 +74,11 @@ function makeCity(def, weather) {
   const obstacles = [], walls = [];
   for (const poly of def.blocks) for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i+1)%poly.length], len = Math.hypot(b[0]-a[0], b[1]-a[1]), u = [(b[0]-a[0])/len, (b[1]-a[1])/len], mx = (a[0]+b[0])/2, mz = (a[1]+b[1])/2;
-    let n = [u[1], -u[0]]; if (within(poly, mx+n[0]*.2, mz+n[1]*.2)) n = [-n[0], -n[1]];
-    const open = [.1,.5,.9].some(t => { const x = a[0]+(b[0]-a[0])*t+n[0], z = a[1]+(b[1]-a[1])*t+n[1]; return !inside(x, z) && x > def.bounds[0] && x < def.bounds[2] && z > def.bounds[1] && z < def.bounds[3]; });
-    if (!open) continue;
-    walls.push({ a, b, u, n, len });
+    let n = [u[1], -u[0]]; const near = len < 1.5 ? .03 : .2; if (within(poly, mx+n[0]*near, mz+n[1]*near)) n = [-n[0], -n[1]];
+    const sees = far => [.1,.5,.9].some(t => { const x = a[0]+(b[0]-a[0])*t+n[0]*far, z = a[1]+(b[1]-a[1])*t+n[1]*far; return !inside(x, z) && x > def.bounds[0] && x < def.bounds[2] && z > def.bounds[1] && z < def.bounds[3]; });
+    const open = sees(1), nook = !open && len < 1.5 && sees(near); // a nook is too narrow to stand in, but one can look into it
+    if (!open && !nook) continue;
+    walls.push({ a, b, u, n, len, nook });
     for (let s = 0; s < len; s += 12) { const l = Math.min(12, len-s), c = s+l/2; obstacles.push({ x: a[0]+u[0]*c-n[0]*.3, z: a[1]+u[1]*c-n[1]*.3, hx: l/2, hz: .3, a: Math.atan2(u[1], u[0]), kind: 'wall' }); }
   }
   const MASS = { stall: 95, scooter: 170, /* as much as one with a rider, see SIZE in traffic.js: both kinds take a hit the same way */ pot: 22, table: 14, chair: 5, crate: 11, board: 7, bicycle: 15, bench: 38, bin: 9, barrier: 13, warning: 8, barrow: 32, tyres: 28, drum: 35, cart: 60 };

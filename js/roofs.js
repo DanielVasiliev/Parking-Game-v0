@@ -6,7 +6,7 @@
 const T = THREE, OVER = .56, PITCH = .277, RIDGE = 5, BACK = 9.4, REAR = .32; // overhang, rise per metre, how far back the ridge lies, the back wall, and the overhang there
 
 // Before anything is built: which fronts are neighbours, what each roof covers, and which fronts belong to one building.
-// Each entry of the list is [wall, from, to, shops, lamp]; a sixth is added: { cuts, mitre, ridge, back, like }.
+// Each entry of the list is [wall, from, to, shops, lamp]; a sixth is added: { cuts, mitre, ridge, back, like } (js/fronts.js already says "like" for a bit of wall that belongs to the house before it).
 function plan(city, list, who) {
   const by = new Map, starts = new Map, ends = new Map; for (const h of list) { if (!by.has(h[0])) by.set(h[0], []); by.get(h[0]).push(h); } for (const e of by.keys()) { starts.set(e.a, e); ends.set(e.b, e); }
   const block = new Map; (city.def.blocks||[]).forEach((p, i) => p.forEach(q => block.set(q, i)));
@@ -25,7 +25,7 @@ function plan(city, list, who) {
       const deep = [s0+.1, (s0+s1)/2, s1-.1].map(s => { let best = 60; const x = e.a[0]+e.u[0]*s-e.n[0]*.05, z = e.a[1]+e.u[1]*s-e.n[1]*.05; for (const j of others) { const v = -dot(e.n, j.n); if (v < least) continue; const t = ((j.a[0]-x)*j.n[0]+(j.a[1]-z)*j.n[1])/v; if (t < .5 || t > best) continue; const w = (x-e.n[0]*t-j.a[0])*j.u[0]+(z-e.n[1]*t-j.a[1])*j.u[1]; if (w > 0 && w < j.len) best = t; } return best; });
       const open = Math.min(...deep), ridge = short ? .7 : open < 2.4*RIDGE ? Math.min(RIDGE, Math.max(...deep.filter(d => d < 60))/2) : RIDGE; let back = short || open < 2.4*RIDGE ? ridge : Math.min(low ? 7 : BACK, open/2);
       for (let o = ridge+.4; o < back+REAR+.4 && back > ridge; o += .8) for (let s = s0-.4; s < s1+.8; s += .8) if (taken(e.a[0]+e.u[0]*s-e.n[0]*o, e.a[1]+e.u[1]*s-e.n[1]*o)) { back = ridge; break; }
-      h[5] = { cuts: c, mitre: [i ? 0 : mitre[0], i < row.length-1 ? 0 : mitre[1]], ridge, back, court: own.some(q => q.kind === 'court') }; });
+      h[5] = { like: h[5]?.like, cuts: c, mitre: [i ? 0 : mitre[0], i < row.length-1 ? 0 : mitre[1]], ridge, back, court: own.some(q => q.kind === 'court') }; });
   }
   // Around a real corner the house is one house: the same height, floors and colour on every side of it.
   const fixed = h => h[3].some(q => q.kind === 'court' || q.kind === 'site'), head = h => h[5].like ? head(h[5].like) : h;

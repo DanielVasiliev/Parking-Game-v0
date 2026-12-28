@@ -15,6 +15,8 @@ const tidy = p => { let out = p; for (let go = true; go;) { go = false; out = ou
 // Corners of houses at a crossing are cut off, more where they are sharp.
 const corners = p => { const way = Math.sign(area(p)); return p.flatMap((q, i) => { const a = p[(i+p.length-1)%p.length], b = p[(i+1)%p.length], u = [a[0]-q[0], a[1]-q[1]], v = [b[0]-q[0], b[1]-q[1]], l = Math.hypot(...u), m = Math.hypot(...v), c = (u[0]*v[0]+u[1]*v[1])/l/m, out = (u[0]*v[1]-u[1]*v[0])*way < 0; if (!out || c < -.5 || fixed(q) || [q[0]-x0, q[0]-x1, q[0]-mid, q[1]-z0, q[1]-z1].some(d => Math.abs(d) < .01)) return [q]; const d = Math.min(c > .45 ? 3 : 2.3, l*.45, m*.45); return [[q[0]+u[0]/l*d, q[1]+u[1]/l*d], [q[0]+v[0]/m*d, q[1]+v[1]/m*d]]; }); };
 blocks = blocks.map(tidy).map(corners);
+const seam = blocks.flat().filter(q => Math.abs(q[0]-mid) < .01); // the two halves of the land meet here: both keep the point where the seam reaches the street
+blocks = blocks.map(p => p.flatMap((q, i) => { const b = p[(i+1)%p.length], on = v => Math.abs(v[0]-mid) < .01; if (on(q) === on(b)) return [q]; const far = on(q) ? b : q, lost = seam.find(v => near(v, far) < 1.5 && !p.some(w => near(w, v) < .01)); return lost ? [q, lost] : [q]; }));
 for (const d of Plan.dents) blocks = blocks.flatMap(p => { if (!clip.intersection(shape(p), shape(d.shape)).length) return [p]; const first = p[0], cut = clip.difference(shape(p), shape(d.shape)).map(q => q[0].slice(0, -1)); return cut.map(q => { if (area(q)*area(p) < 0) q.reverse(); const k = Math.max(0, q.findIndex(a => near(a, first) < .001)); return [...q.slice(k), ...q.slice(0, k)]; }); }); // yards and alleys among the shacks keep their sharp corners
 // A shop needs a straight piece of wall: the bend within its front is taken out.
 const shops = [];

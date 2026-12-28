@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 78 · Bank corner fix
+
+- The slit between the bank and the office next door is closed, and their steps line up.
+- The wall at the office's far corner had a hole behind a squeezed-in door. Both are gone.
+- The same check on every corner in town closed five more small holes and removed doors and windows from walls too narrow for them.
+
 ## 77 · Depth behind the shacks
 
 - Worn tenements of three to seven floors now stand in two rows behind the shacks, uneven in height, with gaps between them and washing on their balconies.

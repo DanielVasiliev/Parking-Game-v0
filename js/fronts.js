@@ -30,6 +30,7 @@ function plan(city) {
   const def = city.def, fixed = def.rows, list = []; let since = 9, street = city.random(fixed.start);
   const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, on = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => on(...e.a) && on(...e.b); });
   for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
+    if (e.nook || e.len <= .5) { const last = list.at(-1); if (e.len > .11) list.push([e, .05, e.len-.05, [], false, last && Math.hypot(last[0].b[0]-e.a[0], last[0].b[1]-e.a[1]) < .02 ? { like: last } : undefined]); continue; } // a bare bit of wall that closes a corner
     for (const [x, z, dice, lamp] of fixed.again) if (Math.hypot(e.a[0]-x, e.a[1]-z) < .02) { street = city.random(dice); since = lamp; }
     const shacks = def.district?.(...point(e, e.len/2)) === 'shack', rnd = shacks ? city.random(seed(e, 0)*29+11) : street; if (shacks) { rnd(); rnd(); rnd(); }
     let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts, ...city.sites].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
@@ -38,9 +39,10 @@ function plan(city) {
   return list;
 }
 
+const NARROW = 1.75; // a wall narrower than a door with its stone frame has no openings at all
 // The ground floor of one house, from left to right: a door, a workshop gate or a barred window. Null where a shop or a yard is.
 function entrances(city, [e, s0, s1, own = []]) {
-  const rnd = city.random(seed(e, s0)*17+5), w = s1-s0, K = style(city, e, s0, s1, own); rnd(); rnd(); rnd(); if (K.hut && w < 2.2) return { cols: 1, step: w, ways: [null] }; // a bit of wall
+  const rnd = city.random(seed(e, s0)*17+5), w = s1-s0, K = style(city, e, s0, s1, own); rnd(); rnd(); rnd(); if (w < (K.hut ? 2.2 : NARROW)) return { cols: 1, step: w, ways: [null] }; // a bit of wall
   const cols = Math.max(1, Math.floor(w/(2.25+rnd()*.35))), step = w/cols, ways = []; let door = false;
   for (let i = 0; i < cols; i++) { const c = s0+step*(i+.5), r = rnd(), arch = rnd() < .62 && !K.hut; if (own.some(o => o.kind !== 'site' && c+1.05 > o.a && c-1.05 < o.b)) { ways.push(null); continue; }
     const shut = (city.def.walled||[]).some(q => Math.hypot(q[0]-e.a[0]-e.u[0]*c, q[1]-e.a[1]-e.u[1]*c) < 1.3), kind = shut ? 'window' : !door || r < .22 ? 'door' : r < .22+K.gates && w > 5 && step > 2.2 ? 'gate' : 'window'; if (kind === 'door') door = true; ways.push({ c, kind, arch, half: kind === 'gate' ? .95 : arch ? .62 : .56 }); }
@@ -80,5 +82,5 @@ function clear(city, SIZE) {
     let found = null; for (let k = 1; k <= 80 && !found; k++) for (const m of [k*.1, -k*.1]) { const x = p.x+d.u[0]*m, z = p.z+d.u[1]*m; if (fits(x, z)) { found = [x, z]; break; } }
     if (found) [p.x, p.z] = found.map(v => +v.toFixed(2)); else def.props.splice(i, 1); }
 }
-root.Fronts = { clear, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors, means };
+root.Fronts = { NARROW, clear, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors, means };
 })(typeof module === 'undefined' ? window : module.exports);

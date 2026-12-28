@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Bank corner fix
 - Depth behind the shacks
 - Rich hill, poor south
 - Newspapers in the wind
 - Vespas, benches and wheels
-- Market stalls you can knock over
 
 <!-- /latest -->
 
