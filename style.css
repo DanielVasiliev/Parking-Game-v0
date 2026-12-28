@@ -636,3 +636,30 @@ legend {
   color: #2b211a;
   font-weight: 600;
 }
+/* asks before a top 10 score is lost */
+.unsaved {
+  box-sizing: border-box;
+  width: min(100% - 32px, 440px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #2b211a;
+  color: var(--ink);
+}
+.unsaved::backdrop {
+  background: #1b140ecc;
+}
+.unsaved h2 {
+  font-size: 26px;
+}
+.unsaved p {
+  margin: 8px 0 0;
+}
+.unsaved .call {
+  display: none;
+}
+.unsaved .post button {
+  background: var(--gold);
+  color: #2b211a;
+  font-weight: 600;
+}

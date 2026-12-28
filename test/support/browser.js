@@ -54,10 +54,21 @@ function launch() {
   return require('playwright').chromium.launch({ args: SOFTWARE_GRAPHICS });
 }
 
-/** Opens the game and waits until the start screen can be used. "problems" collects every error the page reports. */
-async function openGame(browser, url, { viewport = { width: 900, height: 640 }, prepare } = {}) {
-  const context = await browser.newContext({ viewport });
+/**
+ * Opens the game and waits until the start screen can be used. "problems" collects every error the
+ * page reports. "prepare" runs before the game loads. "online" may answer requests to other sites:
+ * it gets the address and the request, and returns what route.fulfill takes, or nothing.
+ */
+async function openGame(browser, url, options = {}) {
+  const {
+    viewport = { width: 900, height: 640 },
+    sharpness = 1,
+    prepare,
+    online = () => null,
+  } = options;
+  const context = await browser.newContext({ viewport, deviceScaleFactor: sharpness });
   const page = await context.newPage();
+  page.setDefaultTimeout(120000); // drawing is slow without a graphics card
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
@@ -66,11 +77,17 @@ async function openGame(browser, url, { viewport = { width: 900, height: 640 }, 
     }
   });
   await page.route(/^https:\/\//, (route) => {
-    if (!route.request().url().includes('three')) {
-      return route.fulfill({ status: 200, body: '' });
+    const address = route.request().url();
+    const answer = online(address, route.request());
+    if (answer) {
+      return route.fulfill(answer);
     }
 
-    return route.fulfill({ contentType: 'text/javascript', path: threeFile() });
+    if (address.includes('three.min.js')) {
+      return route.fulfill({ contentType: 'text/javascript', path: threeFile() });
+    }
+
+    return route.fulfill({ status: 200, body: '' });
   });
   if (prepare) {
     await page.addInitScript(prepare);

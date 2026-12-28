@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 256 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 257 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (104 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (105 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -26,7 +26,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (12)
 20. [Start screen and loading](#20-start-screen-and-loading) (7)
-21. [Shared top 10](#21-shared-top-10) (10)
+21. [Shared top 10](#21-shared-top-10) (11)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
 
 ## 1. Runs and scoring
@@ -340,6 +340,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **21.8 Limit on tries.** Too many requests in a minute are refused. **Test:** `server`
 - **21.9 Clear error messages.** Says what went wrong, so the player can try again.
 - **21.10 Hidden without the service.** Copies of the game on other addresses do not show the top 10.
+- **21.11 Unsaved score.** Leaving the result with a top 10 score that is not saved opens a question with the nickname box, "Save" and "Leave without saving". **Test:** `unsaved-score`
 
 ## 22. Behind the scenes
 

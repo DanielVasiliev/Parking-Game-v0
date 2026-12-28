@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Unsaved scores ask first
 - One step per line
 - Safety net for a cleanup
 - Longer evolution video
 - Women at the windows
-- People at house doors
 
 <!-- /latest -->
 
@@ -114,12 +114,13 @@ All of them at once: `sh test/all.sh`
 or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
 your change disturbed: an extra throw of the dice is enough.
 
-Two more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+Three more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
 
     node test/page.js             # plays a run with keys and buttons, from the start screen to the score
+    node test/unsaved-score.js    # asks before a top 10 score is lost
     node test/compare.js          # after tidying up: is the game still the same as on main?
 
-The second one plays four scenes in both versions and compares every shape in the town, every movement and sound, and
+The last one plays four scenes in both versions and compares every shape in the town, every movement and sound, and
 pictures, which it keeps so that you can look at them. Name another version to compare with that one:
 `node test/compare.js v86`. It takes a few minutes, because it draws without a graphics card.
 
