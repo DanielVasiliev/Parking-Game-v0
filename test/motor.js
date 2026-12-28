@@ -1,8 +1,10 @@
 // node test/motor.js : the engine recordings. Loops cover every speed the cars reach, hold whole
 // engine cycles, and the fade between them has no holes.
-const { shares } = require('../js/motor.js').Motor;
-const { CARS } = require('../js/cars.js');
-const fs = require('fs');
+
+import fs from 'node:fs';
+import { CARS } from '../js/driving/cars.js';
+import { shares } from '../js/sound/engine-sound.js';
+
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {
@@ -16,7 +18,7 @@ for (const [kind, id] of [
   ['twin', 'city65'],
   ['four', 'saloon66'],
 ]) {
-  const list = JSON.parse(fs.readFileSync(`${__dirname}/../sounds/engine-${kind}.json`));
+  const list = JSON.parse(fs.readFileSync(`${import.meta.dirname}/../sounds/engine-${kind}.json`));
   const e = CARS[id].engine;
   check(
     list.every((l) => {

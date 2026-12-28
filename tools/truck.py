@@ -127,7 +127,7 @@ def beside(
     return np.column_stack([side * (X[k - 1] + (X[k] - X[k - 1]) * a / (a - b)), y, z])
 
 
-# the bed: floor, sides and tailgate, for the boxes in js/cargo.js
+# the bed: floor, sides and tailgate, for the boxes in js/driving/cargo.js
 FLOOR, SIDES, HALF, HEAD = 0.545, 0.85, 0.615, 0.985
 
 CHROME, DARK, STEEL, RUBBER, IVORY, WOOD, IRON = (

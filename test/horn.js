@@ -1,9 +1,11 @@
 // node test/horn.js : what the player's horn does to the street: whoever is in front hurries, the
 // nearest get upset, drivers honk back, and it all blows over.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const dt = 1 / 120;
 const sc = SCENARIOS[0];
 let bad = 0;

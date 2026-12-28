@@ -1,10 +1,12 @@
 // node test/props.js : drives at the things that stand in the streets, with and without the crash
 // library. Whatever is hit has to give way or stop the car, and a car never ends up inside it.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Crash } = require('../js/crash.js');
-const { Papers } = require('../js/papers.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import * as Papers from '../js/scenery/newspapers.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+
 const dt = 1 / 200;
 let bad = 0;
 const check = (ok, text) => {

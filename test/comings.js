@@ -1,9 +1,11 @@
 // node test/comings.js : people who go into a house near the player and are gone, and people who
 // come out of one and go to a shop.
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic, Line } = require('../js/traffic.js').Traffic;
-const { Fronts } = require('../js/fronts.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Fronts from '../js/town/house-fronts.js';
+import { Traffic, Line } from '../js/traffic/traffic.js';
+
 let failed = 0;
 const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);

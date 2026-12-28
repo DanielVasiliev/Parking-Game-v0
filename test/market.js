@@ -1,9 +1,11 @@
 // node test/market.js : what happens at the market when a car drives into it. Stalls resist a
 // nudge, tip when hit hard, and lose their trays and produce.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Crash } = require('../js/crash.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

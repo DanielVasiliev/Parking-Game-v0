@@ -5,8 +5,8 @@
 // Secrets: TICKET_KEY signs tickets, TURNSTILE_SECRET checks the human check. Neither belongs in the repository.
 
 // A board is one version of one route. When a route or its scoring changes, add a new board
-// (home-2) and point js/leaderboard.js at it, so old scores are not compared with new ones. par and
-// limit repeat js/city.js. fastest: quicker than anybody could drive it, in seconds from green.
+// (home-2) and point js/game/leaderboard.js at it, so old scores are not compared with new ones. par and
+// limit repeat js/town/city.js. fastest: quicker than anybody could drive it, in seconds from green.
 // cars: the ones this route is driven with.
 const BOARDS = {
   // to the church square, up to version 54
@@ -100,7 +100,7 @@ function cleanName(raw) {
   return RUDE.test(plain) ? null : name;
 }
 
-// The parts have to be ones js/score.js can give, and the time points have to follow from the time.
+// The parts have to be ones js/game/score.js can give, and the time points have to follow from the time.
 function checkRun(b, board, elapsed) {
   const p = b.parts;
   const t = b.time;

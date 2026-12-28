@@ -1,5 +1,7 @@
 // The player's own best runs: what is kept, and what counts as better.
-const { Bests } = require('../js/bests.js');
+
+import * as Bests from '../js/game/personal-bests.js';
+
 const sc = { id: 'home' };
 const rain = { car: 'city65', weather: 'rain', time: 'noon' };
 const snow = { ...rain, weather: 'snow' };

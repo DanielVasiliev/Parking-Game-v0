@@ -1,7 +1,7 @@
 // node test/page.js : plays the real page in a browser, as a player would: start, pedals, cameras,
 // map, horn, parking, result.
 
-const { REPOSITORY, launch, openGame, serve } = require('./support/browser.js');
+import { REPOSITORY, launch, openGame, serve } from './support/browser.js';
 
 let failures = 0;
 

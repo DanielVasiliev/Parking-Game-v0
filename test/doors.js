@@ -1,8 +1,10 @@
 // node test/doors.js : can people get in everywhere? Nothing may stand in front of a door, a gate,
 // a shop entrance or a yard, in any weather.
-const { WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Fronts } = require('../js/fronts.js');
+
+import { WEATHER } from '../js/driving/cars.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Fronts from '../js/town/house-fronts.js';
+
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {

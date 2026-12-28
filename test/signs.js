@@ -1,8 +1,10 @@
 // node test/signs.js : every direction sign has a place on a wall and its arrows point the way that
 // is really shorter.
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { WEATHER } = require('../js/cars.js');
-const { Signs } = require('../js/signs.js');
+
+import { WEATHER } from '../js/driving/cars.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Signs from '../js/town/direction-signs.js';
+
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);
 const list = Signs.place(city);

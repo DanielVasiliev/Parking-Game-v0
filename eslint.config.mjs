@@ -1,10 +1,14 @@
-// The rules `npm run lint` checks, and `npm run format` puts in order by itself.
+// The rules `npm run lint` checks. `npm run format` puts most of them in order by itself.
+import globals from 'globals';
+
 export default [
-  { ignores: ['lib/**', 'js/blocks.js', 'js/version.js', 'dist/**'] },
+  { ignores: ['lib/**', 'js/town/house-blocks.js', 'js/version.js', 'dist/**'] },
   {
     files: ['**/*.js', '**/*.mjs'],
-    linterOptions: { reportUnusedDisableDirectives: false },
+    languageOptions: { globals: { ...globals.browser, ...globals.node, THREE: 'readonly' } },
     rules: {
+      'no-undef': 'error',
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
       curly: ['error', 'all'],
       'one-var': ['error', 'never'],
       'no-lonely-if': 'error',

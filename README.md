@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Folders by subject
 - Unsaved scores ask first
 - One step per line
 - Safety net for a cleanup
 - Longer evolution video
-- Women at the windows
 
 <!-- /latest -->
 
@@ -28,7 +28,7 @@ Every feature is listed in [FEATURES.md](FEATURES.md).
 Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
 The game keeps your best run for each car, time of day and weather in your own browser.
 
-Plain JavaScript files, no build step. [Three.js](https://threejs.org) r159 draws the picture (loaded from a CDN, so the page needs
+Plain JavaScript modules, no build step. [Three.js](https://threejs.org) r159 draws the picture (loaded from a CDN, so the page needs
 the internet) and [Rapier](https://rapier.rs) moves things that are hit (in `lib/`). Car physics, traffic and people are our own.
 
 ## The town
@@ -52,8 +52,8 @@ latest. Other cars, scooters and people on foot go about their day, and a parkin
 button opens the town with your car on it.
 
 The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The
-streets and squares are written down in `js/plan.js`. After changing it, run `npm install polygon-clipping` once and then
-`node tools/blocks.js`, which cuts the houses out between the streets and writes `js/blocks.js`. Then draw the map again.
+streets and squares are written down in `js/town/street-plan.js`. After changing it, run `npm install polygon-clipping` once and then
+`node tools/blocks.js`, which cuts the houses out between the streets and writes `js/town/house-blocks.js`. Then draw the map again.
 
 ## Run it
 
@@ -83,7 +83,7 @@ Before you commit a change, let the formatter lay the code out (after `npm insta
 
 ## Test it
 
-The tests need [Node.js](https://nodejs.org) 18 or later and nothing else. They print what they check and stop with an error if
+The tests need [Node.js](https://nodejs.org) 22 or later and nothing else. They print what they check and stop with an error if
 something is wrong. Each takes from a few seconds to a few minutes.
 
     node test/drive.js        # physics, then every car in every weather along the route
@@ -131,10 +131,10 @@ D1 database: `server/worker.js` and `server/schema.sql`. It keeps each player's 
 is possible: a signed start time, points that fit the driving time, and Turnstile's check for robots. A browser game cannot rule
 out cheating completely. Test it with `cd server && npm install && npm test`.
 
-The service's address and the public Turnstile key are at the top of `js/leaderboard.js`. With an empty address the game hides the
+The service's address and the public Turnstile key are at the top of `js/game/leaderboard.js`. With an empty address the game hides the
 top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Cloudflare and never in this repository.
 **When the route or the scoring changes**, add a new board in `server/worker.js` (with its `par`, `limit` and `fastest` time), put
-the worker online again, then name the new board in `js/leaderboard.js`. Old and new scores then stay apart.
+the worker online again, then name the new board in `js/game/leaderboard.js`. Old and new scores then stay apart.
 
 ## Version number
 
@@ -153,24 +153,24 @@ Netlify, your own server) with `index.html` at the top. Nothing runs on the serv
 
 ## Where things are
 
-| | |
+`js/game/game.js` is where it starts. Each file names the ones it uses at its top. The folders `driving`, `traffic` and `town`
+know nothing of pictures, so the tests can run them without a browser.
+
+| Folder in `js/` | What is in it |
 |---|---|
-| `js/city.js` | the ground, the walls and the scene: start, brief, route, time limit |
-| `js/plan.js`, `js/blocks.js`, `js/town.js` | the town: the plan of its streets, the houses cut out between them (made by `tools/blocks.js`), and what stands and moves in it |
-| `js/chart.js` | the map behind the map button |
-| `js/layout.js` | tools for curves, distances and lines beside a street |
-| `js/cars.js` | cars, weather and times of day |
-| `js/physics.js`, `js/crash.js` | driving, and what happens after a hit |
-| `js/shine.js` | the street that paint, chrome and glass mirror |
-| `js/cargo.js` | the loose boxes on the pickup |
-| `js/traffic.js`, `js/errands.js`, `js/doll.js` | other drivers, where people go and how they move |
-| `js/signals.js` | turn signals: when a car blinks, and the relay |
-| `js/temper.js`, `js/crowd.js` | the driver's hand gestures, and drawing everyone |
-| `js/world.js`, `js/facade.js`, `js/roofs.js`, `js/court.js`, `js/site.js`, `js/signs.js`, `js/shops.js`, `js/street.js`, `js/landmark.js`, `js/goods.js` | builds the street you see |
-| `js/surface.js`, `js/post.js` | materials, light, the glow and the film look |
-| `js/sound.js`, `js/motor.js`, `sounds/` | road, horns and voices; the engine, from recordings at several speeds |
-| `js/game.js`, `js/score.js`, `js/bests.js` | the game itself: controls, cameras, menu, score, the player's own best runs (kept in the browser) |
-| `js/leaderboard.js`, `server/` | the shared top 10, and the small online service that keeps it |
+| `game/` | the game itself: controls, cameras, menu (`game.js`), the score, your own best runs, the shared top 10, the map behind the map button, the line on the road |
+| `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`), what happens after a hit (`crash.js`), loose boxes, how the driver is thrown about |
+| `traffic/` | other drivers and the rules of the street, turn signals, the railcar |
+| `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |
+| `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js`), and the ground and walls as the car feels them (`city.js`) |
+| `scenery/` | builds the town you see. `world.js` calls the others: house fronts, roofs, shops, landmarks, the station, the market, plants, water |
+| `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |
+| `sound/` | road, horns and voices, the engine, the church bells |
+
+| Other folders | |
+|---|---|
+| `server/` | the small online service that keeps the shared top 10 |
+| `test/` | the tests; `test/support/` has what several of them use |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 
 Models, textures and recordings come from others under free licenses. Keep the credits on the start screen. Details:

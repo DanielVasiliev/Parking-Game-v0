@@ -1,10 +1,15 @@
 // node test/town.js : do people get where they are going, does traffic pass the road works, and is
 // the parking officer on time?
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Crash } = require('../js/crash.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import * as Court from '../js/town/courtyards.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Fronts from '../js/town/house-fronts.js';
+import * as Plan from '../js/town/street-plan.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const dt = 1 / 100;
 let bad = 0;
 const check = (ok, text) => {
@@ -225,7 +230,6 @@ const check = (ok, text) => {
   {
     // corners: every bit of wall is built, the row has no gaps, and no door or window is wider than
     // its wall
-    const { Fronts } = require('../js/fronts.js');
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const all = Fronts.plan(city);
     const built = new Set(all.map((h) => h[0]));
@@ -266,7 +270,6 @@ const check = (ok, text) => {
   {
     // the main street leaves town at both ends: no car gets past what stands there, and nobody who
     // stands before it sees where the street stops
-    const { Plan } = require('../js/plan.js');
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const shut = city.obstacles.filter((o) =>
       ['bus', 'wreck', 'roller', 'pipes', 'heap', 'tools'].includes(o.kind),
@@ -343,7 +346,6 @@ const check = (ok, text) => {
   {
     // broken kerbs: about ten, all over town, with room to walk past, clear of doors and of things
     // that stand about
-    const { Fronts } = require('../js/fronts.js');
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const all = city.broken;
     const doors = Fronts.doors(city);
@@ -419,7 +421,6 @@ const check = (ok, text) => {
   {
     // courtyards: behind a front, inside the block, clear of shops and of the houses on the other
     // side
-    const { Court } = require('../js/court.js');
     const { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const wrong = Court.find(def, walls).filter((q) => {
       const at = (a, o) => [q.x + q.u[0] * a - q.n[0] * o, q.z + q.u[1] * a - q.n[1] * o];

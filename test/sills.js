@@ -1,10 +1,12 @@
 // node test/sills.js : women at the windows. How often, where, in which weather, and that every
 // movement ends where it should.
-const { WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Line } = require('../js/traffic.js').Traffic;
-const { Fronts } = require('../js/fronts.js');
-const { Sills, acts, length } = require('../js/sills.js').Sills;
+
+import { WEATHER } from '../js/driving/cars.js';
+import { Sills, acts, length } from '../js/people/window-life.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Fronts from '../js/town/house-fronts.js';
+import { Line } from '../js/traffic/traffic.js';
+
 let failed = 0;
 const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);

@@ -1,6 +1,8 @@
 // node test/jolt.js : is the driver thrown the right way, does everything stay in reach, and do
 // they sit up again?
-const { Jolt } = require('../js/jolt.js');
+
+import { Jolt } from '../js/driving/driver-jolt.js';
+
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {

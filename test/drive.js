@@ -1,10 +1,12 @@
 // node test/drive.js : checks the physics, then drives every car in every weather.
-const { Vehicle } = require('../js/physics.js').Physics;
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { score } = require('../js/score.js').Score;
-const { Traffic } = require('../js/traffic.js').Traffic;
-const { Pilot } = require('../js/pilot.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import { Vehicle } from '../js/driving/vehicle.js';
+import { score } from '../js/game/score.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+import { Pilot } from './support/pilot.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

@@ -1,9 +1,7 @@
 // node test/gesture.js : the hand gesture works in every weather. When it is wet, the window comes
 // down first and goes up again afterwards.
-global.THREE = {};
-global.window = {};
-require('../js/temper.js');
-const { Temper } = window;
+globalThis.THREE = {}; // the hands are not drawn here
+const { Temper } = await import('../js/people/driver-gestures.js');
 const dt = 1 / 100;
 const car = { heading: 0, p: [0, 0, 0] };
 const nobody = { people: [], riders: [] };

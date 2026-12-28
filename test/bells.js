@@ -1,10 +1,12 @@
 // node test/bells.js : the church bells ring once in a drive, when you come up to the church, and
 // the scaffolding beside it is in nobody's way.
-const fs = require('fs');
-const path = require('path');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { WEATHER } = require('../js/cars.js');
-const { Bells } = require('../js/bells.js');
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { WEATHER } from '../js/driving/cars.js';
+import * as Bells from '../js/sound/church-bells.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);
 let bad = 0;
@@ -74,7 +76,7 @@ const check = (ok, text) => {
 }
 
 {
-  const size = fs.statSync(path.join(__dirname, '../sounds/bells.mp3')).size;
+  const size = fs.statSync(path.join(import.meta.dirname, '../sounds/bells.mp3')).size;
   const long = (size * 8) / 80000;
   check(Math.abs(long - Bells.LONG) < 1, `the recording is as long as that: ${long.toFixed(1)} s`);
 }

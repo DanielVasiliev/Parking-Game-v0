@@ -1,5 +1,5 @@
 # Made by tools/blocks.js and tools/version.sh
-js/blocks.js
+js/town/house-blocks.js
 js/version.js
 
 # Data and code of others
@@ -12,4 +12,3 @@ test/recorded/
 server/package-lock.json
 package-lock.json
 *.md
-index.html

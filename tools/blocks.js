@@ -1,12 +1,14 @@
-// Cuts the houses out of the street plan (js/plan.js) and writes them to js/blocks.js, with the
+// Cuts the houses out of the street plan (js/town/street-plan.js) and writes them to js/town/house-blocks.js, with the
 // sidewalks and the fronts of the shops.
 //
 //     node tools/blocks.js        needs polygon-clipping (npm install polygon-clipping, not part of the game)
-const fs = require('fs');
-const path = require('path');
-const clip = require('polygon-clipping');
-const { Plan } = require('../js/plan.js');
-const { beside, fine, within } = require('../js/layout.js').Layout;
+
+import fs from 'node:fs';
+import path from 'node:path';
+import clip from 'polygon-clipping';
+import { beside, fine, within } from '../js/town/curves.js';
+import * as Plan from '../js/town/street-plan.js';
+
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 const close = (p) => [...p, p[0]];
 const shape = (p) => [close(p)];
@@ -640,8 +642,8 @@ for (const w of walks) {
 
 const say = (v) => JSON.stringify(v, (_, q) => (typeof q === 'number' ? +q.toFixed(2) : q));
 fs.writeFileSync(
-  path.join(__dirname, '../js/blocks.js'),
-  `// Written by tools/blocks.js from js/plan.js. Do not change by hand.\n(function (root) {\nroot.Blocks = {\nblocks: [\n${blocks.map(say).join(',\n')}\n],\nshops: ${say(shops)},\nwalks: [\n${walks.map(say).join(',\n')}\n]\n};\n})(typeof module === 'undefined' ? window : module.exports);\n`,
+  path.join(import.meta.dirname, '../js/town/house-blocks.js'),
+  `// Written by tools/blocks.js from js/town/street-plan.js. Do not change by hand.\nexport const blocks = [\n${blocks.map(say).join(',\n')}\n];\nexport const shops = ${say(shops)};\nexport const walks = [\n${walks.map(say).join(',\n')}\n];\n`,
 );
 const wall = blocks.reduce(
   (s, p) =>

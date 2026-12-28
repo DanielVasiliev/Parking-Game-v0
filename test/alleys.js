@@ -1,9 +1,11 @@
 // node test/alleys.js : the alleys between the shacks are for people. No car gets in, and one that
 // tries gets out again.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Plan } = require('../js/plan.js');
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import * as Plan from '../js/town/street-plan.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {

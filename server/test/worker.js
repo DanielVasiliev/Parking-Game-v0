@@ -4,9 +4,9 @@ import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHmac, randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
-const { Score } = createRequire(import.meta.url)('../../js/score.js');
-const { SCENARIOS } = createRequire(import.meta.url)('../../js/city.js').City;
+import * as Score from '../../js/game/score.js';
+import { SCENARIOS } from '../../js/town/city.js';
+
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 const ORIGIN = 'https://danielvasiliev.github.io';
 const KEY = 'test key';
@@ -158,12 +158,12 @@ try {
   }
 
   assert.equal(last.status, 429);
-  // the service accepts what the game can give: every scenario, on the board js/leaderboard.js
+  // the service accepts what the game can give: every scenario, on the board js/game/leaderboard.js
   // names, with each of its cars
   const boards = Object.fromEntries(
     [
       .../boards: \{([^}]*)\}/
-        .exec(read('../../js/leaderboard.js'))[1]
+        .exec(read('../../js/game/leaderboard.js'))[1]
         .matchAll(/(\w+): '([\w-]+)'/g),
     ].map((m) => [m[1], m[2]]),
   );

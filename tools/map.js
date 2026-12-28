@@ -1,11 +1,15 @@
 // Draws docs/map.png, the town seen from above, from the same data the game is built from
-// (js/town.js).
+// (js/town/town.js).
 //
 //     node tools/map.js        needs Playwright (npm install playwright) for the picture; docs/map.svg is written without it
-const fs = require('fs');
-const path = require('path');
-const { SCENARIOS } = require('../js/city.js').City;
-const { Plan } = require('../js/plan.js');
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { SCENARIOS } from '../js/town/city.js';
+import * as Plan from '../js/town/street-plan.js';
+import { PLAN as P, frame } from '../js/traffic/railway.js';
+
 const sc = SCENARIOS[0];
 const c = sc.city;
 const K = 5;
@@ -180,7 +184,6 @@ for (const p of c.props) {
 
 // The station: its house, the platform, the track between two tunnels and the railcar.
 function rails(l) {
-  const { PLAN: P, frame } = require('../js/railway.js').Railway;
   const { at, way } = frame(l);
   const E = P.end;
   const bar = (o, w, more) =>
@@ -478,11 +481,11 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + foo
   .join(
     '',
   )}</mask><clipPath id="town"><rect width="${W}" height="${H}"/></clipPath><pattern id="tiles" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0H9" stroke="#8d6440" stroke-opacity=".22" stroke-width="2"/></pattern></defs>${out.join('\n')}</svg>`;
-const docs = path.join(__dirname, '../docs');
+const docs = path.join(import.meta.dirname, '../docs');
 fs.mkdirSync(docs, { recursive: true });
 fs.writeFileSync(path.join(docs, 'map.svg'), svg + '\n');
 (async () => {
-  const b = await require('playwright').chromium.launch();
+  const b = chromium.launch();
   const p = await b.newPage({ viewport: { width: W, height: H + foot } });
   await p.setContent(`<body style="margin:0">${svg}`);
   await p.screenshot({ path: path.join(docs, 'map.png') });

@@ -1,10 +1,12 @@
 // node test/scooter.js : knocks parked scooters over, pushes them against a wall and drives over
 // them.
-const { Physics } = require('../js/physics.js');
-const { CARS, WEATHER } = require('../js/cars.js');
-const { makeCity, SCENARIOS } = require('../js/city.js').City;
-const { Crash } = require('../js/crash.js');
-const { Traffic } = require('../js/traffic.js').Traffic;
+
+import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
+import * as Physics from '../js/driving/vehicle.js';
+import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { Traffic } from '../js/traffic/traffic.js';
+
 const dt = 1 / 300;
 let bad = 0;
 const check = (ok, text) => {
