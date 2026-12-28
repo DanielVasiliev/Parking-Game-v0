@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 75 · Newspapers in the wind
+
+- Newspapers lie here and there in the streets. A car that goes past fast lifts them: they flutter after it, sink down and lie still again. A slow car only makes a corner tremble.
+- Soaked by rain they stick to the stones. In snow there are none.
+
 ## 74 · Vespas, benches and wheels
 
 - Parked scooters, benches, garbage cans and everything else that can be knocked over: the car no longer drives through them. What is caught between the bumper and a wall now stops the car.

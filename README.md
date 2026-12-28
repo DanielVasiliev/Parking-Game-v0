@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Newspapers in the wind
 - Vespas, benches and wheels
 - Market stalls you can knock over
 - Clear doorways
 - Half the gloss
-- Glossier cars and glass
 
 <!-- /latest -->
 
