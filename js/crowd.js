@@ -202,7 +202,7 @@ function view(traffic, city, dark) {
     for (const r of riders) {
       const o = r.a.o; if (r.m) { r.m.g.visible = sees(o.x, o.z); r.m.update(city, o, r.a.turn, dt, r.m.g.visible && Math.hypot(o.x-eye.x, o.z-eye.z) < 34, r.a.steer); r.m.signal(dt, r.a.gone || r.a.wait || !r.m.g.visible ? 0 : Signals.due(r.a.line, r.a.s, o.hz)); continue; } r.g.visible = sees(o.x, o.z);
       if (r.a.gone && o.gone) { // the machine falls over
-        if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); } else { const k = o.gone, e = Math.exp(-k.t*3); k.t += dt; const nx = o.x+k.vx*e*dt*.7, nz = o.z+k.vz*e*dt*.7; if (!city.inside(nx, nz)) { o.x = nx; o.z = nz; } r.g.position.set(o.x, city.ground(o.x, o.z)+.12*Math.min(1, k.t*4), o.z); r.g.rotation.set(0, -o.a, Math.min(1.35, k.t*5), 'YXZ'); }
+        if (o.pose) { r.g.position.set(...o.pose.p); r.g.quaternion.set(...o.pose.q); }
         continue;
       }
       const s = Math.sin(o.a)*.5, c = Math.cos(o.a)*.5, y0 = city.ground(o.x-s, o.z+c), y1 = city.ground(o.x+s, o.z-c); r.g.position.set(o.x, (y0+y1)/2, o.z); r.g.rotation.set(Math.atan2(y1-y0, 1), -o.a, 0, 'YXZ'); if (!r.a.off) draw(r.a.who, Doll.riding(r.a, city), eye, true);

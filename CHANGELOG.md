@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 74 · Vespas, benches and wheels
+
+- Parked scooters, benches, garbage cans and everything else that can be knocked over: the car no longer drives through them. What is caught between the bumper and a wall now stops the car.
+- On a phone where the crash library does not load, a simpler version takes over. It let half of all hits go straight through, and now it doesn't. The start screen then says "simple crashes" next to the version.
+- Over a curb, a wheel no longer comes out of the bodywork. It moves as far as its arch has room, and the body rises instead.
+
 ## 73 · Market stalls you can knock over
 
 - Drive into a market stall and it reacts: it holds against a nudge, slows the car, and tips over in a hard hit. The trays slide off, and fruit, bread, cheese, fish and flowers scatter over the stones.

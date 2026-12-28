@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 235 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 237 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (76 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (79 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -121,6 +121,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **6.17 Drivable staircase.** Long, low steps in four flights between the fountain and the church, up or down.
 - **6.18 R and D while rolling.** Accepted up to 10 km/h. The wheels turn against the car until it changes direction. **Test:** `drive`
 - **6.19 Skid marks.** Sliding tyres leave dark marks on the road.
+- **6.20 Wheels stay in their arches.** Over a curb or a deep hole the body rises once the springs are all the way in. **Test:** `props`
 
 ## 7. The player's car
 
@@ -174,9 +175,10 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **11.6 Driving over a scooter.** With the foot down, the wheels climb over it and flatten it. **Test:** `scooter`
 - **11.7 Traffic crashes.** Moving cars that are hit become loose. Their drivers recover and find their way back to the route. **Test:** `traffic`
 - **11.8 Riders fall off.** A cyclist or scooter rider who is hit falls separately from the machine.
-- **11.9 Play without the crash library.** If it does not load, a simpler way of sliding takes over.
+- **11.9 Play without the crash library.** If it does not load, simpler physics tips things over, pushes them along and stops them at walls. The start screen says "simple crashes". **Test:** `props`
 - **11.10 Market stalls.** A stall holds against a nudge, slows the car and tips over in a hard hit. Its trays slide off and the produce scatters. **Test:** `market`
 - **11.11 Everything back in place.** On the next run, whatever was knocked over stands where it was and can be hit again.
+- **11.12 Nothing goes through the car.** Whatever is hit gives way, and what is caught against a wall stops the car. **Test:** `props`
 
 ## 12. Pedestrian rag dolls
 

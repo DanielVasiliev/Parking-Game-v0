@@ -6,7 +6,7 @@
 // The bed, from tools/truck.py, measured from the front axle; heights are from the ground.
 const BED = { floor: .557, rim: .86, half: .604, from: .997, to: 2.405 }, STEP = 1/100, KEPT = 1<<16|15, FREE = 2<<16|7, BOARD = 4<<16|3, CAGE = 8<<16|1;
 // [x, z, width, height, length, kilograms, what it is]; the last one stands on top of another.
-const BOXES = [[-.30, 1.21, .48, .25, .36, 11, 'greens'], [.27, 1.20, .42, .21, .34, 9, 'plain'], [.28, 1.67, .50, .25, .38, 12, 'oranges'], [-.28, 1.70, .40, .28, .40, 10, 'plain'], [.04, 2.17, .46, .21, .32, 8, 'bottles'], [-.28, 1.70, .40, .24, .30, 6, 'plain']];
+const BOXES = [[-.30, 1.21, .48, .25, .36, 11, 'greens'], [.27, 1.20, .42, .21, .34, 9, 'plain'], [.28, 1.67, .50, .25, .38, 12, 'oranges'], [-.28, 1.70, .40, .325, .40, 10, 'plain'], [.04, 2.17, .46, .21, .32, 8, 'bottles'], [-.28, 1.70, .40, .24, .30, 6, 'plain']];
 class Cargo {
   constructor(R, spec) {
     const zf = this.zf = -spec.wheelbase*(1-spec.frontWeight), w = this.w = new R.World({ x: 0, y: -9.81, z: 0 }), { floor, rim, half, from, to } = BED, mid = zf+(from+to)/2, long = (to-from)/2, solid = (x, y, z, a, h, l, group, mu = .2) => w.createCollider(R.ColliderDesc.cuboid(a, h, l).setTranslation(x, y, z).setFriction(mu).setCollisionGroups(group));
