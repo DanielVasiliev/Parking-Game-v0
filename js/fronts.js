@@ -21,24 +21,26 @@ function means(city, e, s0, s1) { const [x, z] = point(e, (s0+s1)/2), w = city.d
 const seed = (e, s0) => Math.abs(Math.round(e.a[0]*131+e.a[1]*977+s0*57+e.n[0]*31+e.n[1]*17))%99991+7;
 const point = (e, s) => [e.a[0]+e.u[0]*s, e.a[1]+e.u[1]*s];
 function style(city, e, s0, s1, own) {
-  if (own.some(o => o.kind === 'site')) return { ...STYLES.site, rich: 0, poor: 0 }; const [x, z] = point(e, (s0+s1)/2), kind = city.def.district?.(x, z), m = means(city, e, s0, s1); if (kind === 'shack' && !own.length) return { ...STYLES.shack, rich: 0, poor: 1 };
-  const K = STYLES[kind === 'shack' ? 'works' : kind]||STYLES.main, side = m.rich > 0 ? RICH : POOR, t = Math.max(m.rich, m.poor), out = { ...K, rich: m.rich, poor: m.poor }; for (const k in side) out[k] = mix(K[k], side[k], t*.9); if (t > .15+m.lot*.6) Object.assign(out, m.rich > 0 ? NEAT : WORN); return out;
+  if (own.some(o => o.kind === 'site')) return { ...STYLES.site, rich: 0, poor: 0 }; const [x, z] = point(e, (s0+s1)/2), kind = city.def.district?.(x, z), m = means(city, e, s0, s1); if (kind === 'shack' && !own.some(o => o.kind === 'court' || o.kind === 'osteria') && !(m.lot < .17 && s1-s0 > 4.4 && !own.length)) return { ...STYLES.shack, rich: 0, poor: 1 };
+  const K = STYLES[kind === 'shack' ? 'works' : kind]||STYLES.main, side = m.rich > 0 ? RICH : POOR, t = Math.max(m.rich, m.poor), out = { ...K, rich: m.rich, poor: m.poor, ...(kind === 'shack' ? { tall: [1, 1] } : {}) }; for (const k in side) out[k] = mix(K[k], side[k], t*.9); if (t > .15+m.lot*.6) Object.assign(out, m.rich > 0 ? NEAT : WORN); return out;
 }
 
 // Every front that faces a street, cut into houses: [wall, from, to, what belongs to it, has a lantern].
 function plan(city) {
-  const def = city.def, rnd = city.random(def.rows), list = []; let since = 9;
+  const def = city.def, fixed = def.rows, list = []; let since = 9, street = city.random(fixed.start);
   const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, on = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => on(...e.a) && on(...e.b); });
   for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
+    for (const [x, z, dice, lamp] of fixed.again) if (Math.hypot(e.a[0]-x, e.a[1]-z) < .02) { street = city.random(dice); since = lamp; }
+    const shacks = def.district?.(...point(e, e.len/2)) === 'shack', rnd = shacks ? city.random(seed(e, 0)*29+11) : street; if (shacks) { rnd(); rnd(); rnd(); }
     let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts, ...city.sites].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
-    while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = since+w > 13 && w > 3; list.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); since = lamp ? 0 : since+w; s += w; }
+    while (end-s > .4) { let w = shacks ? 3.3+rnd()*rnd()*6 : 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < (shacks ? 2.6 : 3.6)) w = end-s; const lamp = since+w > 13 && w > 3; list.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); since = lamp ? 0 : since+w; s += w; }
   }
   return list;
 }
 
 // The ground floor of one house, from left to right: a door, a workshop gate or a barred window. Null where a shop or a yard is.
 function entrances(city, [e, s0, s1, own = []]) {
-  const rnd = city.random(seed(e, s0)*17+5), w = s1-s0, K = style(city, e, s0, s1, own); rnd(); rnd(); rnd();
+  const rnd = city.random(seed(e, s0)*17+5), w = s1-s0, K = style(city, e, s0, s1, own); rnd(); rnd(); rnd(); if (K.hut && w < 2.2) return { cols: 1, step: w, ways: [null] }; // a bit of wall
   const cols = Math.max(1, Math.floor(w/(2.25+rnd()*.35))), step = w/cols, ways = []; let door = false;
   for (let i = 0; i < cols; i++) { const c = s0+step*(i+.5), r = rnd(), arch = rnd() < .62 && !K.hut; if (own.some(o => o.kind !== 'site' && c+1.05 > o.a && c-1.05 < o.b)) { ways.push(null); continue; }
     const shut = (city.def.walled||[]).some(q => Math.hypot(q[0]-e.a[0]-e.u[0]*c, q[1]-e.a[1]-e.u[1]*c) < 1.3), kind = shut ? 'window' : !door || r < .22 ? 'door' : r < .22+K.gates && w > 5 && step > 2.2 ? 'gate' : 'window'; if (kind === 'door') door = true; ways.push({ c, kind, arch, half: kind === 'gate' ? .95 : arch ? .62 : .56 }); }

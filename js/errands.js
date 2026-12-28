@@ -43,27 +43,27 @@ class Town {
 }
 const towns = new WeakMap;
 
-const BUYS = { alimentari: 'bag', frutta: 'bag', forno: 'bread', vino: 'bag', scarpe: 'box', libri: 'box', fiori: 'flowers' }; // what they carry home
+const BUYS = { alimentari: 'bag', frutta: 'bag', forno: 'bread', vino: 'bag', scarpe: 'box', libri: 'box', fiori: 'flowers', spaccio: 'bread', friggitoria: 'bag' }, LOCAL = new Set(['spaccio', 'friggitoria', 'osteria']); // what they carry home
 class Errands {
   constructor(traffic) {
     const city = this.city = traffic.city, def = city.def; this.traffic = traffic; if (!towns.has(def)) towns.set(def, new Town(city, traffic.lines)); this.town = towns.get(def); this.queue = []; this.places = []; this.wet = city.weather === 'Rain' || city.weather === 'Snow';
     const add = p => { this.places.push(p); return p; };
     for (const s of def.shops||[]) { const e = city.walls.map(w => ({ w, off: Math.abs((s.x-w.a[0])*w.n[0]+(s.z-w.a[1])*w.n[1]), s: (s.x-w.a[0])*w.u[0]+(s.z-w.a[1])*w.u[1] })).filter(q => q.off < .5 && q.s > 0 && q.s < q.w.len)[0]; if (!e) continue; const n = e.w.n, r = [n[1], -n[0]], x = e.w.a[0]+e.w.u[0]*e.s, z = e.w.a[1]+e.w.u[1]*e.s, m = s.w/2-.57, y = Math.max(city.ground(x-r[0]*s.w/2+n[0]*.3, z-r[1]*s.w/2+n[1]*.3), city.ground(x+r[0]*s.w/2+n[0]*.3, z+r[1]*s.w/2+n[1]*.3))+.05;
-      const shop = add({ type: 'shop', kind: s.kind, x: x+r[0]*m, z: z+r[1]*m, n, floor: y, w: .9, shop: s, spots: [[-.1, 1.15], [.28, 1.05]].map(([k, d]) => ({ x: x-r[0]*k*s.w-n[0]*d, z: z-r[1]*k*s.w-n[1]*d })) }); shop.open = 0; add({ type: 'window', x: x-r[0]*.75+n[0]*.72, z: z-r[1]*.75+n[1]*.72, face: Math.atan2(-n[0], n[1]) }); }
-    for (const p of def.props) { const o = city.obstacles.find(o => o.prop === p); if (p.type === 'chair' && !def.traffic.people.some(q => q.pose === 'sit' && Math.hypot(q.x-p.x, q.z-p.z) < .2)) add({ type: 'seat', x: p.x, z: p.z, face: p.heading, o }); if (p.type === 'bench') for (const k of [-.36, .36]) add({ type: 'bench', x: p.x+Math.cos(p.heading)*k, z: p.z+Math.sin(p.heading)*k, face: p.heading, o }); if (p.type === 'fountain') for (const a of [.6, 2.4, 4.3]) add({ type: 'fountain', x: p.x+Math.sin(a)*1.72, z: p.z-Math.cos(a)*1.72, face: a+Math.PI }); }
+      const shop = add({ type: 'shop', kind: s.kind, x: x+r[0]*m, z: z+r[1]*m, n, floor: y, w: .9, shop: s, spots: [[-.1, 1.15], [.28, 1.05]].map(([k, d]) => ({ x: x-r[0]*k*s.w-n[0]*d, z: z-r[1]*k*s.w-n[1]*d })) }); shop.open = 0; shop.local = LOCAL.has(s.kind); add({ type: 'window', local: shop.local, x: x-r[0]*.75+n[0]*.72, z: z-r[1]*.75+n[1]*.72, face: Math.atan2(-n[0], n[1]) }); }
+    for (const p of def.props) { const o = city.obstacles.find(o => o.prop === p); if (p.type === 'chair' && ![...def.traffic.people, ...def.traffic.locals||[]].some(q => q.pose === 'sit' && Math.hypot(q.x-p.x, q.z-p.z) < .2)) add({ type: 'seat', local: p.local, x: p.x, z: p.z, face: p.heading, o }); if (p.type === 'bench') for (const k of [-.36, .36]) add({ type: 'bench', x: p.x+Math.cos(p.heading)*k, z: p.z+Math.sin(p.heading)*k, face: p.heading, o }); if (p.type === 'fountain') for (const a of [.6, 2.4, 4.3]) add({ type: 'fountain', x: p.x+Math.sin(a)*1.72, z: p.z-Math.cos(a)*1.72, face: a+Math.PI }); }
     for (const d of city.doors||[]) if (this.town.near(d.x+d.n[0]*.8, d.z+d.n[1]*.8, .8) >= 0) add({ type: 'home', x: d.x, z: d.z, n: d.n, floor: d.y, door: d, open: 0 });
     if (def.officer) { def.officer.stops.forEach((w, stop) => { for (const [x, z] of w.cars) { const o = city.obstacles.find(o => o.parked && Math.hypot(o.x-x, o.z-z) < .3); if (o) { const s = Math.sin(o.a), c = Math.cos(o.a), X = o.x+s*.62-c*(o.hx+.42), Z = o.z-c*.62-s*(o.hx+.42), tx = o.x+s*.2, tz = o.z-c*.2; add({ type: 'ticket', stop, x: X, z: Z, face: Math.atan2(tx-X, Z-tz), o }); } } for (const [x, z, face] of w.beat||[w.post]) add({ type: 'beat', stop, post: !!w.post, x, z, face }); }); }
     for (const p of this.places) if (p.n) p.face = Math.atan2(-p.n[0], p.n[1]);
   }
-  rand() { return this.traffic.odd(); }
+  rand() { return this.mine ? this.mine() : this.traffic.odd(); } // "mine": the dice of the one whose turn it is, if they have some
   // Gives someone a life: "first" is a way they are already on.
-  enlist(p, first) { p.plan = { phase: first ? 'go' : 'think', t: this.rand()*2, way: first||null, i: 1, past: [], place: null, quarter: [p.x, p.z], met: 9, side: 0, sense: this.rand()*.05, stuck: 0 }; p.state = p.state === 'wait' ? 'wait' : 'walk'; p.rate = 0; p.step = 0; }
+  enlist(p, first) { this.mine = p.local ? this.traffic.local : null; p.plan = { phase: first ? 'go' : 'think', t: this.rand()*2, way: first||null, i: 1, past: [], place: null, quarter: [p.x, p.z], met: 9, side: 0, sense: this.rand()*.05, stuck: 0 }; p.state = p.state === 'wait' ? 'wait' : 'walk'; p.rate = 0; p.step = 0; }
   // What next? A place that fits what they did last, is free, and not at the other end of town.
   choose(p) {
     if (p.officer) { const o = p.ride.o; if (this.due(p)) return { type: 'ride', x: o.x+Math.cos(o.a)*.74, z: o.z+Math.sin(o.a)*.74, face: o.a }; if (p.ride.gone) p.stop = 1; // no scooter any more: on foot, then
       const free = this.places.filter(q => q.type === 'ticket' && q.stop === p.stop && !q.done && !q.o.gone && !q.o.moved && !q.o.body?.awake); if (free.length) return free[0]; const beat = this.places.filter(q => q.type === 'beat' && q.stop === p.stop && !p.plan.past.slice(0, 2).includes(q)); return beat[Math.floor(this.rand()*beat.length)]; }
     const a = p.plan, W = { ticket: 0, beat: 0, shop: p.bag ? .25 : 2.2, window: .45, seat: this.wet ? 0 : .5, bench: this.wet ? 0 : p.bag ? .8 : .45, fountain: this.wet ? .1 : .5, home: p.bag ? 6 : .5 }; let sum = 0; const list = [];
-    for (const q of this.places) { if (q.by || a.past.includes(q) || q.o?.gone || q.o?.moved || (a.last === q.type && q.type !== 'shop')) continue; const d = Math.hypot(q.x-p.x, q.z-p.z), far = Math.hypot(q.x-a.quarter[0], q.z-a.quarter[1]); if (d < 9 || d > 95) continue; const w = W[q.type]*Math.exp(-d/45-Math.max(0, far-45)/25)/(q.type === 'home' ? 12 : q.type === 'seat' ? 5 : 4); if (w > 0) list.push([q, sum += w]); }
+    for (const q of this.places) { if (p.local ? q.z < 225 : q.local) continue; if (q.by || a.past.includes(q) || q.o?.gone || q.o?.moved || (a.last === q.type && q.type !== 'shop')) continue; const d = Math.hypot(q.x-p.x, q.z-p.z), far = Math.hypot(q.x-a.quarter[0], q.z-a.quarter[1]); if (d < 9 || d > 95) continue; const w = W[q.type]*Math.exp(-d/45-Math.max(0, far-45)/25)/(q.type === 'home' ? 12 : q.type === 'seat' ? 5 : 4); if (w > 0) list.push([q, sum += w]); }
     if (!list.length) return null; const r = this.rand()*sum; return list.find(q => q[1] >= r)[0];
   }
   // The officer moves on once a ticket is given and the player is close enough to see it.
@@ -87,6 +87,7 @@ class Errands {
   // Turns towards "want" the way a body does: it takes a moment to start and to stop turning.
   turn(p, want, dt, most = 3.4) { const d = wrap(want-p.face), rate = clamp(d*4.5, -most, most); p.rate += (rate-p.rate)*Math.min(1, dt*9); p.face += p.rate*dt; return Math.abs(d); }
   step(p, dt, player) {
+    this.mine = p.local ? this.traffic.local : null;
     const a = p.plan, q = a.place; a.met += dt; let go = 0; p.vx = p.vz = 0; const ox = p.x, oz = p.z, out = p.floor == null && !p.mount;
     if (a.phase === 'think') { p.rate *= 1-Math.min(1, dt*6); a.t -= dt; if (a.t <= 0) { const next = this.choose(p); if (next) { a.place = next; next.by = p; a.phase = 'plan'; a.t = 0; } else { a.t = 1.5; a.past = a.past.slice(0, 2); } } }
     if (p.officer && a.place && a.place.type !== 'ride' && !p.mount && (a.phase === 'go' || a.phase === 'do' && a.place.post) && this.due(p)) { this.think(p); a.t = .5; }

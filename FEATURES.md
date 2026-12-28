@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 241 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 245 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (80 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (81 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -260,6 +260,10 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.23 Rich and poor quarters.** Up the hill in the north: fresh plaster, stone door frames, green shutters, flowers. In the south: crumbling plaster, bare brick, boarded windows, tangled wires, more washing. It changes house by house in between.
 - **16.24 Shacks.** One floor high, along the southern edge: planks, sheet metal and patched walls under roofing sheets held down with stones.
 - **16.25 Neglected streets.** In the south stones are missing from the road, and rubble, paper and scraps lie along the walls. The scored routes stay clear of the bare ground.
+- **16.26 Tenements behind the shacks.** Worn blocks of three to seven floors stand in two rows behind the southern edge, uneven in height, with gaps, washing and a few lit windows at night.
+- **16.27 Yards and footpaths.** The row of shacks opens into small yards with washing, and into footpaths that curl out of sight. Neither car gets into a footpath, and both always back out. **Test:** `alleys`
+- **16.28 Shops of the poor quarter.** A friggitoria, an osteria and a shop for bread and pasta in ordinary house fronts, with hand-painted signs.
+- **16.29 People of the poor quarter.** Four people live in the south and go to these shops and about their day there.
 
 ## 17. Weather and time of day
 

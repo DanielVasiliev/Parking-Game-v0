@@ -39,7 +39,7 @@ function builder(k) {
   // What can be told from far away: how high it is, how many floors, what colour.
   function who([e, s0, s1, own = []], c = chances(e, s0)) {
     const { rnd, pick, col } = c, mid = (s0+s1)/2, mx = e.a[0]+e.u[0]*mid, mz = e.a[1]+e.u[1]*mid, y0 = city.ground(mx+e.n[0]*.3, mz+e.n[1]*.3);
-    const K = Fronts.style(city, e, s0, s1, own), base = Math.max(K.hut ? 2.35+rnd()*.75 : 3.45+rnd()*.35, own.some(o => o.kind === 'court') ? 3.75 : 0), site = own.some(o => o.kind === 'site'), tall = K.high+rnd()*.3, chance = rnd(), floors = K.hut ? 0 : chance < K.tall[0] ? 1 : chance < K.tall[1] ? 2 : 3;
+    const K = Fronts.style(city, e, s0, s1, own), base = Math.max(K.hut ? 2.35+rnd()*.75 : 3.45+rnd()*.35, own.some(o => o.kind === 'court') ? 3.75 : K.hut && own.length ? 3.3 : 0), site = own.some(o => o.kind === 'site'), tall = K.high+rnd()*.3, chance = rnd(), floors = K.hut ? 0 : chance < K.tall[0] ? 1 : chance < K.tall[1] ? 2 : 3;
     const hu = rnd()*5, hv = rnd()*5, shade = col(pick(K.plaster||PLASTER), .06); return { seed: c.seed, lot: Fronts.means(city, e, s0, s1).lot, y0, base, site, K, tall, floors, hu, hv, shade, H: base+floors*tall+.35 };
   }
 
@@ -149,7 +149,7 @@ function builder(k) {
     for (const [on, x] of [[s0 < .1, s0], [s1 > e.len-.1, s1]]) if (on) for (const [v, t] of [[low, 0], [0, 1.5], [1.5, H-1.3], [H-1.3, H]]) box(x-.058, x+.058, v, t, -.1, .003, shade, wall, 'lrf');
     // ---------- eaves, round tiles, gutter and pipe
     const S = Roofs.shape(plan, s0, s1), ov = Roofs.OVER, rc = new T.Color().setScalar(.78+look()*.3), tile = o => H+S.over(o), timber = mixed('wood', new T.Color('#6f5540')), eaves = look();
-    Roofs.build({ at, H, s0, s1, roof: plan, S, N, U, skins: { roof, wall, trim }, clay: rc, shade, wood: timber, tube, rnd: look, mid: [mid, -.3], lower: plan.court ? 4.2 : 3.4 });
+    Roofs.build({ at, H, s0, s1, roof: plan, S, N, U, skins: { roof, wall, trim }, clay: rc, shade, wood: timber, tube, rnd: look, mid: [mid, -.3], lower: plan.court ? 4.2 : hut ? H-1 : 3.4, hut });
     if (hut) { // roofing sheets, weighed down with whatever was at hand
       const back = -(plan.ridge||5), wide = .86, n = Math.max(1, Math.round((s1-s0+.06)/wide)), W = (s1-s0+.06)/n; for (let i = 0; i < n; i++) { const a = s0-.03+W*i, b = a+W+.05, [f0, n0] = S.run(a+.04), [f1, n1] = S.run(b-.08), far = Math.max(back, f0, f1), tip = Math.min(n0, n1, ov)+(Math.min(n0, n1) > ov-.03 ? look()*.16-.1 : 0); if (tip-far < .1) continue; const q = mixed('ribs', new T.Color(SHEET[Math.floor(look()*5)]).multiplyScalar(.75+look()*.5)), y = .05+(i%2)*.02, P = (s, o, d = 0) => at(s, tile(o)+y-d, o);
         face(trim, P(b, tip), P(b, far), P(a, far), P(a, tip), dirn(0, .96, .27), q, [0, 0, 1, 1]); face(trim, P(a, tip, .012), P(a, far, .012), P(b, far, .012), P(b, tip, .012), dirn(0, -.96, -.27), tone(q, .6), [0, 0, 1, 1]); if (look() < .55) { const s = a+W*(.25+look()*.5), o = tip-.3-look()*1.2; if (o > far) box(s-.12, s+.12, tile(o)+y-.03, tile(o)+y+.12, o-.1, o+.1, mixed('stone', new T.Color('#8f8573'))); } }

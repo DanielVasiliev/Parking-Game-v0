@@ -13,15 +13,17 @@ function plan(city, list, who) {
   const dot = (a, b) => a[0]*b[0]+a[1]*b[1], bend = (e, f) => { const c = dot(e.n, f.n), s = dot(e.u, f.n); return Math.abs(s) < .02 && c > 0 ? 0 : s; }; // more than 0: the corner sticks out into the street
   const line = (e, j) => [dot(e.u, j.n), dot(e.n, j.n), (e.a[0]-j.a[0])*j.n[0]+(e.a[1]-j.a[1])*j.n[1]]; // how far in front of wall j a point (s, o) of wall e is
   const lots = [...city.courts.map(c => ({ x: c.x, z: c.z, u: c.u, n: c.n, half: 4.3, from: 4.7, to: 13.3 })), ...(city.def.landmarks||[]).map(l => ({ x: l.x, z: l.z, u: [l.n[1], -l.n[0]], n: l.n, half: l.w/2+.4, from: 0, to: 24 }))], taken = (x, z) => lots.some(l => { const p = [x-l.x, z-l.z], o = -dot(p, l.n); return Math.abs(dot(p, l.u)) < l.half && o > l.from && o < l.to; });
+  // Shacks: a short bit of wall round a corner has no roof of its own to speak of, the shack beside it simply ends there.
+  const shack = e => city.def.district?.((e.a[0]+e.b[0])/2, (e.a[1]+e.b[1])/2) === 'shack', stub = e => e.len < 3.2 && shack(e);
   for (const [e, row] of by) {
     const cuts = [], near = new Set([e]), mitre = [0, 0];
     for (const way of [0, 1]) { // to the left and to the right, for as long as the row keeps turning the same way
-      let from = e, turn = 0, far = 0; for (let k = 0; k < 6; k++) { const j = way ? starts.get(from.b) : ends.get(from.a); if (!j || near.has(j)) break; const t = way ? bend(from, j) : bend(j, from); near.add(j); if (!t || turn && Math.sign(t) !== turn) break; turn = Math.sign(t); if (!k) mitre[way] = turn; const [p, q, r] = line(e, j); if (q < -.97) break; cuts.push(turn > 0 ? [p, q-1, r] : [-p, 1-q, -r]); far += j.len; if (far > 12) break; from = j; }
+      let from = e, turn = 0, far = 0; for (let k = 0; k < 6; k++) { const j = way ? starts.get(from.b) : ends.get(from.a); if (!j || near.has(j) || stub(e) || stub(j)) break; const t = way ? bend(from, j) : bend(j, from); near.add(j); if (!t || turn && Math.sign(t) !== turn) break; turn = Math.sign(t); if (!k) mitre[way] = turn; const [p, q, r] = line(e, j); if (q < -.97) break; cuts.push(turn > 0 ? [p, q-1, r] : [-p, 1-q, -r]); far += j.len; if (far > 12) break; from = j; }
     }
-    const others = city.walls.filter(j => !near.has(j) && block.get(j.a) === block.get(e.a));
+    const low = shack(e), short = stub(e), least = low ? .1 : .05, others = city.walls.filter(j => (low ? j !== e : !near.has(j)) && block.get(j.a) === block.get(e.a)); // shacks stand close: there the walls round the corner count too
     row.forEach((h, i) => { const [, s0, s1, own] = h, c = [...cuts]; if (i || !mitre[0]) c.push([-1, 0, s0-.03]); if (i < row.length-1 || !mitre[1]) c.push([1, 0, -s1-.03]);
-      const deep = [s0+.1, (s0+s1)/2, s1-.1].map(s => { let best = 60; const x = e.a[0]+e.u[0]*s-e.n[0]*.05, z = e.a[1]+e.u[1]*s-e.n[1]*.05; for (const j of others) { const v = -dot(e.n, j.n); if (v < .05) continue; const t = ((j.a[0]-x)*j.n[0]+(j.a[1]-z)*j.n[1])/v; if (t < .5 || t > best) continue; const w = (x-e.n[0]*t-j.a[0])*j.u[0]+(z-e.n[1]*t-j.a[1])*j.u[1]; if (w > 0 && w < j.len) best = t; } return best; });
-      const open = Math.min(...deep), ridge = open < 2.4*RIDGE ? Math.min(RIDGE, Math.max(...deep.filter(d => d < 60))/2) : RIDGE; let back = open < 2.4*RIDGE ? ridge : Math.min(BACK, open/2);
+      const deep = [s0+.1, (s0+s1)/2, s1-.1].map(s => { let best = 60; const x = e.a[0]+e.u[0]*s-e.n[0]*.05, z = e.a[1]+e.u[1]*s-e.n[1]*.05; for (const j of others) { const v = -dot(e.n, j.n); if (v < least) continue; const t = ((j.a[0]-x)*j.n[0]+(j.a[1]-z)*j.n[1])/v; if (t < .5 || t > best) continue; const w = (x-e.n[0]*t-j.a[0])*j.u[0]+(z-e.n[1]*t-j.a[1])*j.u[1]; if (w > 0 && w < j.len) best = t; } return best; });
+      const open = Math.min(...deep), ridge = short ? .7 : open < 2.4*RIDGE ? Math.min(RIDGE, Math.max(...deep.filter(d => d < 60))/2) : RIDGE; let back = short || open < 2.4*RIDGE ? ridge : Math.min(low ? 7 : BACK, open/2);
       for (let o = ridge+.4; o < back+REAR+.4 && back > ridge; o += .8) for (let s = s0-.4; s < s1+.8; s += .8) if (taken(e.a[0]+e.u[0]*s-e.n[0]*o, e.a[1]+e.u[1]*s-e.n[1]*o)) { back = ridge; break; }
       h[5] = { cuts: c, mitre: [i ? 0 : mitre[0], i < row.length-1 ? 0 : mitre[1]], ridge, back, court: own.some(q => q.kind === 'court') }; });
   }
@@ -62,7 +64,7 @@ function build(t) {
   // Half-round tiles over the ridge, and down the hips where both sides are one house.
   const cap = (a, b) => { const l = Math.hypot(b[0]-a[0], b[1]-a[1]), n = Math.max(1, Math.round(l/.42)); for (let i = 0; i < n; i++) { const p = k => { const s = a[0]+(b[0]-a[0])*k/n, o = a[1]+(b[1]-a[1])*k/n; return [s, top(o)+.0, o]; }; tube(p(i), p(i+1.08), .1+(i%2)*.006, clay.clone().multiplyScalar(.8+rnd()*.35), 6, roof); } };
   { const [a, b] = S.range(-ridge); if (b-a > .3) cap([a, -ridge], [b, -ridge]); }
-  if (R.hip) front.forEach((a, i) => { const b = front[(i+1)%front.length]; if (Math.abs(a[1]-b[1]) > .3 && Math.abs(a[0]-b[0]) > .02 && (a[0]+b[0])/2 > t.mid[0]) cap(...(a[1] > b[1] ? [a, b] : [b, a])); });
+  if (R.hip && !t.hut) front.forEach((a, i) => { const b = front[(i+1)%front.length]; if (Math.abs(a[1]-b[1]) > .3 && Math.abs(a[0]-b[0]) > .02 && (a[0]+b[0])/2 > t.mid[0]) cap(...(a[1] > b[1] ? [a, b] : [b, a])); });
   return { front, behind };
 }
 window.Roofs = { plan, shape, build, OVER };

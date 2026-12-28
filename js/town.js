@@ -2,7 +2,7 @@
 // x to the east, z to the south, headings in radians with 0 to the north.
 (function (root) {
 'use strict';
-const { ease, beside, fine, long, part, nearest, join, within } = root.Layout||require('./layout.js').Layout, { J, ways, steps, squares, landmarks, path, on, bounds } = root.Plan||require('./plan.js').Plan, { blocks, shops, walks } = root.Blocks||require('./blocks.js').Blocks, Railway = root.Railway||require('./railway.js').Railway;
+const { ease, beside, fine, long, part, nearest, join, within } = root.Layout||require('./layout.js').Layout, { J, ways, dents, steps, squares, landmarks, path, on, bounds } = root.Plan||require('./plan.js').Plan, { blocks, shops, walks } = root.Blocks||require('./blocks.js').Blocks, Railway = root.Railway||require('./railway.js').Railway;
 const E = Math.PI/2, S = Math.PI, station = landmarks.find(l => l.kind === 'station');
 
 // ---------- the lie of the land: the church stands on a hill, the homes in the north-east on a lower one, the tax office on a level square
@@ -119,10 +119,19 @@ const props = [
   // up the hill: planted pots by the doors
   ...pots('colle', 'l', .12, .34, .58, .86), ...pots('colle', 'r', .2, .44, .78), ...pots('mura', 'r', .56, .78, .9), ...pots('forno', 'l', .3, .66), ...pots('monte', 'r', .24, .7), by('colle', .5, 'l', 'bench'),
   // down in the south: what may still be of use to someone
-  by('officine', .27, 'l', 'drum'), by('officine', .282, 'l', 'drum', { paint: '#7a4434' }), by('officine', .55, 'l', 'tyres', { n: 3 }), by('officine', .66, 'l', 'crate', { fill: '#6a665e' }), by('officine', .68, 'l', 'drum', { paint: '#7a4434' }), by('officine', .79, 'l', 'timber'), by('officine', .885, 'l', 'cart'), by('officine', .4, 'r', 'crate', { fill: '#7a6a50' }),
+  by('officine', .27, 'l', 'drum'), by('officine', .282, 'l', 'drum', { paint: '#7a4434' }), by('officine', .55, 'l', 'tyres', { n: 3 }), by('officine', .66, 'l', 'crate', { fill: '#6a665e' }), by('officine', .68, 'l', 'drum', { paint: '#7a4434' }), by('officine', .79, 'l', 'timber'), by('officine', .4, 'r', 'crate', { fill: '#7a6a50' }),
   by('scalo', .24, 'l', 'timber'), by('scalo', .5, 'l', 'drum', { paint: '#50606a' }), by('scalo', .515, 'l', 'crate', { fill: '#6a665e' }), by('scalo', .74, 'l', 'tyres', { n: 2 }), by('scalo', .785, 'l', 'cart'), by('scalo', .6, 'l', 'cat'),
   by('cardatori', .52, 'l', 'drum', { paint: '#7a4434' }), by('cardatori', .87, 'r', 'crate', { fill: '#7a6a50' }), by('porta', .22, 'l', 'timber'), by('porta', .5, 'l', 'drum'), by('ponte', .7, 'l', 'crate', { fill: '#6a665e' }), by('ponte', .84, 'r', 'drum', { paint: '#7a4434' }), by('tintori', .84, 'l', 'crate', { fill: '#7a6a50' }), by('fabbri', .64, 'l', 'timber')
 ];
+{ const ROOMY = new Set(['drum', 'timber', 'crate', 'tyres', 'cart', 'bin', 'bench', 'bicycle', 'pot', 'cat']); for (let i = props.length-1; i >= 0; i--) { const p = props[i], at = p.type === 'line' ? [p.a, p.b] : ROOMY.has(p.type) ? [[p.x, p.z]] : []; if (at.some(q => dents.some(d => d.kind !== 'back' && (within(d.shape, ...q) || Math.hypot(q[0]-d.mid[0], q[1]-d.mid[1]) < (p.type === 'timber' ? 2.8 : 1.6))))) props.splice(i, 1); } } // nothing stands in the mouth of a yard or an alley
+// In the yards between the shacks: washing, a tub, things kept for later. Beside the tavern two tables, by the grocer's door crates.
+for (const [i, d] of dents.filter(d => d.kind === 'yard').entries()) { const k = d.shape, wall = (a, b, t) => [k[a][0]+(k[b][0]-k[a][0])*t, k[a][1]+(k[b][1]-k[a][1])*t], put = (type, [x, z], dx, o = {}) => { const [a, b] = [d.mid[0]-x, d.mid[1]-z], l = Math.hypot(a, b); props.push({ type, x: x+a/l*dx, z: z+b/l*dx, heading: Math.atan2(d.u[0], -d.u[1]), ...o }); };
+  props.push({ type: 'line', a: wall(3, 4, .35), b: wall(5, 6, .6), high: 2.35 }); put('drum', k[4], .75, i%2 ? { paint: '#50606a' } : {}); put('basin', k[5], .55); if (i%2) put('tyres', k[6], .9, { n: 2 }); else put('crate', k[6], .9, { fill: '#6a665e' }); if (i%3 === 0) put('cat', wall(4, 5, .5), .7); if (i%3 === 1) put('bicycle', wall(4, 5, .55), .5, { paint: '#54443a' }); }
+const front = kind => { const s = shops.find(s => s.kind === kind), way = { friggitoria: 'officine', spaccio: 'officine', osteria: 'scalo' }[kind], p = path[way], q = nearest(p, [s.x, s.z]), [[x, z], [X, Z]] = part(p, q, q+.5), l = Math.hypot(x-s.x, z-s.z), n = [(x-s.x)/l, (z-s.z)/l]; return (a, o) => ({ x: +(s.x+n[1]*a+n[0]*o).toFixed(2), z: +(s.z-n[0]*a+n[1]*o).toFixed(2) }); }; // metres along the front, to the left of it from outside being below 0, and out from it
+const tavern = front('osteria'), grocer = front('spaccio'), fry = front('friggitoria'), table = seats(...Object.values(tavern(-2.9, 1.25)), [[-1.3, 9], [1.9, 5]]);
+props.push(...table.props.map(p => ({ ...p, local: true })), { type: 'crate', ...grocer(-2.6, .45), heading: 0, fill: '#b8863c' }, { type: 'crate', ...grocer(-3.2, .45), heading: .2, fill: '#6f8a45' }, { type: 'bin', ...fry(-2.7, .4), heading: 0 });
+// People of these streets. They keep to them, and their dice are their own.
+const locals = [...table.people, { ...fry(-1.1, 1.15), face: Math.atan2(fry(0, 0).x-fry(0, 1).x, fry(0, 1).z-fry(0, 0).z), look: 3 }, { path: stroll('officine', .3, .16, -2.6), look: 7 }, { path: stroll('officine', .56, .72, -2.6), look: 2 }, { path: stroll('scalo', .5, .34, -2.7), look: 4 }, { path: stroll('scalo', .2, .4, 2.7), look: 1 }];
 const parked = [
   car(252, 81.5, 1.274, 'city65', '#e8dcb8'), car(249.4, 67, 2.88, 'city65', '#262d33'), car(167.2, 129.3, 2.41, 'city65', '#a63e33'), car(170.2, 132.7, 2.43, 'saloon66', '#c9c2b0'), // the first four get tickets
   ...[[.1, 'city65', '#e8e4d6'], [.14, 'city65', '#8c9a7c'], [.42, 'saloon66', '#7e8f96'], [.8, 'city65', '#c98f4e'], [.86, 'city65', '#4d6076']].map(([t, type, paint]) => { const p = on('sarti', t, 3.2); return car(p.x, p.z, p.heading, type, paint); }),
@@ -152,15 +161,18 @@ const tar = Object.keys(ways).filter(k => ways[k].tar).map(k => { const p = path
 const room = on('campana', .42), span = ways.campana.wide/2, vault = k => [room.x-room.u[1]*span*k, room.z+room.u[0]*span*k];
 
 // The outer side of the southern streets: nobody planned what stands there.
-const edge = (x, z) => x < 283 && [['officine', 0, 1], ['scalo', .1, 1], ['porta', 0, .62]].some(([k, from, to]) => { const p = path[k], s = nearest(p, [x, z]), L = long(p).at(-1), [a, b] = part(p, s, s+.01)[0]; return s > from*L && s < to*L && Math.hypot(x-a, z-b) < ways[k].wide/2+1.2 && Math.hypot(x-180, z-170) > Math.hypot(a-180, b-170)+1; });
+const RIM = [['officine', 0, 1], ['scalo', .1, 1], ['porta', 0, .62]], edge = (x, z) => x < 283 && RIM.some(([k, from, to]) => { const p = path[k], s = nearest(p, [x, z]), L = long(p).at(-1), [a, b] = part(p, s, s+.01)[0]; return s > from*L && s < to*L && Math.hypot(x-a, z-b) < ways[k].wide/2+14 && Math.hypot(x-180, z-170) > Math.hypot(a-180, b-170)+1; });
 
-for (const p of props) if (p.type === 'line') p.posts = [p.a, p.b].map(q => edge(...q)); // a shack is too low for a washing line, so a pole holds it there
+for (const p of props) if (p.type === 'line' && !p.high) p.posts = [p.a, p.b].map(q => edge(...q)); // a shack is too low for a washing line, so a pole holds it there
 // Where the stones are gone and nobody puts them back: bare ground.
 const bald = [['officine', .16, 1.2, 2.2, 1.5], ['officine', .34, -1.7, 1.5, 2.4], ['officine', .56, .6, 2.4, 1.7], ['officine', .8, -1.4, 1.8, 2.3], ['scalo', .27, -1.5, 2.6, 1.5], ['scalo', .47, 1.2, 1.7, 1.4], ['scalo', .72, -1, 2.4, 1.8], ['cardatori', .3, 1.4, 1.9, 1.3], ['cardatori', .7, -1.3, 2.3, 1.4], ['fabbri', .74, 1.2, 1.4, 2.4], ['porta', .2, -1.3, 1.5, 2.3], ['corda', .5, .3, 1.5, 1.2], ['orti', .35, .2, 1.1, 1.9], ['orti', .7, -.2, 1.4, 1.2], ['fieno', .55, .2, 1.1, 2.1], ['tintori', .8, 1.2, 2, 1.3], ['gatti', .62, 0, 1.8, 1]].map(([n, t, off, a, b]) => { const p = on(n, t, off); return { type: 'gravel', x: p.x, z: p.z, r: [a, b], ragged: true }; });
 
+// Taller houses behind them, see js/behind.js. "side" is the side of the line that looks away from the town.
+const backs = RIM.map(([k, from, to]) => { const line = path[k], L = long(line).at(-1), [[x, z], [X, Z]] = part(line, L/2, L/2+1); return { line, wide: ways[k].wide, from, to, side: (Z-z)*(180-x)-(X-x)*(170-z) > 0 ? 1 : -1 }; });
+
 root.Town = {
   bay, home, shop, delivery,
-  traffic: { lines, lights, riders, rally, people, meets: Object.values(path).flatMap(p => [p[0], p.at(-1)]) },
+  traffic: { lines, lights, riders, rally, people, locals, meets: Object.values(path).flatMap(p => [p[0], p.at(-1)]) },
   // Someone in uniform rides in from the market, stops by the parked cars and writes them up. With at least one ticket given they wait at the "post" until
   // the player is within "near" metres, then ride on to the next stop and work there.
   officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 28, near: 13, stops: [{ cars: [[252,81.5],[249.4,67]], post: [251.4, 78.4, -2.2] }, { line: 'beat', cars: [[167.2,129.3],[170.2,132.7]], beat: [[173.4,128,2.6],[181,117,.4],[186,131,-2]] }] },
@@ -171,7 +183,7 @@ root.Town = {
   // Courtyards: roughly where, and what stands in the archway.
   courts: [[123.1,131,'iron'],[152.3,26.2,'iron'],[202.9,26.6,'wood'],[231.6,52.8,'iron'],[37.8,84.4,'wood'],[322.8,85.6,'iron'],[234,134.3,'none'],[189.8,226,'wood'],[224.3,230.5,'iron'],[347.6,197,'wood'],[31.4,228.2,'none'],[47.1,143.7,'iron'],[286.7,146.7,'wood']].map(([x, z, gate]) => ({ x, z, gate })),
   sites: [{ x: 109.6, z: 59.3, w: 8 }], // houses behind scaffolding, see js/site.js
-  trench, station, landmarks, base, bounds, blocks, shops,
+  backs, gaps: dents.filter(d => d.kind === 'alley').map(d => d.shape.flatMap((p, i, l) => [p, [(p[0]+l[(i+1)%l.length][0])/2, (p[1]+l[(i+1)%l.length][1])/2]])), trench, station, landmarks, base, bounds, blocks, shops,
   flags: [{ x: 66.6, z: 147, y: 7.3, kind: 'country', n: [0, 1] }, { x: 75.4, z: 147, y: 7.3, kind: 'town', n: [0, 1] }, { x: 143.6, z: 196, y: 4.6, kind: 'country' }, { x: 164.8, z: 196, y: 4.6, kind: 'town' }, { x: 118, z: 97.6, y: 4.5, kind: 'country' }, { x: 189.6, z: 108.2, y: 4.5, kind: 'country' }, { x: 199.8, z: 115.2, y: 4.5, kind: 'town' }, { x: 321.4, z: 185.6, y: 4.6, kind: 'town' }], // a point on a wall and the height of the bracket
   rough: 1, calm: (x, z) => tar.some(t => { const p = t.box ??= [Math.min(...t.path.map(q => q[0])), Math.min(...t.path.map(q => q[1]))-5, Math.max(...t.path.map(q => q[0])), Math.max(...t.path.map(q => q[1]))+5]; return x > p[0] && x < p[2] && z > p[1] && z < p[3]; }) ? .7 : 1, // "rough": 0 is a billiard table, 1.5 is punishing
   sunk: [dip('sarti', .16, 2, 1.8, 1, .035), dip('campana', .2, 0, 1.6, 1.3, .05), dip('campana', .4, .6, 1.2, 1.8, .055), dip('campana', .66, -.4, 1.3, 1.2, .05), [108,84,2,1.6,.05], [117,64,1.7,1.2,.05], dip('nord', .2, 1, 1.5, 1.6, .05), dip('nord', .45, 1.4, 1.8, 1.3, .055), dip('nord', .62, -1, 1.6, 1.4, .05), dip('casa', .8, 1, 1.3, 1.6, .05), dip('casa', .5, 0, 1.5, 1.8, .05), dip('vino', .3, 0, 1.8, 1.4, .05), dip('libri', .5, 0, 1.6, 2, .05), dip('mura', .4, 0, 1.6, 2, .05), dip('mura', .75, 1, 1.5, 1.6, .05), dip('officine', .5, 0, 2, 1.4, .05), dip('fabbri', .6, 0, 1.6, 1.8, .05), dip('ponte', .5, 0, 1.6, 2, .055), dip('scalo', .5, 0, 2, 1.6, .05), dip('ferrovia', .5, 0, 1.6, 2, .05), dip('tintori', .5, 0, 1.6, 1.6, .05), [106,255,2,2,.06], [122,260,1.6,1.4,.06], [282,194,1.6,1.6,.05], [184,126,1.8,1.3,.055]], // x, z, half-sizes, depth
@@ -179,7 +191,7 @@ root.Town = {
   drains: [cap('corso', .5, -.4), cap('corso', .2, .4), cap('corso', .8, .4), cap('campana', .12, .2), cap('campana', .55, -.2), cap('nord', .1), cap('nord', .5, -.3), cap('nord', .9), cap('casa', .3), cap('vino', .2), cap('vino', .75), cap('libri', .4), cap('mura', .2), cap('mura', .6), cap('sarti', .3, -.4), cap('sarti', .7, .4), cap('ponte', .25), cap('officine', .35), cap('fabbri', .4), cap('stazione', .5), cap('ferrovia', .7), cap('scalo', .25), cap('colle', .7), cap('tintori', .3), [104,75], [184,122]], // sewer caps
   zebras, marks: [mark('sarti', .06, 2.05, 3.6, .35), mark('corso', .463, 1.95, 3.4, .35), mark('corso', .522, -1.95, 3.4, .35), ...dashes('corso', .07, .97, 0), ...dashes('sarti', .09, .97, -.8)].map((m, i) => i ? m : { ...m, x: 129, z: 182.4, a: 0 }),
   tongue: 'it', // the language people call out in, see sounds/
-  seed: 77, rows: 168498247 /* the dice that cut every street front into houses, see js/fronts.js */, stairs: [steps], arches: [{ a: vault(-1), b: vault(1), deep: 3.3 }], // a room built across the street, from wall to wall
+  seed: 77, rows: { start: 168498247, again: [[22.62,249.31,111698072,11.3418],[143.76,299.97,1244543890,12.9595],[281,289.94,1310043840,0]] } /* the dice that cut every street front into houses, see js/fronts.js. The shacks have their own, so after each stretch of them the others go on from here */, stairs: [steps], arches: [{ a: vault(-1), b: vault(1), deep: 3.3 }], // a room built across the street, from wall to wall
   walks: [Railway.platform(station), ...walks], surfaces: [...tar, { type: 'gravel', x0: 90, x1: 133.6, z0: 246.4, z1: 268 }, { type: 'gravel', x: 114.4, z: 88.4, r: [2.6,3.4] }, { type: 'gravel', ...(({ x, z }) => ({ x, z }))(on('casa', .62, 1.6)), r: [1.7,3.4] }, ...bald],
   walled: [[253,82.6],[168.2,132.2],[132.3,182.7],[176.9,84.9],[176.6,93.5],[76.2,79.6],[192.2,109.4],[170.1,134.3],[176.9,96.6],[176.7,87.7],[172,136.4],[77.9,68.7],[22.4,171.5],[165.9,184.1],[121.1,183],[87.1,245.2]], // no doors here: something that cannot move stands in front
   parked, props, straight: { x: 180, z: 284 }, // a level, straight stretch to the north from here, for the tests
