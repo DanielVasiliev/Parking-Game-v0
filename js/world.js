@@ -109,13 +109,7 @@ function* steps(city, weather, time, wkey) {
 
   yield .17;
   // ---------- houses
-  const homes = [], wash = wet || snow ? null : [], green = new Grove(city.random(def.seed+5), snow), plan = [], row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash });
-  let sinceLamp = 9;
-  const taken = (def.landmarks||[]).map(l => { const [a, b] = l.n, inside = (x, z) => Math.abs((x-l.x)*b-(z-l.z)*a) < l.w/2+.3 && Math.abs((x-l.x)*a+(z-l.z)*b) < l.step+.4; return e => inside(...e.a) && inside(...e.b); });
-  for (const e of city.walls) { if (taken.some(f => f(e))) continue; // the church and the theatre stand here
-    let s = .05; const end = e.len-.05, own = [...(def.shops||[]), ...city.courts, ...city.sites].map(q => ({ ...q, s: (q.x-e.a[0])*e.u[0]+(q.z-e.a[1])*e.u[1], off: Math.abs((q.x-e.a[0])*e.n[0]+(q.z-e.a[1])*e.n[1]) })).filter(q => q.off < .5 && q.s > q.w/2 && q.s < e.len-q.w/2).map(q => ({ ...q, a: q.s-q.w/2, b: q.s+q.w/2 })).sort((a, b) => a.s-b.s);
-    while (end-s > .4) { let w = 4.6+rnd()*3.4; for (const o of own) if (o.a-.35 < s+w && o.b+.35 > s+w) w = o.b+.4-s; if (end-s-w < 3.6) w = end-s; const lamp = sinceLamp+w > 13 && w > 3; plan.push([e, s, s+w, own.filter(o => o.s > s && o.s < s+w), lamp]); sinceLamp = lamp ? 0 : sinceLamp+w; s += w; }
-  }
+  const homes = [], wash = wet || snow ? null : [], green = new Grove(city.random(def.seed+5), snow), plan = Fronts.plan(city), row = Facade.builder({ city, rnd, dark, snow, lit, shops, leaves: green, doors: homes, wash });
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o });
   const skins = { wall: surface('plaster', 'wall', { roughness: .93 }, 1.5), roof: surface('roof', 'ground', { color: new T.Color(.86, .8, .74), roughness: .85, side: T.DoubleSide }, 1), trim: Surface.shade(std({ roughness: .8 }), 'plain', { skin: true, snow, wet }),
     pane: Surface.shade(std({ roughness: .07 }), 'pane', { skin: true }), glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }) }; for (const m of row.all(plan, skins)) if (m.isMesh) root.add(m); else yield .17+.5*m;

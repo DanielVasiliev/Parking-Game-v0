@@ -150,7 +150,7 @@ root.Town = {
   // Someone in uniform rides in from the market, stops by the parked cars and writes them up. With at least one ticket given they wait at the "post" until
   // the player is within "near" metres, then ride on to the next stop and work there.
   officer: { line: 'patrol', type: 'scooter', paint: '#46525c', arrive: 28, near: 13, stops: [{ cars: [[252,81.5],[249.4,67]], post: [251.4, 78.4, -2.2] }, { line: 'beat', cars: [[167.2,129.3],[170.2,132.7]], beat: [[173.4,128,2.6],[181,117,.4],[186,131,-2]] }] },
-  // Which kind of houses stand where, see STYLES in js/facade.js.
+  // Which kind of houses stand where, see STYLES in js/fronts.js.
   district: (x, z) => z > 188 && x < 172 && !(x > 110 && z < 222) ? 'works' : z > 150 && z < 206 || x > 262 && z > 150 && z < 214 ? 'main' : x > 172 && z >= 188 ? 'folk' : x < 142 && z < 158 ? 'hill' : x > 160 && x < 205 && z > 100 && z <= 150 ? 'main' : 'upper',
   // Courtyards: roughly where, and what stands in the archway.
   courts: [[123.1,131,'iron'],[152.3,26.2,'iron'],[202.9,26.6,'wood'],[231.6,52.8,'iron'],[37.8,84.4,'wood'],[322.8,85.6,'iron'],[234,134.3,'none'],[189.8,226,'wood'],[224.3,230.5,'iron'],[347.6,197,'wood'],[31.4,228.2,'none'],[47.1,143.7,'iron'],[286.7,146.7,'wood']].map(([x, z, gate]) => ({ x, z, gate })),
@@ -163,8 +163,9 @@ root.Town = {
   drains: [cap('corso', .5, -.4), cap('corso', .2, .4), cap('corso', .8, .4), cap('campana', .12, .2), cap('campana', .55, -.2), cap('nord', .1), cap('nord', .5, -.3), cap('nord', .9), cap('casa', .3), cap('vino', .2), cap('vino', .75), cap('libri', .4), cap('mura', .2), cap('mura', .6), cap('sarti', .3, -.4), cap('sarti', .7, .4), cap('ponte', .25), cap('officine', .35), cap('fabbri', .4), cap('stazione', .5), cap('ferrovia', .7), cap('scalo', .25), cap('colle', .7), cap('tintori', .3), [104,75], [184,122]], // sewer caps
   zebras, marks: [mark('sarti', .06, 2.05, 3.6, .35), mark('corso', .463, 1.95, 3.4, .35), mark('corso', .522, -1.95, 3.4, .35), ...dashes('corso', .07, .97, 0), ...dashes('sarti', .09, .97, -.8)].map((m, i) => i ? m : { ...m, x: 129, z: 182.4, a: 0 }),
   tongue: 'it', // the language people call out in, see sounds/
-  seed: 77, stairs: [steps], arches: [{ a: vault(-1), b: vault(1), deep: 3.3 }], // a room built across the street, from wall to wall
+  seed: 77, rows: 168498247 /* the dice that cut every street front into houses, see js/fronts.js */, stairs: [steps], arches: [{ a: vault(-1), b: vault(1), deep: 3.3 }], // a room built across the street, from wall to wall
   walks: [Railway.platform(station), ...walks], surfaces: [...tar, { type: 'gravel', x0: 90, x1: 133.6, z0: 246.4, z1: 268 }, { type: 'gravel', x: 114.4, z: 88.4, r: [2.6,3.4] }, { type: 'gravel', ...(({ x, z }) => ({ x, z }))(on('casa', .62, 1.6)), r: [1.7,3.4] }],
+  walled: [[253,82.6],[168.2,132.2],[132.3,182.7],[176.9,84.9],[176.6,93.5],[76.2,79.6],[192.2,109.4],[170.1,134.3],[176.9,96.6],[176.7,87.7],[172,136.4],[77.9,68.7],[22.4,171.5],[165.9,184.1],[121.1,183],[87.1,245.2]], // no doors here: something that cannot move stands in front
   parked, props, straight: { x: 180, z: 284 }, // a level, straight stretch to the north from here, for the tests
   signals: [{ x: 131.6, z: 182.7 }, { x: 127, z: 168.4, hang: 3.6 }], through: 171, cross: [129.6, 176]
 };
