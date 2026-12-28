@@ -1,0 +1,15 @@
+{
+  "name": "parking-game",
+  "private": true,
+  "description": "Tools for working on the game. The game itself needs none of them.",
+  "scripts": {
+    "test": "sh test/all.sh",
+    "test:drives": "node test/recorded-drives.js",
+    "test:page": "node test/page.js",
+    "compare": "node test/compare.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.159.0"
+  }
+}

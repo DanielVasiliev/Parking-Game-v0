@@ -2,7 +2,7 @@
 
 Everything the game does today that can be tested: 256 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (93 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (104 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -37,15 +37,15 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **1.4 Clock.** Counts from green, shown in tenths of a second.
 - **1.5 Time limit.** A run ends by itself after 10 minutes.
 - **1.6 Parking bay.** A dashed outline on the road that turns green when the car is inside and straight.
-- **1.7 Parking with P.** Ends the run. Refused with a message while the car is rolling or not in the bay.
-- **1.8 P button hint.** P lights up, and a message appears, once the car stands in the bay.
+- **1.7 Parking with P.** Ends the run. Refused with a message while the car is rolling or not in the bay. **Test:** `page`
+- **1.8 P button hint.** P lights up, and a message appears, once the car stands in the bay. **Test:** `page`
 - **1.9 Parking score (40).** Falls with the distance from the middle, the angle, and any part of the car outside the bay. **Test:** `drive`
 - **1.10 Clean driving score (30).** Loses points for hits (harder hits cost more), the red light, people hit or made to jump, wheels on the sidewalk, and a lost box. **Test:** `drive`
 - **1.11 Time score (20).** Full points under 60 seconds, falling to none at 90. **Test:** `drive`
 - **1.12 Smooth ride score (10).** Falls with the time spent braking, turning or accelerating roughly. **Test:** `drive`
 - **1.13 Quiet penalties.** Penalties are not announced while you drive. The result card explains them.
-- **1.14 Result card.** Total, four bars, a sentence for each mistake, the time, and the buttons "Again" and "Change setup".
-- **1.15 Personal bests.** The best run for each car, time of day and weather, kept in the browser. The start screen also shows the best of all and its conditions. **Test:** `bests`
+- **1.14 Result card.** Total, four bars, a sentence for each mistake, the time, and the buttons "Again" and "Change setup". **Test:** `page`
+- **1.15 Personal bests.** The best run for each car, time of day and weather, kept in the browser. The start screen also shows the best of all and its conditions. **Test:** `bests`, `page`
 - **1.16 Bests reset by route.** When a route changes, old bests are no longer compared with new ones. **Test:** `bests`
 
 ## 2. Routes and guidance
@@ -58,8 +58,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 3. Map
 
-- **3.1 Map button.** Opens a paper map of the town. M does the same on a keyboard; M, Escape or "Back to the car" closes it.
-- **3.2 Time stops.** The game and its sounds pause while the map is open.
+- **3.1 Map button.** Opens a paper map of the town. M does the same on a keyboard; M, Escape or "Back to the car" closes it. **Test:** `page`
+- **3.2 Time stops.** The game and its sounds pause while the map is open. **Test:** `page`
 - **3.3 Drawn town.** Streets, houses, sidewalks, stairs, trees, market stalls and the fountain, drawn from the game's own street data.
 - **3.4 Car location.** A blue marker at the car's place. The map opens centred on it.
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
@@ -75,14 +75,14 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **4.2 Self-centring steering.** Once let go, the wheels straighten as the car rolls.
 - **4.3 Touch pedals.** Pressing higher on a pedal gives more gas or brake. The pedal tilts while pressed.
 - **4.4 Several fingers at once.** Steering, pedals and horn work at the same time.
-- **4.5 Keyboard driving.** Arrow keys or WASD, space to brake. Pedals and steering build up gradually.
-- **4.6 Gear buttons.** P, R and D, with the active one highlighted. R on the keyboard switches between R and D.
-- **4.7 Speedometer.** Speed in km/h.
+- **4.5 Keyboard driving.** Arrow keys or WASD, space to brake. Pedals and steering build up gradually. **Test:** `page`
+- **4.6 Gear buttons.** P, R and D, with the active one highlighted. R on the keyboard switches between R and D. **Test:** `page`
+- **4.7 Speedometer.** Speed in km/h. **Test:** `page`
 - **4.8 Engine speed arc.** An arc around the speed that fills up to the engine's highest speed.
 - **4.9 Gear display.** Shows the current gear, or R.
 - **4.10 Tyre grip lights.** One light per wheel: green, yellow near the limit, red when sliding. Three lights for the pickup.
 - **4.11 Opening hint.** A tip about the pedals on touch screens held upright, or about the keys otherwise.
-- **4.12 Short messages.** Small notices such as "Green. Off you go" that fade by themselves.
+- **4.12 Short messages.** Small notices such as "Green. Off you go" that fade by themselves. **Test:** `page`
 - **4.13 Phone vibration.** A buzz for hits and potholes, on phones that support it.
 - **4.14 Sound button.** Mutes and unmutes. The choice is remembered. Hidden on screens up to 400 pixels wide.
 - **4.15 Back button.** Returns to the start screen during a run.
@@ -97,7 +97,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **5.4 Driver's seat camera.** Moves with the springs and the driver's head, and looks into bends.
 - **5.5 Looking back.** In reverse, the driver's seat camera looks out of the back.
 - **5.6 High camera.** Looks down on the car. The room over the arch is hidden when the car is under it.
-- **5.7 Camera button.** Switches between the three. C on a keyboard.
+- **5.7 Camera button.** Switches between the three. C on a keyboard. **Test:** `page`
 - **5.8 Start screen camera.** A slowly moving view of the chosen car.
 
 ## 6. Driving physics
@@ -161,7 +161,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 10. Horn
 
-- **10.1 Horn button.** Sounds for as long as it is held, or H on a keyboard.
+- **10.1 Horn button.** Sounds for as long as it is held, or H on a keyboard. **Test:** `page`
 - **10.2 People hurry.** Whoever is walking in front of the car speeds up. **Test:** `horn`
 - **10.3 People get upset.** Up to three nearby people stop, face the car and complain with hands and words, then calm down. **Test:** `horn`
 - **10.4 Drivers answer.** Other drivers honk back or shout. **Test:** `horn`

@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Safety net for a cleanup
 - Longer evolution video
 - Women at the windows
 - People at house doors
 - Evolution video
-- Market moved south
 
 <!-- /latest -->
 
@@ -99,8 +99,22 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
 
 All of them at once: `sh test/all.sh`
+
+`test/recorded/drives.json` holds one drive for each car and weather, move by move. If you meant to change how things drive,
+or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
+your change disturbed: an extra throw of the dice is enough.
+
+Two more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+
+    node test/page.js             # plays a run with keys and buttons, from the start screen to the score
+    node test/compare.js          # after tidying up: is the game still the same as on main?
+
+The second one plays four scenes in both versions and compares every shape in the town, every movement and sound, and
+pictures, which it keeps so that you can look at them. Name another version to compare with that one:
+`node test/compare.js v86`. It takes a few minutes, because it draws without a graphics card.
 
 ## The shared top 10
 

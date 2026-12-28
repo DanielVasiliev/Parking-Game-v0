@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 88 · Safety net for a cleanup
+
+- The code is about to be made easier to read. New tests make sure that the game stays the same meanwhile.
+- `test/recorded-drives.js` drives every car in every weather and compares each drive with a recording.
+- `test/page.js` plays a whole run in the real page. `test/compare.js` compares the town, drives, sounds and pictures of two versions.
+- Nothing changes in the game.
+
 ## 87 · Longer evolution video
 
 - `docs/evolution.mp4` now runs 52 seconds: every scene is a second longer.
