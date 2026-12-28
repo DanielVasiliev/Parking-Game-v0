@@ -69,7 +69,7 @@ class Loose {
     }
     for (const t of this.items) if (t.falls > 0) { // on two wheels and without its stand nothing holds it up
       t.falls -= STEP; if (t.falls > 1.4) { const v = t.b.linvel(); if (v.y > 2.6) t.b.setLinvel({ x: v.x, y: 2.6, z: v.z }, true); } const q = t.b.rotation(), up = 1-2*(q.x*q.x+q.z*q.z); if (up < .5) continue; const f = mul(mul(q, { x: 0, y: 0, z: -1, w: 0 }), { x: -q.x, y: -q.y, z: -q.z, w: q.w }), side = 2*(q.x*q.y+q.w*q.z) > 0 ? -1 : 1, k = side*95*STEP*1.9; t.b.applyTorqueImpulse({ x: f.x*k, y: 0, z: f.z*k }, true); }
-    for (const d of falling) d.hold(STEP); for (const t of this.items) if (t.o.kind === 'scooter' && t.o.gone) this.under(t, player); this.push(player); this.w.step(); for (const t of this.items) if ((t.o.kind === 'scooter' || t.o.firm) && t.o.gone && !t.b.isSleeping()) this.squeeze(t, player); for (const d of falling) d.read();
+    for (const d of falling) d.hold(STEP); for (const t of this.items) if (t.o.kind === 'scooter' && t.o.gone) this.under(t, player); this.push(player); this.w.step(); for (const t of this.items) if (!t.heavy && t.o.gone && !t.b.isSleeping()) { if (close(t.o)) this.squeeze(t, player); this.calm(t, player); } for (const d of falling) d.read();
     for (const k of this.bits) if (!k.b.isSleeping()) { const p = k.b.translation(), q = k.b.rotation(); if (p.y < this.city.smooth(p.x, p.z)-.5) k.b.setTranslation({ x: p.x, y: this.city.ground(p.x, p.z)+.2, z: p.z }, true); k.p = [p.x, p.y, p.z]; k.q = [q.x, q.y, q.z, q.w]; k.moved = true; }
     for (const t of this.items) { const { o, b } = t; if (b.isSleeping() && !(o.body?.awake) && (!o.gone || o.done)) continue;
       const p = b.translation(), q = b.rotation(), v = b.linvel(), rest = b.isSleeping();
@@ -85,13 +85,16 @@ class Loose {
     const p = b.translation(), q = b.rotation(), i = { x: -q.x, y: -q.y, z: -q.z, w: q.w }, own = v => { const r = mul(mul(i, { x: v[0], y: v[1], z: v[2], w: 0 }), q); return [r.x, r.y, r.z]; }; (o.dents ??= []).push({ p: own([at[0]-p.x, at[1]-p.y, at[2]-p.z]), d: own(d), deep }); this.noise = { x: o.x, z: o.z, power: Math.max(this.noise?.power||0, deep*22) };
   }
   // A scooter that is pushed pushes back: the car feels its weight, and all of it when it is wedged against a wall. Squeezed hard enough it bends, and once it lies down the car climbs over it.
+  // Everything else pushes back too, so that a bench between the bumper and a house stops the car and does not end up inside it.
   squeeze(t, car) {
     if (t.below) return; const { b } = t; let jx = 0, jz = 0, n = 0, x = 0, y = 0, z = 0; for (let i = 0; i < b.numColliders(); i++) this.w.contactPair(this.bumper, b.collider(i), (m, flip) => { const v = m.normal(), s = flip ? -1 : 1; for (let k = 0; k < m.numSolverContacts(); k++) { const j = m.contactImpulse(k)||0, p = m.solverContactPoint(k); if (!(j > 0) || !p) continue; jx += v.x*s*j; jz += v.z*s*j; x += p.x*j; y += p.y*j; z += p.z*j; n += j; } });
-    const J = Math.hypot(jx, jz); if (!(n > 0) || J < 1e-4) { t.held = Math.max(0, (t.held||0)-STEP); return; } const f = J/STEP, k = Math.min(1, 9000/f), M = car.spec.mass; x /= n; y /= n; z /= n;
+    const J = Math.hypot(jx, jz); if (!(n > 0) || J < 1e-4) { t.held = Math.max(0, (t.held||0)-STEP); return; } const f = J/STEP, k = Math.min(1, (t.o.kind === 'scooter' || t.o.firm ? 9000 : 60*car.spec.mass)/f), M = car.spec.mass; x /= n; y /= n; z /= n;
     car.v[0] -= jx*k/M; car.v[2] -= jz*k/M; car.w[1] -= ((z-car.p[2])*jx-(x-car.p[0])*jz)*k/car.I[1];
-    if (t.o.firm) return; if (f > YIELD) { t.bend = (t.bend||0)+Math.min(.012, (f-YIELD)*1.2e-6); if (t.bend > .03) { this.dent(t, [x, y, z], [jx/J, 0, jz/J], t.bend); t.bend = 0; } }
+    if (t.o.kind !== 'scooter') return; if (f > YIELD) { t.bend = (t.bend||0)+Math.min(.012, (f-YIELD)*1.2e-6); if (t.bend > .03) { this.dent(t, [x, y, z], [jx/J, 0, jz/J], t.bend); t.bend = 0; } }
     t.held = f > 1500 ? (t.held||0)+STEP : Math.max(0, (t.held||0)-STEP*.5); const q = b.rotation(); if (1-2*(q.x*q.x+q.z*q.z) < .55 && (t.held > .06 || Math.hypot(car.v[0]-b.linvel().x, car.v[2]-b.linvel().z) > 3.5)) this.sink(t, true);
   }
+  // What is wedged between the car and a wall may not shoot off like a cork: nothing leaves faster than the blow can explain.
+  calm(t, car) { const v = t.b.linvel(), far = Math.hypot(v.x, v.z), most = Math.max(3, Math.hypot(car.v[0], car.v[2])*1.5, t.fast||0); t.fast = Math.min(most, far); if (far <= most && v.y < 4) return; const k = Math.min(1, most/(far||1)); t.b.setLinvel({ x: v.x*k, y: Math.min(v.y, 4), z: v.z*k }, true); }
   sink(t, below) { t.below = below; t.held = t.since = 0; for (let i = 0; i < t.b.numColliders(); i++) t.b.collider(i).setCollisionGroups(group(PROP, FIXED|PROP|CAR|BODY|(below ? 0 : PLAYER))); }
   // A scooter that lies on the road is a bump for the wheels, and it scrapes along the car's belly.
   under(t, car) {

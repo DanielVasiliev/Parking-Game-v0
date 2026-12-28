@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Vespas, benches and wheels
 - Market stalls you can knock over
 - Clear doorways
 - Half the gloss
 - Glossier cars and glass
-- List of all features
 
 <!-- /latest -->
 

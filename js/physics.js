@@ -22,6 +22,7 @@ function curve(points, x) {
   return points[points.length-1][1];
 }
 
+const ARCH = { up: .045, down: .05 }; // metres between a wheel at rest and the top of its arch, and how far it hangs down when the car is in the air
 class Vehicle {
   // world needs height(x,z) and surface(x,z) => {mu, type}; obstacles are [{x,z,hx,hz,a}] boxes seen from above.
   constructor(spec, world, x, z, heading) {
@@ -84,6 +85,16 @@ class Vehicle {
     if (this.throttle < .03) t = locked < e.idle ? e.creep*(1-ratioSpeed) : -e.drag*clamp(locked/e.redline*2.2, 0, 1);
     return t*ratio*.88*this.dir;
   }
+  // A wheel goes up as far as its arch has room (ARCH). From there on, at a kerb for example, the whole body has to rise with it.
+  lift() {
+    const M = this.spec.mass, [Ix, , Iz] = this.I;
+    for (const w of this.wheels) {
+      const e = w.disp-ARCH.up; if (e <= 0) continue; const x = w.x, z = w.z, k = 1/(1/M+z*z/Ix+x*x/Iz), turn = (v, j) => { const l = rot(this.q, v, true); l[0] -= z*j/Ix; l[2] += x*j/Iz; return rot(this.q, l); };
+      this.p[1] += e*k/M; const [a, b, c] = turn([0, 0, 0], e*k), [X, Y, Z, W] = this.q, h = .5, q = [X+h*(a*W+b*Z-c*Y), Y+h*(b*W+c*X-a*Z), Z+h*(c*W+a*Y-b*X), W-h*(a*X+b*Y+c*Z)], l = Math.hypot(...q); this.q = q.map(v => v/l);
+      const own = rot(this.q, this.w, true), up = this.v[1]-own[0]*z+own[2]*x; if (up < 0) { this.v[1] -= up*k/M; this.w = turn(this.w, -up*k); }
+      w.disp = ARCH.up;
+    }
+  }
   driven() { return this.spec.drive === 'front' ? [this.wheels[0], this.wheels[1]] : [this.wheels[2], this.wheels[3]]; }
 
   step(dt) {
@@ -107,12 +118,13 @@ class Vehicle {
       const e = .3, hx = clamp((this.world.height(px+e, pz)-this.world.height(px-e, pz))/(2*e), -.4, .4), hz = clamp((this.world.height(px, pz+e)-this.world.height(px, pz-e))/(2*e), -.4, .4);
       w.n = unit([-hx, 1, -hz]); w.px = px; w.pz = pz;
     }
+    this.lift();
     for (let i = 0; i < 4; i++) {
       const w = W[i], other = W[i^1];
       let N = 0;
       if (w.ground) {
         N = w.k*(w.sag+w.disp)+w.c*w.rate*(w.rate > 0 ? .75 : 1.25)+s.antiRoll*w.k*(w.disp-other.disp);
-        if (w.disp > s.travel) N += (w.disp-s.travel)*w.k*9; // bump stop
+        if (w.disp > ARCH.up*.7) N += (w.disp-ARCH.up*.7)*w.k*9; // bump stop
         N = clamp(N, 0, w.load0*5);
       }
       w.N = N;
@@ -194,7 +206,7 @@ class Vehicle {
       const tx = -nz, tz = nx, vt = vx*tx+vz*tz; impulse(tx, tz, -Math.sign(vt)*Math.min(Math.abs(vt), -vn*.35));
       if (vn < -.15) this.hits.push({ speed: -vn, x: c.x, z: c.z, kind: o.kind });
     }
-    if (this.world.loose) this.world.loose.step(this.dt, this); else slideLoose(this.world, this.dt);
+    if (this.world.loose) this.world.loose.step(this.dt, this); else { slideLoose(this.world, this.dt); slideLight(this.world, this.dt, this); }
   }
 }
 
@@ -235,6 +247,28 @@ function slideLoose(world, dt) {
     o.moved = true; if (!pushed && Math.hypot(b.vx, b.vz) < .01 && Math.abs(b.w) < .01) { b.awake = false; b.vx = b.vz = b.w = 0; }
   }
 }
+// Light things without the library: they tip over, slide or are pushed along, and stop at walls. What is caught between a wall and the car stops the car.
+function slideLight(world, dt, car) {
+  for (const o of world.obstacles) {
+    const g = o.gone; if (!g || !o.mass) continue; const near = Math.abs(o.x-car.p[0]) < 5 && Math.abs(o.z-car.p[2]) < 5; if (g.still && !near) continue;
+    const M = car.spec.mass, flat = o.firm ? .5 : 1.45; g.a ??= o.a||0; if (!g.dir) { const l = Math.hypot(g.vx, g.vz); g.dir = l > .01 ? [g.vx/l, g.vz/l] : [1, 0]; const C = Math.cos(g.a), S = Math.sin(g.a), u = g.dir[0]*C+g.dir[1]*S, v = g.dir[1]*C-g.dir[0]*S; if (o.hx > o.hz*1.6) g.dir = v < 0 ? [S, -C] : [-S, C]; else if (o.hz > o.hx*1.6) g.dir = u < 0 ? [-C, -S] : [C, S]; /* long things go over sideways */ const m = M/(M+o.mass); g.vx *= m; g.vz *= m; g.tip = 0; g.w = ((o.x-(g.x??o.x))*g.vz-(o.z-(g.z??o.z))*g.vx)*.8; }
+    const box = () => boxCorners(o), before = [o.x, o.z]; o.a = g.a;
+    const c = near && touch(car.corners(), car.heading, box(), o.a); let pushed = false;
+    if (c) { // out of the car's way, at least as fast as the car comes
+      const [nx, nz] = c.n; pushed = true; o.x -= nx*c.depth; o.z -= nz*c.depth; const rx = c.x-car.p[0], rz = c.z-car.p[2], vn = (car.v[0]+car.w[1]*rz-g.vx)*-nx+(car.v[2]-car.w[1]*rx-g.vz)*-nz;
+      if (vn > 0) { const k = vn*M/(M+o.mass); g.vx -= nx*k; g.vz -= nz*k; car.v[0] += nx*vn*o.mass/(M+o.mass); car.v[2] += nz*vn*o.mass/(M+o.mass); }
+    }
+    const v = Math.hypot(g.vx, g.vz); if (!pushed && v < .03 && g.tip >= flat) { g.still = true; g.vx = g.vz = 0; continue; } g.still = false;
+    const slow = Math.max(0, 1-(o.kind === 'bin' || o.kind === 'drum' ? 1.6 : 4.6)*dt/(v||1)); g.vx *= slow; g.vz *= slow; g.w *= Math.exp(-dt*3); o.x += g.vx*dt; o.z += g.vz*dt; g.a = o.a = o.a+g.w*dt; g.tip = Math.min(flat, g.tip+dt*(1+g.tip*5)*Math.min(2, .6+v*.5));
+    for (const k of world.obstacles) {
+      if (k === o || k.mass || k.gone) continue; const R = Math.hypot(k.hx, k.hz)+o.hx+o.hz; if (Math.abs(k.x-o.x) > R || Math.abs(k.z-o.z) > R) continue; const t = touch(box(), o.a, boxCorners(k), k.a||0); if (!t) continue;
+      const [nx, nz] = t.n, vn = g.vx*nx+g.vz*nz; o.x += nx*t.depth; o.z += nz*t.depth; if (vn < 0) { g.vx -= nx*vn*1.2; g.vz -= nz*vn*1.2; }
+      const e = pushed && touch(car.corners(), car.heading, box(), o.a); if (e) { const [ex, ez] = e.n, en = car.v[0]*ex+car.v[2]*ez; car.p[0] += ex*e.depth; car.p[2] += ez*e.depth; if (en < 0) { car.v[0] -= ex*en; car.v[2] -= ez*en; } }
+    }
+    const A = o.a||0, y = world.ground(o.x, o.z)+Math.sin(g.tip)*Math.min(o.hx, o.hz)*.9, t = g.tip/2, ax = -g.dir[1]*-Math.sin(t), az = g.dir[0]*-Math.sin(t), cy = Math.cos(A/2), sy = Math.sin(-A/2), cw = Math.cos(t); // the tilt in the world, after the thing's own turn
+    o.pose = { p: [o.x, y, o.z], q: [ax*cy-az*sy, cw*sy, az*cy+ax*sy, cw*cy] };
+  }
+}
 const touches = (a, b) => !!touch(boxCorners(a), a.a||0, boxCorners(b), b.a||0);
-root.Physics = { touch, boxCorners, Vehicle, rot, clamp, curve, G, touches };
+root.Physics = { ARCH, touch, boxCorners, Vehicle, rot, clamp, curve, G, touches };
 })(typeof module === 'undefined' ? window : module.exports);
