@@ -23,6 +23,11 @@ let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? 'ok
     const atMark = p => marks.some(l => { const x = p[0]-l.x, z = p[1]-l.z; return Math.abs(x*l.n[1]-z*l.n[0]) < l.w/2+.3 && Math.abs(x*l.n[0]+z*l.n[1]) < l.step+.4; }), bare = city.walls.filter(e => e.len > .11 && !built.has(e) && !(atMark(e.a) && atMark(e.b))), open = city.walls.filter(e => !atMark(e.b) && !city.walls.some(f => Math.hypot(f.a[0]-e.b[0], f.a[1]-e.b[1]) < .02));
     const tight = all.filter(h => Fronts.entrances(city, h).ways.some(q => q && (q.c-q.half < h[1] || q.c+q.half > h[2])));
     check(!bare.length && !open.length && !tight.length, `corners: ${bare.length} walls missing, ${open.length} gaps, ${tight.length} doors too wide ${[...bare, ...open].map(e => spot(e.b)).concat(tight.map(h => spot(h[0].a))).join(' ')}`); }
+  { // sidewalks: both ends meet a wall, no slit between the slabs and the houses, no kink in the kerb
+    const { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear), wall = p => Math.min(...walls.map(e => { const s = Math.min(e.len, Math.max(0, (p[0]-e.a[0])*e.u[0]+(p[1]-e.a[1])*e.u[1])); return Math.hypot(p[0]-e.a[0]-e.u[0]*s, p[1]-e.a[1]-e.u[1]*s); })), wrong = [];
+    for (const w of def.walks.slice(1)) { for (const p of [w.kerb[0], w.kerb.at(-1)]) if (wall(p) > .12) wrong.push(p); for (const p of w.wall) if (!inside(...p)) wrong.push(p); // the first one is the station's platform
+      for (let i = 1; i < w.kerb.length-1; i++) { const [a, b, c] = w.kerb.slice(i-1, i+2); if ((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]) < 0) wrong.push(b); } }
+    check(def.walks.length > 15 && !wrong.length, `${def.walks.length-1} sidewalks start and end at a wall ${wrong.map(p => p.map(v => v.toFixed(0)).join()).join(' ')}`); }
   { // courtyards: behind a front, inside the block, clear of shops and of the houses on the other side
     const { Court } = require('../js/court.js'), { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear), wrong = Court.find(def, walls).filter(q => {
       const at = (a, o) => [q.x+q.u[0]*a-q.n[0]*o, q.z+q.u[1]*a-q.n[1]*o], spots = [-Court.WIDE, 0, Court.WIDE].flatMap(a => [Court.DEEP+1, 9, Court.BACK].map(o => at(a, o)));
