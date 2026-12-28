@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Market moved south
 - Monastery and wall fountain
 - Main road out of town
 - Broken curbs
 - Sidewalk ends
-- Bank corner fix
 
 <!-- /latest -->
 
@@ -44,7 +44,7 @@ and one street is a staircase that you can drive.
 - **Church hill:** a winding alley under an arch leads up to the church and its square
 - **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square where the
   run ends
-- **Market:** rows of stalls with food shops around them, and a wide street down to the station
+- **Market:** rows of stalls with food shops around them, the main street in a bow round it, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
 The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run ends after 10 minutes at the

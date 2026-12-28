@@ -2,7 +2,7 @@
 // meet on. Whatever is left between them is houses: tools/blocks.js cuts those out and writes js/blocks.js. Run it after a change here.
 (function (root) {
 'use strict';
-const { curve, beside } = root.Layout||require('./layout.js').Layout;
+const { curve, beside, part, long } = root.Layout||require('./layout.js').Layout;
 
 // Corners where ways meet.
 const J = {
@@ -27,11 +27,11 @@ const ways = {
   libri: { via: [J.books, [241,149], [236,130], J.well], wide: 6.8 },
   casa: { via: [J.well, [236,79], [229,56], J.ridge], wide: 6.8 },
   orto: { via: [[293,160], [288,137], J.garden], wide: 6.6 },
-  est: { via: [[316,177], J.line], wide: 10.4, walk: 'lr' },
+  est: { via: [[319,181], [333,178.4], J.line], wide: 10.4, walk: 'lr' },
   // The main street goes on out of town at both ends and bends away out of sight. Nobody gets that far by car: see "shut" in js/town.js.
   ponente: { via: [[8,185], [-14,186.4], [-29,190.5], [-40,199], [-45,213], [-44,234]], wide: 10.4, walk: 'lr', out: true },
   levante: { via: [J.line, [363,173.4], [379,172.4], [391,177.5], [397.5,190], [398,211]], wide: 10.4, walk: 'lr', out: true },
-  stazione: { via: [[297,202], [304,235], [297,260], [308,288]], wide: 9, walk: 'lr' },
+  stazione: { via: [[299,213], [304,235], [297,260], [308,288]], wide: 9, walk: 'lr' },
   tintori: { via: [[270,199], [237,214], [211,238], J.bridge, J.wool], wide: 6.6 },
   ponte: { via: [J.corner, [189,209], J.bridge, [180,262], [180,276], J.dock], wide: 7 },
   fabbri: { via: [J.finanza, J.path, J.smith, [69,262], [72,286]], wide: 7 },
@@ -50,7 +50,7 @@ const squares = {
   fontana: [[165,113],[176,107],[191,108.5],[201,116],[200,128],[189,139],[173,137.5],[163.5,127]],
   svolta: [[207,34],[226,38],[230.5,55]], // the corner house is set back where the street turns down
   casa: [[233,66],[249.5,61.5],[255,82],[237,87.5]],
-  mercato: [[266,161],[291,156],[318,154],[321,180],[322,203],[297,207],[268,206]],
+  mercato: [[266,161],[291,156],[318,154],[321,180],[322.6,214],[297,218],[268,217]],
   teatro: [[143,172],[165.4,174],[165.4,196],[143,196]],
   officine: [[91,242],[132,242],[133,267.5],[90.5,267]],
   stazione: [[292,284],[336,284],[336,307],[292,307]],
@@ -67,12 +67,14 @@ const trades = [
   ['corso', .1, 'l', 'vino'], ['corso', .145, 'r', 'alimentari'], ['corso', .37, 'l', 'bar'], ['corso', .4, 'r', 'sartoria'], ['corso', .475, 'l', 'fiori'], ['corso', .62, 'l', 'libri'], ['corso', .655, 'r', 'trattoria', 5], ['corso', .71, 'l', 'scarpe'], ['corso', .76, 'r', 'alimentari'], ['corso', .84, 'l', 'bar'], ['corso', .925, 'r', 'fiori'],
   ['campana', .24, 'l', 'sartoria'], ['campana', .3, 'r', 'libri'], ['campana', .72, 'r', 'forno'], ['fontana', .4, 'r', 'vino'], ['fontana', .5, 'l', 'scarpe'], ['vino', .14, 'l', 'alimentari'], ['vino', .42, 'r', 'vino'], ['vino', .62, 'l', 'forno'], ['libri', .45, 'r', 'libri'], ['nord', .5, 'r', 'alimentari'], ['sarti', .2, 'r', 'bar'], ['sarti', .3, 'l', 'sartoria'],
   [[99.6,101], 'bar'], [[78,91.5], 'fiori'], [[196,112.2], 'trattoria', 5], [[194.6,133.4], 'bar'], [[172.9,108.7], 'forno'], [[168,111.4], 'frutta'],
-  [[279,158.6], 'forno'], [[304,155], 'alimentari'], [[319.6,166], 'bar'], [[321.6,194], 'trattoria', 5], [[309,205.2], 'pesce', 4.4], [[284,206.4], 'macelleria', 4.4], [[267,184], 'trattoria', 5], [[276,206.2], 'frutta'],
+  [[279,158.6], 'forno'], [[304,155], 'alimentari'], [[319.6,166], 'bar'], [[321.9,196], 'trattoria', 5], [[309,216.2], 'pesce', 4.4], [[284,217.6], 'macelleria', 4.4], [[267,184], 'trattoria', 5], [[276,217.3], 'frutta'],
   [[98,267.2], 'officina', 5], [[106.6,267.3], 'gommista', 4.8], [[115.6,267.3], 'officina', 5], [[124.6,267.4], 'falegname', 4.8], [[90.8,254], 'fabbro', 4.6], [[132.6,256], 'gommista', 4.6], ['cardatori', .3, 'l', 'officina', 5], ['cardatori', .62, 'l', 'falegname', 4.8], ['fabbri', .4, 'r', 'fabbro', 4.6], ['fabbri', .74, 'l', 'officina', 5], ['officine', .3, 'r', 'falegname', 4.8],
   ['stazione', .4, 'l', 'bar'], ['stazione', .55, 'r', 'libri'], ['tintori', .3, 'r', 'sartoria'], ['ponte', .3, 'l', 'alimentari'],
   ['officine', .215, 'l', 'friggitoria', 4.4], ['officine', .67, 'l', 'spaccio', 4.2], ['scalo', .365, 'l', 'osteria', 4.8]
 ];
 const path = {}; for (const k in ways) path[k] = curve(ways[k].via);
+// The main street goes round the market in a bow to the north. Between the two lies a long island with trees.
+const bow = curve([[268,174],[279,168.6],[292,166.3],[303,167],[313,173],[319,181]]), island = part(beside(bow, 6.1), 14.5, long(bow).at(-1)-13);
 // A place beside a way: "t" along it from 0 to 1, "off" metres to the right of the middle. Gives x, z and the heading of the way there.
 function on(name, t, off = 0) {
   const p = path[name], d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i-1]+Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); const s = t*d.at(-1); let i = 1; while (i < p.length-1 && d[i] < s) i++;
@@ -88,5 +90,5 @@ const dents = [
   if (kind === 'back') shape = [[-a/2,-1],[a/2,-1],[a/2-.1,b],[-a/2,b*.93]]; else if (kind === 'yard') shape = [[-1.6,-1],[1.6,-1],[1.6,1.9],[3.9*k,1.9],[3.6*k,7.4],[-3.3*k,7.9],[-3.5*k,2.1],[-1.6*k,1.9]].map(([s, o], j) => j === 0 || j === 1 ? [s*k, o] : j === 2 ? [1.6*k, o] : [s, o]);
   else { line = curve([[0,-1],[0,2.4],[.5*a,4.8],[2.4*a,6.9],[5.4*a,7.9],[9*a,7.3]]); shape = [...beside(line, -.575), ...beside(line, .575).reverse()]; }
   return { way, t, kind, shape: shape.map(P), mid: P(kind === 'yard' ? [0, 4.8] : [0, 1]), at: (s, o) => P([s, o]), u: c.u }; });
-root.Plan = { J, ways, steps, squares, yard, dents, landmarks, trades, path, on, bounds: [-70, 4, 420, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
+root.Plan = { J, ways, steps, squares, yard, dents, landmarks, trades, path, bow, island, on, bounds: [-70, 4, 420, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
 })(typeof module === 'undefined' ? window : module.exports);
