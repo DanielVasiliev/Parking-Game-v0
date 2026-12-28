@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People at house doors
 - Evolution video
 - Market moved south
 - Monastery and wall fountain
 - Main road out of town
-- Broken curbs
 
 <!-- /latest -->
 
@@ -97,6 +97,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/cargo.js        # the boxes on the pickup slide; only the top one can fall off
     node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
+    node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
 
 All of them at once: `sh test/all.sh`
 

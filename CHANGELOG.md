@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 85 · People at house doors
+
+- Now and then somebody opens a house door inwards, goes in and shuts it behind them.
+- Others step out of a house and walk to a shop nearby.
+- House doors swing on their hinge, and behind them lies a dark hall.
+
 ## 84 · Evolution video
 
 - `docs/evolution.mp4` shows in 20 seconds how the game grew, from the flat car park of version 2 to the town of version 82. It was filmed in the old versions themselves.
