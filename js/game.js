@@ -51,7 +51,7 @@ function* rebuild() {
   }
   if (guide) yield .98;
   world.mark(sc.bay);
-  Crash.start(city); others.follow(city, true); others.clear(); world.entries.close(); city.doors = world.doors;
+  Crash.start(city); world.renew(city); others.follow(city, true); others.clear(); world.entries.close(); city.doors = world.doors;
   if (crowd) { scene.remove(crowd.root); crowd.dispose(); } traffic = new Traffic.Traffic(city, CARS); if (world.dark) traffic.people = traffic.people.filter(p => !p.day); crowd = Crowd.view(traffic, city, world.dark); scene.add(crowd.root);
   if (smoke) { scene.remove(smoke.points); smoke.dispose(); } smoke = Exhaust.make(p.weather, world.haze, world.dark); scene.add(smoke.points);
   if (water) { scene.remove(water.points); water.dispose(); } water = Splash.make(world, city); scene.add(water.points);

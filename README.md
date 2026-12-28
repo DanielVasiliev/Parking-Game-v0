@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Market stalls you can knock over
 - Clear doorways
 - Half the gloss
 - Glossier cars and glass
 - List of all features
-- Parked scooters react like ridden ones
 
 <!-- /latest -->
 

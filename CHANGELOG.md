@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 73 · Market stalls you can knock over
+
+- Drive into a market stall and it reacts: it holds against a nudge, slows the car, and tips over in a hard hit. The trays slide off, and fruit, bread, cheese, fish and flowers scatter over the stones.
+- Crates that go over spill what is in them.
+- Things that were knocked over stand in their place again on the next run, and can be hit again. Before, they stayed where they fell until the weather or the time of day was changed.
+
 ## 72 · Clear doorways
 
 - Nothing stands in front of a door, gate, shop entrance or courtyard any more: about 60 pots, bins, benches, bicycles, scooters and other things moved aside along the wall.
