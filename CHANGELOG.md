@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 87 · Longer evolution video
+
+- `docs/evolution.mp4` now runs 52 seconds: every scene is a second longer.
+- New scenes: the top 10, the horn, the church bells, hand gestures, night driving, the rich hill and the poor south.
+- Nothing changes in the game.
+
 ## 86 · Women at the windows
 
 - Now and then a woman opens her window and takes in the washing, or waters the flowers outside.

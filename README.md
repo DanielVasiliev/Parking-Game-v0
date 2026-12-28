@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Longer evolution video
 - Women at the windows
 - People at house doors
 - Evolution video
 - Market moved south
-- Monastery and wall fountain
 
 <!-- /latest -->
 
