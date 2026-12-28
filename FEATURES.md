@@ -2,7 +2,7 @@
 
 Everything the game does today that can be tested: 245 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (81 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (82 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -117,7 +117,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **6.13 Uneven roads.** Stones, long dips and sunken patches move each wheel. Tar is smoother. **Test:** `drive`
 - **6.14 Potholes.** 19 of them, felt through the springs.
 - **6.15 Sewer caps.** 26 iron caps, slightly sunken and slippery.
-- **6.16 Kerbs and sidewalks.** Raised sidewalks that a wheel climbs with a bump.
+- **6.16 Kerbs and sidewalks.** Raised sidewalks that a wheel climbs with a bump. They turn the corner with the house and end in a rounded kerb against its wall. **Test:** `town`
 - **6.17 Drivable staircase.** Long, low steps in four flights between the fountain and the church, up or down.
 - **6.18 R and D while rolling.** Accepted up to 10 km/h. The wheels turn against the car until it changes direction. **Test:** `drive`
 - **6.19 Skid marks.** Sliding tyres leave dark marks on the road.

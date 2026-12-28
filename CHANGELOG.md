@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 79 · Sidewalk ends
+
+- Sidewalks no longer stop as square stubs that stick out past the houses. They turn the corner with the wall and end in a rounded kerb.
+- Where two sidewalks meet at the same corner, or stopped a few steps apart along one wall, they are one now.
+- Gaps between the slabs and the houses are closed.
+
 ## 78 · Bank corner fix
 
 - The slit between the bank and the office next door is closed, and their steps line up.
