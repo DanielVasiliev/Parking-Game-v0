@@ -6,10 +6,14 @@
     "test": "sh test/all.sh",
     "test:drives": "node test/recorded-drives.js",
     "test:page": "node test/page.js",
-    "compare": "node test/compare.js"
+    "compare": "node test/compare.js",
+    "format": "eslint --fix . && prettier --write .",
+    "lint": "eslint . && prettier --check ."
   },
   "devDependencies": {
+    "eslint": "^9.0.0",
     "playwright": "^1.49.0",
+    "prettier": "^3.0.0",
     "three": "0.159.0"
   }
 }

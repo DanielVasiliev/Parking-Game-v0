@@ -1,5 +1,6 @@
-// Opens the real game page in a browser, for the tests that need more than Node.js.
-// Needs `npm install` once: Playwright brings the browser, and three.js is served from node_modules so that no internet is needed.
+// Opens the real game page in a browser, for the tests that need more than Node.js. Needs `npm
+// install` once: Playwright brings the browser, and three.js is served from node_modules so that no
+// internet is needed.
 
 const fs = require('node:fs');
 const http = require('node:http');
@@ -27,7 +28,9 @@ function serve(folder) {
     const { pathname } = new URL(request.url, 'http://localhost');
     const file = path.join(folder, path.normalize(decodeURIComponent(pathname)));
     fs.readFile(file, (error, content) => {
-      response.writeHead(error ? 404 : 200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+      response.writeHead(error ? 404 : 200, {
+        'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+      });
       response.end(error ? 'Not found' : content);
     });
   });
@@ -40,7 +43,10 @@ function serve(folder) {
 
 function threeFile() {
   const file = path.join(REPOSITORY, 'node_modules/three/build/three.min.js');
-  if (!fs.existsSync(file)) throw new Error('three.js is missing. Run: npm install');
+  if (!fs.existsSync(file)) {
+    throw new Error('three.js is missing. Run: npm install');
+  }
+
   return file;
 }
 
@@ -55,17 +61,29 @@ async function openGame(browser, url, { viewport = { width: 900, height: 640 }, 
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
+    if (message.type() === 'error') {
+      problems.push(message.text());
+    }
   });
   await page.route(/^https:\/\//, (route) => {
-    if (!route.request().url().includes('three')) return route.fulfill({ status: 200, body: '' });
+    if (!route.request().url().includes('three')) {
+      return route.fulfill({ status: 200, body: '' });
+    }
+
     return route.fulfill({ contentType: 'text/javascript', path: threeFile() });
   });
-  if (prepare) await page.addInitScript(prepare);
+  if (prepare) {
+    await page.addInitScript(prepare);
+  }
+
   await page.goto(`${url}/index.html`);
-  await page.waitForFunction(() => window.game && document.querySelector('.go') && !window.game.busy, null, {
-    timeout: 120000,
-  });
+  await page.waitForFunction(
+    () => window.game && document.querySelector('.go') && !window.game.busy,
+    null,
+    {
+      timeout: 120000,
+    },
+  );
   return { page, problems, close: () => context.close() };
 }
 

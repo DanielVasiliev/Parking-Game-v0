@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 89 · One step per line
+
+- The code is laid out in the usual way: one statement per line, lines of up to 100 characters, comments above what they describe. The programs that run on the graphics card and the tools are laid out too.
+- `npm run format` keeps it that way.
+- Nothing changes in the game.
+
 ## 88 · Safety net for a cleanup
 
 - The code is about to be made easier to read. New tests make sure that the game stays the same meanwhile.
