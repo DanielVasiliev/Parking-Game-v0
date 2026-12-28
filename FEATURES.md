@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 245 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 246 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (82 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (83 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -11,17 +11,17 @@ When a change adds, alters or removes a feature, update its line here in the sam
 3. [Map](#3-map) (10)
 4. [Controls and display](#4-controls-and-display) (17)
 5. [Cameras](#5-cameras) (8)
-6. [Driving physics](#6-driving-physics) (19)
+6. [Driving physics](#6-driving-physics) (21)
 7. [The player's car](#7-the-players-car) (12)
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
 9. [The player's driver](#9-the-players-driver) (7)
 10. [Horn](#10-horn) (4)
-11. [Crashes and loose things](#11-crashes-and-loose-things) (11)
+11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (13)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (13)
-16. [The town](#16-the-town) (21)
+16. [The town](#16-the-town) (29)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (12)
@@ -122,6 +122,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **6.18 R and D while rolling.** Accepted up to 10 km/h. The wheels turn against the car until it changes direction. **Test:** `drive`
 - **6.19 Skid marks.** Sliding tyres leave dark marks on the road.
 - **6.20 Wheels stay in their arches.** Over a curb or a deep hole the body rises once the springs are all the way in. **Test:** `props`
+- **6.21 Broken kerbs.** Ten places across town where kerb stones are missing or leaning and the slabs have broken away. Wheels drop into the gap and roll over the rubble. **Test:** `town`
 
 ## 7. The player's car
 

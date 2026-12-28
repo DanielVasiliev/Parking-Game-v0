@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 80 · Broken curbs
+
+- The curb has broken away in ten places, spread over the whole town. Stones are missing or lean into the street, the slabs behind them are torn, and rubble lies in the gutter.
+- Wheels feel it: they drop into the gap and roll over the rubble.
+
 ## 79 · Sidewalk ends
 
 - Sidewalks no longer stop as square stubs that stick out past the houses. They turn the corner with the wall and end in a rounded kerb.

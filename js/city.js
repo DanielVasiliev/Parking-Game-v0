@@ -2,7 +2,7 @@
 // road. Ground height, bumps, grip and obstacles come from here for both the physics and the 3D view.
 (function (root) {
 'use strict';
-const Town = root.Town||require('./town.js').Town, { beside } = root.Layout||require('./layout.js').Layout;
+const Town = root.Town||require('./town.js').Town, { beside } = root.Layout||require('./layout.js').Layout, Curbs = root.Curbs||require('./curbs.js').Curbs;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const ease = (x, a, b) => { const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t); };
 function random(seed) { return () => (seed = seed*16807%2147483647)/2147483647; }
@@ -47,15 +47,18 @@ function makeCity(def, weather) {
   const walks = def.walks.map(w => { const poly = [...w.wall, ...w.kerb.slice().reverse()], xs = poly.map(p => p[0]), zs = poly.map(p => p[1]); return { ...w, poly, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const strips = sorted(walks, w => [w.x0, w.x1, w.z0, w.z1]), walkAt = (x, z) => { for (const w of strips[slot(x, z)]) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && within(w.poly, x, z)) return w; return null; };
   const kerbGap = (w, x, z) => { let d = 9; for (let i = 1; i < w.kerb.length; i++) { const [a, b] = w.kerb[i-1], [p, q] = w.kerb[i], l = (p-a)**2+(q-b)**2, t = clamp(((x-a)*(p-a)+(z-b)*(q-b))/l, 0, 1); d = Math.min(d, Math.hypot(x-a-(p-a)*t, z-b-(q-b)*t)); } return d; };
-  const ground = (x, z) => smooth(x, z)+(walkAt(x, z)?.height||0);
+  // Places where the kerb has broken away, see js/curbs.js.
+  const broken = (def.broken||[]).map(q => Curbs.plan(walks, q, random)), spots = sorted(broken, b => b.box), breaks = (x, z) => { for (const b of spots[slot(x, z)]) if (x > b.box[0] && x < b.box[1] && z > b.box[2] && z < b.box[3]) return b; return null; };
+  const ground = (x, z) => { const w = walkAt(x, z); if (!w) return smooth(x, z); const b = breaks(x, z); return smooth(x, z)+(b && b.walk === w ? Curbs.level(b, x, z, w.height) : w.height); };
   const holes = def.holes, drains = def.drains, dug = def.trench;
   const lumps = []; // people lying on the road, kept up to date by crash.js: line x0, z0, x1, z1, height, half width
   function height(x, z) {
-    const w = walkAt(x, z), t = w ? '' : zone(x, z); let h = smooth(x, z), most = 0;
-    if (w) h += w.height*Math.min(1, kerbGap(w, x, z)/.07)+.006*(noise(x*2, z*2)-.5);
+    const w = walkAt(x, z), t = w ? '' : zone(x, z), b = breaks(x, z); let h = smooth(x, z), most = 0;
+    if (w) h += (b && b.walk === w ? Curbs.level(b, x, z, w.height) : w.height)*Math.min(1, kerbGap(w, x, z)/.07)+.006*(noise(x*2, z*2)-.5);
     else if (t === 'cobble') h += rough*(.021*(noise(x*2.3+40, z*2.3)-.5)+.012*(noise(x*8.5, z*8.5)-.5)); // hand-laid stones
     else if (t === 'gravel') h += .03*(noise(x*2.1, z*2.1)-.5)+.012*(noise(x*7, z*7)-.5);
     else h += .008*(noise(x*1.4, z*1.4)-.5);
+    if (b) h += Curbs.rubble(b, x, z);
     if (!w) for (const o of holes) { const d = Math.hypot(x-o[0], z-o[1]); if (d < o[2]) h -= o[3]*(1-(d/o[2])**2); }
     if (!w) for (const d of drains) { const r = Math.hypot(x-d[0], z-d[1]); if (r < .36) h -= .022*Math.min(1, (.36-r)/.04); } // iron caps sit a little below the stones
     if (dug && x > dug.x0 && x < dug.x1 && z > dug.z0 && z < dug.z1) h -= .14*Math.min(1, Math.min(x-dug.x0, dug.x1-x, z-dug.z0, dug.z1-z)/.15); // a wheel sinks in, but gets out again
@@ -88,7 +91,7 @@ function makeCity(def, weather) {
   for (const p of def.parked) { const c = root.CARS ? root.CARS[p.type] : require('./cars.js').CARS[p.type]; obstacles.push({ x: p.x, z: p.z, hx: c.width/2, hz: c.length/2, a: p.heading, kind: 'car', parked: p, body: { m: c.mass, I: c.mass*(c.length**2+c.width**2)/12, vx: 0, vz: 0, w: 0, awake: false } }); }
   for (const p of def.props) if (SIZE[p.type]) obstacles.push({ x: p.x, z: p.z, hx: SIZE[p.type][0], hz: SIZE[p.type][1], a: p.heading||0, kind: p.type, mass: MASS[p.type], prop: p, ...(p.type === 'stall' ? { firm: .9 } : {}) }); // firm: slower than this, in m/s, it stands like a wall
   for (const q of sites) obstacles.push({ x: q.x+q.n[0]*.75, z: q.z+q.n[1]*.75, hx: .72, hz: q.w/2+.1, a: Math.atan2(q.u[0], -q.u[1]), kind: 'scaffold' });
-  return { def, courts, sites, tar, tarred, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
+  return { def, courts, sites, tar, tarred, weather: weather.name, stairs, step, inside, zone, floor, base: def.base, smooth, ground, lumps, walks, broken, walkAt, bump, puddle, height, surface, obstacles, walls, random, noise };
 }
 
 const SCENARIOS = [{

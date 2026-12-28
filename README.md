@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Broken curbs
 - Sidewalk ends
 - Bank corner fix
 - Depth behind the shacks
 - Rich hill, poor south
-- Newspapers in the wind
 
 <!-- /latest -->
 
