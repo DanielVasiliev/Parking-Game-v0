@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 233 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 235 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (75 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (76 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -16,7 +16,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
 9. [The player's driver](#9-the-players-driver) (7)
 10. [Horn](#10-horn) (4)
-11. [Crashes and loose things](#11-crashes-and-loose-things) (9)
+11. [Crashes and loose things](#11-crashes-and-loose-things) (11)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (13)
 14. [Other traffic](#14-other-traffic) (8)
@@ -175,6 +175,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **11.7 Traffic crashes.** Moving cars that are hit become loose. Their drivers recover and find their way back to the route. **Test:** `traffic`
 - **11.8 Riders fall off.** A cyclist or scooter rider who is hit falls separately from the machine.
 - **11.9 Play without the crash library.** If it does not load, a simpler way of sliding takes over.
+- **11.10 Market stalls.** A stall holds against a nudge, slows the car and tips over in a hard hit. Its trays slide off and the produce scatters. **Test:** `market`
+- **11.11 Everything back in place.** On the next run, whatever was knocked over stands where it was and can be hit again.
 
 ## 12. Pedestrian rag dolls
 
