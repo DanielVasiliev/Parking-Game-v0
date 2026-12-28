@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 77 · Depth behind the shacks
+
+- Worn tenements of three to seven floors now stand in two rows behind the shacks, uneven in height, with gaps between them and washing on their balconies.
+- The row of shacks is broken up: houses of different width and height, a few with an upper floor, small yards with washing, and narrow footpaths that curl out of sight. No car fits into them.
+- A friggitoria, an osteria and a small shop for bread and pasta have opened in house fronts, with hand-painted signs, and people of the quarter come and go.
+- The scored drives are the same as before.
+
 ## 76 · Rich hill, poor south
 
 - Up the hill in the north people have money now: fresh plaster, stone around doors and windows, green shutters, flowers and planted pots.

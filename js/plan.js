@@ -64,7 +64,8 @@ const trades = [
   [[99.6,101], 'bar'], [[78,91.5], 'fiori'], [[196,112.2], 'trattoria', 5], [[194.6,133.4], 'bar'], [[172.9,108.7], 'forno'], [[168,111.4], 'frutta'],
   [[279,158.6], 'forno'], [[304,155], 'alimentari'], [[319.6,166], 'bar'], [[321.6,194], 'trattoria', 5], [[309,205.2], 'pesce', 4.4], [[284,206.4], 'macelleria', 4.4], [[267,184], 'trattoria', 5], [[276,206.2], 'frutta'],
   [[98,267.2], 'officina', 5], [[106.6,267.3], 'gommista', 4.8], [[115.6,267.3], 'officina', 5], [[124.6,267.4], 'falegname', 4.8], [[90.8,254], 'fabbro', 4.6], [[132.6,256], 'gommista', 4.6], ['cardatori', .3, 'l', 'officina', 5], ['cardatori', .62, 'l', 'falegname', 4.8], ['fabbri', .4, 'r', 'fabbro', 4.6], ['fabbri', .74, 'l', 'officina', 5], ['officine', .3, 'r', 'falegname', 4.8],
-  ['stazione', .4, 'l', 'bar'], ['stazione', .55, 'r', 'libri'], ['tintori', .3, 'r', 'sartoria'], ['ponte', .3, 'l', 'alimentari']
+  ['stazione', .4, 'l', 'bar'], ['stazione', .55, 'r', 'libri'], ['tintori', .3, 'r', 'sartoria'], ['ponte', .3, 'l', 'alimentari'],
+  ['officine', .215, 'l', 'friggitoria', 4.4], ['officine', .67, 'l', 'spaccio', 4.2], ['scalo', .365, 'l', 'osteria', 4.8]
 ];
 const path = {}; for (const k in ways) path[k] = curve(ways[k].via);
 // A place beside a way: "t" along it from 0 to 1, "off" metres to the right of the middle. Gives x, z and the heading of the way there.
@@ -72,5 +73,15 @@ function on(name, t, off = 0) {
   const p = path[name], d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i-1]+Math.hypot(p[i][0]-p[i-1][0], p[i][1]-p[i-1][1])); const s = t*d.at(-1); let i = 1; while (i < p.length-1 && d[i] < s) i++;
   const k = (s-d[i-1])/(d[i]-d[i-1]), [a, b] = p[i-1], [c, e] = p[i], l = Math.hypot(c-a, e-b), u = [(c-a)/l, (e-b)/l]; return { x: a+(c-a)*k-u[1]*off, z: b+(e-b)*k+u[0]*off, heading: Math.atan2(u[0], -u[1]), u };
 }
-root.Plan = { J, ways, steps, squares, yard, landmarks, trades, path, on, bounds: [-46, 4, 366, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
+// Cut out of the row of shacks along the southern edge, which is on the left of these streets: shacks set back from the street, yards,
+// and alleys that curl out of sight between the walls, narrower than any car. "s" runs along the street, "o" in from the wall.
+const dents = [
+  ['officine', .06, 'back', 7, 1.7], ['officine', .135, 'alley', 1], ['officine', .3, 'yard'], ['officine', .39, 'back', 6, 2.3], ['officine', .475, 'alley', -1], ['officine', .56, 'back', 8, 1.5], ['officine', .765, 'yard'], ['officine', .85, 'alley', 1],
+  ['scalo', .2, 'alley', -1], ['scalo', .275, 'back', 6, 1.6], ['scalo', .365, 'back', 7.6, 1.95], ['scalo', .47, 'yard'], ['scalo', .55, 'alley', 1], ['scalo', .64, 'back', 6, 2.1], ['scalo', .74, 'yard'], ['scalo', .85, 'alley', -1],
+  ['porta', .1, 'alley', -1]
+].map(([way, t, kind, a, b], i) => { const c = on(way, t), w = ways[way].wide/2, P = ([s, o]) => [c.x+c.u[0]*s+c.u[1]*(w+o), c.z+c.u[1]*s-c.u[0]*(w+o)], k = i%2 ? 1 : -1; let line = null, shape;
+  if (kind === 'back') shape = [[-a/2,-1],[a/2,-1],[a/2-.1,b],[-a/2,b*.93]]; else if (kind === 'yard') shape = [[-1.6,-1],[1.6,-1],[1.6,1.9],[3.9*k,1.9],[3.6*k,7.4],[-3.3*k,7.9],[-3.5*k,2.1],[-1.6*k,1.9]].map(([s, o], j) => j === 0 || j === 1 ? [s*k, o] : j === 2 ? [1.6*k, o] : [s, o]);
+  else { line = curve([[0,-1],[0,2.4],[.5*a,4.8],[2.4*a,6.9],[5.4*a,7.9],[9*a,7.3]]); shape = [...beside(line, -.575), ...beside(line, .575).reverse()]; }
+  return { way, t, kind, shape: shape.map(P), mid: P(kind === 'yard' ? [0, 4.8] : [0, 1]), at: (s, o) => P([s, o]), u: c.u }; });
+root.Plan = { J, ways, steps, squares, yard, dents, landmarks, trades, path, on, bounds: [-46, 4, 366, 326], ring: (p, w) => [...beside(p, -w/2), ...beside(p, w/2).reverse()] };
 })(typeof module === 'undefined' ? window : module.exports);
