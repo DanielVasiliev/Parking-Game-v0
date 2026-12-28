@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 71 · Half the gloss
+
+- Paint, chrome and glass are half as glossy: midway between version 67, which was too matt, and version 70, which was too much.
+
 ## 70 · Glossier cars and glass
 
 - Paint now looks freshly polished: a clear coat with bright bands and sun glints that slide over the car as it or the camera moves, by day too. On every car, the pickup and the scooters.
