@@ -56,7 +56,7 @@ const squares = {
 const yard = [[6,140.6],[-7.9,141],[-15.4,140.7],[-15.2,135.4],[-30,135.5],[-30,152.5],[-15.4,152.4],[-15.6,146.4],[6,146.9]];
 // Big buildings: the middle of the front, its width, which way it looks and how far its steps come out.
 const lean = (x, z, w, a, step, kind) => ({ kind, x, z, w, n: [+Math.sin(a).toFixed(4), +(-Math.cos(a)).toFixed(4)], step });
-const landmarks = [lean(94.5, 60.4, 16, Math.PI-.162, 1.8, 'church'), lean(71, 147, 19, Math.PI, 1.6, 'office'), lean(88, 147, 15, Math.PI, 1.6, 'bank'), lean(154.2, 196, 18, 0, 1.6, 'theatre'), { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 }, { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: .4 }];
+const landmarks = [lean(94.5, 60.4, 16, Math.PI-.162, 1.8, 'church'), lean(71, 147, 19, Math.PI, 1.6, 'office'), { ...lean(88, 147, 15, Math.PI, 1.6, 'bank'), level: [71, 147] }, lean(154.2, 196, 18, 0, 1.6, 'theatre'), { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 }, { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: .4 }];
 // Shops: the way or square, how far along it (0 to 1; round the outline for a square), the side for a way, the trade and the width of the front.
 const trades = [
   ['corso', .1, 'l', 'vino'], ['corso', .145, 'r', 'alimentari'], ['corso', .37, 'l', 'bar'], ['corso', .4, 'r', 'sartoria'], ['corso', .475, 'l', 'fiori'], ['corso', .62, 'l', 'libri'], ['corso', .655, 'r', 'trattoria', 5], ['corso', .71, 'l', 'scarpe'], ['corso', .76, 'r', 'alimentari'], ['corso', .84, 'l', 'bar'], ['corso', .925, 'r', 'fiori'],
