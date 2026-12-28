@@ -1,8 +1,35 @@
 #!/bin/sh
-# Runs every test side by side and says which ones failed.
+# Runs every test that needs only Node.js, as many at once as the computer has cores, and says which ones failed.
 cd "$(dirname "$0")/.." || exit 1
-out=$(mktemp -d); list="drive crash jolt traffic people:1 people:2 town bests horn signals toasts rally motor station bells gesture scooter signs cargo doors market props alleys comings sills"; ids=""
-for t in $list; do name=${t%%:*}; part=""; [ "$t" = "$name" ] || part=${t##*:}; (node "test/$name.js" $part > "$out/$t" 2>&1; echo $? > "$out/$t.code") & ids="$ids $!"; done
-wait $ids; bad=0
-for t in $list; do if [ "$(cat "$out/$t.code")" = 0 ]; then echo "ok      $t"; else bad=1; echo "FAILED  $t"; grep FAIL "$out/$t"; tail -5 "$out/$t"; fi; done
-rm -r "$out"; exit $bad
+
+# These two also measure speed, so nothing else runs meanwhile.
+timed="town market"
+tests="drive recorded-drives crash jolt traffic people:1 people:2 bests horn signals toasts rally
+  motor station bells gesture scooter signs cargo doors props alleys comings sills"
+results=$(mktemp -d)
+export results
+
+# Runs one test. "people:2" is test/people.js with the argument 2.
+run_test='
+  name=${1%%:*}
+  part=${1#"$name"}
+  node "test/$name.js" ${part#:} > "$results/$1" 2>&1
+  echo $? > "$results/$1.code"
+'
+for test in $timed; do sh -c "$run_test" test "$test"; done
+printf '%s\n' $tests | xargs -P "$(getconf _NPROCESSORS_ONLN)" -I '{}' sh -c "$run_test" test '{}'
+
+failed=0
+for test in $timed $tests; do
+  if [ "$(cat "$results/$test.code")" = 0 ]; then
+    echo "ok      $test"
+  else
+    failed=1
+    echo "FAILED  $test"
+    grep FAIL "$results/$test"
+    tail -5 "$results/$test"
+  fi
+done
+
+rm -r "$results"
+exit $failed

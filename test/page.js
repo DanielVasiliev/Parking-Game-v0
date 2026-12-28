@@ -1,0 +1,119 @@
+// node test/page.js : plays the real page in a browser, as a player would: start, pedals, cameras, map, horn, parking, result.
+
+const { REPOSITORY, launch, openGame, serve } = require('./support/browser.js');
+
+let failures = 0;
+function check(passed, text) {
+  if (!passed) failures++;
+  console.log((passed ? 'ok   ' : 'FAIL ') + text);
+}
+
+/** Low graphics, because the test draws without a graphics card. */
+function chooseLowGraphics() {
+  if (!localStorage.getItem('parking-sim')) localStorage.setItem('parking-sim', JSON.stringify({ level: 'low' }));
+}
+
+async function becomes(page, condition, argument) {
+  try {
+    await page.waitForFunction(condition, argument, { timeout: 60000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isVisible = (id) => !document.getElementById(id).hidden;
+const isHidden = (id) => document.getElementById(id).hidden;
+
+async function testDriving(page) {
+  await page.click('.go');
+  check(await becomes(page, () => window.game.mode === 'drive'), 'the start button starts a run');
+  check(await becomes(page, isVisible, 'controls'), 'the controls appear');
+
+  await page.keyboard.down('ArrowUp');
+  check(await becomes(page, () => window.game.car.speed > 1.5), 'the up arrow makes the car drive');
+  check(await becomes(page, () => Number(document.getElementById('kmh').textContent) > 4), 'the speedometer shows it');
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down(' ');
+  check(await becomes(page, () => Math.abs(window.game.car.speed) < 0.1), 'the space bar stops it');
+  await page.keyboard.up(' ');
+
+  await page.keyboard.press('r');
+  check(await becomes(page, () => document.getElementById('gear').textContent === 'R'), 'R selects reverse');
+  await page.keyboard.press('r');
+  await page.keyboard.press('p');
+  check((await page.textContent('#toast')) === 'You are not in the bay yet', 'P is refused outside the bay');
+}
+
+async function testButtons(page) {
+  const cameraHeight = () => page.evaluate(() => window.game.camera.position.y - window.game.car.p[1]);
+  const low = await cameraHeight();
+  await page.click('#cam');
+  await page.click('#cam');
+  await page.waitForTimeout(3000);
+  check((await cameraHeight()) > low + 2, 'the camera button goes round to the high camera');
+
+  await page.keyboard.press('m');
+  check(await becomes(page, isVisible, 'chart'), 'M opens the map');
+  const time = await page.evaluate(() => window.game.run.time + window.game.run.wait);
+  await page.waitForTimeout(500);
+  check((await page.evaluate(() => window.game.run.time + window.game.run.wait)) === time, 'time stands still meanwhile');
+  await page.click('#chart button');
+  check(await becomes(page, isHidden, 'chart'), 'its button closes it');
+
+  await page.dispatchEvent('#horn', 'pointerdown', { pointerId: 1 }).catch(() => {});
+  await page.keyboard.down('h');
+  check(await becomes(page, () => document.getElementById('horn').classList.contains('on')), 'the horn sounds while H is held');
+  await page.keyboard.up('h');
+}
+
+async function testParking(page) {
+  await becomes(page, () => window.game.run.go);
+  await page.evaluate(() => {
+    const { car, sc } = window.game;
+    const { x, z, heading } = sc.bay;
+    car.p = [x, car.world.ground(x, z) + car.spec.cgHeight, z];
+    car.q = [0, Math.sin(-heading / 2), 0, Math.cos(-heading / 2)];
+    car.v = [0, 0, 0];
+    car.w = [0, 0, 0];
+  });
+  const hint = () => document.querySelector('#gears [data-g="P"]').classList.contains('call');
+  check(await becomes(page, hint), 'P lights up in the bay');
+  await page.click('#gears [data-g="P"]');
+  check(await becomes(page, () => window.game.mode === 'over'), 'P ends the run there');
+  const total = Number.parseInt(await page.textContent('#total'), 10);
+  check(total >= 40 && total <= 100, `the result card shows a score (${total})`);
+  check((await page.locator('#card .row').count()) === 4, 'and four bars');
+  const bests = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('parking-sim')).bests).length);
+  check(bests === 1, 'the best run is kept in the browser');
+}
+
+async function testChoices(page) {
+  await page.click('[data-do="menu"]');
+  check(await becomes(page, () => window.game.mode === 'menu' && !window.game.busy), '"Change setup" goes back to the start screen');
+  const title = await page.textContent('#card h1');
+  await page.click('[data-v="truck64"]');
+  await page.click('[data-v="rain"]');
+  await page.click('[data-v="night"]');
+  check(await becomes(page, () => !window.game.busy && window.game.car.spec.single), 'the pickup can be chosen, with rain and night');
+  check((await page.textContent('#card h1')) !== title, 'and brings its own job');
+}
+
+async function main() {
+  const server = await serve(REPOSITORY);
+  const browser = await launch();
+  const viewport = { width: 480, height: 640 };
+  const { page, problems } = await openGame(browser, server.url, { viewport, prepare: chooseLowGraphics });
+  check(!(await page.textContent('.version')).includes('simple crashes'), 'the page loads, with the crash library');
+  await testDriving(page);
+  await testButtons(page);
+  await testParking(page);
+  await testChoices(page);
+  check(!problems.length, `no errors on the page ${problems.join(' | ')}`);
+  await browser.close();
+  server.close();
+  console.log(failures ? `${failures} failed` : 'all passed');
+  process.exitCode = failures ? 1 : 0;
+}
+
+main();
