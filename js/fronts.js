@@ -51,7 +51,7 @@ function entrances(city, [e, s0, s1, own = []]) {
 
 const WIDE = new Set(['officina', 'gommista', 'falegname', 'fabbro']); // workshops, open over their whole width
 // The ways into the big buildings: metres to the right of the middle, and half the width.
-const HALLS = { church: [[0, 1.05]], office: [[-3.35, .98], [0, .98], [3.35, .98]], bank: [[0, 1.05]], theatre: [[-4.4, 1.15], [0, 1.15], [4.4, 1.15]], palazzo: [[0, 1.2]], station: [[-18.5, .72], [-14.6, .72], [-10.7, .72]] };
+const HALLS = { church: [[0, 1.05]], office: [[-3.35, .98], [0, .98], [3.35, .98]], bank: [[0, 1.05]], theatre: [[-4.4, 1.15], [0, 1.15], [4.4, 1.15]], palazzo: [[0, 1.2]], station: [[-18.5, .72], [-14.6, .72], [-10.7, .72]], convent: [[-1, .95], [6.7, 1.15]], mostra: [] };
 // Everything people go in by: { x, z } the middle of the opening on the wall, n the way out of it, u along the wall, half its width.
 function doors(city) {
   const def = city.def, out = [], walls = city.walls, on = (q, kind, half, more) => out.push({ kind, half, ...q, ...more });

@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 249 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 251 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (86 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (88 features). `drive` means `node test/drive.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -20,7 +20,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (13)
 14. [Other traffic](#14-other-traffic) (8)
-15. [Events and characters](#15-events-and-characters) (16)
+15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (29)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
@@ -236,6 +236,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **15.14 Main street through the whole map.** Tarred from end to end, past the small western square and the market stalls. It leaves town on both sides and bends out of sight. **Test:** `town`
 - **15.15 Western end closed.** Road works with barriers, a steamroller, cement pipes, piles of gravel and two workers by day. No car fits past. **Test:** `town`
 - **15.16 Eastern end closed.** A town bus stands across the street with a car in its side. The drivers argue, a few people watch, nobody is hurt. No car fits past. **Test:** `town`
+- **15.17 Monastery.** Past the road works, where the street bends away: an old church with a porch, a brick bell tower and the monks' house. **Test:** `town`
+- **15.18 Wall fountain.** Above the bus at the eastern end: three niches between columns, a bowl with running water, a Latin tablet and pines behind it. In snow the water is frozen. **Test:** `town`
 
 ## 16. The town
 
