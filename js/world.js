@@ -55,6 +55,7 @@ function* steps(city, weather, time, wkey) {
   for (const q of city.stairs) { const w = q.wide/2+.12, spot = (s, o, y) => [q.a[0]+q.u[0]*s-q.u[1]*o, y, q.a[1]+q.u[1]*s+q.u[0]*o], at = [2, ...q.at, q.long-2];
     for (let i = 0; i < at.length-1; i++) { const y = q.y0+q.rise*i+.004, s0 = at[i]+(i ? .2 : 0), s1 = at[i+1]+.02, n = Math.max(1, Math.round((s1-s0)/1)); if (i) edges.push({ a: spot(at[i], -w, 0), b: spot(at[i], w, 0), c: spot(at[i]+.2, w, 0), d: spot(at[i]+.2, -w, 0), y, low: y-q.rise, n: [-q.u[0], 0, -q.u[1]] });
       for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) { const A = s0+(s1-s0)*k/n, B = s0+(s1-s0)*(k+1)/n, l = -w+w/2*j, r = l+w/2, mid = spot((A+B)/2, 0, 0), skin = G('cobble', mid[0], mid[2]), o = skin.p.length/3; for (const p of [spot(A, l, y), spot(A, r, y), spot(B, r, y), spot(B, l, y)]) { skin.p.push(...p); skin.n.push(0, 1, 0); skin.c.push(1, 1, 1); skin.s.push(1, 0); skin.t.push(p[0]/SIZE.cobble, p[2]/SIZE.cobble); } skin.i.push(o, o+1, o+2, o, o+2, o+3); } } }
+  for (const b of city.broken) for (const [q, h, tone] of Curbs.dirt(b)) { const skin = G('gravel', b.x, b.z); patch(skin, ...q, h, SIZE.gravel); for (let i = skin.c.length-12; i < skin.c.length; i += 3) { skin.c[i] = tone*1.08; skin.c[i+1] = tone*.96; skin.c[i+2] = tone*.82; } } // the earth under a broken kerb
   for (const { k, skin } of tiles.values()) { const m = skin.mesh(ground[k]); m.castShadow = false; root.add(m); }
 
   yield .14;
@@ -64,6 +65,7 @@ function* steps(city, weather, time, wkey) {
     const mix = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t], lift = (p, h) => [p[0], city.smooth(p[0], p[1])+h, p[1]]; let run = 0;
     const side = (a, b, h, k) => { const l = Math.hypot(b[0]-a[0], b[1]-a[1])||1, n = [-(b[1]-a[1])/l, 0, (b[0]-a[0])/l]; kerb.quad(lift(a, -.06), lift(b, -.06), lift(b, h), lift(a, h), n, k); };
     for (let i = 1; i < w.kerb.length; i++) {
+      const b = city.broken.find(b => b.walk === w && b.i0 === i-1); if (b) { Curbs.draw(b, { slab, kerb, lift, up, run, white, height: w.height, made: hex => made('stone', new T.Color(hex)) }); run += b.long; i = b.i1; continue; }
       const len = Math.hypot(w.kerb[i][0]-w.kerb[i-1][0], w.kerb[i][1]-w.kerb[i-1][1]), n = Math.max(1, Math.round(len));
       for (let k = 0; k < n; k++) {
         const o0 = mix(w.kerb[i-1], w.kerb[i], k/n), o1 = mix(w.kerb[i-1], w.kerb[i], (k+1)/n), i0 = mix(w.wall[i-1], w.wall[i], k/n), i1 = mix(w.wall[i-1], w.wall[i], (k+1)/n);
