@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 82 · Monastery and wall fountain
+
+- In the west, past the road works, a small old monastery closes the view: a church with a porch of old columns, a brick bell tower and cypresses.
+- In the east, above the bus, stands a fountain that is a whole wall: three niches, a bowl with running water, a Latin tablet and pines behind it.
+- Both are on the map.
+
 ## 81 · Main road out of town
 
 - The main street now runs across the whole map, past the small square in the west and past the stalls on the market. It leaves town at both ends and bends out of sight.

@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Monastery and wall fountain
 - Main road out of town
 - Broken curbs
 - Sidewalk ends
 - Bank corner fix
-- Depth behind the shacks
 
 <!-- /latest -->
 

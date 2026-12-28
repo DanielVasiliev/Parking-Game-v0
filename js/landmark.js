@@ -121,6 +121,7 @@ function build(k, def) {
     for (const s of [-1.75, 1.75]) lantern(s, F+3.2); box('trim', 1.55, 2.0, F+1.35, F+1.95, .1, .13, what('stone', '#e2dccd')); // a marble plate with the opening hours
     name('BANCO DEI COMMERCI', 8.6, .58, 0, H-.75, .125, { back: '#cfc3a6', metal: true });
   } else if (def.kind === 'station') { soft(9); Station.raise({ at, dir, quad, tri, face, box, cornice, pilaster, arched, surround, door, ring, N, lantern, name, what, tone, glassy, W, dark, lit, stone, pale, grey, black, sk, y0, panel });
+  } else if (def.kind === 'convent' || def.kind === 'mostra') { Sights[def.kind]({ ...k, def, at, dir, quad, tri, face, box, cornice, arched, surround, door, ring, N, lantern, name, what, tone, glassy, W, dark, lit, stone, pale, grey, black, soft, add: m => G.add(m) });
   } else if (def.kind === 'palazzo') {
     // A big plain palazzo: blocks of stone below, a portal between two columns, two rows of tall windows. The plaster has a past.
     const wall = what(null, '#c2a273'), block = what('stone', '#ab9c80'), iron = what('metal', '#25241f'), wood = what('wood', '#3a2a1e'), shade = what('wood', '#5d5a45'), D = 10, F = steps(1.9, 2, grey), LOW = F+5.7, H = LOW+8.3; soft(H+2); box('trim', -W, W, -.6, F, -.4, .16, tone(grey, .9), 'ftlr'); box('trim', -W, W, -.6, .07, -.4, def.step+.02, tone(grey, .95), 'ftlr');

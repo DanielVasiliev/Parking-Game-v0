@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const INK = '#4a3b2c', ROAD = '#e9dcbc', HOUSE = '#cf9f6e', EDGE = '#8d6440', WAY = '#a8402f', K = 5, X0 = -72, Z0 = 0, X1 = 414, Z1 = 332;
-const NAMES = { church: 'Chiesa', bank: 'Banco', office: 'Finanza', theatre: 'Teatro', station: 'Stazione' }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const NAMES = { church: 'Chiesa', bank: 'Banco', office: 'Finanza', theatre: 'Teatro', station: 'Stazione', convent: 'Convento', mostra: 'Fontana' }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const trace = (g, l, closed) => { g.beginPath(); l.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); if (closed) g.closePath(); };
 
 // The sheet itself, drawn once: streets, houses, sidewalks, stairs, trees and stalls.
@@ -18,7 +18,7 @@ function sheet(def, walks) {
   for (const b of def.blocks) { trace(g, plain(b), true); g.fillStyle = HOUSE; g.fill(); g.lineWidth = .5; g.strokeStyle = EDGE; g.stroke(); }
   for (const [z, l] of [[18.8, 15.4], [306, 13]]) box(150, z, 0, 1.4, l, HOUSE); // where the houses around the town were cut in two
   for (const q of def.stairs) { const l = Math.hypot(q.b[0]-q.a[0], q.b[1]-q.a[1]), u = [(q.b[0]-q.a[0])/l, (q.b[1]-q.a[1])/l], w = q.wide/2; for (let s = 3; s < l-3; s += 1.7) { const x = q.a[0]+u[0]*s, z = q.a[1]+u[1]*s; line([[x+u[1]*w, z-u[0]*w], [x-u[1]*w, z+u[0]*w]], .5, '#a08a68'); } }
-  for (const l of def.landmarks) if (NAMES[l.kind] && l.kind !== 'station') { const [a, b] = l.n, deep = l.kind === 'church' ? 24 : 14; box(l.x-a*deep/2, l.z-b*deep/2, Math.atan2(a, -b), l.w, deep, '#b06a40', INK); }
+  for (const l of def.landmarks) if (NAMES[l.kind] && l.kind !== 'station') { const [a, b] = l.n, deep = l.kind === 'church' ? 24 : l.kind === 'mostra' ? 4 : 14; box(l.x-a*deep/2, l.z-b*deep/2, Math.atan2(a, -b), l.w, deep, '#b06a40', INK); }
   for (const a of def.arches) line([a.a, a.b], a.deep, 'rgba(141,100,64,.55)');
   for (const p of def.props) if (p.type === 'tree') disc(p.x, p.z, 1.7, '#7f8f58', '#5c6b3e'); else if (p.type === 'bed') disc(p.x, p.z, 1.9, '#8c9b62', '#5c6b3e'); else if (p.type === 'fountain') disc(p.x, p.z, 1.5, '#8fb1bd', INK); else if (p.type === 'stall') box(p.x, p.z, p.heading, 2.6, 1.7, ['#5d7a52','#a8503c','#b98a4e','#5f7480'][p.cloth]||'#b98a4e', INK);
   // Only the houses along the streets are on the map; behind them is bare paper.
@@ -46,7 +46,7 @@ class Chart {
     const path = this.scene.path.map(([x, z]) => [X(x), Z(z)]), B = this.scene.bay; g.lineJoin = g.lineCap = 'round'; for (const [wide, tone] of [[6.5, '#fff6df'], [3.2, WAY]]) { trace(g, path); g.lineWidth = wide; g.strokeStyle = tone; g.stroke(); }
     g.save(); g.translate(X(B.x), Z(B.z)); g.rotate(B.heading); const bw = Math.max(9, B.width*k), bl = Math.max(16, B.length*k); g.fillStyle = '#fff6df'; g.fillRect(-bw/2, -bl/2, bw, bl); g.setLineDash([4, 3]); g.lineWidth = 2; g.strokeStyle = WAY; g.strokeRect(-bw/2, -bl/2, bw, bl); g.restore();
     g.textAlign = 'center'; g.textBaseline = 'middle'; const name = (s, x, z, size) => { g.font = `italic 600 ${size}px Georgia, "Noto Serif", serif`; g.lineWidth = 4; g.strokeStyle = '#efe4cae0'; g.strokeText(s, X(x), Z(z)); g.fillStyle = INK; g.fillText(s, X(x), Z(z)); }, size = clamp(k*4, 11, 17);
-    for (const l of this.of.landmarks) if (NAMES[l.kind] && (l.kind !== 'office' || k > 2.6)) { const deep = l.kind === 'church' ? 12 : l.kind === 'station' ? -4 : 7; name(NAMES[l.kind], l.x-l.n[0]*deep, l.z-l.n[1]*deep, size); }
+    for (const l of this.of.landmarks) if (NAMES[l.kind] && (l.kind !== 'office' || k > 2.6)) { const deep = l.kind === 'church' ? 12 : l.kind === 'station' ? -4 : l.kind === 'mostra' ? -9 : 7; name(NAMES[l.kind], l.x-l.n[0]*deep, l.z-l.n[1]*deep, size); }
     const m = Plan.squares.mercato; name('Mercato', m.reduce((a, p) => a+p[0], 0)/m.length, 196.5, size);
     // the car
     g.save(); g.translate(X(car.p[0]), Z(car.p[2])); g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fillStyle = '#2f5f8a33'; g.fill(); g.rotate(car.heading); g.beginPath(); g.moveTo(0, -14); g.lineTo(9.5, 11); g.lineTo(0, 6); g.lineTo(-9.5, 11); g.closePath(); g.lineWidth = 4; g.strokeStyle = '#fffaf0'; g.stroke(); g.fillStyle = '#2f5f8a'; g.fill(); g.restore();

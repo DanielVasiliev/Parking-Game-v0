@@ -119,7 +119,7 @@ function* steps(city, weather, time, wkey) {
   const trade = new T.Group, streets = new Map; trade.userData.leaves = []; for (const s of shops) { const id = Math.floor(s.p[0]/50)+' '+Math.floor(s.p[2]/50); if (!streets.has(id)) streets.set(id, []); streets.get(id).push(s); } // neighbours share their meshes
   for (const list of streets.values()) { const g = Shops.build(list, dark, city.random); trade.userData.leaves.push(...g.userData.leaves); trade.add(...g.children); yield Math.min(.8, .67+.13*trade.children.length/(trade.children.length+20)); } root.add(trade);
   const arches = (def.arches||[]).map(a => { const x = Arch.build({ city, rnd: city.random(def.seed+9), dark, lit, materials: skins }, a); root.add(x.root); return x; });
-  let bell = null; for (const l of def.landmarks||[]) { const g = Landmark.build({ city, dark, lit, materials: skins }, l); bell = g.getObjectByName('bell')||bell; root.add(...g.children); yield .81; }
+  let bell = null; for (const l of def.landmarks||[]) { const g = Landmark.build({ city, dark, lit, snow, materials: skins }, l); bell = g.getObjectByName('bell')||bell; root.add(...g.children); yield .81; }
 
   const rail = def.station ? Station.train({ city, dark, snow, wet }, def.station) : null; if (rail) root.add(rail.root); yield .84;
 

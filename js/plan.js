@@ -53,13 +53,15 @@ const squares = {
   mercato: [[266,161],[291,156],[318,154],[321,180],[322,203],[297,207],[268,206]],
   teatro: [[143,172],[165.4,174],[165.4,196],[143,196]],
   officine: [[91,242],[132,242],[133,267.5],[90.5,267]],
-  stazione: [[292,284],[336,284],[336,307],[292,307]]
+  stazione: [[292,284],[336,284],[336,307],[292,307]],
+  // in front of the monastery and the wall fountain, where the main street bends out of sight
+  convento: [[-26,185.6],[-49.6,180.9],[-46.9,199.3],[-40,199.6]], acqua: [[377,167.8],[401.2,163.8],[402.5,177.1],[394,177.6]]
 };
 // A walled yard behind the street along the old edge, with just enough room to turn a car.
 const yard = [[6,140.6],[-7.9,141],[-15.4,140.7],[-15.2,135.4],[-30,135.5],[-30,152.5],[-15.4,152.4],[-15.6,146.4],[6,146.9]];
 // Big buildings: the middle of the front, its width, which way it looks and how far its steps come out.
 const lean = (x, z, w, a, step, kind) => ({ kind, x, z, w, n: [+Math.sin(a).toFixed(4), +(-Math.cos(a)).toFixed(4)], step });
-const landmarks = [lean(94.5, 60.4, 16, Math.PI-.162, 1.8, 'church'), lean(71, 147, 19, Math.PI, 1.6, 'office'), { ...lean(88, 147, 15, Math.PI, 1.6, 'bank'), level: [71, 147] }, lean(154.2, 196, 18, 0, 1.6, 'theatre'), { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 }, { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: .4 }];
+const landmarks = [lean(94.5, 60.4, 16, Math.PI-.162, 1.8, 'church'), lean(71, 147, 19, Math.PI, 1.6, 'office'), { ...lean(88, 147, 15, Math.PI, 1.6, 'bank'), level: [71, 147] }, lean(154.2, 196, 18, 0, 1.6, 'theatre'), { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 }, { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: .4 }, lean(-49.2, 190.1, 18, Math.PI/2+.065, 2.6, 'convent'), lean(402, 170, 12, -Math.PI/2-.11, 4.2, 'mostra')];
 // Shops: the way or square, how far along it (0 to 1; round the outline for a square), the side for a way, the trade and the width of the front.
 const trades = [
   ['corso', .1, 'l', 'vino'], ['corso', .145, 'r', 'alimentari'], ['corso', .37, 'l', 'bar'], ['corso', .4, 'r', 'sartoria'], ['corso', .475, 'l', 'fiori'], ['corso', .62, 'l', 'libri'], ['corso', .655, 'r', 'trattoria', 5], ['corso', .71, 'l', 'scarpe'], ['corso', .76, 'r', 'alimentari'], ['corso', .84, 'l', 'bar'], ['corso', .925, 'r', 'fiori'],

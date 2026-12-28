@@ -6,13 +6,13 @@ const T = THREE, clock = { value: 0 };
 const RIPPLES = `
 varying vec3 vPool; uniform float uTime; uniform vec4 uJets; uniform vec3 uMirrorSky, uMirrorWall;
 float rings(vec2 p) { float h = 0.; for (int i = 0; i < 4; i++) { float a = uJets.y+float(i)*1.5708; vec2 c = vec2(cos(a), sin(a))*uJets.x; float d = length(p-c); h += sin(d*uJets.z-uTime*11.+float(i)*1.7)*exp(-d*4.2)*.9; } vec2 q = p*7.+vec2(uTime*.55, -uTime*.4); return h+.22*sin(q.x+1.7*sin(q.y*.8+uTime*.9))+.16*sin(q.y*1.9-uTime*1.3+q.x*.7); }`;
-function pool(radius, y, jets, dark) {
+function pool(radius, y, jets, dark, shape) {
   const m = new T.MeshStandardMaterial({ color: '#33463f', roughness: .05, metalness: 0 }), u = { uTime: clock, uJets: { value: new T.Vector4(...jets, 0) }, uMirrorSky: Surface.uniforms.uMirrorSky, uMirrorWall: Surface.uniforms.uMirrorWall };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPool;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPool = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>'+RIPPLES).replace('#include <color_fragment>', `float edge = smoothstep(${(radius*.7).toFixed(2)}, ${radius.toFixed(2)}, length(vPool.xz)); vec2 tile = vPool.xz*9.; diffuseColor.rgb = mix(vec3(.05, .085, .07), vec3(.16, .17, .12), edge)*(.85+.15*sin(tile.x+sin(tile.y)));`)
       .replace('#include <normal_fragment_maps>', `{ float e = .012, h = rings(vPool.xz), soft = 1./(1.+length(vViewPosition)*.12); vec3 up = normalize(vec3(h-rings(vPool.xz+vec2(e, 0.)), .30/soft, h-rings(vPool.xz+vec2(0., e)))); normal = normalize((viewMatrix*vec4(up, 0.)).xyz); }`)
       .replace('#include <opaque_fragment>', `{ vec3 look = normalize(vViewPosition), back = inverseTransformDirection(reflect(-look, normal), viewMatrix); float rim = .04+.96*pow(1.-clamp(dot(look, normal), 0., 1.), 4.); outgoingLight = outgoingLight*(1.-rim)+mix(uMirrorWall, uMirrorSky, smoothstep(.35, .8, back.y/max(.05, length(back.xz))))*rim; }\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'pool'+radius;
-  const mesh = new T.Mesh(new T.CircleGeometry(radius, 40).rotateX(-Math.PI/2).translate(0, y, 0), m); mesh.receiveShadow = true; return mesh;
+  const mesh = new T.Mesh(shape||new T.CircleGeometry(radius, 40).rotateX(-Math.PI/2).translate(0, y, 0), m); mesh.receiveShadow = true; return mesh;
 }
 // Falling water: thin round streams that break up on the way down.
 function streams(paths, dark) {
@@ -51,5 +51,5 @@ function cloth(kind, w, rnd, color) {
   return sheet(p, u, c, s, ix);
 }
 const breeze = t => { clock.value = t; };
-window.Water = { fountain, cloth, linen: sheet, breeze };
+window.Water = { fountain, pool, streams, cloth, linen: sheet, breeze };
 })();
