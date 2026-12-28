@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 76 · Rich hill, poor south
+
+- Up the hill in the north people have money now: fresh plaster, stone around doors and windows, green shutters, flowers and planted pots.
+- Going south it gets poorer from house to house: crumbling plaster, bare brick, cement patches, boarded windows, tangled wires and washing across the street.
+- Low shacks of planks, sheet metal and patched walls line the southern edge, their roofs held down with stones.
+- Down there stones are missing from the road and nobody sweeps. The scored drives are the same as before.
+
 ## 75 · Newspapers in the wind
 
 - Newspapers lie here and there in the streets. A car that goes past fast lifts them: they flutter after it, sink down and lie still again. A slow car only makes a corner tremble.

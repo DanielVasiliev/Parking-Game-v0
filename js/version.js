@@ -1,2 +1,2 @@
-window.VERSION = 75; // written by tools/version.sh
+window.VERSION = 76; // written by tools/version.sh
 window.fresh = url => url; // on GitHub Pages tools/stamp.py puts another one here

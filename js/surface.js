@@ -101,13 +101,13 @@ vec3 ripples(vec2 at) {
 }
 #endif
 #ifdef WALL
-uniform sampler2D uPeel, uBrick, uPeelRelief, uBrickRelief;
+varying float vStuff; uniform sampler2D uPeel, uBrick, uPeelRelief, uBrickRelief;
 #endif
 `;
 const COLOR = {
   // Paint streaks, then cracked and patched plaster, then bare brick, worst near the ground.
   wall: `vec2 at = vMapUv; vec3 patches = texture2D(uNoise, at*.16).rgb; float fine = texture2D(uNoise, at*1.7).g;
-  float damp = 1.-smoothstep(.1, 1.9, vShade.y+(fine-.5)*.9), wear = patches.r+damp*.2+(fine-.5)*.16;
+  float damp = 1.-smoothstep(.1, 1.9, vShade.y+(fine-.5)*.9), wear = patches.r+damp*.2+(fine-.5)*.16, care = vStuff > 99.5 ? (vStuff-100.)/100. : .5; damp *= .25+1.5*care; wear += care > .5 ? (care-.5)*.42 : (care-.5)*.9; // care: 0 is freshly painted, 1 falls apart
   float peel = smoothstep(.57, .66, wear), bare = smoothstep(.8, .83, wear+(patches.b-.5)*.3);
   vec3 skin = mix(texture2D(map, at*2.).rgb, texture2D(uPeel, at*1.5).rgb, peel)*2.3, brick = texture2D(uBrick, at*2.2).rgb;
   #ifdef RELIEF

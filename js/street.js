@@ -1,5 +1,5 @@
 // What people have put in the street for a while: a hole in the road with everything around it, flags on leaning poles,
-// and the doors that open when somebody goes in.
+// the doors that open when somebody goes in, and what lies about where nobody sweeps.
 (function () {
 'use strict';
 const T = THREE, { Parts } = CarModel, M = Shops.M, RED = '#a63a2e', PALE = '#ddd5c2', WOOD = '#8a6a45';
@@ -89,5 +89,22 @@ function doors(root, trade, homes) {
     let m = dark.get(q.x+','+q.z); if (!q.open && !m) continue; if (!m) { m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(.5, .5, 0), night); m.userData.shared = true; const d = q.door, k = -.085; m.position.set(d.mid[0]+q.n[0]*k, d.y, d.mid[1]+q.n[1]*k); m.rotation.y = Math.atan2(-d.u[1], d.u[0]); root.add(m); dark.set(q.x+','+q.z, m); } const W = q.door.w-.03; m.visible = q.open > .02; m.scale.set(W*(1-Math.cos(q.open*1.4)), q.door.h-.06, 1); } },
     close() { for (const l of leaves) l.hinge.rotation.y = 0; for (const m of dark.values()) m.visible = false; } };
 }
-window.Street = { signs, make, lantern, trench, flag, doors };
+// ---------- what nobody sweeps up. The poorer the place (see "wealth" in js/town.js), the more lies along the walls: paper, cabbage leaves, rags, tins, and bricks and plaster that fell off the houses.
+// All flat or small enough to drive over without noticing. One mesh for every bit of town, so that hidden streets cost nothing.
+function litter(city, stuff) {
+  const rnd = city.random(6101), cells = new Map, pick = a => a[Math.floor(rnd()*a.length)], m = new T.Matrix4, e = new T.Euler, q = new T.Quaternion, one = new T.Vector3(1, 1, 1), pos = new T.Vector3;
+  const put = (what, geo, color, x, z, up, a = 0, b = 0) => { const id = Math.floor(x/36)+','+Math.floor(z/36); if (!cells.has(id)) cells.set(id, new Parts); cells.get(id).of(what).add(geo, new T.Color(color).multiplyScalar(.8+rnd()*.35), m.compose(pos.set(x, city.ground(x, z)+up, z), q.setFromEuler(e.set(a, rnd()*6.283, b)), one)); };
+  for (const w of city.walls) for (let s = .3+rnd(); s < w.len-.3; s += .35+rnd()*1.1) {
+    const X = w.a[0]+w.u[0]*s, Z = w.a[1]+w.u[1]*s, poor = Math.min(1, Math.max(0, (.44-city.def.wealth(X, Z))/.3)), kind = rnd(), out = .12+rnd()*rnd()*1.5, x = X+w.n[0]*out, z = Z+w.n[1]*out; if (rnd() > poor*.8 || city.inside(x, z)) continue;
+    if (kind < .4) put('paper', new T.PlaneGeometry(.08+rnd()*.16, .06+rnd()*.14).rotateX(-Math.PI/2), pick(['#d8cfb6','#cbbf9f','#b9ab8c','#c7a98a']), x, z, .022, (rnd()-.5)*.16, (rnd()-.5)*.16);
+    else if (kind < .54) put('cloth', new T.CircleGeometry(.05+rnd()*.07, 6).rotateX(-Math.PI/2).scale(1, 1, .7), pick(['#6f7a45','#8a8a52','#5d6638']), x, z, .024, (rnd()-.5)*.3, (rnd()-.5)*.3);
+    else if (kind < .6) put('metal', new T.CylinderGeometry(.037, .037, .1, 9).rotateZ(Math.PI/2), pick(['#8d8a80','#8a6a50','#7c7f78']), x, z, .036);
+    else if (kind < .68) put('cloth', new T.IcosahedronGeometry(.13, 1).scale(1.3, .22, .8), pick(['#6d655a','#7a5f50','#5f6668']), x, z, .015);
+    else { // a little heap at the foot of the wall it came from
+      const n = 3+Math.floor(rnd()*9), brick = rnd() < .55; for (let i = 0; i < n; i++) { const r = rnd()*.42, a = rnd()*6.283, o = .1+Math.abs(Math.sin(a))*r*.8, S = s+Math.cos(a)*r, bx = w.a[0]+w.u[0]*S+w.n[0]*o, bz = w.a[1]+w.u[1]*S+w.n[1]*o, k = brick && rnd() < .7 ? 1 : .35+rnd()*.5; if (!city.inside(bx, bz)) put('stone', new T.BoxGeometry(.2*k, .055*(k < 1 ? .8 : 1), .1*k), k === 1 || brick ? pick(['#8a6250','#97705c','#7b5745']) : pick(['#b7a687','#a8977c','#c2b293']), bx, bz, .02+(i > 5 ? .05 : 0), (rnd()-.5)*.35, (rnd()-.5)*.35); }
+    }
+  }
+  return [...cells.values()].map(k => { const g = new T.Mesh(k.geo(), stuff); g.receiveShadow = true; return g; });
+}
+window.Street = { signs, make, lantern, trench, flag, doors, litter };
 })();
