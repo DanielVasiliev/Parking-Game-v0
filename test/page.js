@@ -32,6 +32,16 @@ async function becomes(page, condition, argument) {
 const isVisible = (id) => !document.getElementById(id).hidden;
 const isHidden = (id) => document.getElementById(id).hidden;
 
+async function testFrameCounter(page) {
+  const reading = () => /^\d+ FPS$/.test(document.getElementById('fps').textContent);
+  const isOff = await page.evaluate(isHidden, 'fps');
+  await page.click('[data-set="frameCounter"][data-v="on"]');
+  const isBuilding = await page.evaluate(() => window.game.busy);
+  check(isOff && !isBuilding, 'the FPS counter is off at first, and switches on without a wait');
+  check(await becomes(page, isVisible, 'fps'), 'it appears');
+  check(await becomes(page, reading), 'and shows a number');
+}
+
 async function testDriving(page) {
   await page.click('.go');
   check(await becomes(page, () => window.game.mode === 'drive'), 'the start button starts a run');
@@ -128,6 +138,8 @@ async function testChoices(page) {
     'the pickup can be chosen, with rain and night',
   );
   check((await page.textContent('#card h1')) !== title, 'and brings its own job');
+  await page.click('[data-set="frameCounter"][data-v="off"]');
+  check(await becomes(page, isHidden, 'fps'), 'the FPS counter can be switched off');
 }
 
 async function main() {
@@ -142,6 +154,7 @@ async function main() {
     !(await page.textContent('.version')).includes('simple crashes'),
     'the page loads, with the crash library',
   );
+  await testFrameCounter(page);
   await testDriving(page);
   await testButtons(page);
   await testParking(page);
