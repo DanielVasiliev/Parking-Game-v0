@@ -3,7 +3,14 @@
 
 import { existsSync } from 'node:fs';
 import { TIMES, WEATHER } from '../js/driving/cars.js';
-import { backgroundLevels, findPlaces, nearestSound } from '../js/sound/ambience.js';
+import {
+  BACKGROUND,
+  backgroundLevels,
+  findPlaces,
+  nearestSound,
+  PLACES,
+  SWITCHED_ON,
+} from '../js/sound/ambience.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 
 let bad = 0;
@@ -15,12 +22,11 @@ const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);
 };
 
-const names = new Set(['market', 'tavern', 'workshop', 'fountain']);
+const names = Object.keys({ ...BACKGROUND, ...PLACES });
 let silent = 0;
 for (const time in TIMES) {
   for (const weather in WEATHER) {
     const levels = backgroundLevels(time, weather, 0.5);
-    Object.keys(levels).forEach((name) => names.add(name));
     silent += Object.values(levels).some((level) => level > 0.05) ? 0 : 1;
     if (!Object.values(levels).every((level) => level >= 0 && level <= 1)) {
       check(false, `${time}, ${weather}: the levels are numbers from 0 to 1`);
@@ -29,17 +35,23 @@ for (const time in TIMES) {
 }
 
 check(!silent, 'the city is never silent, at any hour and in any weather');
-const missing = [...names].filter(
+const missing = names.filter(
   (name) => !existsSync(new URL(`../sounds/street-${name}.mp3`, import.meta.url)),
 );
-check(!missing.length, `all ${names.size} recordings are there ${missing}`);
-const night = backgroundLevels('night', 'clear', 0.5);
-check(night.night > 0 && !night.swifts && !night.day, 'at night crickets, no birds');
-check(!backgroundLevels('sunset', 'rain', 0.5).swifts, 'no swifts in the rain');
+check(!missing.length, `all ${names.length} recordings are there ${missing}`);
+check(SWITCHED_ON.join() === 'hum,rain', `heard in the game: ${SWITCHED_ON.join(', ')}`);
+const everything = (time, weather) => backgroundLevels(time, weather, 0.5, names);
 check(
-  backgroundLevels('noon', 'clear', 1).day > backgroundLevels('noon', 'clear', 0).day,
-  'more of the city reaches a square than an alley',
+  everything('night', 'clear').crickets > 0 && !everything('night', 'clear').swifts,
+  'crickets, not birds, belong to the night',
 );
+const hum = (time, weather, open) => backgroundLevels(time, weather, open).hum;
+check(hum('night', 'clear', 0.5) < hum('noon', 'clear', 0.5), 'the hum is softer at night');
+check(
+  backgroundLevels('noon', 'rain', 0.5).rain > 0 && !backgroundLevels('noon', 'clear', 0.5).rain,
+  'rain is heard only when it rains',
+);
+check(hum('noon', 'clear', 1) > hum('noon', 'clear', 0), 'more of it on a square than in an alley');
 
 const [scenario] = SCENARIOS;
 const city = makeCity(scenario.city, WEATHER.clear);

@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 98 · Soft city hum
+
+- The background of the city is now only an even hum, like a highway far away, and soft rain when it rains. It is 70% quieter than before.
+- The birds, crickets, dog, market, bars, workshops and fountain are switched off for now.
+- Church bells, horns and voices are as they were.
+
 ## 97 · People react to honks
 
 - Honk at people and they turn their head to your car. If they are facing the other way, they turn their body first.

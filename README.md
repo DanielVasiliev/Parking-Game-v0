@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Soft city hum
 - People react to honks
 - City in the background
 - Livelier street voices
 - Hands on the wheel
-- Driving
 
 <!-- /latest -->
 

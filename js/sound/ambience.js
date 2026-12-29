@@ -1,6 +1,6 @@
-// The city in the background: birds and far traffic by day, swifts when the sun is low, crickets
-// and distant dogs at night. Closer by, the market, the trattorias, the workshops and the fountain
-// can be heard from where they are. Recordings: sounds/street-*, see tools/ambience.py.
+// The city in the background: a soft, even hum, like a highway far away, and light rain when it
+// rains. More sounds are ready but switched off, see SWITCHED_ON. Recordings: sounds/street-*, see
+// tools/ambience.py.
 
 import { clamp } from '../numbers.js';
 import { hearing, openness } from './hearing.js';
@@ -9,21 +9,28 @@ const MARGIN = 0.25; // seconds at both ends of a file that are not part of the 
 const EVERY = 0.12; // seconds between two looks at where you are
 const FADE = 0.7;
 
-// What sounds everywhere, by time of day. 1 is as loud as the background gets.
+// What is heard. To add a sound, add its name: swifts, crickets, dogs (everywhere), or market,
+// tavern, workshop, fountain (from where they are). Recordings that are off are never loaded.
+const SWITCHED_ON = ['hum', 'rain'];
+// How loud all of it is together: the one number to change when it is too much or too little.
+const LOUDNESS = 0.3;
+
+// Sounds from everywhere, by time of day. 1 is as loud as the background gets.
 const BACKGROUND = {
-  sunrise: { day: 0.6, swifts: 0.8 },
-  noon: { day: 1, swifts: 0.4 },
-  sunset: { day: 0.8, swifts: 1 },
-  night: { night: 0.8, dogs: 0.35 },
-};
-// What the weather leaves of it. Birds and crickets sit out the rain, snow swallows sound.
-const WEATHER = {
-  clear: { day: 1, swifts: 1, night: 1, dogs: 1, rain: 0, places: 1 },
-  fog: { day: 0.7, swifts: 0.3, night: 0.5, dogs: 1, rain: 0, places: 0.8 },
-  rain: { day: 0.5, swifts: 0, night: 0, dogs: 0.3, rain: 1, places: 0.5 },
-  snow: { day: 0.35, swifts: 0, night: 0, dogs: 0.6, rain: 0, places: 0.45 },
+  hum: { sunrise: 0.8, noon: 1, sunset: 1, night: 0.7 },
+  rain: { sunrise: 1, noon: 1, sunset: 1, night: 1 },
+  swifts: { sunrise: 0.8, noon: 0.4, sunset: 1, night: 0 },
+  crickets: { sunrise: 0, noon: 0, sunset: 0, night: 0.8 },
+  dogs: { sunrise: 0, noon: 0, sunset: 0, night: 0.35 },
 };
 const BACKGROUND_LOUDNESS = 0.19;
+// What the weather leaves of them. Birds and crickets sit out the rain, snow swallows sound.
+const WEATHER = {
+  clear: { hum: 1, rain: 0, swifts: 1, crickets: 1, dogs: 1, places: 1 },
+  fog: { hum: 0.7, rain: 0, swifts: 0.3, crickets: 0.5, dogs: 1, places: 0.8 },
+  rain: { hum: 0.6, rain: 1, swifts: 0, crickets: 0, dogs: 0.3, places: 0.5 },
+  snow: { hum: 0.4, rain: 0, swifts: 0, crickets: 0, dogs: 0.6, places: 0.45 },
+};
 
 // Sounds with a place: loudness, and how busy it is there at each time of day.
 const PLACES = {
@@ -63,12 +70,12 @@ function findPlaces(def) {
   return places;
 }
 
-/** How loud each background recording is, 0 to 1. "open" is 0 in an alley, 1 on a square. */
-function backgroundLevels(time, weather, open) {
-  const left = WEATHER[weather];
-  const levels = { ...BACKGROUND[time], rain: 1 };
-  for (const name in levels) {
-    levels[name] *= left[name] * (0.75 + 0.25 * open); // between high walls the city is further off
+/** How loud the sounds from everywhere are, 0 to 1. "open" is 0 in an alley, 1 on a square. */
+function backgroundLevels(time, weather, open, names = SWITCHED_ON) {
+  const reach = 0.75 + 0.25 * open; // between high walls the city is further off
+  const levels = {};
+  for (const name of names.filter((n) => n in BACKGROUND)) {
+    levels[name] = BACKGROUND[name][time] * WEATHER[weather][name] * reach;
   }
 
   return levels;
@@ -93,7 +100,9 @@ function nearestSound(name, places, ear, time, weather, city) {
 class Ambience {
   constructor(context, output) {
     this.context = context;
-    this.output = output;
+    this.output = context.createGain();
+    this.output.gain.value = LOUDNESS;
+    this.output.connect(output);
     this.loops = {}; // by name
     this.next = 0;
   }
@@ -116,15 +125,9 @@ class Ambience {
       this.set(name, levels[name] * BACKGROUND_LOUDNESS, 14000, 0);
     }
 
-    for (const name in PLACES) {
+    for (const name of SWITCHED_ON.filter((n) => n in PLACES)) {
       const sound = nearestSound(name, this.places[name], ear, time, weather, city);
       this.set(name, sound?.level || 0, sound?.treble || 2000, sound?.side || 0);
-    }
-
-    for (const name in this.loops) {
-      if (!(name in levels) && !(name in PLACES)) {
-        this.set(name, 0, 14000, 0); // the time of day was changed
-      }
     }
   }
 
@@ -186,4 +189,4 @@ class Ambience {
   }
 }
 
-export { Ambience, backgroundLevels, findPlaces, nearestSound };
+export { Ambience, BACKGROUND, backgroundLevels, findPlaces, nearestSound, PLACES, SWITCHED_ON };
