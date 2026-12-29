@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 110 · Sound code cleanup
+
+- Nothing sounds different. The code for the sounds now has one file for each kind (engine, horns, railway, bell and so on) and plain names.
+
 ## 109 · Arms lower on the wall
 
 - Frightened people who hold on to the wall now point their arms down at 45 degrees, like the hands of a clock at 4:30 and 7:30. Before, they were level.

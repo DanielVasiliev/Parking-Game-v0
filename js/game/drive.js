@@ -125,7 +125,7 @@ function playEvent(event) {
       Sound.whistle(event);
       break;
     case 'railhorn':
-      Sound.railhorn(event);
+      Sound.railwayHorn(event);
       break;
     case 'chant':
       Sound.chant(event, event.many ? null : sexOf(event.look));

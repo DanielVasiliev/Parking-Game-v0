@@ -86,7 +86,8 @@ class Railway {
 
     const place = clamp(stop + this.offset, -end - 12, end + 12);
     const [x, z] = this.frame.at(place, PLAN.track);
-    return { x, z, v: this.speed, pull: this.phase === 'leave', gone: this.offset + 99 };
+    const isPulling = this.phase === 'leave';
+    return { x, z, speed: this.speed, isPulling, travelled: this.offset + 99 };
   }
 
   /** A sound from where the guard stands. */

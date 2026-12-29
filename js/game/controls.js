@@ -118,7 +118,7 @@ function pressHorn() {
   honkTime = 0;
   $('horn').classList.add('on');
   game.traffic.honk(game.car);
-  Sound.hoot(game.car.spec.id || game.pick.car);
+  Sound.holdHorn(game.car.spec.id || game.pick.car);
 }
 
 function letGoOfHorn() {
@@ -126,7 +126,7 @@ function letGoOfHorn() {
     isHonking = false;
     game.recording?.note('quiet');
     $('horn').classList.remove('on');
-    Sound.hoot();
+    Sound.releaseHorn();
   }
 }
 
