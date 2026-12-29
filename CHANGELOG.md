@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 156 · Match is now Multiplayer
+
+- The "Match" button is now called "Multiplayer", and the messages around it say the same.
+- Invite links sent before still work.
+
 ## 155 · New start screen
 
 - The start screen is no longer a card over half the picture. The chosen car waits in the street, seen from the front, with the choices as plain words below it, or beside it on a computer.
