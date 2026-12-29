@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 114 · Natural elbow in window
+
+- The driver of the small car now rests the elbow on the edge of the open window, with the hand at ten o'clock on the wheel. Before, the arm floated above the door like a wing.
+- The arm no longer comes through the door when the driver takes it in for a bend.
+
 ## 113 · Faster traffic and people
 
 - Nothing looks or drives differently. The code cleanup in version 108 had made the traffic and the people on foot a little slower to calculate. They are as quick as before again.

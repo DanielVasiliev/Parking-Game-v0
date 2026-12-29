@@ -18,17 +18,22 @@ import {
 import { DriverHand } from './driver-hands.js';
 import { makeRig } from './figure.js';
 import { driving } from './in-vehicles.js';
-import { areLoaded, peopleMaterial, lookOf } from './looks.js';
+import { areLoaded, behindDoor, lookOf, peopleMaterial } from './looks.js';
 import { LIMB, jointPlaces } from './skeleton.js';
 import { combine, turnBy } from './turns.js';
 import { withWrists } from './wrists.js';
 
 const T = THREE;
 const DEGREE = Math.PI / 180;
+const SITS = 0.085; // metres from the height of the seat to the hip
 const NEW_GRIP = 0.24; // seconds
 const FULL_LOCK = 0.56; // radians that handlebars turn
 const NO_GESTURE = { strength: 0, horn: 0, gaze: 0, isDry: false };
 const HORN_BUTTON = [0.03, -0.02, 0.05]; // from the middle of the wheel
+// With the elbow in the window, which is as high as the shoulder in a small car:
+const LEAN_OUT = 0.06; // radians that the back leans towards it
+const SHRUG = [0, 0.045, -0.035]; // metres that the shoulder goes up and ahead
+const HIGHER_HOLD = 0.1; // radians round the wheel that the hand goes up
 const THUMB_INWARDS = new T.Vector3(-1, 0, 0); // when the palm lies on something
 
 // Where the stick goes for a gear: to the side and along, in radians.
@@ -126,7 +131,12 @@ class Driver {
       this.group.add(bone);
       return bone;
     });
-    const skin = new T.SkinnedMesh(cut ? cut.shape : levels[level], peopleMaterial());
+    const skin = new T.SkinnedMesh(
+      cut ? cut.shape : levels[level],
+      cut && !seat.handlebars
+        ? behindDoor([seat.sill[0] - 0.035, seat.sill[1] - 0.01])
+        : peopleMaterial(),
+    );
     this.arms = [-1, 1].map((side) => {
       if (!cut) {
         return new Arm(side, seat, this.joints, this.bones);
@@ -150,7 +160,7 @@ class Driver {
     this.group.add(skin);
 
     this.pose = driving(
-      [-seat.side, seat.height + 0.07, seat.hip],
+      [-seat.side, seat.height + SITS, seat.hip],
       [seat.wheelHeight, seat.wheel],
       seat.isUpright,
     );
@@ -248,7 +258,7 @@ class Driver {
     let { root } = pose;
     turns[head] = turnedHead;
     if (elbowOut > 0.001) {
-      turns[chest] = combine(turnBy(0, 0, 0.1 * elbowOut), turns[chest]);
+      turns[chest] = combine(turnBy(0, 0, LEAN_OUT * elbowOut), turns[chest]);
     }
 
     if (jolt) {
@@ -263,6 +273,7 @@ class Driver {
     }
 
     const places = this.placesOf({ root, turns });
+    places[LIMB.leftArm] = places[LIMB.leftArm].map((value, i) => value + SHRUG[i] * elbowOut);
     headShift.set(...places[head].map((value, i) => value - headAtRest[i]));
     const quaternion = new T.Quaternion();
     turns.forEach((turn, limb) => {
@@ -292,7 +303,7 @@ class Driver {
     const { seat, stick } = this;
     const bar = seat.handlebars
       ? handlebar(seat, side, steer * FULL_LOCK)
-      : wheelBar(seat, side, off, lift);
+      : wheelBar(seat, side, off + (side < 0 ? HIGHER_HOLD * this.elbowOut : 0), lift);
     const moveTo = (point, part) => {
       bar.point.lerp(point, part);
       bar.thumb.lerp(THUMB_INWARDS, part).normalize();

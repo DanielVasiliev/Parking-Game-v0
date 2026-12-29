@@ -161,4 +161,29 @@ const women = () =>
     loaded && sexOf(look) === 'f' && !isOfficer ? [look] : [],
   );
 
-export { areLoaded, peopleMaterial, load, lookOf, picture, sexOf, women };
+/**
+ * The same for the driver whose elbow lies in the open window: what is outside the door and lower
+ * than its edge isn't drawn, so an arm on its way in sinks behind the door instead of coming
+ * through it. "edge" is [side, height] in the space of the car.
+ */
+function behindDoor([side, height]) {
+  const result = material.clone();
+  result.onBeforeCompile = (shader, renderer) => {
+    material.onBeforeCompile(shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vInCar;')
+      .replace('#include <project_vertex>', 'vInCar = transformed.xy;\n#include <project_vertex>');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vInCar;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `if (vInCar.x < ${(-side).toFixed(4)} && vInCar.y < ${height.toFixed(4)}) discard;
+        #include <clipping_planes_fragment>`,
+      );
+  };
+
+  result.customProgramCacheKey = () => `${material.customProgramCacheKey()}door${side},${height}`;
+  return result;
+}
+
+export { behindDoor, areLoaded, peopleMaterial, load, lookOf, picture, sexOf, women };
