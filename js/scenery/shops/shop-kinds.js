@@ -5,7 +5,7 @@
  * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who serves (see
  * js/people/looks.js) and "keeperAt" where that person stands: sideways from the middle as a part of
  * the width of the shop, and metres from the front. A workshop ("isOpen") has no window: it is open
- * to the street under a rolled-up shutter. "detail" is written smaller beside the sign. With
+ * to the street under a rolled-up shutter, or with "hasWoodenGate" between two leaves of wood. "detail" is written smaller beside the sign. With
  * "hasDoorCurtain" nobody can look in through the door.
  */
 export const SHOPS = {
@@ -260,5 +260,18 @@ export const SHOPS = {
     keeper: 1,
     keeperAt: [-0.2, -1.05],
     isOpen: true,
+  },
+  cantina: {
+    sign: 'CANTINA',
+    detail: 'VINI DEI CASTELLI',
+    ink: '#ecdcae',
+    board: '#4a2330',
+    woodwork: '#5f4029',
+    walls: '#cdb48a',
+    floor: '#94785a',
+    keeper: 3,
+    keeperAt: [0.02, -1.95],
+    isOpen: true,
+    hasWoodenGate: true,
   },
 };

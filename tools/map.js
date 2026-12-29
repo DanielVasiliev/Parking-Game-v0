@@ -40,6 +40,7 @@ const SHOP = {
   scarpe: 'Shoes',
   trattoria: 'Trattoria',
   vino: 'Wine',
+  cantina: 'Winery',
   pesce: 'Fish',
   macelleria: 'Butcher',
   norcineria: 'Butcher',

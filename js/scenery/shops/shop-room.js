@@ -9,6 +9,7 @@ import * as coffeeRooms from './rooms-of-coffee.js';
 import * as eatingRooms from './rooms-to-eat-in.js';
 import * as meatRooms from './rooms-of-meat.js';
 import * as garageRooms from './rooms-for-cars.js';
+import * as wineRooms from './rooms-of-wine.js';
 import * as workshopRooms from './rooms-of-workshops.js';
 import * as foodRooms from './rooms-with-food.js';
 import * as goodsRooms from './rooms-with-goods.js';
@@ -22,6 +23,7 @@ const FURNISH = {
   ...eatingRooms,
   ...foodRooms,
   ...garageRooms,
+  ...wineRooms,
   ...goodsRooms,
   ...meatRooms,
   ...workshopRooms,
