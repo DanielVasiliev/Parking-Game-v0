@@ -2,7 +2,7 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-Built with Claude Opus 5.6, 770 million tokens so far (December 29, 2026).
+Built with Claude Opus 5.6, 819 million tokens so far (December 29, 2026).
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Token count updated
 - Natural arms at the wheel
 - Route follows you off course
 - FPS counter on by default
 - FPS counter
-- Brass door knobs
 
 <!-- /latest -->
 

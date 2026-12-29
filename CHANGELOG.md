@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 149 · Token count updated
+
+- The README now says 819 million tokens, counted again on December 29, 2026.
+- Nothing in the game itself changes.
+
 ## 148 · Natural arms at the wheel
 
 - Seen from the driver's seat, the hands now close firmly round the wheel and the arms hang from them, also in the pickup.
