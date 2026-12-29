@@ -24,6 +24,15 @@ function toBytes(list) {
   return bytes;
 }
 
+/** Above 0 when the triangle, seen from where "looks" points, has its corners in order. */
+function facing(a, b, c, looks) {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return (
+    (uy * vz - uz * vy) * looks[0] + (uz * vx - ux * vz) * looks[1] + (ux * vy - uy * vx) * looks[2]
+  );
+}
+
 class Skin {
   constructor() {
     this.positions = [];
@@ -98,6 +107,25 @@ class Skin {
     this.addQuadTriangles(first);
   }
 
+  /**
+   * The same for corners that may go either way round: the face is turned to where "normal" points.
+   * Says whether they were in order.
+   */
+  quadFacing(corners, normal, color, uv = [0, 0, 1, 1]) {
+    const [a, b, c, d] = corners;
+    const isRound = Array.isArray(normal[0]);
+    const looks = isRound ? normal[0].map((value, i) => value + normal[2][i]) : normal;
+    const isInOrder = facing(a, b, c, looks) + facing(a, c, d, looks) >= 0;
+    if (isInOrder) {
+      this.quad(a, b, c, d, normal, color, uv);
+    } else {
+      const normals = isRound ? [normal[1], normal[0], normal[3], normal[2]] : normal;
+      this.quad(b, a, d, c, normals, color, [uv[2], uv[1], uv[0], uv[3]]);
+    }
+
+    return isInOrder;
+  }
+
   /** A flat shape with any number of corners. "uvs" has one [u, v] for each. */
   fan(corners, normal, color, uvs) {
     const first = this.count;
@@ -152,4 +180,4 @@ class Skin {
   }
 }
 
-export { Skin };
+export { Skin, facing };

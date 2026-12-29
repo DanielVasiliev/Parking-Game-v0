@@ -1,6 +1,6 @@
 // The timetable of the little station: a railcar stands at the platform, people get in when somebody
 // comes by to see it, the guard whistles, it leaves; after a while it is back, some get out, and the
-// next ones are waiting. No graphics here (see scenery/station.js). Places are (s, o), see
+// next ones are waiting. No graphics here (see scenery/landmarks/railcar.js). Places are (s, o), see
 // town/station-plan.js.
 
 import { clamp, dice, ease, wrapAngle } from '../numbers.js';
