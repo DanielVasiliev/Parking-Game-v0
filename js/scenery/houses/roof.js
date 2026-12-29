@@ -1,7 +1,9 @@
 // Builds a roof: two slopes, boards under the overhang, and closed walls on every open side, for
 // where it stands higher than its neighbour.
 
+import { distanceToLine } from '../../town/doors.js';
 import { shaded } from '../colors.js';
+import { ROOM_HEIGHT } from '../shops/shop-fittings.js';
 import { facing } from '../skin.js';
 import { OVERHANG, PITCH, REAR_OVERHANG } from './roof-shape.js';
 
@@ -9,6 +11,9 @@ const TILES_SIZE = 3.6; // metres that the picture of tiles covers
 const PLASTER_SIZE = 6;
 const CAP_LENGTH = 0.42; // metres
 const UNDER_ROOF = -0.3; // metres: a little behind the wall
+
+const SHOP_REACH = 3.5; // metres from the middle of a shop front to the corners of its room
+const SHOP_STEP = 0.5; // how much higher its floor can be than the street in front
 
 const isLevel = (a, b) => Math.abs(a[1] - b[1]) < 1e-3;
 
@@ -122,9 +127,27 @@ class RoofBuilder {
     });
   }
 
+  /**
+   * On a hill the ceiling of a shop next door can be higher than the foot of a wall up here, which
+   * must not hang into that room. Gives the height above the ceilings of all shops it passes.
+   */
+  aboveShops(from, to) {
+    const { city } = this.house.town;
+    const line = [from, to].map(([along, out]) => {
+      const [x, , z] = this.front.at(along, 0, out);
+      return [x, z];
+    });
+    const heights = (city.def.shops || [])
+      .filter(({ x, z }) => distanceToLine(line, x, z) < SHOP_REACH)
+      .map(({ x, z }) => city.ground(x, z) - this.house.foot + ROOM_HEIGHT + SHOP_STEP);
+    return Math.max(-Infinity, ...heights);
+  }
+
   /** From "foot" up to the roof. It looks away from the middle of the house. */
-  addUpright(from, to, material, foot, color) {
+  addUpright(from, to, material, lowest, color) {
     const { house, shape } = this;
+    const isUpstairs = material === 'wall' && lowest > 0; // the back of a house goes to the ground
+    const foot = isUpstairs ? Math.max(lowest, this.aboveShops(from, to)) : lowest;
     const along = to[0] - from[0];
     const out = to[1] - from[1];
     const length = Math.hypot(along, out);

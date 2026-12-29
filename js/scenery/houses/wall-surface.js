@@ -41,12 +41,17 @@ function passageFloor({ foot, front, town, wall }, along) {
 }
 
 /** The shop itself is built later, see shops.js. */
-function addShopOpening(house, { a: left, b: right, kind, s: along, w }) {
+function addShopOpening(house, { a: left, b: right, houseDoor, kind, s: along, w }) {
   const { foot, front, town, wall } = house;
   const floor = Math.max(house.streetAt(left), house.streetAt(right)) + 0.05;
   const [x, z] = front.pointAt(along);
   const y = floor + foot;
   town.shops.push({ kind, w, p: [x, y, z], n: wall.n });
+  if (houseDoor) {
+    const [doorX, doorZ] = houseDoor;
+    town.doors?.push({ x: doorX, z: doorZ, n: wall.n, y, isShop: true });
+  }
+
   town.lights.push({
     p: [x + wall.n[0] * 1.1, y + 1.9, z + wall.n[1] * 1.1],
     wall: front.at(along, 2, 0.02),

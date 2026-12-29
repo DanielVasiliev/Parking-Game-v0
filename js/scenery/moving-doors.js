@@ -92,8 +92,9 @@ class MovingDoors {
     this.shopLeaves = shopLeaves;
     this.homes = homes;
     this.doorways = new Map(); // by place, made when a door first opens
-    if (homes[0]) {
-      this.prepareShader(homes[0]);
+    const house = homes.find((home) => !home.isShop);
+    if (house) {
+      this.prepareShader(house);
     }
   }
 
@@ -110,7 +111,7 @@ class MovingDoors {
         continue;
       }
 
-      if (place.type === 'shop') {
+      if (place.type === 'shop' || place.door?.isShop) {
         this.turnShopDoor(place);
       } else {
         this.showDoorway(place);

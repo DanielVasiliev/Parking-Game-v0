@@ -49,6 +49,8 @@ const SHOP = {
   friggitoria: 'Fried food',
   spaccio: 'Grocer',
   osteria: 'Tavern',
+  romazza: 'Coffee',
+  daggia: 'Coffee gear',
 };
 const ink = '#4a3b2c';
 const road = '#e9dcbc';

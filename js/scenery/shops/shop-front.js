@@ -128,11 +128,31 @@ function doorShape(kind) {
   }
 
   shapes.box(middle, 2.28, 0, 0.86, 0.1, 0.06, wood);
+  if (SHOPS[kind].hasDoorCurtain) {
+    addDoorCurtain(shapes, middle);
+  }
+
   for (const z of [-0.06, 0.06]) {
     shapes.box(middle - 0.34, 1.08, z, 0.03, 0.2, 0.05, '#c2a35c'); // the handle
   }
 
   return shapes.geometry();
+}
+
+/** Gathered cloth behind the glass, on a brass rod. */
+function addDoorCurtain(shapes, middle) {
+  const FOLDS = 9;
+  const WIDTH = 0.7;
+  shapes.madeOf('cloth');
+  for (let i = 0; i < FOLDS; i++) {
+    const x = middle - WIDTH / 2 + (WIDTH * (i + 0.5)) / FOLDS;
+    shapes.disc(x, 1.33, -0.035, WIDTH / FOLDS / 1.7, 1.72, i % 2 ? '#d9cba9' : '#cdbd98', 'y', 6);
+  }
+
+  shapes
+    .madeOf('metal')
+    .disc(middle, 2.2, -0.035, 0.012, WIDTH + 0.06, '#b8954e', 'x', 6)
+    .madeOf();
 }
 
 export { BOARD_HEIGHT, addFront, doorShape, doorStart };

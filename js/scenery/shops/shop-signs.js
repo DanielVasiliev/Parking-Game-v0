@@ -8,13 +8,15 @@ const ROW = 84;
 const KINDS = Object.keys(SHOPS);
 const HEIGHT = Math.ceil((KINDS.length * ROW) / 512) * 512;
 const LETTER_GAP = 12;
+const DETAIL_SIZE = 34;
+const DETAIL_GAP = 40; // between the sign and the smaller words beside it
 const BRUSH = 'italic 700 58px "Trebuchet MS", Verdana, sans-serif';
 const serif = (size) => `600 ${size}px Georgia, "Noto Serif", "Times New Roman", serif`;
 
 let picture = null;
 
 function paintSign(context, shop, row) {
-  const { board, ink, isPaintedByNeighbour, sign } = shop;
+  const { board, detail, ink, isPaintedByNeighbour, sign } = shop;
   const top = row * ROW;
   const baseline = top + ROW / 2 + 3;
   context.fillStyle = board;
@@ -26,7 +28,13 @@ function paintSign(context, shop, row) {
   const letters = [...sign];
   const widthOf = (letter) => context.measureText(letter).width + LETTER_GAP;
   const total = letters.reduce((sum, letter) => sum + widthOf(letter), -LETTER_GAP);
-  let x = WIDTH / 2 - total / 2;
+  const detailFont = serif(DETAIL_SIZE);
+  let detailWidth = 0;
+  if (detail) {
+    detailWidth = widthWith(context, detailFont, detail) + DETAIL_GAP;
+  }
+
+  let x = WIDTH / 2 - (total + detailWidth) / 2;
   for (const [i, letter] of letters.entries()) {
     if (isPaintedByNeighbour) {
       drawCrookedLetter(context, letter, x, baseline, i, row);
@@ -37,7 +45,21 @@ function paintSign(context, shop, row) {
     x += widthOf(letter);
   }
 
+  if (detail) {
+    context.font = detailFont;
+    context.fillText(detail, x - LETTER_GAP + DETAIL_GAP, baseline + 6);
+  }
+
   wearOff(context, board, top);
+}
+
+/** The width of a text in another font than the one in use. */
+function widthWith(context, font, text) {
+  const before = context.font;
+  context.font = font;
+  const { width } = context.measureText(text);
+  context.font = before;
+  return width;
 }
 
 function drawCrookedLetter(context, letter, x, y, i, row) {

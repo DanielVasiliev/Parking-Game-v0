@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 281 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 282 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (127 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (128 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (20)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (29)
+16. [The town](#16-the-town) (30)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
@@ -266,7 +266,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.9 Church.** Coloured glass windows that glow at night, carved saints and a bell tower.
 - **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
-- **16.12 Shops.** 52 shops of 16 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
+- **16.12 Shops.** 54 shops of 18 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
 - **16.13 Opening doors.** Shop doors swing open when people go through; house doors swing inwards, with a dark hall behind.
 - **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
@@ -284,6 +284,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.27 Yards and footpaths.** The row of shacks opens into small yards with washing, and into footpaths that curl out of sight. Neither car gets into a footpath, and both always back out. **Test:** `alleys`
 - **16.28 Shops of the poor quarter.** A friggitoria, an osteria and a shop for bread and pasta in ordinary house fronts, with hand-painted signs.
 - **16.29 People of the poor quarter.** Four people live in the south and go to these shops and about their day there.
+- **16.30 Coffee shops.** On the last bend before the church, Romazza sells roasted coffee, and Daggia next door coffee machines. **Test:** `doors`
 
 ## 17. Weather and time of day
 

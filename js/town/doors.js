@@ -261,4 +261,4 @@ function clearDoors(city) {
   }
 }
 
-export { LOOSE, blocksDoor, clearDoors, listDoors };
+export { LOOSE, blocksDoor, clearDoors, distanceToLine, listDoors };

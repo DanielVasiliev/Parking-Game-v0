@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 125 · Two coffee shops
+
+- On the last bend before the church there are two new shops side by side. **Romazza** roasts coffee: rose red bags piled up in the window, open sacks of beans, and a lever machine on the counter.
+- **Daggia** next door sells coffee machines: large ones with levers and grinders in the window, small ones for the kitchen on the shelves.
+- Streets, walls and people's ways are the same as before, so the top 10, your best runs and all replays stay.
+
 ## 124 · Same town in a match
 
 - In an online match, people, drivers and loose things now stay in the same place on both phones, also after a crash. The phone whose car is nearest decides, and the other one follows.

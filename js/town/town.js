@@ -13,7 +13,7 @@ import { closurePeople, closures, closureThings } from './road-closures.js';
 import { islandWalks, marks, surfaces, zebras } from './road-surface.js';
 import { backs, edgePeople, edgeThings, isAtEdge } from './southern-edge.js';
 import { platform } from './station-plan.js';
-import { bounds, dents, landmarks, path, placeOn, steps, ways } from './street-plan.js';
+import { bounds, dents, landmarks, laterShops, path, placeOn, steps, ways } from './street-plan.js';
 import * as Terrain from './terrain.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
@@ -80,7 +80,7 @@ export const Town = {
   blocks,
   landmarks,
   station,
-  shops,
+  shops: [...shops, ...laterShops],
   parked,
   props,
   surfaces,

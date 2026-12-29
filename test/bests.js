@@ -1,6 +1,8 @@
 // The player's own best runs: what is kept, and what counts as better.
 
 import * as Bests from '../js/game/personal-bests.js';
+import { routeMark } from '../js/game/route-mark.js';
+import { SCENARIOS } from '../js/town/city.js';
 
 const sc = { id: 'home' };
 const rain = { car: 'city65', weather: 'rain', time: 'noon' };
@@ -56,6 +58,13 @@ for (const bests of [
       Bests.get(s, sc, rain).score === 50,
   );
 }
+
+// Replays in the shared top 10 are hidden when their route changes, and they should stay. Only write
+// down new marks here when the route is meant to change.
+ok(
+  'replays in the top 10 still fit the streets',
+  SCENARIOS.map(routeMark).join() === '00c9d3c0,4ce89a8e',
+);
 
 console.log(bad ? bad + ' failed' : 'all passed');
 process.exit(bad ? 1 : 0);

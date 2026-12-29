@@ -52,6 +52,18 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   );
 }
 
+{
+  // shops that took over a house: their door is exactly where the house had its own
+  const later = SCENARIOS[0].city.shops.filter((shop) => shop.houseDoor);
+  const doors = listDoors(makeCity(SCENARIOS[0].city, WEATHER.clear));
+  const fits = ({ houseDoor: [x, z], kind }) =>
+    doors.some((d) => d.shop?.kind === kind && Math.hypot(d.x - x, d.z - z) < 0.05);
+  check(
+    later.length === 2 && later.every(fits),
+    `${later.map((shop) => shop.kind).join(' and ')} use the doors of their houses`,
+  );
+}
+
 if (bad) {
   console.log(bad + ' problems');
   process.exit(1);
