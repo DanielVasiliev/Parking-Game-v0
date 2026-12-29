@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- No stutter near scared people
 - Sound code cleanup
 - Arms lower on the wall
 - Traffic and people code cleanup
 - New cries, no spoken warnings
-- Chats only close by
 
 <!-- /latest -->
 

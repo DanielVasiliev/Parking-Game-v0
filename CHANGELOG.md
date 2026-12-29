@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 111 · No stutter near scared people
+
+- The game no longer slows down when people press themselves against a wall to let the car pass. This was most noticeable on the stairs by the church. They move exactly as before.
+
 ## 110 · Sound code cleanup
 
 - Nothing sounds different. The code for the sounds now has one file for each kind (engine, horns, railway, bell and so on) and plain names.

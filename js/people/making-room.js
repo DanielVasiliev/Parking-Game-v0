@@ -232,25 +232,35 @@ function wayBack(traffic, person, car, dt) {
   return null;
 }
 
-/** The nearest wall: which way it faces and how far off it is. */
+/**
+ * The nearest wall: which way it faces and how far off it is. This runs in every step of time, so it
+ * remembers the answer while they stand still, and doesn't look farther than the nearest wall so far.
+ */
 function findWall(traffic, person) {
+  const { lastWall } = person;
+  if (lastWall && lastWall.x === person.x && lastWall.z === person.z) {
+    return lastWall.wall;
+  }
+
   let best = null;
   for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 12) {
     const x = Math.sin(angle);
     const z = -Math.cos(angle);
     let distance = 0.1;
+    const farthest = best ? best.distance - 0.001 : WALL_NEAR;
     while (
-      distance < WALL_NEAR &&
+      distance < farthest &&
       !traffic.city.inside(person.x + x * distance, person.z + z * distance)
     ) {
       distance += 0.03;
     }
 
-    if (distance < WALL_NEAR && (!best || distance < best.distance - 0.001)) {
+    if (distance < farthest) {
       best = { distance, x, z, face: Math.atan2(-x, z) };
     }
   }
 
+  person.lastWall = { x: person.x, z: person.z, wall: best };
   return best;
 }
 
