@@ -9,6 +9,7 @@ import { seatOf } from './car-inside.js';
 import { CarSignals, findLenses } from './car-signals.js';
 import { carMaterials } from './car-materials.js';
 import { PARTS, carParts, wheelShape } from './car-parts.js';
+import { refine } from './cutting.js';
 import { makeDashboard } from './dashboard.js';
 import { DriverInCar } from './driver-in-car.js';
 import { makeHandlebars } from './handlebars.js';
@@ -16,6 +17,7 @@ import { Lamps } from './lamps.js';
 import { makeLettering } from './lettering.js';
 import { numberPlates } from './number-plates.js';
 import { showScratches } from './scratches.js';
+import { pointsOfEndPanes } from './pieces.js';
 import { makeSteeringWheel } from './steering-wheel.js';
 import { makeWipers } from './wipers.js';
 
@@ -23,6 +25,7 @@ const T = THREE;
 const PLAYER = 1; // see people/looks.js
 const PLATE = 3;
 const CASTS_SHADOW = ['paint', 'glass', 'trim'];
+const SHEET_EDGE = 0.14; // metres, see cutting.js
 const WINDOW_TRAVEL = 0.42; // metres that the window goes down
 const TAIL_LIGHT = { braking: 1.6, on: 0.6, off: 0 };
 // The bodywork of the saloon stops short of the lower corners of the windscreen: [x, y].
@@ -42,7 +45,7 @@ class PlayerCar {
     const parts = readyToBend(carParts(spec), spec);
     const seat = seatOf(spec);
     this.spec = spec;
-    this.materials = carMaterials();
+    this.materials = carMaterials(spec);
     showScratches(this.materials.paint);
     this.materials.paint.color.set(paint);
     this.cloth = new T.MeshStandardMaterial({
@@ -124,6 +127,7 @@ class PlayerCar {
   addLining(head) {
     const { look, width } = this.spec;
     const lining = new T.Group();
+    lining.name = 'lining';
     lining.visible = false;
     this.body.add(lining);
     if (look.bars) {
@@ -132,8 +136,8 @@ class PlayerCar {
 
     const foot = look.windscreen[0];
     const addSheet = (shape, y, z) => {
-      const sheet = new T.Mesh(shape, this.cloth);
-      sheet.position.set(0, y, z);
+      // It bends with the bonnet, so that no daylight comes in under it after a crash.
+      const sheet = new T.Mesh(refine(shape.translate(0, y, z), SHEET_EDGE), this.cloth);
       lining.add(sheet);
     };
 
@@ -306,12 +310,14 @@ function splitSideWindow(glass) {
 
   const { normal, position } = glass.attributes;
   const triangles = glass.index.array;
+  const isInEnd = pointsOfEndPanes(glass);
   const window = [];
   const rest = [];
   for (let i = 0; i < triangles.length; i += 3) {
     const corners = [triangles[i], triangles[i + 1], triangles[i + 2]];
     const mean = (value) => (value(corners[0]) + value(corners[1]) + value(corners[2])) / 3;
     const isBesideDriver =
+      !isInEnd[corners[0]] &&
       mean((k) => normal.getX(k)) < -0.6 &&
       mean((k) => position.getX(k)) < 0 &&
       corners.every((k) => position.getZ(k) < 0.24);

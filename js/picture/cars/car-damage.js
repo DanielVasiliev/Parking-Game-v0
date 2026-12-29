@@ -19,6 +19,9 @@ const DOOR_AJAR = [0, 0, 0.05, 0.3]; // radians, by level
 const DOOR_SAGS = 0.14; // how far its hinge leans
 const GLASS = '#a9bdb4';
 const SHARDS = 45; // from one pane
+const OWN_GROUPS = ['glass', 'lining'];
+const STRIPS = ['chrome', 'trim']; // on the doors
+const STRIP_GIVES = 0.8; // of the paint: they stay outside it
 const DOOR_PARTS = ['paint', 'glass', 'chrome', 'trim'];
 
 /** Makes the parts of a car, see car-parts.js, fine enough to bend, and cuts out its doors. */
@@ -27,7 +30,7 @@ function readyToBend(parts, spec) {
   const door = cutOf(spec);
   for (const [name, longest] of Object.entries(LONGEST_EDGE)) {
     if (ready[name]) {
-      const isCut = door && name === 'paint';
+      const isCut = door && name !== 'trim'; // chrome strips run along the whole side
       ready[name] = refine(
         isCut ? cutAlong(ready[name], door, spec.width / 2) : ready[name],
         longest,
@@ -62,7 +65,6 @@ class CarDamage {
     this.windows = new Windows(model);
     this.shards = new Shards();
     this.glows = body.children.filter((part) => part.isSprite);
-    const { paint } = this.meshes();
     // found now, because looking for them at the moment of a crash would hold up the picture
     const pieces = Object.fromEntries(
       Object.entries(this.meshes()).map(([name, { geometry }]) => [
@@ -79,9 +81,12 @@ class CarDamage {
       body.add(group);
     }
 
+    const shapes = Object.fromEntries(
+      Object.entries(this.meshes()).map(([name, { geometry }]) => [name, geometry]),
+    );
     this.doors = {
-      left: doorOf(pieces, paint.geometry, spec, -1),
-      right: doorOf(pieces, paint.geometry, spec, 1),
+      left: doorOf(pieces, shapes, spec, -1),
+      right: doorOf(pieces, shapes, spec, 1),
     };
   }
 
@@ -160,8 +165,9 @@ class CarDamage {
   dent(blow) {
     const dent = new Dent(blow, this.bounds);
     dent.findSkin(this.surfaces[0].attributes.position);
-    for (const { attributes, triangles } of this.surfaces) {
-      bend(attributes, triangles, dent);
+    for (const { attributes, name, triangles } of this.surfaces) {
+      const isStrip = dent.isSide && STRIPS.includes(name);
+      bend(attributes, triangles, dent, isStrip ? STRIP_GIVES : 1);
     }
 
     for (const { position } of this.glows) {
@@ -232,7 +238,7 @@ class CarDamage {
 function findSurfaces(body) {
   const surfaces = new Map();
   body.traverse((part) => {
-    const isOwn = part.isMesh && (part.parent === body || part.parent?.name === 'glass');
+    const isOwn = part.isMesh && (part.parent === body || OWN_GROUPS.includes(part.parent?.name));
     const canBend = isOwn && part.position.lengthSq() === 0 && part.geometry.index;
     if (!canBend || part.isSkinnedMesh || part.name === 'seats') {
       return;

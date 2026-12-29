@@ -3,6 +3,7 @@
 
 const T = THREE;
 const PRECISION = 5000; // points closer than 1 / PRECISION metres are one
+const DEEPEST_PANE = 0.6; // metres: longer glass goes round the car in one piece
 
 /** Every piece as { triangles, min, max }: numbers of points, and the box around them as [x, y, z]. */
 function piecesOf({ attributes: { position }, index }) {
@@ -41,6 +42,21 @@ function piecesOf({ attributes: { position }, index }) {
   }
 
   return [...pieces.values()];
+}
+
+/**
+ * For each point of the glass of a car, whether it belongs to a pane at the front or back: their
+ * corners look sideways too, but they are no side windows.
+ */
+function pointsOfEndPanes(glass) {
+  const isInEnd = new Uint8Array(glass.attributes.position.count);
+  for (const { max, min, triangles } of piecesOf(glass)) {
+    if (min[0] < 0 && max[0] > 0 && max[2] - min[2] < DEEPEST_PANE) {
+      triangles.forEach((point) => (isInEnd[point] = 1));
+    }
+  }
+
+  return isInEnd;
 }
 
 /** For each point the first one in the same place. */
@@ -112,4 +128,4 @@ function takeOut(mesh, triangles) {
   return part;
 }
 
-export { boxOf, piecesOf, shapeOf, takeOut };
+export { boxOf, piecesOf, pointsOfEndPanes, shapeOf, takeOut };

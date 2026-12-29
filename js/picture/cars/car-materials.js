@@ -6,7 +6,8 @@ import { withSurface } from '../surfaces.js';
 
 const T = THREE;
 
-function carMaterials() {
+/** Only the player's Fiat needs the lining: inside the other models you see painted metal. */
+function carMaterials({ look: { model } = {} } = {}) {
   const materials = {
     paint: new T.MeshStandardMaterial({
       roughness: 0.32,
@@ -47,7 +48,10 @@ function carMaterials() {
     materials[name].userData.shiny = name !== 'seats'; // for reflections.js
   }
 
-  lineWithCloth(materials.paint);
+  if (!model || model === 'fiat500') {
+    lineWithCloth(materials.paint);
+  }
+
   showSkyAtSlant(materials.glass);
   return materials;
 }
