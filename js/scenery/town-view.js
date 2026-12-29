@@ -10,12 +10,13 @@ import { withSurface } from '../picture/surfaces.js';
 import { Visibility } from '../picture/visibility.js';
 import { placeSigns } from '../town/direction-signs.js';
 import { listHouses } from '../town/house-fronts.js';
-import * as Arch from './arch.js';
 import { moveBreeze } from './breeze.js';
 import { makeDirectionBoards } from './direction-boards.js';
-import * as Facade from './facade.js';
 import { FallingWeather, RainRings } from './falling-weather.js';
 import { makeFlag } from './flag.js';
+import { buildHouses } from './houses/house-rows.js';
+import { buildHouseOverStreet } from './houses/house-over-street.js';
+import { buildTenements } from './houses/tenements.js';
 import { Lamplight } from './lamplight.js';
 import { makeLandmark } from './landmarks/landmark.js';
 import { Railcar } from './landmarks/railcar.js';
@@ -33,7 +34,6 @@ import { Sidewalks } from './sidewalks.js';
 import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
 import { StreetThings } from './street-things.js';
-import * as Behind from './tenements.js';
 import { makeTrench } from './trench.js';
 import { hangAcrossAlley, hangAtHouse } from './washing-lines.js';
 import { wind } from './wind.js';
@@ -160,24 +160,22 @@ class TownView {
   }
 
   *addHouses() {
-    const { city, conditions, isDark, random, root } = this;
+    const { city, conditions, isDark, root } = this;
     const { isSnowy, isWet } = conditions;
     this.houseMaterials = this.makeHouseMaterials();
     this.plants = new Grove(dice(city.def.seed + 5), isSnowy);
     this.washing = isWet || isSnowy ? null : []; // lines at the windows and across courtyards
-    const row = Facade.builder({
+    const surroundings = {
       city,
-      rnd: random,
-      dark: isDark,
-      snow: isSnowy,
-      lit: this.lights,
-      shops: this.shops,
-      leaves: this.plants,
       doors: this.houseDoors,
-      wash: this.washing,
-      sills: this.windowPlaces,
-    });
-    for (const mesh of row.all(listHouses(city), this.houseMaterials)) {
+      isDark,
+      lights: this.lights,
+      plants: this.plants,
+      shops: this.shops,
+      washing: this.washing,
+      windowPlaces: this.windowPlaces,
+    };
+    for (const mesh of buildHouses(surroundings, listHouses(city), this.houseMaterials)) {
       if (mesh.isMesh) {
         root.add(mesh);
       } else {
@@ -186,8 +184,8 @@ class TownView {
     }
 
     if (city.def.backs) {
-      const options = { city, dark: isDark, snow: isSnowy, wash: this.washing };
-      root.add(...Behind.build(options, this.houseMaterials));
+      const options = { city, isDark, isSnowy, washing: this.washing };
+      root.add(...buildTenements(options, this.houseMaterials));
     }
   }
 
@@ -221,8 +219,8 @@ class TownView {
     const { def } = city;
     const materials = this.houseMaterials;
     this.arches = (def.arches || []).map((place) => {
-      const options = { city, rnd: dice(def.seed + 9), dark: isDark, lit: lights, materials };
-      const arch = Arch.build(options, place);
+      const options = { city, isDark, lights, materials, random: dice(def.seed + 9) };
+      const arch = buildHouseOverStreet(options, place);
       root.add(arch.root);
       return arch;
     });

@@ -8,7 +8,7 @@ export default [
     languageOptions: { globals: { ...globals.browser, ...globals.node, THREE: 'readonly' } },
     rules: {
       'no-undef': 'error',
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
       curly: ['error', 'all'],
       'one-var': ['error', 'never'],
       'no-lonely-if': 'error',

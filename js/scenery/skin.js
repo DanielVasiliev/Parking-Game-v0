@@ -93,18 +93,20 @@ class Skin {
     const material = this.materialOf(color);
     const isRound = Array.isArray(normal[0]);
     this.materials.push(material, material, material, material);
-    for (let i = 0; i < 4; i++) {
-      const corner = i === 0 ? a : i === 1 ? b : i === 2 ? c : d;
-      const facing = isRound ? normal[i] : normal;
-      const shade = this.shadeAt(corner[1]);
-      this.positions.push(corner[0], corner[1], corner[2]);
-      this.normals.push(facing[0], facing[1], facing[2]);
-      this.colors.push(color.r, color.g, color.b);
-      this.shades.push(shade[0], shade[1]);
-    }
-
+    this.addCorner(a, isRound ? normal[0] : normal, color);
+    this.addCorner(b, isRound ? normal[1] : normal, color);
+    this.addCorner(c, isRound ? normal[2] : normal, color);
+    this.addCorner(d, isRound ? normal[3] : normal, color);
     this.uvs.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
     this.addQuadTriangles(first);
+  }
+
+  addCorner(corner, normal, color) {
+    this.positions.push(corner[0], corner[1], corner[2]);
+    this.normals.push(normal[0], normal[1], normal[2]);
+    this.colors.push(color.r, color.g, color.b);
+    const shade = this.shadeAt(corner[1]);
+    this.shades.push(shade[0], shade[1]);
   }
 
   /**

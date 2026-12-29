@@ -33,7 +33,7 @@ const isAtEdge = (x, z) =>
   });
 
 /**
- * Taller houses behind the shacks, see js/scenery/tenements.js. "side" is the side of the line
+ * Taller houses behind the shacks, see js/scenery/houses/tenements.js. "side" is the side of the line
  * that looks away from the town.
  */
 const backs = EDGE.map(([way, from, to]) => {

@@ -41,7 +41,6 @@ for (const [id, spec] of Object.entries(CARS)) {
   c.throttle = 0;
   c.brake = 1;
   const p0 = c.position[2];
-  const v0 = c.speed;
   while (c.speed > 0.05 && t < 60) {
     c.step(dt);
     t += dt;

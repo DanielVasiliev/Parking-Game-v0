@@ -1,5 +1,5 @@
 // Which houses stand along every street, and what their ground floors have: doors, gates and
-// windows. No graphics here, so that the tests can look at it too. js/scenery/facade.js builds the
+// windows. No graphics here, so that the tests can look at it too. js/scenery/houses builds the
 // houses.
 //
 // A house is { wall, from, to, own, hasLamp, like }: it stands on this wall of walls.js between two

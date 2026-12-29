@@ -2,7 +2,7 @@
 // washing or waters her flowers, or she opens or closes the shutters. This decides who, where and
 // when, without graphics; window-life-view.js draws it.
 //
-// A place is a window from scenery/facade.js: { kind, x, z, y, n, w, h, … } with y at its sill.
+// A place is a window from scenery/houses/upper-windows.js: { kind, x, z, y, n, w, h, … } with y at its sill.
 // "kind" is what can happen there: wash, water, open or close (the shutters).
 
 import { dice, ease } from '../numbers.js';

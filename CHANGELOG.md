@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 121 · Scenery code cleanup, part 5
+
+- Nothing looks or drives differently. The ordinary houses have a folder of their own with a file for each part: windows, doors, gates, walls, eaves, roofs, courtyards, plants and lanterns.
+
 ## 120 · Scenery code cleanup, part 4
 
 - Nothing looks or drives differently. The church, the tax office, the bank, the theatre, the convent, the fountain in the wall, the station and the train have a file each, and share one set of building tools.

@@ -1,5 +1,5 @@
 // The parts of a window where somebody shows up: window leaves that swing into a dark room,
-// shutters that can move, a watering can. scenery/facade.js builds the windows themselves; "place"
+// shutters that can move, a watering can. scenery/houses/upper-windows.js builds the windows themselves; "place"
 // is one of them. The origin is the middle of the sill, x along the wall and z out of it.
 
 import { Shapes } from '../picture/shapes.js';
