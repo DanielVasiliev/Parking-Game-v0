@@ -151,7 +151,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 9. The player's driver
 
-- **9.1 Hands on the wheel.** They hold the rim and take a new grip in long turns.
+- **9.1 Hands on the wheel.** They close round the rim, or the handlebars of the pickup, and take a new grip in long turns.
 - **9.2 Shifting by hand.** In the small car, the right hand goes to the gear stick for each gear.
 - **9.3 Elbow out of the window.** On straight stretches in dry weather, in the small car. Both hands return for turns.
 - **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers and an open palm that chops down. **Test:** `gesture`

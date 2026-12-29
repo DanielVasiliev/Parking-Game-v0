@@ -7,6 +7,8 @@ import * as Surface from '../picture/surfaces.js';
 import * as World from '../scenery/world.js';
 import * as Signals from '../traffic/turn-signals.js';
 import * as Hands from './driver-hands.js';
+import { elbowOnSill, holdBar, nearestBar } from './wheel-grip.js';
+
 import * as Doll from './figure.js';
 
 const T = THREE;
@@ -96,6 +98,7 @@ async function load() {
         }
 
         q.setIndex(g.index);
+        q.userData.cloth = g.userData.cloth;
         const n = g.userData.cloth.length;
         const col = new Uint8Array(n * 4).fill(255);
         const P = g.attributes.position;
@@ -194,6 +197,10 @@ function seated(look, level, pose) {
   return (frozen[key] = g);
 }
 
+// How thick the bars are that the hands of the player's driver hold: their radius in metres.
+const RIM_WIRE = 0.0115;
+const HANDLEBAR = 0.0185;
+
 // Whoever is at the wheel. Hands hold the rim and take a new grip on long turns; the player's
 // right one goes to the gear stick for each gear. Back and head follow driver-jolt.js. Everything is in
 // the car's space: "place" has the seat, "stick" is the gear stick with its knob on top.
@@ -215,7 +222,7 @@ function driver(look, place, stick, level = 0) {
   const body = new T.SkinnedMesh(cut ? cut.geo : geos[level], cloth());
   const talk = cut
     ? [-1, 1].map((side) => {
-        const h = Hands.make(side, cut.skin);
+        const h = Hands.make(side, cut.skin, place.bars ? HANDLEBAR : RIM_WIRE);
         g.add(h.g);
         return h;
       })
@@ -242,6 +249,7 @@ function driver(look, place, stick, level = 0) {
     place.upright,
   );
   const RIM = 0.19;
+  const sillPlace = [-place.sill[0], place.sill[1]];
   const HOLD = 1.1;
   const DEG = Math.PI / 180;
   const ease = (t) => {
@@ -289,8 +297,69 @@ function driver(look, place, stick, level = 0) {
     );
   };
 
-  // Shoulder, elbow and hand: the elbow hangs down and a little out.
-  function arm(P, b, hand, side, lie, say) {
+  /** The bar that a hand of the player holds, for wheel-grip.js; "lift" as in "grip". */
+  const barFor = (side, off, lift) => {
+    if (place.bars) {
+      const [w, up, back] = place.bars;
+      const turned = V(side * w, 0, back).applyAxisAngle(V(0, 1, 0), -swing);
+      const thumb = V(-side * 0.075, 0, -0.024)
+        .applyAxisAngle(V(0, 1, 0), -swing)
+        .normalize();
+      const point = V(0, up, 0)
+        .add(turned)
+        .applyAxisAngle(V(1, 0, 0), place.lean);
+      thumb.applyAxisAngle(V(1, 0, 0), place.lean);
+      return { point: point.add(V(-place.x, place.y, place.wheel)), thumb, radius: HANDLEBAR };
+    }
+
+    const a = side * HOLD + off;
+    const r = RIM + lift * 0.02;
+    const point = V(Math.sin(a) * r, Math.cos(a) * r, lift * 0.06);
+    const thumb = V(-side * Math.cos(a), side * Math.sin(a), 0);
+    const tilt = -0.45; // of the steering column
+    point.applyAxisAngle(V(1, 0, 0), tilt).add(V(-place.x, place.y, place.wheel));
+    return { point, thumb: thumb.applyAxisAngle(V(1, 0, 0), tilt), radius: RIM_WIRE };
+  };
+
+  /** An arm of the player: the hand closed round "bar", or in a gesture ("say"). */
+  function playerArm(P, b, bar, side, rest, say) {
+    const S = V(...P[b]);
+    const long = (from, to) => Math.hypot(...joints[to].map((x, i) => x - joints[from][i]));
+    const lengths = { upper: long(b, b + 2), lower: long(b + 2, b + 10) };
+    const sill = rest > 0.001 ? elbowOnSill(S, sillPlace, lengths.upper) : null;
+    if (sill) {
+      const all = [];
+      for (let a = -1.9; a < 0.3; a += 0.05) {
+        all.push(barFor(side, a + HOLD, 0));
+      }
+
+      const there = nearestBar(all, sill, lengths.lower, side);
+      bar.point.lerp(there.point, rest);
+      bar.thumb.lerp(there.thumb, rest).normalize();
+    }
+
+    const hold = holdBar(S, bar, lengths, side, { middle: -place.x, rest, sill });
+    u.copy(hold.elbow).sub(S).normalize();
+    f.copy(hold.wrist).sub(hold.elbow).normalize();
+    if (say?.w > 0.001) {
+      u.lerp(say.u.clone().sub(S).normalize(), say.w).normalize();
+      f.lerp(say.f, say.w).normalize();
+    }
+
+    const E = S.clone().addScaledVector(u, lengths.upper);
+    const wrist = say ? E.clone().addScaledVector(f, lengths.lower) : hold.wrist;
+    setArmBones(b, S, E);
+    bones[b + 10].matrix.makeScale(1e-3, 1e-3, 1e-3).setPosition(wrist); // out of sight
+    const hand = talk[side < 0 ? 0 : 1];
+    if (say?.w > 0.45) {
+      hand.set(say.kind, wrist.addScaledVector(f, 0.012), say.h, say.palm);
+    } else {
+      hand.set('grip', wrist, hold.fingers, hold.palm);
+    }
+  }
+
+  // The arms of other drivers, whose hands are never seen close by: the elbow hangs down and a little out.
+  function arm(P, b, hand, side) {
     const S = V(...P[b]);
     const l = Math.hypot(...joints[b + 2].map((x, i) => x - joints[b][i]));
     const n = l * 1.4;
@@ -314,39 +383,12 @@ function driver(look, place, stick, level = 0) {
 
     u.copy(E).sub(S).normalize();
     f.copy(S).addScaledVector(d, D).sub(E).normalize();
-    if (lie?.w > 0.001) {
-      // the elbow on the window sill, the hand where the rim is just as far away as it reaches
-      const [sx, sy] = place.sill;
-      const X = -sx - S.x;
-      const Y = sy - S.y;
-      const flat = Math.min(1, (l - 0.02) / Math.hypot(X, Y));
-      const e = V(
-        X * flat,
-        Y * flat,
-        -Math.sqrt(Math.max(0.0004, l * l - (X * X + Y * Y) * flat * flat)),
-      );
-      const at = e.clone().add(S);
-      let best = 9;
-      let to = null;
-      for (let a = -1.9; a < 0.3; a += 0.1) {
-        const p = grip({ side: -1, off: a + HOLD }, 0);
-        const miss = Math.abs(p.distanceTo(at) - n) + Math.abs(a + 0.9) * 0.02;
-        if (miss < best) {
-          best = miss;
-          to = p;
-        }
-      }
-
-      u.lerp(e.normalize(), lie.w).normalize();
-      f.lerp(to.sub(at).normalize(), lie.w).normalize();
-    }
-
-    if (say?.w > 0.001) {
-      u.lerp(say.u.clone().sub(S).normalize(), say.w).normalize();
-      f.lerp(say.f, say.w).normalize();
-    }
-
     E.copy(S).addScaledVector(u, l);
+    setArmBones(b, S, E);
+  }
+
+  /** Upper arm and forearm along u and f. */
+  function setArmBones(b, S, E) {
     const x = V().crossVectors(u, f).normalize();
     for (const [k, dir, from] of [
       [b, u, S],
@@ -355,25 +397,6 @@ function driver(look, place, stick, level = 0) {
       const y = dir.clone().negate();
       m.makeBasis(x, y, V().crossVectors(x, y));
       bones[k].matrix.copy(m).setPosition(from);
-    }
-
-    if (talk) {
-      const h = talk[side < 0 ? 0 : 1];
-      const k = b + 10;
-      const on = say?.w > 0.45;
-      bones[k].matrix
-        .copy(bones[b + 2].matrix)
-        .multiply(M(...joints[k].map((v, i) => v - joints[b + 2][i])));
-      h.g.visible = on;
-      if (on) {
-        h.set(
-          say.kind,
-          V().setFromMatrixPosition(bones[k].matrix).addScaledVector(f, 0.012),
-          say.h,
-          say.palm,
-        );
-        bones[k].matrix.scale(V(1e-3, 1e-3, 1e-3));
-      }
     }
   }
 
@@ -525,31 +548,34 @@ function driver(look, place, stick, level = 0) {
     let knob = null;
     if (stick) {
       stick.updateMatrix();
-      knob = V(0, 0.3, 0)
-        .applyMatrix4(stick.matrix)
-        .add(V(0.01, 0.035, 0.045));
+      knob = V(0, 0.3, 0).applyMatrix4(stick.matrix);
     }
 
     for (const h of hands) {
-      const hand = grip(h, h.t < 1 ? Math.sin(h.t * Math.PI) : 0);
+      const b = h.side < 0 ? 3 : 4;
+      const lift = h.t < 1 ? Math.sin(h.t * Math.PI) : 0;
+      if (!talk) {
+        arm(P, b, grip(h, lift), h.side);
+        continue;
+      }
+
+      const bar = barFor(h.side, h.off, lift);
+      const across = V(-1, 0, 0); // the way of the thumb when the palm lies on something
       if (h.side > 0 && away > 0) {
-        hand.lerp(knob, away);
-        hand.y += Math.sin(Math.min(1, away) * Math.PI) * 0.04;
+        bar.point.lerp(knob, away);
+        bar.point.y += Math.sin(Math.min(1, away) * Math.PI) * 0.04;
+        bar.thumb.lerp(across, away).normalize();
       }
 
       if (h.side > 0 && mood?.horn > 0.001) {
-        hand.lerp(V(-place.x + 0.03, place.y - 0.02, place.wheel + 0.085), mood.horn);
+        const horn = V(-place.x + 0.03, place.y - 0.02, place.wheel + 0.05);
+        bar.point.lerp(horn, mood.horn);
+        bar.thumb.lerp(across, mood.horn).normalize();
       }
 
       const speaks = mood?.w > 0.001 && h.side < 0 === !inside;
-      arm(
-        P,
-        h.side < 0 ? 3 : 4,
-        hand,
-        h.side,
-        h.side < 0 ? { w: out } : null,
-        speaks ? speech(mood, h.side, inside) : null,
-      );
+      const say = speaks ? speech(mood, h.side, inside) : null;
+      playerArm(P, b, bar, h.side, h.side < 0 ? out : 0, say);
     }
   }
 
@@ -599,6 +625,10 @@ function wrists(geo) {
       uv[0] += A.uv.getX(i);
       uv[1] += A.uv.getY(i);
       uv[2]++;
+    }
+
+    if (geo.userData.cloth[i]) {
+      continue; // the cuff stays on the arm
     }
 
     for (let k = 0; k < 4; k++) {

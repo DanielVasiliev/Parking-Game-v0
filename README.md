@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Hands on the wheel
 - Driving
 - Main game files
 - Folders by subject
 - Unsaved scores ask first
-- One step per line
 
 <!-- /latest -->
 
