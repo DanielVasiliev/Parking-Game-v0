@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 100 · Top 10 replays
+
+- Each top 10 score saved from now on comes with its drive. Tap the play button in its row to watch it.
+- Scores from before this version stay in the list, without a play button.
+- When a street on the way is changed, older replays are hidden, because the car would drive through walls in them.
+
 ## 99 · Replays
 
 - After a drive, tap "Replay" on the result card to watch it like a film: from beside the street, from above, low by the wheels, and from over the parking spot.

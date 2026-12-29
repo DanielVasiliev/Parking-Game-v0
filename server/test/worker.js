@@ -31,9 +31,7 @@ const mf = new Miniflare(
   }),
 );
 const db = await mf.getD1Database('DB');
-for (const s of read('../schema.sql')
-  .replace(/^--.*$/gm, '')
-  .split(';')) {
+for (const s of read('../schema.sql').replace(/--.*$/gm, '').split(';')) {
   if (s.trim()) {
     await db.prepare(s).run();
   }
@@ -131,11 +129,57 @@ try {
   verify = good;
   await refused('another website', run(A), 403, 'origin', { origin: 'https://elsewhere.example' });
   await refused('not JSON', '{', 400, 'run');
-  await refused('too long', '"' + 'x'.repeat(6000), 413, 'run');
+  await refused('too long', '"' + 'x'.repeat(200000), 413, 'run');
   // each version of the route has its own list
   r = await call('/score', run(A, { ticket: ticket(A, 90, 'home-2'), name: 'Fresh' }));
   assert.deepEqual([r.status, r.rank, r.top.length], [200, 1, 1]);
   assert.ok(!(await call('/top?board=home-1')).top.some((x) => x.name === 'Fresh'));
+  // a replay and the device come with the score, and the replay goes when a better run takes its place
+  const C = randomUUID();
+  const watched = (mark, data = 'QUJD') => ({
+    ticket: ticket(C, 90, 'home-2'),
+    replay: { mark, data },
+  });
+  const mineOf = (answer) => answer.top.find((x) => x.name === 'Anna');
+  r = await call('/score', run(C, { ...watched('0123abcd'), device: 'phone', weather: 'rain' }));
+  const first = mineOf(r);
+  assert.deepEqual([first.device, first.mark], ['phone', '0123abcd']);
+  let shown = await call(`/replay?id=${first.replay}`);
+  assert.deepEqual(
+    [shown.data, shown.car, shown.weather, shown.light],
+    ['QUJD', 'city65', 'rain', 'sunset'],
+  );
+  assert.equal(r.top.find((x) => x.name === 'Fresh').replay, null, 'older scores have no replay');
+  const worse = { park: 20, clean: 10, time: 20, smooth: 5 };
+  r = await call('/score', run(C, { ...watched('ffffffff'), parts: worse, device: 'computer' }));
+  assert.deepEqual([mineOf(r).replay, mineOf(r).device], [first.replay, 'phone'], 'a worse run');
+  const perfect = { park: 40, clean: 30, time: 20, smooth: 10 };
+  r = await call(
+    '/score',
+    run(C, { ...watched('abcd0123', 'REVG'), parts: perfect, device: 'toaster' }),
+  );
+  assert.deepEqual([mineOf(r).mark, mineOf(r).device], ['abcd0123', null]);
+  assert.equal((await call(`/replay?id=${first.replay}`)).status, 404, 'the old one is gone');
+  assert.equal((await call(`/replay?id=${mineOf(r).replay}`)).data, 'REVG');
+  assert.equal((await call('/replay')).status, 404);
+  for (const replay of [
+    'x',
+    { mark: '0123abcd', data: '<b>' },
+    { mark: 'x', data: 'QUJD' },
+    { data: 'A'.repeat(100001), mark: '0123abcd' },
+  ]) {
+    const player = randomUUID();
+    r = await call(
+      '/score',
+      run(player, { ticket: ticket(player, 90, 'home-2'), name: 'Bad', time: 40, replay }),
+    );
+    assert.deepEqual(
+      [r.status, r.top.find((x) => x.name === 'Bad').replay],
+      [200, null],
+      'a bad replay is left out',
+    );
+  }
+
   // the list stops at ten
   for (let i = 0; i < 12; i++) {
     await call(
@@ -149,6 +193,14 @@ try {
 
   r = await call('/top?board=home-1');
   assert.equal(r.top.length, 10);
+  // whoever drops out of the ten loses the replay
+  const low = randomUUID();
+  const lowest = { park: 1, clean: 0, time: 20, smooth: 0 };
+  await call('/score', run(low, { parts: lowest, replay: { mark: '0123abcd', data: 'QUJD' } }));
+  assert.equal(
+    (await db.prepare("SELECT COUNT(*) AS n FROM replays WHERE board = 'home-1'").first()).n,
+    0,
+  );
   assert.ok(r.top.every((x, i) => !i || x.score <= r.top[i - 1].score));
   assert.equal((await call('/top?board=nope')).status, 404);
   // one address cannot flood it
