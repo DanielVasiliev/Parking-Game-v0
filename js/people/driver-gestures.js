@@ -45,8 +45,8 @@ class Temper {
   seen(car, q) {
     const s = Math.sin(car.heading);
     const c = Math.cos(car.heading);
-    const x = q.x - car.p[0];
-    const z = q.z - car.p[2];
+    const x = q.x - car.position[0];
+    const z = q.z - car.position[2];
     return [x * s - z * c, x * c + z * s];
   } // how far ahead and to the right
 

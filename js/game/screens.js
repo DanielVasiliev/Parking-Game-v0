@@ -77,7 +77,7 @@ function showMenu() {
   showCard(true);
   hideToast();
   card.innerHTML = `
-    <p class="version">Version ${window.VERSION || '?'}${Crash.lib ? '' : ', simple crashes'}</p>
+    <p class="version">Version ${window.VERSION || '?'}${Crash.library ? '' : ', simple crashes'}</p>
     <h1>${scenario.title}</h1>
     <p>${scenario.brief}</p>
     ${choiceHtml('car', 'Car', CARS, cars)}

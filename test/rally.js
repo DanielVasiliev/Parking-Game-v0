@@ -137,9 +137,9 @@ const apart = (a, d, q) => {
 
 {
   let n = 0;
-  const o = car.p.slice();
-  car.p[0] = -20.5;
-  car.p[2] = -14;
+  const o = car.position.slice();
+  car.position[0] = -20.5;
+  car.position[2] = -14;
   traffic.rally.t = -9;
   traffic.honk(car);
   for (let t = 0; t < 4; t += dt) {
@@ -147,7 +147,7 @@ const apart = (a, d, q) => {
     n += traffic.events.splice(0).filter((e) => e.type === 'chant').length;
   }
 
-  car.p = o;
+  car.position = o;
   check(n >= 2, 'a horn makes them start at once');
 }
 

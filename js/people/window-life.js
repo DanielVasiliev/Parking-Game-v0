@@ -58,8 +58,8 @@ class Sills {
 
     const x = w.x + w.n[0] * 0.7;
     const z = w.z + w.n[1] * 0.7;
-    const dx = x - c.p[0];
-    const dz = z - c.p[2];
+    const dx = x - c.position[0];
+    const dz = z - c.position[2];
     const d = Math.hypot(dx, dz);
     if (d < 13 || d > 44) {
       return 0;
@@ -67,7 +67,7 @@ class Sills {
 
     const ahead = (dx * Math.sin(c.heading) - dz * Math.cos(c.heading)) / d;
     const faces = -(dx * w.n[0] + dz * w.n[1]) / d;
-    return ahead < 0.75 || faces < 0.12 || !this.clear([c.p[0], c.p[2]], [x, z])
+    return ahead < 0.75 || faces < 0.12 || !this.clear([c.position[0], c.position[2]], [x, z])
       ? 0
       : (1.3 - Math.abs(d - 26) / 26) * (0.4 + faces);
   }

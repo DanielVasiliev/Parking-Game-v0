@@ -414,10 +414,10 @@ class Traffic {
       const z = (c[0][1] + c[2][1]) / 2;
       const s = player.spec;
       for (const t of ahead && Math.abs(player.speed) > 0.5 ? [0, 0.6, 1.2, 1.8] : [0]) {
-        if (near(x + player.v[0] * t, z + player.v[2] * t)) {
+        if (near(x + player.velocity[0] * t, z + player.velocity[2] * t)) {
           add(
-            x + player.v[0] * t,
-            z + player.v[2] * t,
+            x + player.velocity[0] * t,
+            z + player.velocity[2] * t,
             player.heading,
             s.width / 2,
             s.length / 2,
@@ -463,7 +463,7 @@ class Traffic {
       Math.abs(player.speed) < 1 ||
       a.v > 5 ||
       (a.light && Math.abs(a.light - a.s) < 16) ||
-      Math.hypot(player.p[0] - a.o.x, player.p[2] - a.o.z) > 14
+      Math.hypot(player.position[0] - a.o.x, player.position[2] - a.o.z) > 14
     ) {
       return 99;
     }
@@ -477,7 +477,12 @@ class Traffic {
     for (let d = 0.5; d < 8; d += 0.5) {
       const [x, z] = a.line.at(a.s + a.o.hz + d);
       for (const t of [0.4, 0.8, 1.2, 1.6]) {
-        if (Math.hypot(player.p[0] + player.v[0] * t - x, player.p[2] + player.v[2] * t - z) < r) {
+        if (
+          Math.hypot(
+            player.position[0] + player.velocity[0] * t - x,
+            player.position[2] + player.velocity[2] * t - z,
+          ) < r
+        ) {
           return d;
         }
       }
@@ -945,7 +950,7 @@ class Traffic {
     if (
       run.go &&
       this.since === undefined &&
-      (player.p[2] < this.city.def.through || run.time > 14)
+      (player.position[2] < this.city.def.through || run.time > 14)
     ) {
       this.since = run.time;
     }
@@ -1143,8 +1148,10 @@ class Traffic {
           run,
           a.held &&
             this.green(a) &&
-            Math.hypot(player.p[0] - this.city.def.cross[0], player.p[2] - this.city.def.cross[1]) <
-              9
+            Math.hypot(
+              player.position[0] - this.city.def.cross[0],
+              player.position[2] - this.city.def.cross[1],
+            ) < 9
             ? player
             : g.d < 4 || a.v > 2.2
               ? g.who
@@ -1254,7 +1261,7 @@ class Traffic {
   // Horns and shouts. "who" is what stands in the way, "gap" how far off it is.
   irk(a, dt, player, run, who, gap) {
     a.calm = Math.max(0, (a.calm || 0) - dt);
-    const d = Math.hypot(player.p[0] - a.o.x, player.p[2] - a.o.z);
+    const d = Math.hypot(player.position[0] - a.o.x, player.position[2] - a.o.z);
     const slow = Math.abs(a.v) < 0.4;
     if (d > 26 || !run.go) {
       a.irk = 0;
@@ -1310,8 +1317,8 @@ class Traffic {
     const reach = this.city.weather === 'Rain' ? 18 : 24;
     const cross = [];
     const from = (x, z) => {
-      const dx = x - player.p[0];
-      const dz = z - player.p[2];
+      const dx = x - player.position[0];
+      const dz = z - player.position[2];
       const f = dx * s - dz * c;
       const r = dx * c + dz * s;
       const d = Math.hypot(dx, dz);
@@ -1603,7 +1610,10 @@ class Traffic {
       p.faced = p.face;
     }
 
-    const want = p.ire > 0.3 || !still ? Math.atan2(player.p[0] - p.x, p.z - player.p[2]) : p.faced;
+    const want =
+      p.ire > 0.3 || !still
+        ? Math.atan2(player.position[0] - p.x, p.z - player.position[2])
+        : p.faced;
     p.rate ??= 0;
     this.errands.turn(p, want, dt, 5);
     p.pace = Math.max(0, p.pace - 3.2 * dt);
@@ -1780,7 +1790,7 @@ class Traffic {
         const loud =
           (player.spec.engine.electric ? 0.1 : 0.3 + 0.5 * player.throttle) +
           Math.min(0.6, v * 0.03) +
-          (player.wheels.some((w) => w.slip > 2 && w.N > 200) ? 0.6 : 0);
+          (player.wheels.some((w) => w.slip > 2 && w.load > 200) ? 0.6 : 0);
         const far = (5 + 11 * loud) * (this.city.weather === 'Rain' ? 0.65 : 1);
         if (d < far) {
           rate += 4 * p.wits * (1 - d / far);
@@ -1819,7 +1829,7 @@ class Traffic {
     const cs = Math.cos(h);
     const v = player.speed;
     const half = s.width / 2;
-    const mid = s.centre || 0;
+    const mid = s.bodyBack || 0;
     this.errands.tick(player);
     this.toasts(dt);
     if (this.rally) {
@@ -1844,15 +1854,15 @@ class Traffic {
         continue;
       } // indoors, or up on a scaffold
 
-      const dx = p.x - player.p[0] + sn * mid;
-      const dz = p.z - player.p[2] - cs * mid;
+      const dx = p.x - player.position[0] + sn * mid;
+      const dz = p.z - player.position[2] - cs * mid;
       const ahead = dx * sn - dz * cs;
       const side = dx * cs + dz * sn;
       const dir = Math.sign(v) || 1;
       const front = ahead * dir - s.length / 2;
       p.clock += dt;
       const upright = !p.doll || (p.doll.phase === 'rise' && p.doll.k > 2);
-      const pace = Math.hypot(player.v[0], player.v[2]);
+      const pace = Math.hypot(player.velocity[0], player.velocity[2]);
       if (p.mount > 0) {
         this.errands.step(p, dt, player);
         continue;
@@ -1869,11 +1879,11 @@ class Traffic {
       ) {
         // did not get away in time
         const k = (70 / (s.mass + 70)) * 0.8;
-        this.knock(p, [player.v[0], player.v[2]]);
-        player.v[0] *= 1 - k;
-        player.v[2] *= 1 - k;
-        player.w[0] += cs * pace * 0.02 * dir;
-        player.w[2] += sn * pace * 0.02 * dir;
+        this.knock(p, [player.velocity[0], player.velocity[2]]);
+        player.velocity[0] *= 1 - k;
+        player.velocity[2] *= 1 - k;
+        player.angularVelocity[0] += cs * pace * 0.02 * dir;
+        player.angularVelocity[2] += sn * pace * 0.02 * dir;
         p.safe = 1;
       }
 
@@ -2077,7 +2087,7 @@ class Traffic {
 
       if (p.state === 'wait') {
         const w = p.when;
-        if (run.go && Math.hypot(player.p[0] - w[0], player.p[2] - w[1]) < w[2]) {
+        if (run.go && Math.hypot(player.position[0] - w[0], player.position[2] - w[1]) < w[2]) {
           p.state = 'walk';
         }
 

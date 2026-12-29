@@ -1,6 +1,6 @@
 // Where the camera is: beside the car on the start screen, then behind it, at the wheel or above.
 
-import { clamp } from '../driving/vehicle.js';
+import { clamp } from '../numbers.js';
 import { camera } from './graphics.js';
 import * as Score from './score.js';
 import { game } from './state.js';
@@ -34,7 +34,7 @@ function setView(view) {
 const nextView = () => setView((game.view + 1) % 3);
 
 function moveCamera(dt) {
-  carPlace.set(...game.car.p);
+  carPlace.set(...game.car.position);
   if (game.mode === 'menu') {
     lookAtParkedCar();
   } else if (game.view === AT_THE_WHEEL) {
@@ -61,7 +61,7 @@ function lookFromSeat() {
   const { car, carModel } = game;
   const { spec } = car;
   const { ahead, look, nod, side, tilt } = carModel.jolt;
-  const carTurn = new THREE.Quaternion(...car.q);
+  const carTurn = new THREE.Quaternion(...car.rotation);
   if (carModel.nod) {
     lean.copy(carModel.nod);
   } else {
@@ -74,7 +74,7 @@ function lookFromSeat() {
   camera.position.copy(carPlace).add(eye);
 
   const nodding = ahead.x * 0.3 + nod.x * 0.45;
-  if (car.dir < 0) {
+  if (car.direction < 0) {
     target.set(0.1 + look.x * 0.6, -0.35 + nodding, 1); // over the shoulder
   } else {
     target.set(clamp(car.steer, -1, 1) * 0.55 + look.x * 0.6, -0.13 - nodding, -1);

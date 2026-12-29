@@ -28,7 +28,7 @@ const tilt = (o) => {
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   const { straight } = SCENARIOS[0].city;
   const set = (turned, z = -10) => {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
@@ -51,7 +51,7 @@ const tilt = (o) => {
     const car = new Physics.Vehicle(CARS[id], city, straight.x + (s.off || 0), o.z + 5, 0);
     const v = kmh / 3.6;
     car.hold = false;
-    car.v = [0, 0, -v];
+    car.velocity = [0, 0, -v];
     for (const w of car.wheels) {
       w.spin = v / CARS[id].radius;
     }
@@ -65,13 +65,13 @@ const tilt = (o) => {
       car.step(dt);
       r.ms = Math.max(r.ms, performance.now() - n);
       if (o.gone && !r.after) {
-        r.after = Math.abs(car.v[2]);
+        r.after = Math.abs(car.velocity[2]);
       }
 
-      r.lift = Math.max(r.lift, car.p[1] - city.smooth(car.p[0], car.p[2]));
+      r.lift = Math.max(r.lift, car.position[1] - city.smooth(car.position[0], car.position[2]));
       r.top = Math.max(r.top, o.pose ? o.pose.p[1] - city.ground(o.x, o.z) : 0);
       look?.(car, o, t);
-      if (Math.abs(car.p[2] - o.z) > 25) {
+      if (Math.abs(car.position[2] - o.z) > 25) {
         break;
       }
     }
@@ -133,8 +133,11 @@ const tilt = (o) => {
         }
       });
       check(
-        Number.isFinite(r.car.p[2]) && r.lift < 1.6 && r.top < 1.5 && !s.city.inside(r.o.x, r.o.z),
-        `${id} keeps its foot down at ${kmh}: pushes it ${r.moved.toFixed(1)} m, ${over ? 'climbs over it' : 'shoves it along'}, bent ${((r.o.crushed || 0) * 100).toFixed(0)} cm, ends ${(r.o.z - r.car.p[2]).toFixed(1)} m past it, car's middle at most ${r.lift.toFixed(2)} m up`,
+        Number.isFinite(r.car.position[2]) &&
+          r.lift < 1.6 &&
+          r.top < 1.5 &&
+          !s.city.inside(r.o.x, r.o.z),
+        `${id} keeps its foot down at ${kmh}: pushes it ${r.moved.toFixed(1)} m, ${over ? 'climbs over it' : 'shoves it along'}, bent ${((r.o.crushed || 0) * 100).toFixed(0)} cm, ends ${(r.o.z - r.car.position[2]).toFixed(1)} m past it, car's middle at most ${r.lift.toFixed(2)} m up`,
       );
     }
   }
@@ -146,10 +149,10 @@ const tilt = (o) => {
     const idle = new Physics.Vehicle(CARS.city65, s.city, straight.x, straight.z + 30, 0);
     o.gone = { vx: 0, vz: 0, t: 0 };
     s.city.loose.add(o);
-    o.loose.hit = true;
-    o.loose.b.collider(5).setEnabled(false);
-    o.loose.b.setTranslation({ x: o.x, y: s.city.ground(o.x, o.z) + 0.3, z: o.z }, true);
-    o.loose.b.setRotation({ x: 0.5, y: -0.5, z: -0.5, w: 0.5 }, true);
+    o.loose.wasHit = true;
+    o.loose.rigid.collider(5).setEnabled(false);
+    o.loose.rigid.setTranslation({ x: o.x, y: s.city.ground(o.x, o.z) + 0.3, z: o.z }, true);
+    o.loose.rigid.setRotation({ x: 0.5, y: -0.5, z: -0.5, w: 0.5 }, true);
     for (let t = 0; t < 4; t += dt) {
       idle.step(dt);
     }
@@ -158,13 +161,16 @@ const tilt = (o) => {
     let rise = 0;
     const r = run(s, 'city65', 22, true, 8, (car) => {
       for (const w of car.wheels) {
-        if (Math.abs(w.pz - o.z) < 0.6) {
-          rise = Math.max(rise, s.city.height(w.px, w.pz) - s.city.smooth(w.px, w.pz));
+        if (Math.abs(w.placeZ - o.z) < 0.6) {
+          rise = Math.max(
+            rise,
+            s.city.height(w.placeX, w.placeZ) - s.city.smooth(w.placeX, w.placeZ),
+          );
         }
       }
     });
     check(
-      lies > 60 && (o.crushed || 0) > 0.05 && rise > 0.05 && r.car.p[2] < o.z,
+      lies > 60 && (o.crushed || 0) > 0.05 && rise > 0.05 && r.car.position[2] < o.z,
       `lying down (${lies.toFixed(0)}) it lifts the wheels ${(rise * 100).toFixed(0)} cm and is flattened by ${((o.crushed || 0) * 100).toFixed(0)} cm`,
     );
   }
@@ -178,10 +184,10 @@ const tilt = (o) => {
     s.o.a = Math.PI / 2;
     const r = run(s, 'truck64', 30, true, 5);
     check(
-      r.car.p[2] > wall.z + 0.4 + CARS.truck64.length / 2 - 0.35 &&
+      r.car.position[2] > wall.z + 0.4 + CARS.truck64.length / 2 - 0.35 &&
         r.o.crushed > 0.1 &&
         Math.abs(r.car.speed) < 1.5,
-      `against a wall: the pickup stops ${(r.car.p[2] - wall.z - 0.4 - CARS.truck64.length / 2).toFixed(2)} m short, scooter bent ${((r.o.crushed || 0) * 100).toFixed(0)} cm`,
+      `against a wall: the pickup stops ${(r.car.position[2] - wall.z - 0.4 - CARS.truck64.length / 2).toFixed(2)} m short, scooter bent ${((r.o.crushed || 0) * 100).toFixed(0)} cm`,
     );
   }
 
@@ -217,7 +223,7 @@ const tilt = (o) => {
         const car = new Physics.Vehicle(CARS[id], city, straight.x, o.z + 4, 0);
         const v = kmh / 3.6;
         car.hold = false;
-        car.v = [0, 0, -v];
+        car.velocity = [0, 0, -v];
         for (const w of car.wheels) {
           w.spin = v / CARS[id].radius;
         }

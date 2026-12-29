@@ -183,7 +183,7 @@ function countHits(first, speedBefore) {
       continue;
     }
 
-    traffic.gasp(car.p[0], car.p[2], hit.speed);
+    traffic.gasp(car.position[0], car.position[2], hit.speed);
     vibrate(40);
     const last = run.hits.at(-1);
     if (last && clock - last.t <= SAME_HIT) {
@@ -215,7 +215,7 @@ function bumpWheels() {
   const { car, city } = game;
   const speed = Math.abs(car.speed);
   car.wheels.forEach((wheel, i) => {
-    const bump = wheel.ground ? city.bump(wheel.px, wheel.pz) : 0;
+    const bump = wheel.ground ? city.bump(wheel.placeX, wheel.placeZ) : 0;
     const lastBump = wheel.bump || 0;
     wheel.bump = bump;
     if (bump === lastBump || speed <= 0.8) {
@@ -240,7 +240,7 @@ function updateSounds(dt) {
   Sound.listen(camera);
   Sound.update(car, settings.pick.weather === 'rain', game.view === AT_THE_WHEEL);
   Sound.train(traffic.rail?.heard());
-  Sound.bells(churchBells.step(dt, car.p[0], car.p[2]));
+  Sound.bells(churchBells.step(dt, car.position[0], car.position[2]));
   if (town.bell) {
     town.bell.quaternion.setFromAxisAngle(town.bell.userData.axis, churchBells.angle);
   }

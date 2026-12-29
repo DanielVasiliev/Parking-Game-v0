@@ -41,9 +41,16 @@ function updateSmoke(dt) {
     });
   };
 
-  const [x, , z] = car.p;
+  const [x, , z] = car.position;
   const work = Math.min(1, car.throttle * 0.85 + Math.max(0, car.rpm - 1200) / 9000);
-  addSource(car.spec, { x, z }, car.heading, { x: car.v[0], z: car.v[2] }, work, exhaust);
+  addSource(
+    car.spec,
+    { x, z },
+    car.heading,
+    { x: car.velocity[0], z: car.velocity[2] },
+    work,
+    exhaust,
+  );
   for (const rider of traffic.riders) {
     if (!rider.spec || rider.gone) {
       continue;
@@ -68,7 +75,7 @@ function updateSplashes(dt) {
     }
 
     wheel.water ??= {};
-    const place = { x: wheel.px, z: wheel.pz, vx: car.v[0], vz: car.v[2] };
+    const place = { x: wheel.placeX, z: wheel.placeZ, vx: car.velocity[0], vz: car.velocity[2] };
     const splash = splashes.wheel(dt, place, wheel.water, clock);
     if (splash) {
       Sound.splash(splash);
@@ -106,7 +113,14 @@ function updateNewspapers(dt) {
   const { car, newspapers } = game;
   const { width, length } = car.spec;
   const movers = [
-    { x: car.p[0], z: car.p[2], vx: car.v[0], vz: car.v[2], hx: width / 2, hz: length / 2 },
+    {
+      x: car.position[0],
+      z: car.position[2],
+      vx: car.velocity[0],
+      vz: car.velocity[2],
+      hx: width / 2,
+      hz: length / 2,
+    },
   ];
   for (const rider of otherCars()) {
     if (rider.v > 1) {

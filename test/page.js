@@ -63,7 +63,7 @@ async function testDriving(page) {
 
 async function testButtons(page) {
   const cameraHeight = () =>
-    page.evaluate(() => window.game.camera.position.y - window.game.car.p[1]);
+    page.evaluate(() => window.game.camera.position.y - window.game.car.position[1]);
   const low = await cameraHeight();
   await page.click('#cam');
   await page.click('#cam');
@@ -95,10 +95,10 @@ async function testParking(page) {
   await page.evaluate(() => {
     const { car, sc } = window.game;
     const { x, z, heading } = sc.bay;
-    car.p = [x, car.world.ground(x, z) + car.spec.cgHeight, z];
-    car.q = [0, Math.sin(-heading / 2), 0, Math.cos(-heading / 2)];
-    car.v = [0, 0, 0];
-    car.w = [0, 0, 0];
+    car.position = [x, car.world.ground(x, z) + car.spec.cgHeight, z];
+    car.rotation = [0, Math.sin(-heading / 2), 0, Math.cos(-heading / 2)];
+    car.velocity = [0, 0, 0];
+    car.angularVelocity = [0, 0, 0];
   });
   const hint = () => document.querySelector('#gears [data-g="P"]').classList.contains('call');
   check(await becomes(page, hint), 'P lights up in the bay');
@@ -124,7 +124,7 @@ async function testChoices(page) {
   await page.click('[data-v="rain"]');
   await page.click('[data-v="night"]');
   check(
-    await becomes(page, () => !window.game.busy && window.game.car.spec.single),
+    await becomes(page, () => !window.game.busy && window.game.car.spec.threeWheels),
     'the pickup can be chosen, with rain and night',
   );
   check((await page.textContent('#card h1')) !== title, 'and brings its own job');

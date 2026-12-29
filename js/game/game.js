@@ -81,7 +81,7 @@ async function loadCrashLibrary() {
     try {
       const { default: library } = await import(address);
       await library.init();
-      Crash.use(library);
+      Crash.useLibrary(library);
       return;
     } catch (error) {
       console.warn('Crash library not loaded:', error);

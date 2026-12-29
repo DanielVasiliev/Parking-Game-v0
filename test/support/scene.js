@@ -171,9 +171,10 @@ async function playScene({ pick, controls: wanted }) {
 
   function describeMoment() {
     const { car, traffic, run } = game;
+    const { position = car.p, velocity = car.v, rotation = car.q } = car; // p, v, q before 93
     const everyone = (list, placeOf) => hash(new Float64Array(list.flatMap(placeOf)));
     return {
-      car: [car.p, car.v, car.q].flat().map((value) => +value.toFixed(9)),
+      car: [position, velocity, rotation].flat().map((value) => +value.toFixed(9)),
       drivers: everyone(traffic.riders, (rider) => [rider.o.x, rider.o.z, rider.o.a]),
       people: everyone(traffic.people, (person) => [person.x, person.z, person.a ?? 0]),
       obstacles: everyone(car.world.obstacles, (thing) => [thing.x, thing.z, thing.a ?? 0]),

@@ -45,8 +45,8 @@ function drawSkidMarks() {
   const right = Math.cos(car.heading) * halfWidth;
   const forward = Math.sin(car.heading) * halfWidth;
   car.wheels.forEach((wheel, i) => {
-    const isSliding = wheel.ground && wheel.slip > SLIDING && wheel.N > 200;
-    const { px: x, pz: z } = wheel;
+    const isSliding = wheel.ground && wheel.slip > SLIDING && wheel.load > 200;
+    const { placeX: x, placeZ: z } = wheel;
     const y = city.smooth(x, z) + 0.04;
     const edge = [x - right, y, z - forward, x + right, y, z + forward];
     if (isSliding && lastEdges[i]) {

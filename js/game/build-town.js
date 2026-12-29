@@ -237,7 +237,7 @@ function addHeadlights(model, spec) {
     model.body.add(light, light.target);
   };
 
-  if (spec.single) {
+  if (spec.threeWheels) {
     add(0, 95, 0.58, 0.775, -1.75); // one lamp in the middle
   } else {
     add(-1, 60, 0.5, 0.62, -1.1);
@@ -272,7 +272,7 @@ function startOver() {
   game.churchBells = new Bells.Peal(scenario.city);
   town.bell?.quaternion.identity();
   game.run = newRun();
-  $('tyres').classList.toggle('three', !!car.spec.single);
+  $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();
   town.signal('red');
@@ -371,7 +371,7 @@ async function rebuild(then) {
 
 /** Without this the first picture would take seconds on a phone. */
 async function prepareShaders() {
-  const place = new THREE.Vector3(...game.car.p);
+  const place = new THREE.Vector3(...game.car.position);
   game.town.update(game.clock, 0, place, camera.position);
   const tooLong = new Promise((resolve) => setTimeout(resolve, LONGEST_SHADER_WAIT));
   try {

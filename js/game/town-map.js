@@ -1,6 +1,7 @@
 // The town map behind the map button: a folded paper sheet drawn from the town's own data, with the
 // car as a triangle that points where it is heading. North is up.
 
+import { clamp } from '../numbers.js';
 import * as Plan from '../town/street-plan.js';
 
 const INK = '#4a3b2c';
@@ -37,8 +38,6 @@ const LANDMARKS = {
   convent: { name: 'Convento', depth: 14, nameBack: 7 },
   mostra: { name: 'Fontana', depth: 4, nameBack: -9 },
 };
-
-const clamp = (value, least, most) => Math.max(least, Math.min(most, value));
 
 function trace(context, points, isClosed) {
   context.beginPath();
@@ -330,7 +329,7 @@ class TownMap {
     this.fitToParent();
     this.fingers.clear();
     this.scale = clamp(Math.max(this.width, this.height) / 210, this.smallestScale, 5);
-    [this.x, , this.z] = car.p; // the middle of the screen
+    [this.x, , this.z] = car.position; // the middle of the screen
     this.draw();
   }
 
@@ -427,7 +426,7 @@ class TownMap {
   drawCar() {
     const { car, context } = this;
     context.save();
-    context.translate(...this.toScreen(car.p[0], car.p[2]));
+    context.translate(...this.toScreen(car.position[0], car.position[2]));
     context.beginPath();
     context.arc(0, 0, 19, 0, 2 * Math.PI);
     context.fillStyle = `${CAR}33`;

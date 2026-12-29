@@ -152,7 +152,7 @@ const place = (s) => {
   }
 
   const small = k.model === 'fiat500';
-  const z = k.ws[0] + (k.reach ?? (small ? 0.42 : 0.48));
+  const z = k.windscreen[0] + (k.reach ?? (small ? 0.42 : 0.48));
   return {
     upright: k.upright,
     x: s.width * 0.2,
@@ -176,7 +176,7 @@ function dashboard(p, s) {
   p.box(0, k.hood - 0.12, place(s).wheel - 0.26, s.width * 0.74, 0.16, 0.3, '#3a332c').box(
     0,
     k.hood - 0.2 + (k.model ? 0.06 : 0),
-    k.ws[0] + 0.18,
+    k.windscreen[0] + 0.18,
     s.width * 0.8,
     0.4 + (k.model ? 0.12 : 0),
     0.03,
@@ -191,7 +191,7 @@ function seating(p, s, wheel) {
   const hide = '#6b4a38';
   const tip = (a) => new T.Matrix4().makeRotationX(a);
   const at = (m, x, y, z) => m.setPosition(x, y, z);
-  const back = Math.min(s.look.rw[1] - 0.12, hip + 0.62);
+  const back = Math.min(s.look.rearWindow[1] - 0.12, hip + 0.62);
   for (const q of [-x, x]) {
     p.box(q, seat - 0.1, hip - 0.1, w, 0.15, 0.46, hide);
     p.add(new T.BoxGeometry(w * 0.96, 0.5, 0.1), hide, at(tip(0.22), q, seat + 0.17, hip + 0.19));
@@ -221,7 +221,11 @@ function shell(s) {
     // height of bonnet, waist and boot
     const a = clamp((z - z0) / 0.55, 0, 1);
     const b = clamp((z1 - z) / 0.5, 0, 1);
-    const mid = lerp(k.hood, k.deck, clamp((z - k.ws[0]) / (k.rw[1] - k.ws[0]), 0, 1));
+    const mid = lerp(
+      k.hood,
+      k.deck,
+      clamp((z - k.windscreen[0]) / (k.rearWindow[1] - k.windscreen[0]), 0, 1),
+    );
     const drop = k.square ? 0.35 : 1;
     return (
       mid -
@@ -231,12 +235,12 @@ function shell(s) {
   };
 
   const cabin = (z) =>
-    z < k.ws[0] || z > k.rw[1]
+    z < k.windscreen[0] || z > k.rearWindow[1]
       ? 0
-      : z < k.ws[1]
-        ? Math.sin((((z - k.ws[0]) / (k.ws[1] - k.ws[0])) * Math.PI) / 2)
-        : z > k.rw[0]
-          ? Math.cos((((z - k.rw[0]) / (k.rw[1] - k.rw[0])) * Math.PI) / 2)
+      : z < k.windscreen[1]
+        ? Math.sin((((z - k.windscreen[0]) / (k.windscreen[1] - k.windscreen[0])) * Math.PI) / 2)
+        : z > k.rearWindow[0]
+          ? Math.cos((((z - k.rearWindow[0]) / (k.rearWindow[1] - k.rearWindow[0])) * Math.PI) / 2)
           : 1;
   const plan = (z) => {
     const a = clamp((z - z0) / 0.6, 0, 1);
@@ -306,12 +310,16 @@ function shell(s) {
       const d = c + 1;
       const z = (rows[i].z + rows[i + 1].z) / 2;
       const f = (rows[i].f + rows[i + 1].f) / 2;
-      const screen = z < k.ws[1] || z > k.rw[0];
-      const doorPost = Math.abs(z - lerp(k.ws[1], k.rw[0], 0.62)) < 0.045;
+      const screen = z < k.windscreen[1] || z > k.rearWindow[0];
+      const doorPost = Math.abs(z - lerp(k.windscreen[1], k.rearWindow[0], 0.62)) < 0.045;
       const isGlass =
         j === 4
-          ? !screen && f > 0.9 && !doorPost && z > k.ws[1] + 0.06 && z < k.rw[0] - 0.05
-          : j > 5 && screen && f > (z > k.rw[0] ? 0.42 : 0.14) && f < 0.93;
+          ? !screen &&
+            f > 0.9 &&
+            !doorPost &&
+            z > k.windscreen[1] + 0.06 &&
+            z < k.rearWindow[0] - 0.05
+          : j > 5 && screen && f > (z > k.rearWindow[0] ? 0.42 : 0.14) && f < 0.93;
       const t = isGlass ? glass : paint;
       t.push(a, b, c, b, d, c);
       const h = half;
@@ -598,13 +606,29 @@ function build(s, level = 0) {
 
   const waist = (k.hood + k.deck) / 2 - 0.13;
   for (const x of [-1, 1]) {
-    trim.box(x * (W + 0.002), waist, (k.ws[0] + k.rw[0]) / 2, 0.012, 0.014, s.length * 0.42, metal);
-    trim.box(x * W * 1.005, waist + 0.045, lerp(k.ws[1], k.rw[0], 0.5), 0.02, 0.02, 0.13, metal);
+    trim.box(
+      x * (W + 0.002),
+      waist,
+      (k.windscreen[0] + k.rearWindow[0]) / 2,
+      0.012,
+      0.014,
+      s.length * 0.42,
+      metal,
+    );
+    trim.box(
+      x * W * 1.005,
+      waist + 0.045,
+      lerp(k.windscreen[1], k.rearWindow[0], 0.5),
+      0.02,
+      0.02,
+      0.13,
+      metal,
+    );
     if (x < 0 || !k.chrome) {
-      trim.box(x * (W + 0.06), waist + 0.17, k.ws[0] + 0.25, 0.12, 0.075, 0.03, metal);
+      trim.box(x * (W + 0.06), waist + 0.17, k.windscreen[0] + 0.25, 0.12, 0.075, 0.03, metal);
     }
 
-    for (const z of [k.ws[0] + 0.12, lerp(k.ws[1], k.rw[0], 0.62)]) {
+    for (const z of [k.windscreen[0] + 0.12, lerp(k.windscreen[1], k.rearWindow[0], 0.62)]) {
       trim.box(x * (W + 0.0005), waist - 0.12, z, 0.004, 0.42, 0.009, '#1a1a1c');
     }
   }
@@ -1148,7 +1172,15 @@ function panel(s, m) {
   sheet.receiveShadow = true;
   g.add(sheet);
   dark
-    .box(0, y - 0.33 + (k.model ? 0.06 : 0), k.ws[0] + 0.18, s.width * 0.8, 0.3, 0.03, '#1f1b17')
+    .box(
+      0,
+      y - 0.33 + (k.model ? 0.06 : 0),
+      k.windscreen[0] + 0.18,
+      s.width * 0.8,
+      0.3,
+      0.03,
+      '#1f1b17',
+    )
     .add(
       new T.CylinderGeometry(0.018, 0.022, 0.3, 12)
         .rotateX(Math.PI / 2 - 0.45)
@@ -1548,7 +1580,7 @@ function player(s) {
       ];
       const n = new T.ShapeGeometry(new T.Shape(edge.map(([x, y]) => new T.Vector2(x * q, y))));
       const x = new T.Mesh(n, m.paint);
-      x.position.z = s.look.ws[0] - 0.012;
+      x.position.z = s.look.windscreen[0] - 0.012;
       x.name = 'corner';
       x.visible = false;
       body.add(x);
@@ -1576,7 +1608,7 @@ function player(s) {
   if (!bars) {
     const k = s.look;
     const wall = new T.Mesh(new T.PlaneGeometry(s.width * 0.9, k.hood - 0.2), cloth);
-    wall.position.set(0, (k.hood + 0.2) / 2 - 0.02, k.ws[0] + 0.1);
+    wall.position.set(0, (k.hood + 0.2) / 2 - 0.02, k.windscreen[0] + 0.1);
     lining.add(wall);
     g.head.computeBoundingBox();
     const b = g.head.boundingBox;
@@ -1587,7 +1619,7 @@ function player(s) {
       cloth,
     );
     nose.position.set(0, 0.2 + h / 2, b.min.z + 0.17);
-    shelf.position.set(0, k.hood - 0.09, k.ws[0] - 0.12);
+    shelf.position.set(0, k.hood - 0.09, k.windscreen[0] - 0.12);
     lining.add(nose, shelf);
   } // behind the lamps, and under the foot of the windscreen
 
@@ -1690,7 +1722,7 @@ function player(s) {
     w.castShadow = true;
     h.add(w);
     body.add(h);
-    if (s.single && i === 1) {
+    if (s.threeWheels && i === 1) {
       h.visible = false;
     }
 
@@ -1756,11 +1788,11 @@ function player(s) {
       }
 
       gauge.set(Math.abs(car.speed) * 3.6);
-      root.position.set(...car.p);
-      root.quaternion.set(...car.q);
+      root.position.set(...car.position);
+      root.quaternion.set(...car.rotation);
       car.wheels.forEach((w, i) => {
         const v = wheels[i];
-        v.h.position.set(w.x, s.radius + Math.max(w.disp, -Physics.ARCH.down), w.z);
+        v.h.position.set(w.x, s.radius + Math.max(w.travel, -Physics.ARCH.down), w.z);
         v.h.rotation.y = -w.steer;
         v.w.rotation.x = -w.turn;
       });
@@ -1774,7 +1806,7 @@ function player(s) {
       load?.follow(car.cargo, root);
       wipe?.set(0);
       back.copy(root.quaternion).invert();
-      jolt.step(dt, car.v, -car.w[1], local);
+      jolt.step(dt, car.velocity, -car.angularVelocity[1], local);
       who?.update(
         dt,
         wheel,
@@ -2126,7 +2158,7 @@ function mover(s, paint, dark, look = 0) {
         jolt.step(dt, [o.body?.vx || 0, 0, o.body?.vz || 0], o.body?.w || 0, local);
         who.update(dt, steer * 6, 'N', steer * 1.6, false, jolt);
       } else {
-        jolt.v = null;
+        jolt.forget();
       }
 
       wipe?.set(shift);

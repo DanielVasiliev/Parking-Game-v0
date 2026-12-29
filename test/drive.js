@@ -26,7 +26,7 @@ for (const [id, spec] of Object.entries(CARS)) {
   let c = new Vehicle(spec, flat(0, 1), 0, 0, 0);
   let t = 0;
   check(
-    Math.abs(c.wheels.reduce((a, w) => a + w.N, 0) - spec.mass * 9.81) < spec.mass * 0.2,
+    Math.abs(c.wheels.reduce((a, w) => a + w.load, 0) - spec.mass * 9.81) < spec.mass * 0.2,
     `${id}: wheels carry the car's weight`,
   );
   c.hold = false;
@@ -39,14 +39,14 @@ for (const [id, spec] of Object.entries(CARS)) {
   const zero50 = t;
   c.throttle = 0;
   c.brake = 1;
-  const p0 = c.p[2];
+  const p0 = c.position[2];
   const v0 = c.speed;
   while (c.speed > 0.05 && t < 60) {
     c.step(dt);
     t += dt;
   }
 
-  const stop = p0 - c.p[2];
+  const stop = p0 - c.position[2];
   check(
     zero50 > 1.5 && zero50 < 14 && stop > 8 && stop < 20,
     `${id}: 0-50 km/h ${zero50.toFixed(1)} s, 50-0 in ${stop.toFixed(1)} m`,
@@ -60,22 +60,22 @@ for (const [id, spec] of Object.entries(CARS)) {
     c.throttle = c.speed < 1.8 ? 0.15 : 0;
     c.brake = c.speed > 2.4 ? 0.15 : 0;
     c.step(dt);
-    x0 = Math.min(x0, c.p[0]);
-    x1 = Math.max(x1, c.p[0]);
+    x0 = Math.min(x0, c.position[0]);
+    x1 = Math.max(x1, c.position[0]);
   }
 
   check(x1 - x0 > 6 && x1 - x0 < 12, `${id}: turning circle ${(x1 - x0).toFixed(1)} m`);
   c = new Vehicle(spec, flat(0.17, 0.68), 0, 0, 0);
   c.hold = false;
   c.brake = 1;
-  const z0 = c.p[2];
+  const z0 = c.position[2];
   for (t = 0; t < 10; t += dt) {
     c.step(dt);
   }
 
   check(
-    Math.abs(c.p[2] - z0) < 0.08,
-    `${id}: brakes hold on a wet 17% hill (moved ${(Math.abs(c.p[2] - z0) * 100).toFixed(1)} cm)`,
+    Math.abs(c.position[2] - z0) < 0.08,
+    `${id}: brakes hold on a wet 17% hill (moved ${(Math.abs(c.position[2] - z0) * 100).toFixed(1)} cm)`,
   );
   c = new Vehicle(spec, flat(0, 1), 0, 0, 0);
   c.hold = false;
@@ -92,13 +92,15 @@ for (const [id, spec] of Object.entries(CARS)) {
     c.step(dt);
     roll = Math.max(
       roll,
-      Math.abs(c.wheels[spec.single ? 2 : 0].disp - c.wheels[spec.single ? 3 : 1].disp),
+      Math.abs(
+        c.wheels[spec.threeWheels ? 2 : 0].travel - c.wheels[spec.threeWheels ? 3 : 1].travel,
+      ),
     );
   }
 
   check(
     roll > 0.015 && roll < 0.2,
-    `${id}: leans ${(roll * 100).toFixed(1)} cm across the ${spec.single ? 'rear' : 'front'} axle in a bend`,
+    `${id}: leans ${(roll * 100).toFixed(1)} cm across the ${spec.threeWheels ? 'rear' : 'front'} axle in a bend`,
   );
 }
 
@@ -134,7 +136,7 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
       for (t = 0; t < 4; t += dt) {
         c.throttle = Math.abs(c.speed) > 2.3 && Math.sign(c.speed) !== sign ? 0 : 0.9;
         c.step(dt);
-        const w = c.driven()[0];
+        const w = c.drivenWheels()[0];
         if (c.speed * sign > 0.3 && w.spin * sign < -0.5) {
           back += dt;
         }
@@ -185,13 +187,13 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
     let before = 0;
     while (!c.hits.length && t < 20) {
       c.throttle = c.speed * 3.6 < kmh ? 1 : 0;
-      before = c.v[2];
+      before = c.velocity[2];
       c.step(dt);
       t += dt;
     }
 
     const M = CARS[id].mass;
-    const share = (c.v[2] * M + o.body.vz * m) / (before * M);
+    const share = (c.velocity[2] * M + o.body.vz * m) / (before * M);
     c.throttle = 0;
     c.brake = 1;
     for (t = 0; t < 4; t += dt) {
@@ -210,7 +212,10 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
   );
   check(b.moved > a.moved, `heavier car pushes it further: ${b.moved.toFixed(2)} m`);
   check(Math.abs(a.share - 1) < 0.03, `momentum kept in the impact (${a.share.toFixed(3)})`);
-  check(d.o.z - 1.48 > -12.1 && d.c.p[2] > d.o.z + 1, 'a car pushed against a wall stops there');
+  check(
+    d.o.z - 1.48 > -12.1 && d.c.position[2] > d.o.z + 1,
+    'a car pushed against a wall stops there',
+  );
 }
 
 {
@@ -231,8 +236,8 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
     run.wait += dt;
     const h = car.heading;
     for (const p of traffic.people) {
-      const x = p.x - car.p[0];
-      const z = p.z - car.p[2];
+      const x = p.x - car.position[0];
+      const z = p.z - car.position[2];
       if (
         p.state !== 'jump' &&
         Math.abs(x * Math.cos(h) + z * Math.sin(h)) < CARS.saloon66.width / 2 &&
@@ -308,7 +313,7 @@ for (const sc of SCENARIOS) {
           }
 
           for (const w of car.wheels) {
-            maxDisp = Math.max(maxDisp, w.disp);
+            maxDisp = Math.max(maxDisp, w.travel);
           }
         }
 

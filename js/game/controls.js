@@ -1,7 +1,7 @@
 // Pedals, steering wheel, gear lever and horn: on the screen, or with the keys. buttons.js has
 // everything else that can be pressed.
 
-import { clamp } from '../driving/vehicle.js';
+import { clamp } from '../numbers.js';
 import * as Sound from '../sound/sound.js';
 import { toast } from './dashboard.js';
 import * as Score from './score.js';

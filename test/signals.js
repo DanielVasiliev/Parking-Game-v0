@@ -55,7 +55,7 @@ check(
 );
 {
   const h = new Habit(home);
-  const car = { p: [1.8, 0, 60], heading: 1.5, speed: 3, steer: 0 };
+  const car = { position: [1.8, 0, 60], heading: 1.5, speed: 3, steer: 0 };
   const go = (n) => {
     for (let i = 0; i < n; i++) {
       h.step(0.02, car);

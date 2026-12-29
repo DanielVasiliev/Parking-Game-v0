@@ -37,8 +37,8 @@ for (const id of ['city65', 'truck64']) {
       const L = CARS[id].length / 2;
       const nose = () => {
         const a = car.heading;
-        const fx = car.p[0] + Math.sin(a) * L;
-        const fz = car.p[2] - Math.cos(a) * L;
+        const fx = car.position[0] + Math.sin(a) * L;
+        const fz = car.position[2] - Math.cos(a) * L;
         const [ax, az] = d.at(0, 0);
         const [bx, bz] = d.at(0, 1);
         return (fx - ax) * (bx - ax) + (fz - az) * (bz - az);
@@ -51,7 +51,7 @@ for (const id of ['city65', 'truck64']) {
         deep = Math.max(deep, nose());
       }
 
-      const from = [car.p[0], car.p[2]];
+      const from = [car.position[0], car.position[2]];
       car.throttle = 0;
       car.brake = 1;
       for (let t = 0; t < 1; t += dt) {
@@ -65,7 +65,7 @@ for (const id of ['city65', 'truck64']) {
         car.step(dt);
       }
 
-      if (Math.hypot(car.p[0] - from[0], car.p[2] - from[1]) < 0.8) {
+      if (Math.hypot(car.position[0] - from[0], car.position[2] - from[1]) < 0.8) {
         stuck.push(d.way + ' ' + d.t + ' ' + lean);
       }
     }

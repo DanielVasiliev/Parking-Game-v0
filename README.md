@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Driving
 - Main game files
 - Folders by subject
 - Unsaved scores ask first
 - One step per line
-- Safety net for a cleanup
 
 <!-- /latest -->
 
@@ -159,7 +159,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | Folder in `js/` | What is in it |
 |---|---|
 | `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the shared top 10 and the map |
-| `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`), what happens after a hit (`crash.js`), loose boxes, how the driver is thrown about |
+| `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street, turn signals, the railcar |
 | `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js`), and the ground and walls as the car feels them (`city.js`) |
