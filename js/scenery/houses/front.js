@@ -198,16 +198,16 @@ class Front {
         this.sheet(
           'trim',
           [
-            place(to, size0, high0),
             place(from, size0, high0),
-            place(from, size1, high1),
+            place(to, size0, high0),
             place(to, size1, high1),
+            place(from, size1, high1),
           ],
           [
-            looks(to, size0, high0),
             looks(from, size0, high0),
-            looks(from, size1, high1 + 0.01),
+            looks(to, size0, high0),
             looks(to, size1, high1 + 0.01),
+            looks(from, size1, high1 + 0.01),
           ],
           color,
         );
