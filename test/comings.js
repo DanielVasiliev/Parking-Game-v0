@@ -3,7 +3,7 @@
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import * as Fronts from '../js/town/house-fronts.js';
+import { listDoors } from '../js/town/doors.js';
 import { Line } from '../js/traffic/line.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -17,7 +17,7 @@ const check = (ok, text) => {
 
 for (const sc of SCENARIOS) {
   const city = makeCity(sc.city, WEATHER.clear);
-  city.doors = Fronts.doors(city)
+  city.doors = listDoors(city)
     .filter((d) => d.kind === 'door')
     .map((d) => ({
       ...d,

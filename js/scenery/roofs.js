@@ -11,19 +11,18 @@ const BACK = 9.4;
 const REAR = 0.32;
 
 // Before anything is built: which fronts are neighbours, what each roof covers, and which fronts
-// belong to one building. Each entry of the list is [wall, from, to, shops, lamp]; a sixth is
-// added: { cuts, mitre, ridge, back, like } (js/town/house-fronts.js already says "like" for a bit of wall
-// that belongs to the house before it).
+// belong to one building. The list is that of js/town/house-fronts.js; every house
+// gets a "roof": { cuts, mitre, ridge, back, court }, and more of them get a "like".
 function plan(city, list, who) {
   const by = new Map();
   const starts = new Map();
   const ends = new Map();
   for (const h of list) {
-    if (!by.has(h[0])) {
-      by.set(h[0], []);
+    if (!by.has(h.wall)) {
+      by.set(h.wall, []);
     }
 
-    by.get(h[0]).push(h);
+    by.get(h.wall).push(h);
   }
 
   for (const e of by.keys()) {
@@ -124,7 +123,7 @@ function plan(city, list, who) {
       (j) => (low ? j !== e : !near.has(j)) && block.get(j.a) === block.get(e.a),
     ); // shacks stand close: there the walls round the corner count too
     row.forEach((h, i) => {
-      const [, s0, s1, own] = h;
+      const { from: s0, to: s1, own } = h;
       const c = [...cuts];
       if (i || !mitre[0]) {
         c.push([-1, 0, s0 - 0.03]);
@@ -173,8 +172,7 @@ function plan(city, list, who) {
         }
       }
 
-      h[5] = {
-        like: h[5]?.like,
+      h.roof = {
         cuts: c,
         mitre: [i ? 0 : mitre[0], i < row.length - 1 ? 0 : mitre[1]],
         ridge,
@@ -186,8 +184,8 @@ function plan(city, list, who) {
 
   // Around a real corner the house is one house: the same height, floors and colour on every side
   // of it.
-  const fixed = (h) => h[3].some((q) => q.kind === 'court' || q.kind === 'site');
-  const head = (h) => (h[5].like ? head(h[5].like) : h);
+  const fixed = (h) => h.own.some((q) => q.kind === 'court' || q.kind === 'site');
+  const head = (h) => (h.like ? head(h.like) : h);
   for (const [e, row] of by) {
     const f = starts.get(e.b);
     if (!f || bend(e, f) < 0.3) {
@@ -209,7 +207,7 @@ function plan(city, list, who) {
     };
 
     if (list.filter((h) => head(h) === B).every(fits)) {
-      B[5].like = A;
+      B.like = A;
     }
   }
 

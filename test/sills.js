@@ -4,7 +4,7 @@
 import { WEATHER } from '../js/driving/cars.js';
 import { WindowLife, durationOf, progressAt } from '../js/people/window-life.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import * as Fronts from '../js/town/house-fronts.js';
+import { listHouses } from '../js/town/house-fronts.js';
 import { Line } from '../js/traffic/line.js';
 
 let failed = 0;
@@ -19,9 +19,9 @@ const KINDS = ['open', 'wash', 'close', 'water'];
 for (const sc of SCENARIOS) {
   const city = makeCity(sc.city, WEATHER.clear);
   const line = new Line(sc.path); // one window for every house front will do here
-  const places = Fronts.plan(city)
-    .filter((h) => h[2] - h[1] > 2)
-    .map(([e, a, b], i) => {
+  const places = listHouses(city)
+    .filter((h) => h.to - h.from > 2)
+    .map(({ wall: e, from: a, to: b }, i) => {
       const s = (a + b) / 2;
       const x = e.a[0] + e.u[0] * s;
       const z = e.a[1] + e.u[1] * s;

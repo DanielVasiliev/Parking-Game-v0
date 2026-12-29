@@ -13,7 +13,8 @@ import {
 } from '../js/town/courtyards.js';
 import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import * as Fronts from '../js/town/house-fronts.js';
+import { listDoors } from '../js/town/doors.js';
+import { groundFloor, listHouses } from '../js/town/house-fronts.js';
 import * as Plan from '../js/town/street-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -238,8 +239,8 @@ const check = (ok, text) => {
     // corners: every bit of wall is built, the row has no gaps, and no door or window is wider than
     // its wall
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
-    const all = Fronts.plan(city);
-    const built = new Set(all.map((h) => h[0]));
+    const all = listHouses(city);
+    const built = new Set(all.map((h) => h.wall));
     const marks = city.def.landmarks;
     const spot = (p) => p.map((v) => v.toFixed(0)).join();
     const atMark = (p) =>
@@ -260,7 +261,9 @@ const check = (ok, text) => {
         !city.walls.some((f) => Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) < 0.02),
     );
     const tight = all.filter((h) =>
-      Fronts.entrances(city, h).ways.some((q) => q && (q.c - q.half < h[1] || q.c + q.half > h[2])),
+      groundFloor(city, h).openings.some(
+        (q) => q && (q.c - q.half < h.from || q.c + q.half > h.to),
+      ),
     );
     check(
       !bare.length && !open.length && !tight.length,
@@ -269,7 +272,7 @@ const check = (ok, text) => {
         ...open,
       ]
         .map((e) => spot(e.b))
-        .concat(tight.map((h) => spot(h[0].a)))
+        .concat(tight.map((h) => spot(h.wall.a)))
         .join(' ')}`,
     );
   }
@@ -307,7 +310,7 @@ const check = (ok, text) => {
     for (const name of ['ponente', 'levante']) {
       const p = Plan.path[name];
       const end = p.at(-1);
-      const todo = [Plan.on(name, 0.1)].map((q) => [Math.round(q.x / S), Math.round(q.z / S)]);
+      const todo = [Plan.placeOn(name, 0.1)].map((q) => [Math.round(q.x / S), Math.round(q.z / S)]);
       const from = todo[0];
       const seen = new Set();
       let far = false;
@@ -355,7 +358,7 @@ const check = (ok, text) => {
     // that stand about
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const all = city.broken;
-    const doors = Fronts.doors(city);
+    const doors = listDoors(city);
     const rise = (x, z) => city.height(x, z) - city.smooth(x, z);
     const apart = Math.min(
       ...all.map((a) =>

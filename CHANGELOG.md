@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 115 · Town code cleanup, part 2
+
+- Nothing looks or drives differently. Everything that is placed in the town (cars, people, benches, stalls, road works, houses and doors) now has a file for its kind, with plain names.
+
 ## 114 · Natural elbow in window
 
 - The driver of the small car now rests the elbow on the edge of the open window, with the hand at ten o'clock on the wheel. Before, the arm floated above the door like a wing.

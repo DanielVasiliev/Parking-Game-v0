@@ -6,7 +6,9 @@
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
 import * as Surface from '../picture/surfaces.js';
-import * as Fronts from '../town/house-fronts.js';
+import { blocksDoor, listDoors } from '../town/doors.js';
+import { groundFloor, NARROW, seedOf } from '../town/house-fronts.js';
+import { styleOf, wealthOf } from '../town/house-styles.js';
 import { HALF_PASSAGE, PASSAGE_HEIGHT } from '../town/courtyards.js';
 import * as CourtView from './courtyards.js';
 import * as Roofs from './roofs.js';
@@ -153,7 +155,7 @@ const mixed = (what, c) => {
 function builder(k) {
   const { city, dark, lit, shops, leaves, doors, wash, sills } = k;
   const cells = new Map();
-  const ins = Fronts.doors(city);
+  const ins = listDoors(city);
   const cellAt = (x, z) => {
     const id = Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
     if (!cells.has(id)) {
@@ -171,8 +173,8 @@ function builder(k) {
 
   // Each house has its own chance, so a change in one never moves the rest of the street. Every
   // part of it ("turn") starts with fresh dice, so a lamp that is on at night never moves a door.
-  const chances = (e, s0) => {
-    const seed = Fronts.seed(e, s0);
+  const chances = (house) => {
+    const seed = seedOf(house);
     const start = (s) => {
       const r = dice(s);
       r();
@@ -194,27 +196,34 @@ function builder(k) {
   };
 
   // What can be told from far away: how high it is, how many floors, what colour.
-  function who([e, s0, s1, own = []], c = chances(e, s0)) {
+  function who(plot, c = chances(plot)) {
+    const { wall: e, from: s0, to: s1, own } = plot;
     const { rnd, pick, col } = c;
     const mid = (s0 + s1) / 2;
     const mx = e.a[0] + e.u[0] * mid;
     const mz = e.a[1] + e.u[1] * mid;
     const y0 = city.ground(mx + e.n[0] * 0.3, mz + e.n[1] * 0.3);
-    const K = Fronts.style(city, e, s0, s1, own);
+    const K = styleOf(city, plot);
     const base = Math.max(
-      K.hut ? 2.35 + rnd() * 0.75 : 3.45 + rnd() * 0.35,
-      own.some((o) => o.kind === 'court') ? 3.75 : K.hut && own.length ? 3.3 : 0,
+      K.isHut ? 2.35 + rnd() * 0.75 : 3.45 + rnd() * 0.35,
+      own.some((o) => o.kind === 'court') ? 3.75 : K.isHut && own.length ? 3.3 : 0,
     );
     const site = own.some((o) => o.kind === 'site');
-    const tall = K.high + rnd() * 0.3;
+    const tall = K.floorHeight + rnd() * 0.3;
     const chance = rnd();
-    const floors = K.hut ? 0 : chance < K.tall[0] ? 1 : chance < K.tall[1] ? 2 : 3;
+    const floors = K.isHut
+      ? 0
+      : chance < K.floorChances[0]
+        ? 1
+        : chance < K.floorChances[1]
+          ? 2
+          : 3;
     const hu = rnd() * 5;
     const hv = rnd() * 5;
     const shade = col(pick(K.plaster || PLASTER), 0.06);
     return {
       seed: c.seed,
-      lot: Fronts.means(city, e, s0, s1).lot,
+      lot: wealthOf(city, plot).luck,
       y0,
       base,
       site,
@@ -228,13 +237,14 @@ function builder(k) {
     };
   }
 
-  function house(e, s0, s1, own = [], lamp = false, plan = {}) {
-    const c = chances(e, s0);
+  function house(plot) {
+    const { wall: e, from: s0, to: s1, own, hasLamp: lamp, roof: plan } = plot;
+    const c = chances(plot);
     const { rnd, pick, col, turn } = c;
-    const me = who([e, s0, s1, own], c);
-    let kin = plan.like;
-    while (kin?.[5].like) {
-      kin = kin[5].like;
+    const me = who(plot, c);
+    let kin = plot.like;
+    while (kin?.like) {
+      kin = kin.like;
     }
 
     if (kin) {
@@ -275,7 +285,7 @@ function builder(k) {
       sk.top = H;
     }
 
-    const hut = K.hut;
+    const hut = K.isHut;
     wall.wear =
       100 +
       Math.round(
@@ -480,9 +490,9 @@ function builder(k) {
     const iron = mixed('metal', new T.Color('#2a2826'));
     const wood = mixed('louver', col(pick(K.shutter || SHUTTER), 0.04));
     const frame = mixed('wood', col(pick(['#d9d0bc', '#cfc4ac', '#6a4c36', '#8a7a62']), 0.05));
-    const banded = rnd() < K.banded;
-    const framed = rnd() < K.framed;
-    const bare = rnd() < K.bare;
+    const banded = rnd() < K.stoneBands;
+    const framed = rnd() < K.framedWindows;
+    const bare = rnd() < K.bareWalls;
     const blocks = rnd() < 0.3;
     const holes = [];
     const yards = [];
@@ -731,9 +741,9 @@ function builder(k) {
       }
     };
 
-    const { cols, step, ways } = Fronts.entrances(city, [e, s0, s1, own]);
+    const { columns: cols, step, openings: ways } = groundFloor(city, plot);
     const ww = 0.88 + rnd() * 0.14;
-    const hood = framed && rnd() < K.hood;
+    const hood = framed && rnd() < K.windowHoods;
     const two = rnd() < 0.5 ? 3 : 4;
     const still = rnd() < 0.3;
     for (let f = 0; f < floors; f++) {
@@ -750,7 +760,7 @@ function builder(k) {
 
       for (let i = 0; i < cols; i++) {
         turn(1 + f * 20 + i);
-        if (w < Fronts.NARROW) {
+        if (w < NARROW) {
           continue;
         }
 
@@ -767,9 +777,9 @@ function builder(k) {
           w > 5 &&
           i === Math.floor(cols / 2) &&
           rnd() < 0.16 + 0.2 * K.rich;
-        const rail = !balcony && !shut && !last && !bare && rnd() < K.rail;
+        const rail = !balcony && !shut && !last && !bare && rnd() < K.windowRailings;
         const long = balcony || rail;
-        const barred = !long && !site && f === 0 && (bare || rnd() < K.bars);
+        const barred = !long && !site && f === 0 && (bare || rnd() < K.windowBars);
         if (long) {
           h.v0 = base + f * tall + 0.12;
         }
@@ -891,7 +901,7 @@ function builder(k) {
               3,
             );
           }
-        } else if (!shut && !long && !barred && wash && rnd() < K.wash) {
+        } else if (!shut && !long && !barred && wash && rnd() < K.washing) {
           const v = h.v0 - 0.2;
           const a = h.a - 0.32;
           const b = h.b + 0.32;
@@ -1598,7 +1608,7 @@ function builder(k) {
 
     if (hut) {
       /* only the sheets */
-    } else if (eaves < K.moulded) {
+    } else if (eaves < K.mouldedEaves) {
       ledge(H - 0.5, H - 0.41, 0.07);
       ledge(H - 0.41, H - 0.27, 0.15);
       ledge(H - 0.27, H - 0.16, 0.26);
@@ -1852,7 +1862,7 @@ function builder(k) {
     // ---------- a climbing plant: stems that wander up and fork, leaves along them, thick at the
     // top and hanging over
     turn(400);
-    if (rnd() < K.climb && !own.length) {
+    if (rnd() < K.climbingPlants && !own.length) {
       const bloom = rnd() < 0.3;
       const out = new T.Vector3(...N);
       const tint = bloom
@@ -1867,7 +1877,7 @@ function builder(k) {
           return (
             Math.abs(d.x - X) < 3 &&
             Math.abs(d.z - Z) < 3 &&
-            Fronts.blocks(d, { x: X + e.n[0] * 0.1, z: Z + e.n[1] * 0.1, hx: 0.5, hz: 0.5 })
+            blocksDoor(d, { x: X + e.n[0] * 0.1, z: Z + e.n[1] * 0.1, hx: 0.5, hz: 0.5 })
           );
         });
       const x = [
@@ -2107,8 +2117,8 @@ function builder(k) {
   }
 
   // One piece of town is finished before the next is begun, so the long lists behind it can go.
-  const cellOf = (e, s0, s1) => {
-    const s = (s0 + s1) / 2;
+  const cellOf = ({ wall: e, from, to }) => {
+    const s = (from + to) / 2;
     return (
       Math.floor((e.a[0] + e.u[0] * s) / CELL) + ',' + Math.floor((e.a[1] + e.u[1] * s) / CELL)
     );
@@ -2120,7 +2130,7 @@ function builder(k) {
     let done = 0;
     const by = new Map();
     for (const h of list) {
-      const id = cellOf(...h);
+      const id = cellOf(h);
       if (!by.has(id)) {
         by.set(id, []);
       }
@@ -2131,9 +2141,8 @@ function builder(k) {
     for (const l of by.values()) {
       for (const h of l) {
         {
-          const r = h[5];
-          r.hip = r.mitre[1] > 0;
-          house(...h);
+          h.roof.hip = h.roof.mitre[1] > 0;
+          house(h);
         }
 
         if (++done % 4 === 0) {

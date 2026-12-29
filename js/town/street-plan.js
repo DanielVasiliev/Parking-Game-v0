@@ -2,10 +2,10 @@
 // they are, and the squares they meet on. Whatever is left between them is houses: tools/blocks.js
 // cuts those out and writes js/town/house-blocks.js. Run it after a change here.
 
-import { beside, lengthOf, partOf, softCurve } from './curves.js';
+import { beside, distancesAlong, lengthOf, partOf, softCurve } from './curves.js';
 
 // Corners where ways meet.
-const J = {
+const junctions = {
   largo: [14, 180],
   bend: [19, 106],
   finanza: [79, 185],
@@ -38,15 +38,15 @@ const J = {
 const ways = {
   corso: {
     via: [
-      J.largo,
+      junctions.largo,
       [46, 190],
-      J.finanza,
+      junctions.finanza,
       [108, 177],
-      J.light,
+      junctions.light,
       [146, 175],
-      J.corner,
+      junctions.corner,
       [210, 177],
-      J.books,
+      junctions.books,
       [268, 174],
     ],
     wide: 10.4,
@@ -54,24 +54,46 @@ const ways = {
     tar: true,
   }, // the only long, fairly straight one
   // follows the old edge of the town up to the church
-  mura: { via: [J.largo, J.yardway, J.bend, [43, 76], [79, 74]], wide: 6.8 },
-  nord: { via: [[116, 68], [127, 48], [147, 32], J.north, J.ridge, [257, 26], J.top], wide: 6.8 },
-  colle: { via: [J.top, J.lane, J.hill, J.east], wide: 6.8 },
-  ferrovia: { via: [J.east, J.line, [341, 211], [350, 247], [334, 287]], wide: 8, walk: 'r' },
-  scalo: { via: [[296, 290], [257, 283], [221, 296], J.dock, J.south], wide: 7.2 },
-  officine: { via: [J.south, [110, 300], [72, 286], [41, 278], J.gate], wide: 7 },
-  porta: { via: [J.gate, J.bow, [22, 199], J.largo], wide: 6.8 },
+  mura: {
+    via: [junctions.largo, junctions.yardway, junctions.bend, [43, 76], [79, 74]],
+    wide: 6.8,
+  },
+  nord: {
+    via: [
+      [116, 68],
+      [127, 48],
+      [147, 32],
+      junctions.north,
+      junctions.ridge,
+      [257, 26],
+      junctions.top,
+    ],
+    wide: 6.8,
+  },
+  colle: { via: [junctions.top, junctions.lane, junctions.hill, junctions.east], wide: 6.8 },
+  ferrovia: {
+    via: [junctions.east, junctions.line, [341, 211], [350, 247], [334, 287]],
+    wide: 8,
+    walk: 'r',
+  },
+  scalo: { via: [[296, 290], [257, 283], [221, 296], junctions.dock, junctions.south], wide: 7.2 },
+  officine: { via: [junctions.south, [110, 300], [72, 286], [41, 278], junctions.gate], wide: 7 },
+  porta: { via: [junctions.gate, junctions.bow, [22, 199], junctions.largo], wide: 6.8 },
   campana: {
-    via: [J.light, [127, 158], [133, 143], [124, 126], [130, 108], [115, 92]],
+    via: [junctions.light, [127, 158], [133, 143], [124, 126], [130, 108], [115, 92]],
     wide: 5.6,
   }, // up to the church, under the arch
-  fontana: { via: [J.corner, [175, 158], [181, 134]], wide: 7 },
-  forno: { via: [[180, 113], [180, 98], J.half, [189, 55], J.north], wide: 6 },
-  vino: { via: [[196, 121], J.well, [254, 125], J.garden, J.hill], wide: 7.8, walk: 'r' },
-  libri: { via: [J.books, [241, 149], [236, 130], J.well], wide: 6.8 },
-  casa: { via: [J.well, [236, 79], [229, 56], J.ridge], wide: 6.8 },
-  orto: { via: [[293, 160], [288, 137], J.garden], wide: 6.6 },
-  est: { via: [[319, 181], [333, 178.4], J.line], wide: 10.4, walk: 'lr' },
+  fontana: { via: [junctions.corner, [175, 158], [181, 134]], wide: 7 },
+  forno: { via: [[180, 113], [180, 98], junctions.half, [189, 55], junctions.north], wide: 6 },
+  vino: {
+    via: [[196, 121], junctions.well, [254, 125], junctions.garden, junctions.hill],
+    wide: 7.8,
+    walk: 'r',
+  },
+  libri: { via: [junctions.books, [241, 149], [236, 130], junctions.well], wide: 6.8 },
+  casa: { via: [junctions.well, [236, 79], [229, 56], junctions.ridge], wide: 6.8 },
+  orto: { via: [[293, 160], [288, 137], junctions.garden], wide: 6.6 },
+  est: { via: [[319, 181], [333, 178.4], junctions.line], wide: 10.4, walk: 'lr' },
   // The main street goes on out of town at both ends and bends away out of sight. Nobody gets
   // that far by car: see "shut" in js/town/town.js.
   ponente: {
@@ -88,7 +110,7 @@ const ways = {
     out: true,
   },
   levante: {
-    via: [J.line, [363, 173.4], [379, 172.4], [391, 177.5], [397.5, 190], [398, 211]],
+    via: [junctions.line, [363, 173.4], [379, 172.4], [391, 177.5], [397.5, 190], [398, 211]],
     wide: 10.4,
     walk: 'lr',
     out: true,
@@ -103,21 +125,30 @@ const ways = {
     wide: 9,
     walk: 'lr',
   },
-  tintori: { via: [[270, 199], [237, 214], [211, 238], J.bridge, J.wool], wide: 6.6 },
-  ponte: { via: [J.corner, [189, 209], J.bridge, [180, 262], [180, 276], J.dock], wide: 7 },
-  fabbri: { via: [J.finanza, J.path, J.smith, [69, 262], [72, 286]], wide: 7 },
+  tintori: {
+    via: [[270, 199], [237, 214], [211, 238], junctions.bridge, junctions.wool],
+    wide: 6.6,
+  },
+  ponte: {
+    via: [junctions.corner, [189, 209], junctions.bridge, [180, 262], [180, 276], junctions.dock],
+    wide: 7,
+  },
+  fabbri: {
+    via: [junctions.finanza, junctions.path, junctions.smith, [69, 262], [72, 286]],
+    wide: 7,
+  },
   sarti: {
-    via: [J.light, [127, 190], J.mill, J.wool, [153, 268], J.south],
+    via: [junctions.light, [127, 190], junctions.mill, junctions.wool, [153, 268], junctions.south],
     wide: 11,
     walk: 'lr',
   },
-  cardatori: { via: [J.smith, [110, 246], J.wool], wide: 6.8 },
-  monte: { via: [[64, 154], [41, 134], J.bend], wide: 5.6 },
+  cardatori: { via: [junctions.smith, [110, 246], junctions.wool], wide: 6.8 },
+  monte: { via: [[64, 154], [41, 134], junctions.bend], wide: 5.6 },
   // for people on foot: a small car fits through, and nobody else drives here
-  vicolo: { via: [[251, 72], [268, 81], [292, 67], J.lane], wide: 3.3, foot: true },
-  gatti: { via: [J.path, [108, 217], J.mill], wide: 3.3, foot: true },
-  corda: { via: [J.bow, [55, 226], J.smith], wide: 3.3, foot: true },
-  panni: { via: [J.half, [205, 88], [236, 79]], wide: 3.3, foot: true },
+  vicolo: { via: [[251, 72], [268, 81], [292, 67], junctions.lane], wide: 3.3, foot: true },
+  gatti: { via: [junctions.path, [108, 217], junctions.mill], wide: 3.3, foot: true },
+  corda: { via: [junctions.bow, [55, 226], junctions.smith], wide: 3.3, foot: true },
+  panni: { via: [junctions.half, [205, 88], [236, 79]], wide: 3.3, foot: true },
   fieno: {
     via: [
       [237, 214],
@@ -250,23 +281,23 @@ const yard = [
 ];
 // Big buildings: the middle of the front, its width, which way it looks and how far its steps
 // come out.
-const lean = (x, z, w, a, step, kind) => ({
+const building = (x, z, width, heading, steps, kind) => ({
   kind,
   x,
   z,
-  w,
-  n: [+Math.sin(a).toFixed(4), +(-Math.cos(a)).toFixed(4)],
-  step,
+  w: width,
+  n: [+Math.sin(heading).toFixed(4), +(-Math.cos(heading)).toFixed(4)],
+  step: steps,
 });
 const landmarks = [
-  lean(94.5, 60.4, 16, Math.PI - 0.162, 1.8, 'church'),
-  lean(71, 147, 19, Math.PI, 1.6, 'office'),
-  { ...lean(88, 147, 15, Math.PI, 1.6, 'bank'), level: [71, 147] },
-  lean(154.2, 196, 18, 0, 1.6, 'theatre'),
+  building(94.5, 60.4, 16, Math.PI - 0.162, 1.8, 'church'),
+  building(71, 147, 19, Math.PI, 1.6, 'office'),
+  { ...building(88, 147, 15, Math.PI, 1.6, 'bank'), level: [71, 147] },
+  building(154.2, 196, 18, 0, 1.6, 'theatre'),
   { kind: 'palazzo', x: -30, z: 144, w: 17, n: [1, 0], step: 1.6 },
   { kind: 'station', x: 314, z: 307, w: 44, n: [0, -1], step: 0.4 },
-  lean(-49.2, 190.1, 18, Math.PI / 2 + 0.065, 2.6, 'convent'),
-  lean(402, 170, 12, -Math.PI / 2 - 0.11, 4.2, 'mostra'),
+  building(-49.2, 190.1, 18, Math.PI / 2 + 0.065, 2.6, 'convent'),
+  building(402, 170, 12, -Math.PI / 2 - 0.11, 4.2, 'mostra'),
 ];
 // Shops: the way or square, how far along it (0 to 1; round the outline for a square), the side
 // for a way, the trade and the width of the front.
@@ -327,6 +358,11 @@ const trades = [
   ['officine', 0.67, 'l', 'spaccio', 4.2],
   ['scalo', 0.365, 'l', 'osteria', 4.8],
 ];
+
+/** The outline of a street of this width along a line. */
+const strip = (line, width) => [...beside(line, -width / 2), ...beside(line, width / 2).reverse()];
+
+/** The middle of every way as a soft line. */
 const path = {};
 for (const k in ways) {
   path[k] = softCurve(ways[k].via);
@@ -344,38 +380,36 @@ const bow = softCurve([
 ]);
 const island = partOf(beside(bow, 6.1), 14.5, lengthOf(bow) - 13);
 
-// A place beside a way: "t" along it from 0 to 1, "off" metres to the right of the middle. Gives
-// x, z and the heading of the way there.
-function on(name, t, off = 0) {
-  const p = path[name];
-  const d = [0];
-  for (let i = 1; i < p.length; i++) {
-    d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
-  }
-
-  const s = t * d.at(-1);
+/**
+ * A place beside a way: "part" of the way along it (0 to 1), "offset" metres to the right of its
+ * middle. Gives x, z, the heading of the way there and its direction u.
+ */
+function placeOn(way, part, offset = 0) {
+  const line = path[way];
+  const distances = distancesAlong(line);
+  const along = part * distances.at(-1);
   let i = 1;
-  while (i < p.length - 1 && d[i] < s) {
+  while (i < line.length - 1 && distances[i] < along) {
     i++;
   }
 
-  const k = (s - d[i - 1]) / (d[i] - d[i - 1]);
-  const [a, b] = p[i - 1];
-  const [c, e] = p[i];
-  const l = Math.hypot(c - a, e - b);
-  const u = [(c - a) / l, (e - b) / l];
+  const share = (along - distances[i - 1]) / (distances[i] - distances[i - 1]);
+  const [x1, z1] = line[i - 1];
+  const [x2, z2] = line[i];
+  const length = Math.hypot(x2 - x1, z2 - z1);
+  const u = [(x2 - x1) / length, (z2 - z1) / length];
   return {
-    x: a + (c - a) * k - u[1] * off,
-    z: b + (e - b) * k + u[0] * off,
+    x: x1 + (x2 - x1) * share - u[1] * offset,
+    z: z1 + (z2 - z1) * share + u[0] * offset,
     heading: Math.atan2(u[0], -u[1]),
     u,
   };
 }
 
 // Cut out of the row of shacks along the southern edge, which is on the left of these streets:
-// shacks set back from the street, yards, and alleys that curl out of sight between the walls,
-// narrower than any car. "s" runs along the street, "o" in from the wall.
-const dents = [
+// shacks set back from the street (with their width and depth), yards, and alleys that curl out of
+// sight between the walls (to the right for 1, to the left for -1), narrower than any car.
+const DENTS = [
   ['officine', 0.06, 'back', 7, 1.7],
   ['officine', 0.135, 'alley', 1],
   ['officine', 0.3, 'yard'],
@@ -393,53 +427,76 @@ const dents = [
   ['scalo', 0.74, 'yard'],
   ['scalo', 0.85, 'alley', -1],
   ['porta', 0.1, 'alley', -1],
-].map(([way, t, kind, a, b], i) => {
-  const c = on(way, t);
-  const w = ways[way].wide / 2;
-  const P = ([s, o]) => [c.x + c.u[0] * s + c.u[1] * (w + o), c.z + c.u[1] * s - c.u[0] * (w + o)];
-  const k = i % 2 ? 1 : -1;
-  let line = null;
-  let shape;
-  if (kind === 'back') {
-    shape = [
-      [-a / 2, -1],
-      [a / 2, -1],
-      [a / 2 - 0.1, b],
-      [-a / 2, b * 0.93],
-    ];
-  } else if (kind === 'yard') {
-    shape = [
+];
+
+// The outlines of those three. Points are [along the street, in from the wall].
+const outlineOf = {
+  back: (width, depth) => [
+    [-width / 2, -1],
+    [width / 2, -1],
+    [width / 2 - 0.1, depth],
+    [-width / 2, depth * 0.93],
+  ],
+  /** "side" is -1 or 1: every other yard is mirrored. */
+  yard: (side) =>
+    [
       [-1.6, -1],
       [1.6, -1],
       [1.6, 1.9],
-      [3.9 * k, 1.9],
-      [3.6 * k, 7.4],
-      [-3.3 * k, 7.9],
-      [-3.5 * k, 2.1],
-      [-1.6 * k, 1.9],
-    ].map(([s, o], j) => (j === 0 || j === 1 ? [s * k, o] : j === 2 ? [1.6 * k, o] : [s, o]));
-  } else {
-    line = softCurve([
+      [3.9, 1.9],
+      [3.6, 7.4],
+      [-3.3, 7.9],
+      [-3.5, 2.1],
+      [-1.6, 1.9],
+    ].map(([along, inwards]) => [along * side, inwards]),
+  alley: (side) => {
+    const middle = softCurve([
       [0, -1],
       [0, 2.4],
-      [0.5 * a, 4.8],
-      [2.4 * a, 6.9],
-      [5.4 * a, 7.9],
-      [9 * a, 7.3],
+      [0.5 * side, 4.8],
+      [2.4 * side, 6.9],
+      [5.4 * side, 7.9],
+      [9 * side, 7.3],
     ]);
-    shape = [...beside(line, -0.575), ...beside(line, 0.575).reverse()];
-  }
+    return strip(middle, 1.15);
+  },
+};
 
+const dents = DENTS.map(([way, part, kind, ...size], i) => {
+  const { x, z, u } = placeOn(way, part);
+  const toWall = ways[way].wide / 2;
+  const at = (along, inwards) => [
+    x + u[0] * along + u[1] * (toWall + inwards),
+    z + u[1] * along - u[0] * (toWall + inwards),
+  ];
+  const outline = kind === 'yard' ? outlineOf.yard(i % 2 ? 1 : -1) : outlineOf[kind](...size);
   return {
     way,
-    t,
+    t: part,
     kind,
-    shape: shape.map(P),
-    mid: P(kind === 'yard' ? [0, 4.8] : [0, 1]),
-    at: (s, o) => P([s, o]),
-    u: c.u,
+    shape: outline.map((point) => at(...point)),
+    mid: kind === 'yard' ? at(0, 4.8) : at(0, 1),
+    at,
+    u,
   };
 });
-export const bounds = [-70, 4, 420, 326];
-export const ring = (p, w) => [...beside(p, -w / 2), ...beside(p, w / 2).reverse()];
-export { J, ways, steps, squares, yard, dents, landmarks, trades, path, bow, island, on };
+
+/** The end of the map: west, north, east, south. */
+const bounds = [-70, 4, 420, 326];
+
+export {
+  bounds,
+  junctions,
+  ways,
+  steps,
+  squares,
+  strip,
+  yard,
+  dents,
+  landmarks,
+  trades,
+  path,
+  bow,
+  island,
+  placeOn,
+};

@@ -3,7 +3,8 @@
 
 import { WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import * as Fronts from '../js/town/house-fronts.js';
+import { blocksDoor, listDoors, LOOSE } from '../js/town/doors.js';
+import { groundFloor, listHouses } from '../js/town/house-fronts.js';
 
 let bad = 0;
 const check = (ok, text) => {
@@ -18,10 +19,10 @@ const say = (o, d) => `${o.kind} at ${o.x.toFixed(1)}, ${o.z.toFixed(1)} before 
 const all = {};
 for (const w of Object.keys(WEATHER)) {
   const city = makeCity(SCENARIOS[0].city, WEATHER[w]);
-  const doors = Fronts.doors(city);
+  const doors = listDoors(city);
   const list = city.obstacles.filter((o) => !['wall', 'scaffold'].includes(o.kind));
   all[w] = JSON.stringify(doors.map((d) => [d.kind, d.x, d.z])); // people walk in under a scaffold
-  const wrong = list.flatMap((o) => doors.filter((d) => Fronts.blocks(d, o)).map((d) => say(o, d)));
+  const wrong = list.flatMap((o) => doors.filter((d) => blocksDoor(d, o)).map((d) => say(o, d)));
   check(
     !wrong.length,
     `${w}: ${doors.length} doors, ${list.length} things in the street, ${wrong.length} in the way ${wrong.slice(0, 6).join('; ')}`,
@@ -33,17 +34,17 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   // what was moved still stands clear of houses and of the other things
   const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
   const loose = city.obstacles.filter(
-    (o) => Fronts.LOOSE.has(o.kind) && o.kind !== 'table' && o.kind !== 'chair',
+    (o) => LOOSE.has(o.kind) && o.kind !== 'table' && o.kind !== 'chair',
   );
   const sunk = loose.filter((o) => city.inside(o.x, o.z));
   check(
     !sunk.length,
     `${loose.length} loose things, none inside a wall ${sunk.map((o) => o.kind).join(' ')}`,
   );
-  const houses = Fronts.plan(city);
+  const houses = listHouses(city);
   const none = houses.filter((h) => {
-    const { ways } = Fronts.entrances(city, h);
-    return h[2] - h[1] > 4 && !h[3].length && !ways.some((q) => q && q.kind !== 'window');
+    const { openings } = groundFloor(city, h);
+    return h.to - h.from > 4 && !h.own.length && !openings.some((q) => q && q.kind !== 'window');
   });
   check(
     none.length < houses.length * 0.02,
