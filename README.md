@@ -2,7 +2,8 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-Built with Claude Opus 5.6, 819 million tokens so far (December 29, 2026).
+Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 4 agents
+working on the game in parallel. 854 million tokens so far.
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
@@ -10,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- How the game was built
 - Round traffic signs
 - 1960s traffic lights
 - Steady view from inside
 - Token count updated
-- Natural arms at the wheel
 
 <!-- /latest -->
 
@@ -186,7 +187,7 @@ The start screen shows how many commits the game has had. GitHub Pages counts th
 Each version has a section in `CHANGELOG.md`, and `sh tools/release.sh check` says whether the one you are about to commit has it.
 Once the change is on `main`, GitHub makes the release, and the badge at the top of this page comes with it: `tools/version.sh` draws it.
 
-The model and tokens under the badge are written by hand, with the date they were counted. The number adds up all the Claude
+The lines under the badge about how the game was built are written by hand, with the date of the last count. The number adds up all the Claude
 conversations behind the game: text read, text written, and the earlier text that is read again at every step, which is most of it.
 
 ## Package it
