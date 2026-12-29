@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 94 · Hands on the wheel
+
+- From the driver's seat, both hands now really close round the steering wheel of the Fiat and the handlebars of the pickup, driving straight and in bends.
+- With the elbow in the open window, the left hand holds the wheel from the side instead of lying above it.
+- The horn and the gear stick get a proper grip too.
+
 ## 93 · Driving
 
 - The code for how a car drives and what happens in a crash uses plain names, short functions and comments that say why.

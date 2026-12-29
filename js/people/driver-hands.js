@@ -1,5 +1,5 @@
-// The two shapes a gripping hand cannot take, for the driver's gestures: the open palm and the
-// fingertips together.
+// The hands of the player's driver: closed round the wheel or a handlebar, and for gestures the
+// open palm and the fingertips together. wheel-grip.js says where a closed hand goes.
 
 import * as Surface from '../picture/surfaces.js';
 
@@ -68,23 +68,87 @@ const X = [-0.0288, -0.0096, 0.0092, 0.0268];
 const LONG = [0.072, 0.08, 0.074, 0.058];
 const made = {};
 
-function shape(kind) {
-  if (made[kind]) {
-    return made[kind];
+/** Fingers and thumb round a bar with this radius that lies across the palm. */
+function closeFingers(o, radius) {
+  const middle = [0.086, -0.015 - radius]; // of the bar, [y, z]
+  const curl = radius + 0.0098; // from its middle to that of a finger
+  X.forEach((x, i) => {
+    // Longer fingers go further round. Angles in degrees: 0 is the back of the hand, 90 the
+    // fingertips' way.
+    const far = Math.min(215, (LONG[i] / curl) * (180 / Math.PI) + 28);
+    const round = (part) => {
+      const angle = ((30 + (far - 30) * part) * Math.PI) / 180;
+      return [
+        x * (1 - 0.06 * part),
+        middle[0] + Math.sin(angle) * curl,
+        middle[1] + Math.cos(angle) * curl,
+      ];
+    };
+
+    limb(
+      o,
+      [
+        [x * 0.96, 0.05, 0.003],
+        [x, 0.072, 0.0035],
+        round(0),
+        round(0.25),
+        round(0.5),
+        round(0.75),
+        round(1),
+      ],
+      [0.0105, 0.0122, 0.0112, 0.0108, 0.0101, 0.0094, 0.0082],
+      1,
+      12,
+      24,
+      [0.17, 0.5, 0.8],
+    );
+  });
+  const thumbCurl = radius + 0.0112;
+  const beside = (x, angle) => [
+    x,
+    middle[0] - Math.cos(angle) * thumbCurl,
+    middle[1] - Math.sin(angle) * thumbCurl,
+  ];
+  limb(
+    o,
+    [[-0.02, 0.026, -0.009], [-0.034, 0.046, -0.017], beside(-0.043, 0.3), beside(-0.055, 1)],
+    [0.0145, 0.0136, 0.0122, 0.009],
+    1,
+    12,
+    16,
+    [0.45, 0.75],
+  );
+}
+
+/** "radius" is that of the bar in a closed hand ("grip"). */
+function shape(kind, radius = 0) {
+  const key = `${kind}${radius}`;
+  if (made[key]) {
+    return made[key];
   }
 
   const o = { p: [], i: [], c: [] };
   const nail = [1.12, 1.08, 1.06];
   limb(
     o,
-    [
-      [0, -0.022, 0],
-      [0, 0.012, 0],
-      [-0.001, 0.05, 0.001],
-      [0, 0.078, 0],
-      [0, 0.092, -0.002],
-    ],
-    [0.0255, 0.029, 0.0385, 0.0405, 0.034],
+    kind === 'grip'
+      ? [
+          [0, -0.022, 0],
+          [0, 0.012, 0],
+          [-0.001, 0.045, 0.001],
+          [0, 0.066, 0.001],
+          [0, 0.075, 0],
+        ]
+      : [
+          [0, -0.022, 0],
+          [0, 0.012, 0],
+          [-0.001, 0.05, 0.001],
+          [0, 0.078, 0],
+          [0, 0.092, -0.002],
+        ],
+    kind === 'grip'
+      ? [0.0255, 0.029, 0.0375, 0.0385, 0.031]
+      : [0.0255, 0.029, 0.0385, 0.0405, 0.034],
     0.42,
     18,
   );
@@ -98,7 +162,21 @@ function shape(kind) {
     [0.012, 0.0165, 0.009],
     0.8,
   ); // the ball of the thumb
-  if (kind === 'purse') {
+  if (kind === 'grip') {
+    // round where the wrist bends
+    limb(
+      o,
+      [
+        [0, 0.012, 0],
+        [0, -0.004, 0],
+        [0, -0.02, 0],
+      ],
+      [0.029, 0.0275, 0.0257],
+      0.42,
+      18,
+    );
+    closeFingers(o, radius);
+  } else if (kind === 'purse') {
     const tip = [-0.002, 0.15, -0.036];
     X.forEach((x, i) => {
       const low = i === 3 ? 0.011 : i === 0 ? 0.003 : 0;
@@ -196,12 +274,12 @@ function shape(kind) {
   g.setAttribute('color', new T.Float32BufferAttribute(o.c, 3));
   g.setIndex(o.i);
   g.computeVertexNormals();
-  return (made[kind] = g);
+  return (made[key] = g);
 }
 
-// Both shapes for one side in the colour of the skin; set() places the wrist, the way the fingers
-// point and where the palm looks.
-function make(side, colour) {
+// All shapes for one side in the colour of the skin; set() places the wrist, the way the fingers
+// point and where the palm looks. "radius" is that of the bar the hand holds.
+function make(side, colour, radius) {
   const g = new T.Group();
   const m = Surface.shade(
     new T.MeshStandardMaterial({
@@ -217,9 +295,8 @@ function make(side, colour) {
   const y = new T.Vector3();
   const z = new T.Vector3();
   g.matrixAutoUpdate = false;
-  g.visible = false;
-  for (const k of ['purse', 'wave']) {
-    const h = (all[k] = new T.Mesh(shape(k), m));
+  for (const k of ['purse', 'wave', 'grip']) {
+    const h = (all[k] = new T.Mesh(shape(k, k === 'grip' ? radius : 0), m));
     h.userData.shared = true;
     h.castShadow = true;
     g.add(h);
