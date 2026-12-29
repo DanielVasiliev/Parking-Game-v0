@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 # These two also measure speed, so nothing else runs meanwhile.
 timed="town market"
-tests="imports drive recorded-drives crash jolt traffic people:1 people:2 bests horn signals toasts rally
+tests="imports drive recorded-drives crash jolt traffic people:1 people:2 bests horn making-room signals toasts rally
   motor station bells gesture scooter signs cargo doors props alleys comings sills voices ambience"
 results=$(mktemp -d)
 export results

@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 257 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 263 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (105 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (111 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -15,7 +15,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 7. [The player's car](#7-the-players-car) (12)
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
 9. [The player's driver](#9-the-players-driver) (7)
-10. [Horn](#10-horn) (4)
+10. [Horn](#10-horn) (6)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (18)
@@ -165,6 +165,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **10.2 People hurry.** Whoever is walking in front of the car speeds up. **Test:** `horn`
 - **10.3 People get upset.** Up to three nearby people stop, face the car and complain with hands and words, then calm down. **Test:** `horn`
 - **10.4 Drivers answer.** Other drivers honk back or shout. **Test:** `horn`
+- **10.5 People make room.** Whoever is honked at turns their head to the car, or the body first when facing away, leans back and backs off towards the wall. **Test:** `making-room`
+- **10.6 People cower.** When the car then comes dangerously close, they duck with a leg up and their arms over their head, press flat against the wall with the face turned away, or clutch their chest. **Test:** `making-room`
 
 ## 11. Crashes and loose things
 
