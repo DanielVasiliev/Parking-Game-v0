@@ -22,7 +22,7 @@ marks = {
     for f in sorted((site / d).rglob("*"))
     if f.is_file() and f.suffix != ".md"
 }
-marks = {path: mark(path) for path in marks}
+marks = {path: mark(path) for path in ["CHANGELOG.md", *marks]}
 (site / "version.txt").write_text(f"{version}\n")
 (site / "js/version.js").write_text(f"""window.VERSION = {version};
 (() => {{

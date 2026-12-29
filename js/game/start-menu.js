@@ -6,6 +6,7 @@ import * as Crash from '../driving/crash.js';
 import * as Sound from '../sound/sound.js';
 import * as City from '../town/city.js';
 import { rebuild } from './build-town.js';
+import { showChangelog } from './changelog.js';
 import { hideToast } from './dashboard.js';
 import * as FrameCounter from './frame-counter.js';
 import { LEVELS, chooseLevel } from './graphics.js';
@@ -89,6 +90,7 @@ function showMenu() {
       <div class="top-line">
         <b>Parking game</b>
         ${Leaderboard.on(scenario.id) ? `<button data-do="top">${CUP}Top 10</button>` : ''}
+        <button data-do="changelog">Changelog</button>
         <button data-do="settings" aria-label="Settings">${SLIDERS}<span>Settings</span></button>
       </div>
       ${carsHtml()}
@@ -120,6 +122,15 @@ function showSettings() {
     </div>`;
 }
 
+function showNews() {
+  card.innerHTML = `
+    <div class="settings">
+      <div class="title"><h1>Changelog</h1><button data-do="done">Done</button></div>
+      <div class="changes" tabindex="0"></div>
+    </div>`;
+  showChangelog(card.querySelector('.changes'));
+}
+
 function choose(setting, value) {
   if (setting === 'fpsCounter') {
     settings.fpsCounter = value;
@@ -141,4 +152,4 @@ function choose(setting, value) {
   rebuild();
 }
 
-export { choose, showMenu, showSettings };
+export { choose, showMenu, showNews, showSettings };

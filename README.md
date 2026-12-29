@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Changelog in the game
 - Match is now Multiplayer
 - New start screen
 - Up to 5 agents at once
 - How the game was built
-- Round traffic signs
 
 <!-- /latest -->
 

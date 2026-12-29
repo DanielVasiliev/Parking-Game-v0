@@ -55,6 +55,19 @@ async function testFrameCounter(page) {
   check(await becomes(page, reading), 'and shows a number');
 }
 
+async function testChangelog(page) {
+  const versions = () => document.querySelectorAll('.changes section').length;
+  await page.click('[data-do="changelog"]');
+  check(
+    await becomes(page, () => document.querySelectorAll('.changes li').length > 10),
+    'the changelog opens in the game',
+  );
+  const atFirst = await page.evaluate(versions);
+  await page.click('.changes button');
+  check((await page.evaluate(versions)) > atFirst + 100, 'and shows the older versions too');
+  await page.click('[data-do="done"]');
+}
+
 async function testDriving(page) {
   await page.click('.go');
   check(await becomes(page, () => window.game.mode === 'drive'), 'the start button starts a run');
@@ -165,6 +178,7 @@ async function main() {
     prepare: chooseLowGraphics,
   });
   await testFrameCounter(page);
+  await testChangelog(page);
   await testDriving(page);
   await testButtons(page);
   await testParking(page);

@@ -11,7 +11,7 @@ import { fromText, toText } from './recording.js';
 import { watch } from './replay.js';
 import * as Score from './score.js';
 import { saveSettings, settings } from './settings.js';
-import { choose, showMenu, showSettings } from './start-menu.js';
+import { choose, showMenu, showNews, showSettings } from './start-menu.js';
 import { game } from './state.js';
 
 const $ = (id) => document.getElementById(id);
@@ -128,6 +128,8 @@ card.addEventListener('click', (event) => {
       showMenu();
       rebuild();
     });
+  } else if (action === 'changelog') {
+    showNews();
   } else if (action === 'settings') {
     showSettings();
   } else if (action === 'done') {
