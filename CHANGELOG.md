@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 160 · Second evolution video
+
+- `docs/evolution-2.mp4` is a new film of 55 seconds. The camera circles the car while it grows from a flat drawing seen from above to the car of today, dents included.
+- After that it shows the town: women at the windows, people who take fright, shops, a pothole that splashes, broken curbs, leaves and newspapers in the wind, the parking officer, landmarks, the top 10, traffic lights, street lamps and a multiplayer match.
+- The first film, `docs/evolution.mp4`, stays. Nothing in the game itself changes.
+
 ## 159 · Worn road markings
 
 - Every marking on the roads was checked. The two stop lines on the main street are now where cars really stop: one was in the middle of the junction, the other 11 metres too early. Middle lines end before side streets, turn solid before the lights, and also run along the eastern part of the main street. One zebra crossing moved, because it ended in a side street.
