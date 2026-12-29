@@ -264,7 +264,6 @@ const newRun = () => ({
   isLightGreen: null, // what the light at the start shows after that
   redLight: false, // drove off before that
   launched: false, // has touched the pedal
-  scared: 0, // people who had to jump away or were hit
   struck: 0, // people who were hit
   hits: [], // walls and things, { speed, t, ... }
   lost: false, // a box fell off

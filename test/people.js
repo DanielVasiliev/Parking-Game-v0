@@ -214,7 +214,6 @@ const check = (ok, text) => {
 
   if (only !== '1') {
     const sc = SCENARIOS[0];
-    let leapt = 0;
     let struck = 0;
     let stuck = 0;
     for (let k = 1; k < 9; k++) {
@@ -232,7 +231,6 @@ const check = (ok, text) => {
         r.wait += dt;
       }
 
-      leapt += traffic.scared - traffic.struck;
       struck += traffic.struck;
       stuck += traffic.people.filter((p) => p.doll && p.doll.t > 12).length;
       city.loose.free();
@@ -240,7 +238,7 @@ const check = (ok, text) => {
 
     check(
       struck < 4 && !stuck,
-      `running the red light 8 times: ${leapt} leapt clear, ${struck} were knocked over, ${stuck} did not get up`,
+      `running the red light 8 times: ${struck} were knocked over, ${stuck} did not get up`,
     );
   }
 

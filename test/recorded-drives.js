@@ -64,7 +64,7 @@ function drive(scenarioId, carId, weatherId) {
   }
 
   run.finished = parked;
-  run.scared = traffic.scared;
+  run.struck = traffic.struck;
   run.hits = car.hits;
   samples.push(sample(car, traffic));
   const { total, parts, notes } = score(run, car, scenario);

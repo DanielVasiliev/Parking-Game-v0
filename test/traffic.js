@@ -36,7 +36,7 @@ const check = (ok, text) => {
   {
     // one person on the road, the car keeps its speed: how many get away, and how
     const go = (face, kmh, wk, times = 12) => {
-      const n = { calm: 0, leapt: 0, hit: 0 };
+      const n = { safe: 0, hit: 0 };
       for (let k = 1; k <= times; k++) {
         const { city, traffic } = fresh(k * k * 613 + k * 97, wk);
         for (const q of city.obstacles) {
@@ -62,22 +62,22 @@ const check = (ok, text) => {
           traffic.step(dt, car, { go: true, wait: 9, green: 5, time: 20 });
         }
 
-        n[p.struck ? 'hit' : p.scared ? 'leapt' : 'calm']++;
+        n[p.struck ? 'hit' : 'safe']++;
         city.loose.free();
       }
 
       return n;
     };
 
-    const say = (n) => `${n.calm} step aside, ${n.leapt} leap clear, ${n.hit} are hit`;
+    const say = (n) => `${n.safe} get out of the way, ${n.hit} are hit`;
     const f = go(Math.PI, 20);
     const f2 = go(Math.PI, 40);
     const b = go(0, 20, 'clear', 24);
     const b2 = go(0, 40);
-    check(f.hit === 0 && f.calm > 6, `facing the car at 20 km/h: ${say(f)}`);
+    check(!f.hit, `facing the car at 20 km/h: ${say(f)}`);
     check(f2.hit < 4, `facing the car at 40 km/h: ${say(f2)}`);
-    check(b.hit > f.hit && b.hit < 22, `back turned at 20 km/h: ${say(b)}`);
-    check(b2.hit > 6, `back turned at 40 km/h: ${say(b2)}`);
+    check(b.hit === 24, `back turned at 20 km/h: ${say(b)}`);
+    check(b2.hit === 12, `back turned at 40 km/h: ${say(b2)}`);
   }
 
   const only = process.argv[2];

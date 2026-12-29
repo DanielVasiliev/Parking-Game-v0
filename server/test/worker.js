@@ -243,7 +243,7 @@ try {
         sc.limit - 1,
       ]) {
         const g = Score.score(
-          { finished: true, hits: [], rough: 0, walkTime: 0, scared: 0, time },
+          { finished: true, hits: [], rough: 0, walkTime: 0, struck: 0, time },
           car,
           sc,
         );

@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 105 · People back away from the car
+
+- The closer the car gets, the more people back off towards the wall, until they stand flat against it. No honking needed.
+- When the car is about to hit them, they turn sideways and curl up, spread their arms along the wall, or lean back with both hands on their chest. One in ten grabs their chest and falls flat on their back, then gets up slowly.
+- Somebody with their back to the car doesn't see it coming. A honk makes them turn round.
+- Nobody jumps out of the way any more. Only hitting somebody costs points (20), frightening them does not.
+
 ## 104 · Driver stays in the seat
 
 - In the small car, the driver's back no longer shows through the back of the seat. Both front seats stand 10 cm further back, so it stays hidden in crashes too.
