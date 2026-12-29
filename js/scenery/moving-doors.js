@@ -1,97 +1,32 @@
 // The doors that open when somebody goes in or out. A shop has a glazed leaf on a hinge. A house
-// door opens inwards and is a flat piece in the doorway: its shader works out for every point what
-// one would see through it, the leaf on its hinge as far as it has swung, and the dark hall behind.
+// door opens inwards and is a flat piece in the doorway, see doorway-view.js.
+//
+// The people decide when a door is wanted open, see js/people/doing.js. How it swings is only
+// picture: slowly enough that one sees the hand push it, and always open before they are through.
 
-import { ease } from '../numbers.js';
+import { clamp, ease } from '../numbers.js';
+import { doorwayMaterial, insideDoorway } from './doorway-view.js';
 
 const T = THREE;
-const WIDE_OPEN = 1.45; // radians
-const BEHIND_WALL = 0.085; // metres from the front of the wall to the doorway
+const WIDE_OPEN = 1.45; // radians, also in doorway-view.js
+const TIME_TO_OPEN = 0.95; // seconds; people need 1.3 from the first push to the threshold
+const TIME_TO_SHUT = 0.9;
+const HANDLE_HEIGHT = 1.05; // metres above the floor
+const HANDLE_TO_EDGE = 0.09;
+const SHOP_LEAF = 0.86; // metres wide
 
-const DOORWAY = `
-  uniform vec3 uTint, uIn, uAlong;
-  uniform float uOpen;
-  uniform vec2 uSize;
-  varying vec3 vAt;
-  varying vec2 vLeaf;
-  vec3 doorway(out float lit) {
-    vec3 ray = vAt - cameraPosition;
-    vec2 d = vec2(dot(ray, uAlong), max(.02, dot(ray, uIn)));
-    float turn = uOpen * 1.45, c = cos(turn), s = sin(turn),
-        u = (uSize.x - vLeaf.x) / max(.001, c + s * d.x / d.y), deep = u * s,
-        y = vLeaf.y + ray.y * deep / d.y;
-    if (u >= 0. && u <= uSize.x && y > 0. && y < uSize.y) {
-      // the leaf, with three sunk panels
-      vec2 p = vec2(abs(u / uSize.x - .5) * 2., fract(y / uSize.y * 3.));
-      float edge = max(p.x - .68, abs(p.y - .5) * 2. - .78),
-          line = smoothstep(-.02, .03, edge) - smoothstep(.05, .1, edge);
-      lit = mix(.62, .26, smoothstep(0., .5, uOpen)) * (1. - .45 * line)
-          * (.86 + .14 * sin(u * 190. + sin(y * 7.) * 2.) * sin(u * 83.));
-      return uTint;
-    }
-    float floor_ = -vLeaf.y / min(-.001, ray.y) * d.y;
-    lit = ray.y < 0. && floor_ < 1.6 ? .16 * (1. - floor_ / 1.6) : .012;
-    return vec3(.5, .42, .33);
-    // a bit of floor, then darkness
-  }
-`;
+const isShopDoor = ({ door, type }) => type === 'shop' || !!door?.isShop;
 
-/** "door" says how large it is and where, see js/town/doors.js; "normal" points into the street. */
-function doorwayMaterial(door, normal) {
-  const { h, tint, u, w } = door;
-  const color = tint ? new T.Color(tint.r, tint.g, tint.b) : new T.Color('#4a3324');
-  const uniforms = {
-    uTint: { value: color },
-    uIn: { value: new T.Vector3(-normal[0], 0, -normal[1]) },
-    uAlong: { value: new T.Vector3(u[0], 0, u[1]) },
-    uOpen: { value: 0 },
-    uSize: { value: new T.Vector2(w - 0.03, h - 0.06) },
-  };
-  const material = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `
-          #include <common>
-          varying vec3 vAt;
-          varying vec2 vLeaf;
-          uniform vec2 uSize;
-        `,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `
-          #include <begin_vertex>
-          vLeaf = position.xy * uSize;
-          vAt = (modelMatrix * vec4(position, 1.)).xyz;
-        `,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + DOORWAY)
-      .replace(
-        '#include <color_fragment>',
-        `
-          float lit_;
-          diffuseColor.rgb = doorway(lit_) * lit_;
-        `,
-      );
-  };
-
-  material.customProgramCacheKey = () => 'doorway';
-  material.userData.u = uniforms;
-  return material;
-}
-
-/** All doors of a town that move. A place ("open" from 0 to 1) is one of js/people/errands.js. */
+/** All doors of a town that move. A place is one of js/people/places.js, "wanted" open or not. */
 class MovingDoors {
   /** "shopLeaves" are { x, z, hinge, way }, "homes" the house doors somebody may use. */
   constructor(root, shopLeaves, homes) {
     this.root = root;
     this.shopLeaves = shopLeaves;
     this.homes = homes;
-    this.doorways = new Map(); // by place, made when a door first opens
+    this.sampleView = null; // of a door that is never used, to prepare shaders with
+    this.doorways = new Map(); // by where it is, made when a door first opens
+    this.swings = new Map(); // by place, how far each door is open that is not shut, 0 to 1
     const house = homes.find((home) => !home.isShop);
     if (house) {
       this.prepareShader(house);
@@ -103,55 +38,114 @@ class MovingDoors {
     const hidden = new T.Mesh(new T.PlaneGeometry(1, 1), doorwayMaterial(home, home.n));
     hidden.visible = false;
     this.root.add(hidden);
+    this.sampleView = this.viewInto(hidden);
   }
 
-  update(places) {
+  update(places, dt) {
     for (const place of places) {
-      if (place.open === undefined) {
+      const swing = this.swings.get(place) || 0;
+      if (!swing && !place.wanted) {
         continue;
       }
 
-      if (place.type === 'shop' || place.door?.isShop) {
-        this.turnShopDoor(place);
+      const next = clamp(swing + (place.wanted ? dt / TIME_TO_OPEN : -dt / TIME_TO_SHUT), 0, 1);
+      if (next) {
+        this.swings.set(place, next);
       } else {
-        this.showDoorway(place);
+        this.swings.delete(place);
+      }
+
+      if (isShopDoor(place)) {
+        this.turnShopDoor(place, ease(next));
+      } else {
+        this.showDoorway(place, ease(next));
       }
     }
   }
 
-  turnShopDoor(place) {
+  /** How far a door is open, from 0 to 1. */
+  swingOf(place) {
+    return ease(this.swings.get(place) || 0);
+  }
+
+  /**
+   * Where its handle is in the world, or null for a door that does not move. "side" is 1 for the
+   * handle on the street side and -1 for the one inside.
+   */
+  handleOf(place, side) {
+    const { door, floor, n } = place;
+    const isShop = isShopDoor(place);
+    if (!isShop && !door) {
+      return null;
+    }
+
+    // from the edge to the hinge, for a shop to the right of who looks at it from the street
+    const toHinge = isShop ? [n[1], -n[0]] : door.u;
+    const width = isShop ? SHOP_LEAF : door.w;
+    const hinge = isShop
+      ? [place.x + toHinge[0] * 0.43, place.z + toHinge[1] * 0.43]
+      : [door.edge[0] + toHinge[0] * width, door.edge[1] + toHinge[1] * width];
+    const turn = WIDE_OPEN * this.swingOf(place);
+    const across = (width - HANDLE_TO_EDGE) * Math.cos(turn) + 0.05 * side * Math.sin(turn);
+    const inwards = (width - HANDLE_TO_EDGE) * Math.sin(turn) - 0.05 * side * Math.cos(turn);
+    const behindWall = isShop ? 0.03 : door.behindWall;
+    return [
+      hinge[0] - toHinge[0] * across - n[0] * (inwards + behindWall),
+      floor + HANDLE_HEIGHT,
+      hinge[1] - toHinge[1] * across - n[1] * (inwards + behindWall),
+    ];
+  }
+
+  turnShopDoor(place, open) {
     place.leaf ??=
       this.shopLeaves.find((leaf) => Math.hypot(leaf.x - place.x, leaf.z - place.z) < 0.6) || null;
     if (place.leaf) {
-      place.leaf.hinge.rotation.y = place.leaf.way * WIDE_OPEN * place.open;
+      place.leaf.hinge.rotation.y = place.leaf.way * WIDE_OPEN * open;
     }
   }
 
-  showDoorway(place) {
+  showDoorway(place, open) {
     const id = place.x + ',' + place.z;
     let doorway = this.doorways.get(id);
     if (!doorway) {
-      if (!place.open) {
-        return;
-      }
-
       doorway = this.makeDoorway(place);
       this.doorways.set(id, doorway);
     }
 
-    doorway.visible = place.open > 0.004;
-    doorway.material.userData.u.uOpen.value = ease(place.open);
+    doorway.visible = open > 0.001;
+    doorway.material.userData.u.uOpen.value = open;
+  }
+
+  /**
+   * For somebody inside a house door: a function that turns their materials into ones that can be
+   * seen through the open door. Null if they need none.
+   */
+  viewThrough(place) {
+    const doorway = this.doorways.get(place.x + ',' + place.z);
+    if (!doorway?.visible) {
+      return null;
+    }
+
+    doorway.userData.view ??= this.viewInto(doorway);
+    return doorway.userData.view;
+  }
+
+  viewInto(doorway) {
+    const views = new Map(); // by material
+    return (material) => {
+      if (!views.has(material)) {
+        views.set(material, insideDoorway(material, doorway.material.userData.u));
+      }
+
+      return views.get(material);
+    };
   }
 
   makeDoorway({ door, n: [normalX, normalZ] }) {
     const shape = new T.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
     const doorway = new T.Mesh(shape, doorwayMaterial(door, [normalX, normalZ]));
     doorway.receiveShadow = true;
-    doorway.position.set(
-      door.mid[0] - normalX * BEHIND_WALL,
-      door.y,
-      door.mid[1] - normalZ * BEHIND_WALL,
-    );
+    doorway.position.copy(doorway.material.userData.u.uEdge.value);
     doorway.rotation.y = Math.atan2(-door.u[1], door.u[0]);
     doorway.scale.set(door.w - 0.03, door.h - 0.06, 1);
     this.root.add(doorway);
@@ -159,6 +153,7 @@ class MovingDoors {
   }
 
   closeAll() {
+    this.swings.clear();
     for (const leaf of this.shopLeaves) {
       leaf.hinge.rotation.y = 0;
     }

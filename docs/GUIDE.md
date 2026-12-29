@@ -64,6 +64,7 @@ changes how a drive goes.
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
+| change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |
 | change how other drivers behave | `js/traffic/rider.js`; for the horn `js/traffic/horns.js` |
 | make something louder or quieter | the file of that sound in `js/sound/`; for the city in the background `LOUDNESS` in `ambience.js` |
 | make paint and chrome more or less shiny | `GLOSS` in `js/picture/gloss.js` |

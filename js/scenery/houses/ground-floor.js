@@ -40,7 +40,8 @@ function addHutOpening(house, { c: along, kind }) {
   });
   front.lineOpening(opening, 0.1, 'trim', shaded(plaster, 0.6));
   if (isDoor) {
-    announceDoor(house, { along, color, half, height: 1.92, isArch: false, street });
+    const leaf = { opensAt: along + half, hingeAt: along - half, behindWall: 0.012 };
+    announceDoor(house, { along, color, half, height: 1.92, street, isPlanked: true, ...leaf });
     addHutDoor(house, opening, street, color);
   } else {
     addHutWindow(house, opening);

@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 126 · People open and shut doors
+
+- In the poor quarter in the south, people walked straight through shut doors. All 142 doors there now open and shut.
+- Everywhere, people put a hand on the handle and push the door open. It swings in about a second instead of flying open by itself. On the way out they reach back and pull it shut.
+- You see people walk on into the dark hall behind a house door. Before, they were cut off at the doorstep.
+- Where people go and when is the same as before, so the top 10, your best runs and all replays stay.
+
 ## 125 · Two coffee shops
 
 - On the last bend before the church there are two new shops side by side. **Romazza** roasts coffee: rose red bags piled up in the window, open sacks of beans, and a lever machine on the counter.

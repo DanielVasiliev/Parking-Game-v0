@@ -55,6 +55,7 @@ class Figure {
     this.places = null; // where the joints are in that pose
     this.lift = 0; // metres, see liftToGround
     this.belongings = {}; // by name, see carry
+    this.view = null; // see seeThrough
     this.bones = joints.map(() => {
       const bone = new T.Bone();
       bone.matrixAutoUpdate = false;
@@ -97,6 +98,20 @@ class Figure {
     const names = things.map(({ name }) => name);
     for (const [name, mesh] of Object.entries(this.belongings)) {
       mesh.visible = names.includes(name);
+    }
+  }
+
+  /** Seen through a doorway or not: "view" gives the material to use instead, or is null. */
+  seeThrough(view) {
+    if (!view && !this.view) {
+      return;
+    }
+
+    this.view = view;
+    for (const mesh of [...this.levels, ...Object.values(this.belongings)]) {
+      mesh.userData.ownMaterial ??= mesh.material;
+      const { ownMaterial } = mesh.userData;
+      mesh.material = view ? view(ownMaterial) : ownMaterial;
     }
   }
 

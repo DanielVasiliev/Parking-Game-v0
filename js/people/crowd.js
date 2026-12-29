@@ -13,6 +13,7 @@ import { belongingsOf, makeGlass, makeShovel, thing } from './belongings.js';
 import { bicycleShape } from './bicycle.js';
 import { Figure, HAND } from './figure.js';
 import { riding } from './in-vehicles.js';
+import { HandsOnDoors } from './hands-on-doors.js';
 import { areLoaded } from './looks.js';
 import { RallyThings } from './rally-things.js';
 import { LIMB } from './skeleton.js';
@@ -25,6 +26,7 @@ const FARTHEST = 75;
 const CLOSE_UP = 13; // the detailed figures
 const SMALL_THINGS = 32;
 const GLASSES = 40;
+const HANDS = 45; // on door handles
 const MOVING_PARTS = 34; // drivers, wipers and wheels of cars
 
 const SHOVEL_LENGTH = 1.36; // metres, from the hands to the ground when it stands on its blade
@@ -35,7 +37,8 @@ const WHEEL_SHADOWS = [
 ];
 
 class Crowd {
-  constructor(traffic, city, isDark) {
+  /** "doors" are the MovingDoors of the town. */
+  constructor(traffic, city, isDark, doors) {
     this.traffic = traffic;
     this.city = city;
     this.root = new T.Group();
@@ -51,7 +54,21 @@ class Crowd {
     this.figures = new Map(); // these three by person
     this.shovels = new Map();
     this.glasses = new Map();
+    this.doors = doors;
+    this.handsOnDoors = new HandsOnDoors(doors);
+    this.prepareShaders();
     this.rallyThings = new RallyThings(this.root, this.ground, this.material);
+  }
+
+  /** Somebody never seen, so that the shaders are ready before the first person is in a doorway. */
+  prepareShaders() {
+    const view = this.doors.sampleView;
+    if (view && areLoaded()) {
+      const figure = new Figure(this.root, 0);
+      figure.carry([thing('bag', this.material)]);
+      figure.seeThrough(view);
+      figure.hide();
+    }
   }
 
   addCar(rider, isDark) {
@@ -80,6 +97,10 @@ class Crowd {
     rallyThings.time += dt;
     for (const person of traffic.people) {
       const pose = person.doll ? person.doll.pose : standing(person, city);
+      if (person.plan && !person.away && this.distanceTo(person.x, person.z) < HANDS) {
+        this.handsOnDoors.update(person, pose, dt);
+      }
+
       this.drawPerson(person, pose, isOffTheirFeet(person));
       const figure = this.figures.get(person);
       if (person.holds && figure) {
@@ -138,6 +159,7 @@ class Crowd {
     figure.show(pose, distance > CLOSE_UP ? 1 : 0, isOnFeet ? ground : null);
     const names = belongingsOf(person, distance < SMALL_THINGS);
     figure.carry(names.map((name) => thing(name, this.material)));
+    figure.seeThrough(this.viewOf(person));
     if (person.act === 'dig' || person.act === 'lean') {
       this.drawShovel(person, figure);
     }
@@ -147,6 +169,12 @@ class Crowd {
     }
 
     figure.castOnGround(person.face || 0, ground, isSeated);
+  }
+
+  /** How to show somebody who is behind a house door, or null. */
+  viewOf({ floor, plan }) {
+    const isIndoors = floor != null && plan?.place?.type === 'home';
+    return isIndoors ? this.doors.viewThrough(plan.place) : null;
   }
 
   drawShovel(person, figure) {
