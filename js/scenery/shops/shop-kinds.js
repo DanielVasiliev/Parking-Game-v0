@@ -222,7 +222,7 @@ export const SHOPS = {
     floor: '#a08468',
     keeper: 4,
     keeperAt: [-0.16, -2.2],
-    awning: ['#ead9c0', '#a8434a'],
+    awning: ['#ead9c0', '#b3201f'],
     hasDoorCurtain: true,
   },
   daggia: {
