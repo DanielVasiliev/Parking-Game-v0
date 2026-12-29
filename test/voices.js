@@ -4,8 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { WEATHER } from '../js/driving/cars.js';
-import { hearing, housesBetween, openness } from '../js/sound/hearing.js';
-import { choosePiece } from '../js/sound/voices.js';
+import { CHAT_REACH, chatLevel, hearing, housesBetween, openness } from '../js/sound/hearing.js';
+import { choosePiece, Voices } from '../js/sound/voices.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 
 let bad = 0;
@@ -64,6 +64,59 @@ for (let i = 0; i < 300; i++) {
 
 check(!repeats, 'in a chat nobody says what was just said');
 check(!wrongVoice, "women speak with women's voices, men with men's");
+
+// Chats: heard close to the car only, wherever the camera is. This sound card makes no sound, it
+// only notes what is played and how loud.
+const played = [];
+const node = () => {
+  const made = { connect: (to) => to, disconnect() {}, gain: {}, frequency: {}, Q: {}, pan: {} };
+  for (const parameter of [made.gain, made.frequency, made.pan]) {
+    parameter.setTargetAtTime = (value) => (parameter.value = value);
+  }
+
+  return { ...made, playbackRate: {}, start: () => played.push(1) };
+};
+
+const soundCard = new Proxy(
+  { sampleRate: 8000, currentTime: 0 },
+  {
+    get: (card, name) =>
+      name === 'createBuffer'
+        ? (_, length) => ({ getChannelData: () => new Float32Array(length) })
+        : (card[name] ?? node),
+  },
+);
+const voices = new Voices(soundCard, node());
+voices.sets = { people: { list: sets.people, past: [] } };
+const camera = { x: 0, z: 30, a: 0 };
+const car = { x: 0, z: 0 };
+voices.listen(camera, null, 'outside', car);
+/** How loud somebody that far from the car is, or null for not at all. */
+const heard = (mood, metres) => {
+  soundCard.currentTime += 60;
+  played.length = 0;
+  voices.speaking = [];
+  voices.say(mood, 'f', { on: 'people', x: metres, z: 0, look: 1 });
+  return played.length ? voices.speaking[0].direct.gain.value : null;
+};
+
+for (const mood of ['talk', 'hello', 'near', 'toast', 'merry']) {
+  const levels = [1, 4, 7, 9.5].map((metres) => heard(mood, metres));
+  check(
+    levels.every((v, i) => v > 0 && (!i || v < levels[i - 1])) && heard(mood, CHAT_REACH) === null,
+    `${mood}: quieter with every metre from the car, silent from ${CHAT_REACH} metres`,
+  );
+}
+
+check(heard('shock', 15) > 0, 'a cry of fright is still heard from further away');
+heard('talk', 4);
+const [talker] = voices.speaking;
+voices.listen(camera, null, 'outside', { x: -7, z: 0 });
+check(
+  talker.direct.gain.value === 0,
+  'driving on, you leave a chat behind in the middle of a word',
+);
+check(chatLevel(5) === 0.5, 'halfway there, half of it is left');
 
 // In the real town: the start is an open street, so walk around until a house is in between.
 const [scenario] = SCENARIOS;

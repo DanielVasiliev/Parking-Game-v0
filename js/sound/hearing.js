@@ -5,10 +5,14 @@ import { clamp } from '../numbers.js';
 
 const AROUND = 12; // directions to look for walls in
 const LANDMARK_REACH = 40; // metres; a landmark is not heard from further away
+const CHAT_REACH = 10; // metres; the same for people chatting
 const FAR = 14; // metres; further walls don't count
 
 /** How much of a landmark's sound is left: 1 beside it, less with every metre, 0 at 40 metres. */
 const landmarkLevel = (distance) => clamp(1 - distance / LANDMARK_REACH, 0, 1);
+
+/** The same for people chatting: 0 at 10 metres. */
+const chatLevel = (distance) => clamp(1 - distance / CHAT_REACH, 0, 1);
 
 /** How open the place is: 0 in a narrow alley, 1 on a wide square. */
 function openness(city, x, z) {
@@ -94,4 +98,13 @@ function streetEcho(context) {
   return buffer;
 }
 
-export { hearing, LANDMARK_REACH, landmarkLevel, housesBetween, openness, streetEcho };
+export {
+  CHAT_REACH,
+  chatLevel,
+  hearing,
+  LANDMARK_REACH,
+  landmarkLevel,
+  housesBetween,
+  openness,
+  streetEcho,
+};

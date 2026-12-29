@@ -271,12 +271,12 @@ function splash(power) {
 const ear = { x: 0, z: 0, a: 0 };
 
 /** Once per frame. "cabin": 'outside', or in the car with the window 'open' or 'shut'. */
-function listen(camera, city, cabin, { time, weather }) {
+function listen(camera, city, cabin, { time, weather }, car) {
   const m = camera.matrixWorld.elements;
   ear.x = m[12];
   ear.z = m[14];
   ear.a = Math.atan2(-m[8], m[10]);
-  voices?.listen(ear, city, cabin);
+  voices?.listen(ear, city, cabin, car);
   ambience?.listen(ear, city, time, weather);
 }
 
