@@ -27,6 +27,7 @@ import { resetControls } from './controls.js';
 import { updateDashboard } from './dashboard.js';
 import { draw } from './draw.js';
 import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
+import { DriveStats } from './drive-stats.js';
 import { Guide } from './guide.js';
 import { Recording } from './recording.js';
 import { RivalView } from './rival-view.js';
@@ -317,6 +318,7 @@ function startOver() {
   game.hourBell = new HourBell(scenario.city, game.pick.time);
   town.bell?.quaternion.identity();
   game.run = newRun();
+  game.stats = new DriveStats();
   game.recording = game.watching ? null : new Recording(luck);
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();

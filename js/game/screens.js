@@ -13,6 +13,7 @@ import * as Score from './score.js';
 import { saveSettings, settings } from './settings.js';
 import { choose, showMenu, showNews, showSettings } from './start-menu.js';
 import { game } from './state.js';
+import { statsHtml } from './stats-list.js';
 
 const $ = (id) => document.getElementById(id);
 const card = $('card');
@@ -56,7 +57,12 @@ function endRun() {
 
   recording.finish(car);
   lastDrive = { pick, title: `Your drive · ${total}`, text: toText(recording) };
-  card.innerHTML = resultHtml(game.result, best);
+  const stats = game.stats.read({
+    damage: game.damage,
+    obstacles: game.city.obstacles,
+    traffic: game.traffic,
+  });
+  card.innerHTML = resultHtml(game.result, best, stats);
   Leaderboard.offer(card, scenario.id, {
     total,
     parts,
@@ -75,7 +81,7 @@ function replayLastDrive() {
   watch({ recording: fromText(text), pick, title, keepTown: true });
 }
 
-function resultHtml({ total, parts, notes }, best) {
+function resultHtml({ total, parts, notes }, best, stats) {
   const { run, scenario } = game;
   const row = (name, points, most) => `
     <div class="row">
@@ -98,6 +104,7 @@ function resultHtml({ total, parts, notes }, best) {
     ${row('Time', parts.time, 20)}
     ${row('Smoothness', parts.smooth, 10)}
     <p class="note">${timeNote}</p>
+    ${statsHtml(stats)}
     <div class="acts">
       <button data-do="menu">Change setup</button>
       ${game.recording.steps > SHORTEST_REPLAY ? '<button data-do="replay">Replay</button>' : ''}

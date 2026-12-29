@@ -18,6 +18,7 @@ const game = {
 
   // How it is going: time, hits and everything else that counts. See newRun in build-town.js.
   run: null,
+  stats: null, // of this drive, see drive-stats.js
   result: null, // the last score
   recording: null, // of this drive, see recording.js
 

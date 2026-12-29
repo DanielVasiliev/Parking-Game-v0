@@ -6,6 +6,7 @@
 //   riders, people    see rider.js and person.js
 //   events            what happened since the last look, mostly to be heard: { type, x, z, ... }
 //   struck            how many people the player has hit
+//   scared            the people who took fright at the player's car
 //
 // In an online match "rival" is the other player's car. Everybody then minds whichever of the two
 // cars is nearer.
@@ -38,6 +39,7 @@ class Traffic {
     this.time = 0;
     this.steps = 0;
     this.struck = 0;
+    this.scared = new Set();
     this.player = null;
     this.rival = null; // see driving/rival-car.js
     this.events = [];

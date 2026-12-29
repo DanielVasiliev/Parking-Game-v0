@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Stats after each drive
 - Second evolution video
 - Worn road markings
 - Five minute limit
 - Changelog in the game
-- Match is now Multiplayer
 
 <!-- /latest -->
 
@@ -94,6 +94,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/drive.js        # physics, then every car in every weather along the route
     node test/crash.js        # parked cars, pots and scooters after a hit
     node test/damage.js       # what crashes do to the car: levels, dents, and that it drives the same
+    node test/stats.js        # the numbers under the score: distance, frights, damage in lire
     node test/elbow.js        # the driver's left arm lies in the window and helps in tight turns
     node test/seat-look.js    # the view from the driver's seat rests, and turns only at sharp corners
     node test/jolt.js         # how the driver is thrown about in a crash
