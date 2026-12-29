@@ -1,0 +1,86 @@
+// The painted signs above the shops, all on one picture: a row for every kind of shop.
+
+import { SHOPS } from './shop-kinds.js';
+
+const T = THREE;
+const WIDTH = 1024;
+const ROW = 84;
+const KINDS = Object.keys(SHOPS);
+const HEIGHT = Math.ceil((KINDS.length * ROW) / 512) * 512;
+const LETTER_GAP = 12;
+const BRUSH = 'italic 700 58px "Trebuchet MS", Verdana, sans-serif';
+const serif = (size) => `600 ${size}px Georgia, "Noto Serif", "Times New Roman", serif`;
+
+let picture = null;
+
+function paintSign(context, shop, row) {
+  const { board, ink, isPaintedByNeighbour, sign } = shop;
+  const top = row * ROW;
+  const baseline = top + ROW / 2 + 3;
+  context.fillStyle = board;
+  context.fillRect(0, top, WIDTH, ROW);
+  context.font = isPaintedByNeighbour ? BRUSH : serif(sign.length > 12 ? 52 : 58);
+  context.fillStyle = ink;
+  context.textAlign = 'left';
+  context.textBaseline = 'middle';
+  const letters = [...sign];
+  const widthOf = (letter) => context.measureText(letter).width + LETTER_GAP;
+  const total = letters.reduce((sum, letter) => sum + widthOf(letter), -LETTER_GAP);
+  let x = WIDTH / 2 - total / 2;
+  for (const [i, letter] of letters.entries()) {
+    if (isPaintedByNeighbour) {
+      drawCrookedLetter(context, letter, x, baseline, i, row);
+    } else {
+      context.fillText(letter, x, baseline);
+    }
+
+    x += widthOf(letter);
+  }
+
+  wearOff(context, board, top);
+}
+
+function drawCrookedLetter(context, letter, x, y, i, row) {
+  context.save();
+  context.translate(x, y + Math.sin(i * 2.7 + row) * 2.6);
+  context.rotate(Math.sin(i * 1.9 + row * 3) * 0.045);
+  context.scale(1, 1 + Math.sin(i * 4.1) * 0.05);
+  context.fillText(letter, 0, 0);
+  context.restore();
+}
+
+/** Small flakes of paint have come off. */
+function wearOff(context, board, top) {
+  context.globalAlpha = 0.35;
+  context.fillStyle = board;
+  for (let i = 0; i < 260; i++) {
+    context.fillRect((i * 379) % WIDTH, top + ((i * 37) % ROW), 1 + (i % 5), 1 + (i % 2));
+  }
+
+  context.globalAlpha = 1;
+}
+
+function signPicture() {
+  if (!picture) {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const context = canvas.getContext('2d');
+    KINDS.forEach((kind, row) => paintSign(context, SHOPS[kind], row));
+    picture = new T.CanvasTexture(canvas);
+    picture.colorSpace = T.SRGBColorSpace;
+    picture.anisotropy = 8;
+  }
+
+  return picture;
+}
+
+/** The lower and the upper edge of a sign on the picture. */
+function signRow(kind) {
+  const row = KINDS.indexOf(kind);
+  return [1 - ((row + 1) * ROW) / HEIGHT, 1 - (row * ROW) / HEIGHT];
+}
+
+const SIGN_SHAPE = ROW / WIDTH; // height for each metre of width
+
+export { SIGN_SHAPE, signPicture, signRow };

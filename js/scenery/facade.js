@@ -12,7 +12,7 @@ import { styleOf, wealthOf } from '../town/house-styles.js';
 import { HALF_PASSAGE, PASSAGE_HEIGHT } from '../town/courtyards.js';
 import * as CourtView from './courtyards.js';
 import * as Roofs from './roofs.js';
-import * as Shops from './shops.js';
+import { ROOM_HEIGHT } from './shops/shop-fittings.js';
 import { Skin } from './skin.js';
 
 const T = THREE;
@@ -409,7 +409,7 @@ function builder(k) {
         });
       } else {
         const y = Math.max(gy(o.a), gy(o.b)) + 0.05;
-        Object.assign(o, { low: y - y0, high: y - y0 + Shops.HIGH });
+        Object.assign(o, { low: y - y0, high: y - y0 + ROOM_HEIGHT });
         const [x, z] = gp(o.s);
         shops.push({ kind: o.kind, w: o.w, p: [x, y, z], n: e.n });
         lit.push({

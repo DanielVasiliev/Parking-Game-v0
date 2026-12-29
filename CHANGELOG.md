@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 119 · Scenery code cleanup, part 3
+
+- Nothing looks or drives differently. The shops have a folder of their own: the front, the signs, the room and what each kind of shop sells are separate files with plain names.
+
 ## 118 · Scenery code cleanup, part 2
 
 - Nothing looks or drives differently. Streets, sidewalks, road marks, potholes, the sky, weather, lamps, trees and street furniture now have a file each, with plain names.
