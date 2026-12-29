@@ -2,9 +2,8 @@
 // inside is in the files that begin with "rooms".
 
 /**
- * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who serves (see
- * js/people/looks.js) and "keeperAt" where that person stands: sideways from the middle as a part of
- * the width of the shop, and metres from the front. A workshop ("isOpen") has no window: it is open
+ * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who works there
+ * (see js/people/looks.js); what that person does is in shop-work.js. A workshop ("isOpen") has no window: it is open
  * to the street under a rolled-up shutter, or with "hasWoodenGate" between two leaves of wood. "detail" is written smaller beside the sign. With
  * "hasDoorCurtain" nobody can look in through the door.
  */
@@ -16,8 +15,7 @@ export const SHOPS = {
     woodwork: '#4b3323',
     walls: '#d9c49a',
     floor: '#8d6a4c',
-    keeper: 0,
-    keeperAt: [0.36, -1.5],
+    keeper: 1,
   },
   bar: {
     sign: 'BAR',
@@ -27,7 +25,6 @@ export const SHOPS = {
     walls: '#cdbf9f',
     floor: '#b9aa8c',
     keeper: 6,
-    keeperAt: [-0.02, -2.05],
   },
   forno: {
     sign: 'FORNO',
@@ -37,7 +34,6 @@ export const SHOPS = {
     walls: '#e2d6b8',
     floor: '#b59a78',
     keeper: 4,
-    keeperAt: [-0.05, -2.0],
     awning: ['#e8dcc0', '#b98a4e'],
   },
   alimentari: {
@@ -48,7 +44,6 @@ export const SHOPS = {
     walls: '#d8cba8',
     floor: '#a08a6c',
     keeper: 5,
-    keeperAt: [-0.1, -2.05],
     awning: ['#e8dfc8', '#a0503c'],
   },
   frutta: {
@@ -59,7 +54,6 @@ export const SHOPS = {
     walls: '#d5c9a4',
     floor: '#94836a',
     keeper: 1,
-    keeperAt: [0.3, -2.35],
     awning: ['#e6dcc0', '#5d7a52'],
   },
   fiori: {
@@ -70,7 +64,6 @@ export const SHOPS = {
     walls: '#d3d2b4',
     floor: '#8f8874',
     keeper: 7,
-    keeperAt: [0.3, -1.6],
   },
   sartoria: {
     sign: 'SARTORIA',
@@ -80,7 +73,6 @@ export const SHOPS = {
     walls: '#c9b48c',
     floor: '#7a5b40',
     keeper: 8,
-    keeperAt: [0.32, -1.35],
   },
   libri: {
     sign: 'LIBRI',
@@ -90,7 +82,6 @@ export const SHOPS = {
     walls: '#bfa983',
     floor: '#6f5138',
     keeper: 9,
-    keeperAt: [0.32, -1.5],
   },
   pesce: {
     sign: 'PESCHERIA',
@@ -100,7 +91,6 @@ export const SHOPS = {
     walls: '#ccd0c4',
     floor: '#8f9a98',
     keeper: 3,
-    keeperAt: [0.16, -2.35],
     awning: ['#e2e0d2', '#4f7480'],
   },
   macelleria: {
@@ -110,8 +100,7 @@ export const SHOPS = {
     woodwork: '#5a3a30',
     walls: '#dcd2be',
     floor: '#a89a88',
-    keeper: 5,
-    keeperAt: [-0.05, -2.35],
+    keeper: 3,
     awning: ['#ebe0c8', '#8f3a30'],
   },
   officina: {
@@ -121,8 +110,7 @@ export const SHOPS = {
     woodwork: '#4a4a44',
     walls: '#9f937c',
     floor: '#6d675c',
-    keeper: 1,
-    keeperAt: [-0.02, -1.75],
+    keeper: 3,
     isOpen: true,
   },
   gommista: {
@@ -132,8 +120,7 @@ export const SHOPS = {
     woodwork: '#55504a',
     walls: '#a59a82',
     floor: '#6a645a',
-    keeper: 6,
-    keeperAt: [0.02, -1.9],
+    keeper: 1,
     isOpen: true,
   },
   falegname: {
@@ -143,8 +130,7 @@ export const SHOPS = {
     woodwork: '#5d4630',
     walls: '#b5a483',
     floor: '#8a7452',
-    keeper: 5,
-    keeperAt: [-0.05, -2.0],
+    keeper: 1,
     isOpen: true,
   },
   fabbro: {
@@ -154,8 +140,7 @@ export const SHOPS = {
     woodwork: '#3f3a34',
     walls: '#857a68',
     floor: '#5a544a',
-    keeper: 8,
-    keeperAt: [0.02, -1.85],
+    keeper: 3,
     isOpen: true,
   },
   scarpe: {
@@ -166,7 +151,6 @@ export const SHOPS = {
     walls: '#d2c09a',
     floor: '#8a6e52',
     keeper: 2,
-    keeperAt: [0.34, -2.15],
   },
   vino: {
     sign: 'VINO E OLIO',
@@ -176,7 +160,6 @@ export const SHOPS = {
     walls: '#c4a97c',
     floor: '#83674c',
     keeper: 3,
-    keeperAt: [0.28, -2.1],
   },
   friggitoria: {
     sign: 'FRIGGITORIA',
@@ -186,7 +169,6 @@ export const SHOPS = {
     walls: '#cbbd98',
     floor: '#85796a',
     keeper: 6,
-    keeperAt: [-0.12, -1.5],
     awning: ['#d8ccae', '#b08a4a'],
     isPaintedByNeighbour: true,
   },
@@ -198,7 +180,6 @@ export const SHOPS = {
     walls: '#bfa67a',
     floor: '#75604a',
     keeper: 1,
-    keeperAt: [0.33, -2.45],
     isPaintedByNeighbour: true,
   },
   spaccio: {
@@ -209,7 +190,6 @@ export const SHOPS = {
     walls: '#c8ba96',
     floor: '#857866',
     keeper: 5,
-    keeperAt: [-0.16, -2.1],
     isPaintedByNeighbour: true,
   },
   romazza: {
@@ -221,7 +201,6 @@ export const SHOPS = {
     walls: '#e0d0ac',
     floor: '#a08468',
     keeper: 4,
-    keeperAt: [-0.16, -2.2],
     awning: ['#ead9c0', '#b3201f'],
     hasDoorCurtain: true,
   },
@@ -234,7 +213,6 @@ export const SHOPS = {
     walls: '#cfd0be',
     floor: '#8d8f86',
     keeper: 3,
-    keeperAt: [-0.02, -2.25],
     hasDoorCurtain: true,
   },
   norcineria: {
@@ -245,8 +223,7 @@ export const SHOPS = {
     woodwork: '#6e2621',
     walls: '#e6e2d4',
     floor: '#b3aa9a',
-    keeper: 5,
-    keeperAt: [-0.3, -2.25],
+    keeper: 3,
     hasDoorCurtain: true,
   },
   garage: {
@@ -257,8 +234,7 @@ export const SHOPS = {
     woodwork: '#5a6266',
     walls: '#d6d0ba',
     floor: '#8a857a',
-    keeper: 1,
-    keeperAt: [-0.2, -1.05],
+    keeper: 3,
     isOpen: true,
   },
   cantina: {
@@ -270,7 +246,6 @@ export const SHOPS = {
     walls: '#cdb48a',
     floor: '#94785a',
     keeper: 3,
-    keeperAt: [0.02, -1.95],
     isOpen: true,
     hasWoodenGate: true,
   },

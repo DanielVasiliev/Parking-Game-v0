@@ -47,7 +47,8 @@ const makeRig = (bones, joints) =>
   );
 
 class Figure {
-  constructor(root, look) {
+  /** "isIndoors": without the shadows on the ground. */
+  constructor(root, look, { isIndoors = false } = {}) {
     const { joints, levels } = lookOf(look);
     this.root = root;
     this.joints = joints;
@@ -73,13 +74,19 @@ class Figure {
       root.add(skin);
       return skin;
     });
+    if (!isIndoors) {
+      this.addGroundShadows();
+    }
+  }
+
+  addGroundShadows() {
     const under = contactShadow(0.95, 0.8, 0.03, 0.42);
     this.under = new T.Mesh(under.geo, under.mat);
-    root.add(this.under);
+    this.root.add(this.under);
     const sole = [0, 0, 0, 0.19, 0.36];
     this.soles = contactShadows([sole, sole], 0.85);
     this.soles.frustumCulled = false;
-    root.add(this.soles);
+    this.root.add(this.soles);
   }
 
   /**
@@ -129,8 +136,10 @@ class Figure {
   }
 
   showShadows(isVisible) {
-    this.under.visible = isVisible;
-    this.soles.visible = isVisible;
+    if (this.under) {
+      this.under.visible = isVisible;
+      this.soles.visible = isVisible;
+    }
   }
 
   /** "level" is 0 near by and 1 far away. Without "ground" they are not put on their feet. */
@@ -199,7 +208,7 @@ function frozenShape(look, level, pose) {
     return null;
   }
 
-  const key = [look, level, ...pose.root].join();
+  const key = [look, level, ...pose.root, ...pose.turns.flat()].join();
   if (!frozen.has(key)) {
     frozen.set(key, freeze(lookOf(look), level, pose));
   }

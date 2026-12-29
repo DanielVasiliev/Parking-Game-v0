@@ -113,7 +113,7 @@ function scales(shapes, x, y, z) {
     .box(x + 0.02, y + 0.51, z + 0.028, 0.008, 0.1, 0.006, '#2a2522');
 }
 
-/** A block of wood on three legs, with a cleaver in it. */
+/** A block of wood on three legs, with a piece of meat on it. */
 function choppingBlock(shapes, x, z) {
   shapes.madeOf('wood').disc(x, 0.66, z, 0.27, 0.34, '#b98f58', 'y', 16);
   for (const angle of [0.4, 2.5, 4.6]) {
@@ -130,10 +130,9 @@ function choppingBlock(shapes, x, z) {
   }
 
   shapes
-    .box(x + 0.17, 0.98, z, 0.16, 0.03, 0.035, '#5d3f28')
-    .madeOf('metal')
-    .box(x - 0.02, 0.92, z, 0.22, 0.15, 0.008, STEEL)
-    .madeOf();
+    .madeOf()
+    .box(x - 0.03, 0.855, z + 0.03, 0.2, 0.05, 0.13, LEAN)
+    .box(x + 0.08, 0.855, z + 0.03, 0.02, 0.052, 0.132, FAT);
 }
 
 /** White tiles as far as people reach, with a red row on top. */

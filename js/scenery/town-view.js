@@ -1,7 +1,7 @@
 // Builds everything one sees of a town from its plan: ground, houses, shops, what stands in the
 // street, sky and weather. Each part has a file of its own.
 
-import { dice } from '../numbers.js';
+import { clamp, dice } from '../numbers.js';
 import { sharpenTextures, textures } from '../picture/photo-textures.js';
 import { photoMaterial } from '../picture/photo-material.js';
 import { shaderValues } from '../picture/shader-values.js';
@@ -197,6 +197,7 @@ class TownView {
   *addShops() {
     this.trade = new T.Group();
     this.shopLeaves = []; // doors on a hinge
+    this.shopWorkers = [];
     const neighbours = new Map();
     for (const shop of this.shops) {
       const id = Math.floor(shop.p[0] / SHOP_PIECE) + ' ' + Math.floor(shop.p[2] / SHOP_PIECE);
@@ -208,13 +209,15 @@ class TownView {
     }
 
     for (const shops of neighbours.values()) {
-      const { doors, root } = makeShops(shops, this.isDark);
+      const { doors, root, workers } = makeShops(shops, this.isDark);
       this.shopLeaves.push(...doors);
+      this.shopWorkers.push(...workers);
       this.trade.add(...root.children);
       const count = this.trade.children.length;
       yield Math.min(0.8, 0.67 + (0.13 * count) / (count + 20));
     }
 
+    this.shopWorkers[0]?.prepare();
     this.root.add(this.trade);
   }
 
@@ -365,6 +368,7 @@ class TownView {
   update(time, player, camera) {
     const { city } = this;
     this.visibility.look(camera.x, camera.z);
+    this.moveShopWorkers(time, camera);
     this.potholes.cutNearest(player.x, player.z);
     const isHigh = camera.y - city.smooth(camera.x, camera.z) > BIRDS_EYE;
     for (const arch of this.arches) {
@@ -384,6 +388,14 @@ class TownView {
     this.rings?.update(time, camera, Math.atan2(camera.x - player.x, camera.z - player.z));
     this.lamplight.update(player);
     this.streetThings.update();
+  }
+
+  moveShopWorkers(time, camera) {
+    const dt = clamp(time - (this.lastTime ?? time), 0, 0.2);
+    this.lastTime = time;
+    for (const worker of this.shopWorkers) {
+      worker.update(dt, camera);
+    }
   }
 
   /** The same town for another run: all that was knocked over stands in its place again. */
@@ -410,6 +422,7 @@ class TownView {
       }
     });
     this.sky.sun.shadow.map?.dispose();
+    this.shopWorkers.forEach((worker) => worker.dispose());
     return () => {
       for (const material of materials) {
         material.dispose();

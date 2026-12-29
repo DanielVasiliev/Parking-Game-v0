@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 163 · Shop workers at work
+
+- Everybody who works in a shop or workshop now does the job, with tools in hand. Before, they stood still behind the counter.
+- The garage mechanic tightens a wheel of the car on the lift, looks for a tool in the red trolley and files a part at the vice. The smith heats an iron bar and hammers it, the joiner planes and saws, the butcher chops, the waiter carries plates and wipes tables, the baker fetches loaves.
+- All 24 kinds of shop have a round of their own. Mechanics, smiths and butchers wear overalls instead of a suit.
+- Only shops near you move, so the game stays as fast as before. The top 10, your best runs and all replays stay.
+
 ## 162 · No lights inside the car
 
 - At night the two headlights of the small car also lit up the inside of its nose, which showed as two bright spots behind the dashboard. Now they only light up the road.
