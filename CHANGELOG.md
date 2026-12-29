@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 93 · Driving
+
+- The code for how a car drives and what happens in a crash uses plain names, short functions and comments that say why.
+- Every number that describes a car is explained at the top of `cars.js`.
+- Nothing changes in the game.
+
 ## 92 · Main game files
 
 - The main file of the game, which held almost everything, is now 14 small files: controls, cameras, instruments, menu and so on.

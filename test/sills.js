@@ -30,7 +30,7 @@ for (const sc of SCENARIOS) {
   const drive = (o, minutes = 4) => {
     const L = new Sills(city, places, o);
     const seen = [];
-    const car = { p: [0, 0, 0], heading: 0 };
+    const car = { position: [0, 0, 0], heading: 0 };
     let was = null;
     let s = 0;
     let bad = 0;
@@ -43,13 +43,13 @@ for (const sc of SCENARIOS) {
 
       const a = line.at(s);
       const b = line.at(s + 0.6);
-      car.p = [a[0], 0, a[1]];
+      car.position = [a[0], 0, a[1]];
       car.heading = Math.atan2(b[0] - a[0], a[1] - b[1]);
       L.step(1 / 30, car);
       if (L.now && L.now !== was) {
         const w = L.now.w;
-        const dx = w.x - car.p[0];
-        const dz = w.z - car.p[2];
+        const dx = w.x - car.position[0];
+        const dz = w.z - car.position[2];
         const d = Math.hypot(dx, dz);
         seen.push([k / 30, w]);
         if (

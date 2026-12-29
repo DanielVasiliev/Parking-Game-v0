@@ -1,7 +1,7 @@
 // The score, 0 to 100: parking 40, clean driving 30, time 20, smooth ride 10. The score service
 // (server/worker.js) checks results against the same limits: change both together.
 
-const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
+import { clamp } from '../numbers.js';
 
 /**
  * How the car stands in the bay: metres off to the "side" and "along" it, the "angle" in degrees,

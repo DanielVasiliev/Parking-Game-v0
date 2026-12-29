@@ -1143,18 +1143,21 @@ class Doll {
       this.city.lumps.push([P[2][0], P[2][2], P[2][0] + hd[0], P[2][2] + hd[2], 0.13, 0.27]);
     }
 
-    if (this.phase !== 'fall' || Math.abs(car.p[0] - P[0][0]) + Math.abs(car.p[2] - P[0][2]) > 5) {
+    if (
+      this.phase !== 'fall' ||
+      Math.abs(car.position[0] - P[0][0]) + Math.abs(car.position[2] - P[0][2]) > 5
+    ) {
       return;
     }
 
     for (const k of car.wheels) {
-      if (k.N > 1) {
+      if (k.load > 1) {
         for (let i = 0; i < 13; i++) {
           const c = LIMB[i][2];
           const d = turn(this.pose.Q[i], c);
           const x = P[i][0] + d[0];
           const z = P[i][2] + d[2];
-          if (Math.hypot(k.px - x, k.pz - z) > 0.3 || !low(i)) {
+          if (Math.hypot(k.placeX - x, k.placeZ - z) > 0.3 || !low(i)) {
             continue;
           }
 
@@ -1163,9 +1166,9 @@ class Doll {
           const g = Math.exp(-dt * 30);
           b.setLinvel(
             {
-              x: v.x * g + car.v[0] * 0.12 * (1 - g),
+              x: v.x * g + car.velocity[0] * 0.12 * (1 - g),
               y: Math.min(v.y, 0.3),
-              z: v.z * g + car.v[2] * 0.12 * (1 - g),
+              z: v.z * g + car.velocity[2] * 0.12 * (1 - g),
             },
             true,
           );
@@ -1197,10 +1200,10 @@ class Doll {
     const h = car.heading;
     const s = Math.sin(h);
     const c = Math.cos(h);
-    const o = car.spec.centre || 0;
+    const o = car.spec.bodyBack || 0;
     return spots.some((p) => {
-      const x = p[0] - car.p[0] + s * o;
-      const z = p[2] - car.p[2] - c * o;
+      const x = p[0] - car.position[0] + s * o;
+      const z = p[2] - car.position[2] - c * o;
       return (
         Math.abs(x * c + z * s) < car.spec.width / 2 + room &&
         Math.abs(x * s - z * c) < car.spec.length / 2 + room

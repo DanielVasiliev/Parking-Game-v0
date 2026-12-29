@@ -2437,7 +2437,7 @@ function* steps(city, weather, time, wkey) {
       }
 
       if (city.loose) {
-        spilt.update(city.loose.bits);
+        spilt.update(city.loose.pieces);
       }
 
       for (const q of props) {

@@ -58,8 +58,8 @@ async function finishDrive(page) {
   await page.evaluate((time) => {
     const { car, run, sc, end } = window.game;
     const { x, z, heading } = sc.bay;
-    car.p = [x, car.world.ground(x, z) + car.spec.cgHeight, z];
-    car.q = [0, Math.sin(-heading / 2), 0, Math.cos(-heading / 2)];
+    car.position = [x, car.world.ground(x, z) + car.spec.cgHeight, z];
+    car.rotation = [0, Math.sin(-heading / 2), 0, Math.cos(-heading / 2)];
     run.time = time;
     run.finished = true;
     end();

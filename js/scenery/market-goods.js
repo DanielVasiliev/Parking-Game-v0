@@ -508,7 +508,7 @@ class Spilt {
               : k.back
                 ? 0.09
                 : 0.035;
-          tray(parts, k.goods, 0, y, 0, k.back, k.n, leaves, this.random, true);
+          tray(parts, k.goods, 0, y, 0, k.back, k.variety, leaves, this.random, true);
           m = this.trays[i] = new T.Mesh(parts.geo(), this.stuff);
           const l = leaves.mesh();
           if (l) {
@@ -540,7 +540,11 @@ class Spilt {
       if (at >= this.used) {
         this.used = at + 1;
         tone
-          .set(k.goods === 'crate' ? k.from.prop.fill : TONE[k.goods][k.n % TONE[k.goods].length])
+          .set(
+            k.goods === 'crate'
+              ? k.from.prop.fill
+              : TONE[k.goods][k.variety % TONE[k.goods].length],
+          )
           .multiplyScalar(0.92 + (at % 3) * 0.06);
         for (let j = 0; j < n; j++) {
           C.setXYZ(at * n + j, tone.r, tone.g, tone.b);

@@ -28,9 +28,9 @@ for (const sc of SCENARIOS) {
   const t = new Traffic(city, CARS, () => (luck = (luck * 16807) % 2147483647) / 2147483647);
   const line = new Line(sc.path);
   const car = {
-    p: [0, 0, 0],
-    v: [0, 0, 0],
-    w: [0, 0, 0],
+    position: [0, 0, 0],
+    velocity: [0, 0, 0],
+    angularVelocity: [0, 0, 0],
     heading: 0,
     speed: 0,
     throttle: 0.2,
@@ -46,7 +46,7 @@ for (const sc of SCENARIOS) {
         [-r, f],
         [-r, -f],
         [r, -f],
-      ].map(([a, b]) => [this.p[0] + c * a + s * b, this.p[2] + s * a - c * b]);
+      ].map(([a, b]) => [this.position[0] + c * a + s * b, this.position[2] + s * a - c * b]);
     },
   };
   const did = { in: 0, out: 0, shop: 0, home: 0 };
@@ -73,9 +73,9 @@ for (const sc of SCENARIOS) {
     Object.assign(car, {
       heading: Math.atan2(b[0] - a[0], a[1] - b[1]),
       speed: v,
-      p: [a[0], city.ground(...a), a[1]],
+      position: [a[0], city.ground(...a), a[1]],
     });
-    car.v = [Math.sin(car.heading) * v, 0, -Math.cos(car.heading) * v];
+    car.velocity = [Math.sin(car.heading) * v, 0, -Math.cos(car.heading) * v];
     t.step(dt, car, { go: time > 1, time, wait: 0, green: 1 });
     const seen = C.seen;
     if (seen && !first) {

@@ -698,7 +698,7 @@ class Errands {
       p.stop === 0 &&
       !p.ride.gone &&
       !!c &&
-      Math.hypot(c.p[0] - p.x, c.p[2] - p.z) < this.city.def.officer.near &&
+      Math.hypot(c.position[0] - p.x, c.position[2] - p.z) < this.city.def.officer.near &&
       this.places.some((q) => q.type === 'ticket' && q.stop === 0 && q.done)
     );
   }
@@ -760,8 +760,8 @@ class Errands {
       const f = c.spec.length / 2 - c.spec.width / 2;
       for (const k of [-f, -f / 3, f / 3, f]) {
         out.push([
-          c.p[0] + Math.sin(c.heading) * k,
-          c.p[2] - Math.cos(c.heading) * k,
+          c.position[0] + Math.sin(c.heading) * k,
+          c.position[2] - Math.cos(c.heading) * k,
           c.spec.width / 2 + 0.3,
         ]);
       }
@@ -888,13 +888,14 @@ class Errands {
             continue;
           }
 
-          const r = Math.abs(c.w[1]) > 0.08 ? clamp(-c.w[1] * k, -1.7, 1.7) : 0;
+          const r =
+            Math.abs(c.angularVelocity[1]) > 0.08 ? clamp(-c.angularVelocity[1] * k, -1.7, 1.7) : 0;
           const f = r ? Math.sin(r) / r : 1;
           const s = r ? (1 - Math.cos(r)) / r : 0;
           if (
             near(
-              c.p[0] + (c.v[0] * f - c.v[2] * s) * k,
-              c.p[2] + (c.v[2] * f + c.v[0] * s) * k,
+              c.position[0] + (c.velocity[0] * f - c.velocity[2] * s) * k,
+              c.position[2] + (c.velocity[2] * f + c.velocity[0] * s) * k,
               c.heading + r,
               c.spec.length / 2,
               c.spec.width / 2,
@@ -1356,8 +1357,8 @@ class Errands {
       const n = Math.sin(c.heading);
       const k = Math.cos(c.heading);
       for (const f of [0.5, 1.1]) {
-        const x = p.x + ux * f - c.p[0];
-        const z = p.z + uz * f - c.p[2];
+        const x = p.x + ux * f - c.position[0];
+        const z = p.z + uz * f - c.position[2];
         if (
           Math.abs(x * k + z * n) < c.spec.width / 2 + tight &&
           Math.abs(x * n - z * k) < c.spec.length / 2 + tight

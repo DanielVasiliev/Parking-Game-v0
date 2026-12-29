@@ -3,7 +3,7 @@
 globalThis.THREE = {}; // the hands are not drawn here
 const { Temper } = await import('../js/people/driver-gestures.js');
 const dt = 1 / 100;
-const car = { heading: 0, p: [0, 0, 0] };
+const car = { heading: 0, position: [0, 0, 0] };
 const nobody = { people: [], riders: [] };
 let bad = 0;
 const check = (ok, text) => {

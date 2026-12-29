@@ -88,8 +88,8 @@ class Habit {
   step(dt, car) {
     this.wait -= dt;
     const v = car.speed;
-    const x = car.p[0];
-    const z = car.p[2];
+    const x = car.position[0];
+    const z = car.position[2];
     if (v > 0.8 && Math.abs(car.steer) > 0.5) {
       this.own = Math.sign(car.steer);
       this.idle = 0;

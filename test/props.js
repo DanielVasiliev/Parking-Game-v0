@@ -52,7 +52,7 @@ function run(first, id, kmh, h, off) {
   const car = new Physics.Vehicle(CARS[id], world, x, z, h);
   const v = kmh / 3.6;
   car.hold = false;
-  car.v = [S * v, 0, -K * v];
+  car.velocity = [S * v, 0, -K * v];
   for (const w of car.wheels) {
     w.spin = v / car.spec.radius;
   }
@@ -67,12 +67,13 @@ function run(first, id, kmh, h, off) {
 
     const [px, , pz] = o.pose ? o.pose.p : [o.x, 0, o.z];
     const H = car.heading;
-    const a = px - car.p[0];
-    const b = pz - car.p[2];
+    const a = px - car.position[0];
+    const b = pz - car.position[2];
     if (
       Math.min(
         car.spec.width / 2 - Math.abs(a * Math.cos(H) + b * Math.sin(H)),
-        car.spec.length / 2 - Math.abs(a * Math.sin(H) - b * Math.cos(H) + (car.spec.centre || 0)),
+        car.spec.length / 2 -
+          Math.abs(a * Math.sin(H) - b * Math.cos(H) + (car.spec.bodyBack || 0)),
       ) > 0.2
     ) {
       inside += dt;
@@ -81,7 +82,7 @@ function run(first, id, kmh, h, off) {
 
   const far = Math.hypot(o.x - first.x, o.z - first.z);
   loose?.free();
-  return { hit: !!o.gone, inside: inside > 0.1, far, sane: Number.isFinite(o.x + car.p[0]) };
+  return { hit: !!o.gone, inside: inside > 0.1, far, sane: Number.isFinite(o.x + car.position[0]) };
 }
 
 function round(name, share) {
@@ -128,7 +129,7 @@ function round(name, share) {
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   round('with the library', 0.08);
   // Over a kerb: no wheel leaves its arch, the body goes up instead.
   const kerb = (x, z) =>
@@ -149,20 +150,20 @@ function round(name, share) {
         const c = new Physics.Vehicle(CARS[id], road, 0, 0, a);
         const v = kmh / 3.6;
         c.hold = false;
-        c.v = [Math.sin(a) * v, 0, -Math.cos(a) * v];
+        c.velocity = [Math.sin(a) * v, 0, -Math.cos(a) * v];
         for (const w of c.wheels) {
           w.spin = v / c.spec.radius;
         }
 
         for (let t = 0; t < 4; t += 1 / 300) {
-          const y = c.p[1];
+          const y = c.position[1];
           c.step(1 / 300);
-          shift = Math.max(shift, Math.abs(c.p[1] - y));
+          shift = Math.max(shift, Math.abs(c.position[1] - y));
           for (const w of c.wheels) {
-            most = Math.max(most, w.disp);
+            most = Math.max(most, w.travel);
           }
 
-          up = Math.max(up, c.p[1] - c.spec.cgHeight);
+          up = Math.max(up, c.position[1] - c.spec.cgHeight);
         }
       }
     }

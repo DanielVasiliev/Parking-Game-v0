@@ -27,20 +27,20 @@ const flat = {
   obstacles: [],
 };
 // Where each box is, and how far the furthest has moved since the start.
-const spots = (k) => k.boxes.map((b) => (b.b ? Object.values(b.b.translation()) : null));
+const spots = (k) => k.boxes.map((b) => (b.rigid ? Object.values(b.rigid.translation()) : null));
 const inside = (k, but) =>
   k.boxes.every((b, i) => {
-    if (!b.b) {
+    if (!b.rigid) {
       return i === but;
     }
 
-    const p = b.b.translation();
+    const p = b.rigid.translation();
     return (
       Math.abs(p.x) < Cargo.BED.half + 0.1 &&
       p.y > Cargo.BED.floor &&
       p.y < 1.5 &&
-      p.z > k.zf + Cargo.BED.from - 0.1 &&
-      p.z < k.zf + Cargo.BED.to + 0.1
+      p.z > k.frontAxle + Cargo.BED.from - 0.1 &&
+      p.z < k.frontAxle + Cargo.BED.to + 0.1
     );
   });
 const moved = (a, k) =>
@@ -51,7 +51,7 @@ const moved = (a, k) =>
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   {
     const c = new Vehicle(spec, flat, 0, 0, 0);
     const k = (c.cargo = Cargo.make(spec));

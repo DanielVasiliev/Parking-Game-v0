@@ -3,6 +3,7 @@
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
+import { toWorld } from '../js/driving/vectors.js';
 import * as Physics from '../js/driving/vehicle.js';
 import * as Doll from '../js/people/figure.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
@@ -24,7 +25,7 @@ const check = (ok, text) => {
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   const empty = () => {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     for (const q of city.obstacles) {
@@ -80,7 +81,7 @@ const check = (ok, text) => {
           const car = new Physics.Vehicle(s, city, X, z0, 0);
           const v = kmh / 3.6;
           car.hold = false;
-          car.v = [0, 0, -v];
+          car.velocity = [0, 0, -v];
           for (const w of car.wheels) {
             w.spin = v / s.radius;
           }
@@ -100,13 +101,14 @@ const check = (ok, text) => {
           for (let t = 0; t < 20; t += dt) {
             p.notice = p.struck ? 0 : -9;
             // never sees it coming
-            car.brake = brake && p.struck ? 0.8 : car.p[2] < Z - 24 ? 1 : 0;
-            car.throttle = !(brake && p.struck) && car.speed < v && car.p[2] > Z - 24 ? 0.5 : 0;
+            car.brake = brake && p.struck ? 0.8 : car.position[2] < Z - 24 ? 1 : 0;
+            car.throttle =
+              !(brake && p.struck) && car.speed < v && car.position[2] > Z - 24 ? 0.5 : 0;
             const n = performance.now();
             car.step(dt);
             traffic.step(dt, car, run);
             slow = Math.max(slow, performance.now() - n);
-            lift = Math.max(lift, ...car.wheels.map((w) => w.disp));
+            lift = Math.max(lift, ...car.wheels.map((w) => w.travel));
             if (p.doll) {
               const d = p.doll;
               const y = d.pose.root[1] - city.ground(p.x, p.z);
@@ -158,7 +160,7 @@ const check = (ok, text) => {
         const car = new Physics.Vehicle(s, city, X, Z, 0);
         const v = 4;
         car.hold = false;
-        car.v = [0, 0, -v];
+        car.velocity = [0, 0, -v];
         for (const w of car.wheels) {
           w.spin = v / s.radius;
         }
@@ -175,7 +177,7 @@ const check = (ok, text) => {
           }
 
           p.doll.lie = 99;
-          car.p[0] = p.x + s.track / 2;
+          car.position[0] = p.x + s.track / 2;
         }
 
         let max = 0;
@@ -185,20 +187,20 @@ const check = (ok, text) => {
           car.throttle = car.speed < v ? 0.4 : 0;
           car.step(dt);
           traffic.step(dt, car, run);
-          max = Math.max(max, ...car.wheels.map((w) => w.disp));
-          const u = Physics.rot(car.q, [1, 0, 0]);
+          max = Math.max(max, ...car.wheels.map((w) => w.travel));
+          const u = toWorld(car.rotation, [1, 0, 0]);
           roll = Math.max(roll, Math.abs(u[1]));
           if (
             p &&
             car.wheels.some((w) =>
-              city.lumps.some((l) => Math.hypot(w.px - l[0], w.pz - l[1]) < 0.25),
+              city.lumps.some((l) => Math.hypot(w.placeX - l[0], w.placeZ - l[1]) < 0.25),
             )
           ) {
             over++;
           }
         }
 
-        return { max, roll, over, z: car.p[2], p };
+        return { max, roll, over, z: car.position[2], p };
       };
 
       const a = go(false);

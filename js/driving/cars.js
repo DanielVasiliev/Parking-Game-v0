@@ -1,4 +1,38 @@
-// Each car: what the physics needs, and "look" for the 3D model.
+// The cars, the weather and the times of day, as plain numbers. To tune a car, change it here.
+//
+// Lengths are in metres, masses in kilograms, forces in newtons, torques in newton metres and
+// angles in radians, unless a line says otherwise.
+//
+//   drive         which wheels the engine turns: 'rear' or 'front'
+//   threeWheels   one wheel in front
+//   bodyBack      how far the body's middle lies behind the centre of gravity (forwards is minus)
+//   wheelbase     from the front axle to the back axle; "track" is from left to right wheel
+//   cgHeight      height of the centre of gravity
+//   frontWeight   the share of the weight on the front wheels
+//   radius        of the wheels
+//   rideHz        how often the body bounces per second on its springs: low is soft
+//   damping       how quickly that dies away: 1 is at once
+//   antiRoll      how much the car resists leaning in bends
+//   maxSteer      how far the front wheels turn
+//   lockTurns     how far the steering wheel turns to either side, in degrees
+//   tyreGrip      grip of the tyres on dry asphalt
+//   cornering     how sharply the tyres answer to steering
+//   brakeBias     the share of the braking done by the front wheels
+//   dragArea      air resistance
+//   abs, traction electronic help against locked and spinning wheels
+//
+// The engine:
+//   idle, stall, redline   revs per minute; "stall": the clutch or converter slips up to here
+//   curve         full throttle torque at some revs
+//   gears, reverse, final  gear ratios; "final" is the one at the axle
+//   slipBoost     how much more torque reaches the wheels while the clutch or converter slips
+//   creep         torque without throttle, so the car crawls along
+//   drag          engine braking
+//   shiftUp, shiftDown     revs at which it changes gear, with little and with full throttle
+//   shiftTime     seconds without drive while changing gear
+//
+// "look" is for the 3D model. Heights: nose, hood, deck (boot lid), tail, roof. Places along the car
+// from its middle, minus is forwards: windscreen and rearWindow, from their lower to upper edge.
 export const CARS = {
   city65: {
     name: 'Small runabout',
@@ -37,7 +71,7 @@ export const CARS = {
       gears: [3.7, 2.07, 1.3, 0.88],
       reverse: 4.2,
       final: 5.1,
-      multiply: 1.3,
+      slipBoost: 1.3,
       creep: 5,
       drag: 7,
       inertia: 0.06,
@@ -53,8 +87,8 @@ export const CARS = {
       hood: 0.8,
       deck: 0.84,
       tail: 0.66,
-      ws: [-0.62, -0.2],
-      rw: [0.55, 1.12],
+      windscreen: [-0.62, -0.2],
+      rearWindow: [0.55, 1.12],
       roof: 1.31,
       chrome: true,
       lamps: 'round',
@@ -98,7 +132,7 @@ export const CARS = {
       gears: [3.75, 2.3, 1.49, 1],
       reverse: 3.9,
       final: 4.1,
-      multiply: 1.3,
+      slipBoost: 1.3,
       creep: 12,
       drag: 18,
       inertia: 0.12,
@@ -113,8 +147,8 @@ export const CARS = {
       hood: 0.88,
       deck: 0.9,
       tail: 0.84,
-      ws: [-0.72, -0.3],
-      rw: [0.78, 1.2],
+      windscreen: [-0.72, -0.3],
+      rearWindow: [0.78, 1.2],
       roof: 1.39,
       chrome: true,
       lamps: 'round',
@@ -126,12 +160,12 @@ export const CARS = {
     name: 'Three-wheeled pickup',
     note: 'One wheel in front, handlebars, boxes loose in the back. It leans, so take bends gently',
     drive: 'rear',
-    single: true,
+    threeWheels: true,
     mass: 540,
     length: 2.92,
     width: 1.27,
     height: 1.555,
-    centre: -0.26,
+    bodyBack: -0.26,
     wheelbase: 1.95,
     track: 1.06,
     cgHeight: 0.4,
@@ -161,7 +195,7 @@ export const CARS = {
       gears: [4.4, 2.55, 1.6, 1.08],
       reverse: 4.9,
       final: 4.9,
-      multiply: 1.3,
+      slipBoost: 1.3,
       creep: 4,
       drag: 5,
       inertia: 0.04,
@@ -174,8 +208,8 @@ export const CARS = {
       model: 'truck',
       paint: '#8fa596',
       hood: 1,
-      ws: [-1.4, -1.1],
-      rw: [-0.6, -0.35],
+      windscreen: [-1.4, -1.1],
+      rearWindow: [-0.6, -0.35],
       roof: 1.555,
       bars: true,
       pipe: [0.24, 0.24, 1.18],
@@ -219,7 +253,7 @@ export const CARS = {
       gears: [2.46, 1.46, 1],
       reverse: 2.2,
       final: 3,
-      multiply: 1.9,
+      slipBoost: 1.9,
       creep: 38,
       drag: 55,
       inertia: 0.22,
@@ -234,8 +268,8 @@ export const CARS = {
       hood: 0.93,
       deck: 0.95,
       tail: 0.9,
-      ws: [-0.62, 0.0],
-      rw: [0.98, 1.72],
+      windscreen: [-0.62, 0.0],
+      rearWindow: [0.98, 1.72],
       roof: 1.33,
       chrome: true,
       lamps: 'round',
@@ -279,7 +313,7 @@ export const CARS = {
       gears: [3.45, 1.95, 1.36, 1.03, 0.82],
       reverse: 3.2,
       final: 3.9,
-      multiply: 1.25,
+      slipBoost: 1.25,
       creep: 16,
       drag: 26,
       inertia: 0.11,
@@ -294,8 +328,8 @@ export const CARS = {
       hood: 0.92,
       deck: 0.98,
       tail: 0.95,
-      ws: [-0.95, -0.2],
-      rw: [1.35, 1.85],
+      windscreen: [-0.95, -0.2],
+      rearWindow: [1.35, 1.85],
       roof: 1.38,
       lamps: 'box',
       square: 0.6,
@@ -342,15 +376,16 @@ export const CARS = {
       hood: 0.95,
       deck: 1.05,
       tail: 0.98,
-      ws: [-1.05, -0.05],
-      rw: [0.95, 1.95],
+      windscreen: [-1.05, -0.05],
+      rearWindow: [0.95, 1.95],
       roof: 1.45,
       lamps: 'slim',
       square: 0.4,
     },
   },
 };
-// Grip by road surface; it multiplies the tyre's own grip.
+
+// "grip" by road surface multiplies the tyre's own grip; "fog" is how thick the air is.
 export const WEATHER = {
   clear: {
     name: 'Clear',
@@ -377,6 +412,9 @@ export const WEATHER = {
     note: 'Very little grip',
   },
 };
+
+// "sun" is the direction the light comes from, "sky" and "low" the sky's colour above and at the
+// horizon, "ambient" and "ground" the light from all around and from below.
 export const TIMES = {
   sunrise: {
     name: 'Sunrise',

@@ -59,15 +59,15 @@ class Comings {
   view(q, c) {
     const x = q.x + q.n[0] * 0.7;
     const z = q.z + q.n[1] * 0.7;
-    const dx = x - c.p[0];
-    const dz = z - c.p[2];
+    const dx = x - c.position[0];
+    const dz = z - c.position[2];
     const d = Math.hypot(dx, dz);
     const ahead = (dx * Math.sin(c.heading) - dz * Math.cos(c.heading)) / (d || 1);
     return {
       d,
       ahead,
       faces: -(dx * q.n[0] + dz * q.n[1]) / (d || 1),
-      open: d < 75 && this.clear([c.p[0], c.p[2]], [x, z]),
+      open: d < 75 && this.clear([c.position[0], c.position[2]], [x, z]),
     };
   }
 
@@ -75,9 +75,11 @@ class Comings {
   noticed(x, z, c) {
     const s = Math.sin(c.heading);
     const k = Math.cos(c.heading);
-    const d = Math.hypot(x - c.p[0], z - c.p[2]);
+    const d = Math.hypot(x - c.position[0], z - c.position[2]);
     return (
-      d < 12 || (d < 90 && [0, 7].some((b) => this.clear([c.p[0] - s * b, c.p[2] + k * b], [x, z])))
+      d < 12 ||
+      (d < 90 &&
+        [0, 7].some((b) => this.clear([c.position[0] - s * b, c.position[2] + k * b], [x, z])))
     );
   }
 
@@ -131,7 +133,7 @@ class Comings {
         continue;
       }
 
-      const d = Math.hypot(q.x - c.p[0], q.z - c.p[2]);
+      const d = Math.hypot(q.x - c.position[0], q.z - c.position[2]);
       if (d < 20 || d > 75) {
         continue;
       }
@@ -262,7 +264,7 @@ class Comings {
         !p.doll &&
         p.floor == null &&
         this.now?.p !== p &&
-        Math.hypot(p.x - c.p[0], p.z - c.p[2]) > 170
+        Math.hypot(p.x - c.position[0], p.z - c.position[2]) > 170
       ) {
         this.retire(p);
       }

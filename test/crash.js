@@ -22,7 +22,7 @@ const check = (ok, text) => {
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   const fresh = (wk = 'clear') => {
     const city = makeCity(SCENARIOS[0].city, WEATHER[wk]);
     Crash.start(city);
@@ -35,9 +35,13 @@ const check = (ok, text) => {
     fresh();
     console.log('     setup', (performance.now() - t).toFixed(0), 'ms');
     let worst = 0;
-    c.loose.w.step();
+    c.loose.world.step();
     for (const [x, z] of SCENARIOS[0].path.filter((_, i) => i % 6 === 3).slice(0, 8)) {
-      const hit = c.loose.w.castRay(new R.Ray({ x, y: 60, z }, { x: 0, y: -1, z: 0 }), 200, true);
+      const hit = c.loose.world.castRay(
+        new R.Ray({ x, y: 60, z }, { x: 0, y: -1, z: 0 }),
+        200,
+        true,
+      );
       worst = Math.max(worst, hit ? Math.abs(60 - hit.timeOfImpact - c.smooth(x, z)) : 99);
     }
 
@@ -52,7 +56,7 @@ const check = (ok, text) => {
     const k = Math.cos(h + from);
     const car = new Physics.Vehicle(CARS[id], city, o.x - s * d, o.z + k * d, h + from);
     car.hold = false;
-    car.v = [(s * kmh) / 3.6, 0, (-k * kmh) / 3.6];
+    car.velocity = [(s * kmh) / 3.6, 0, (-k * kmh) / 3.6];
     for (const w of car.wheels) {
       w.spin = kmh / 3.6 / CARS[id].radius;
     }

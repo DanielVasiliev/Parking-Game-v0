@@ -30,7 +30,7 @@ export class Pilot {
     let bs = this.s;
     for (let s = this.s; s < this.s + 4; s += 0.1) {
       const q = this.at(s);
-      const e = Math.hypot(q[0] - car.p[0], q[1] - car.p[2]);
+      const e = Math.hypot(q[0] - car.position[0], q[1] - car.position[2]);
       if (e < best) {
         best = e;
         bs = s;
@@ -46,8 +46,8 @@ export class Pilot {
     const h = car.heading;
     const L = car.spec.wheelbase;
     const rear = L * car.spec.frontWeight;
-    const rx = car.p[0] - Math.sin(h) * rear;
-    const rz = car.p[2] + Math.cos(h) * rear;
+    const rx = car.position[0] - Math.sin(h) * rear;
+    const rz = car.position[2] + Math.cos(h) * rear;
     const dx = t[0] - rx;
     const dz = t[1] - rz;
     const side = dx * Math.cos(h) + dz * Math.sin(h);
@@ -79,7 +79,7 @@ export class Pilot {
       if (!(this.n = (this.n || 0) + 1) || this.n % 10 === 1) {
         this.gap = traffic.gapAhead(
           this.path,
-          this.s + car.spec.length / 2 + (car.spec.centre || 0),
+          this.s + car.spec.length / 2 + (car.spec.bodyBack ?? car.spec.centre ?? 0),
           car.spec.width / 2 - (this.wait > 4 ? 0.33 : 0),
           null,
           null,
@@ -98,7 +98,7 @@ export class Pilot {
           if (
             p.floor != null ||
             !(p.pace > 0.3) ||
-            Math.hypot(p.x - car.p[0], p.z - car.p[2]) > 12
+            Math.hypot(p.x - car.position[0], p.z - car.position[2]) > 12
           ) {
             continue;
           }
@@ -127,10 +127,13 @@ export class Pilot {
           continue;
         }
 
-        const x = p.x - car.p[0];
-        const z = p.z - car.p[2];
+        const x = p.x - car.position[0];
+        const z = p.z - car.position[2];
         const front =
-          x * Math.sin(h) - z * Math.cos(h) - car.spec.length / 2 - (car.spec.centre || 0);
+          x * Math.sin(h) -
+          z * Math.cos(h) -
+          car.spec.length / 2 -
+          (car.spec.bodyBack ?? car.spec.centre ?? 0);
         if (
           front > -0.5 &&
           front < 1.5 + v * 1.5 &&

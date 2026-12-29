@@ -28,7 +28,7 @@ const sum = (list, valueOf) => round(list.reduce((total, item) => total + valueO
 /** Where the car, the other drivers and the people are. One number for each group is enough to notice a change. */
 function sample(car, traffic) {
   return {
-    car: car.p.map(round),
+    car: car.position.map(round),
     speed: round(car.speed),
     drivers: sum(traffic.riders, (rider) => rider.o.x + rider.o.z * 3),
     people: sum(traffic.people, (person) => person.x + person.z * 3),

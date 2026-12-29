@@ -26,7 +26,7 @@ const check = (ok, text) => {
   const R = (await import('../lib/rapier.mjs')).default;
   await R.init();
   console.warn = warn;
-  Crash.use(R);
+  Crash.useLibrary(R);
   for (const seed of [3, 8, 21]) {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const def = city.def;
@@ -37,8 +37,8 @@ const check = (ok, text) => {
     const run = { go: true, wait: 9, green: 5, time: 0 };
     T.luck = seed * 7919;
     // The player waits out of sight and comes to the bay after 75 seconds.
-    car.p[2] = 215;
-    car.p[0] = 136;
+    car.position[2] = 215;
+    car.position[0] = 136;
     let left = 0;
     let early = false;
     let square = 0;
@@ -63,9 +63,9 @@ const check = (ok, text) => {
     let count = 0;
     let steer = 0;
     for (let t = 0; t < 145; t += dt) {
-      if (t >= COME && car.p[0] !== bay.x) {
-        car.p[0] = bay.x;
-        car.p[2] = bay.z;
+      if (t >= COME && car.position[0] !== bay.x) {
+        car.position[0] = bay.x;
+        car.position[2] = bay.z;
       }
 
       if (W.stop && !left) {

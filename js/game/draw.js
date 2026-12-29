@@ -30,9 +30,9 @@ function draw(dt) {
   shineTailLight();
   town.update(clock, dt, carPlace, camera.position);
   town.rail?.update(traffic.rail, dt, camera.position);
-  const [x, , z] = car.p;
+  const [x, , z] = car.position;
   const brightness = town.dark ? 0.52 : 0.72;
-  game.guideLine.update(dt, distanceAlongRoute(x, z), car.p, isDriving, brightness);
+  game.guideLine.update(dt, distanceAlongRoute(x, z), car.position, isDriving, brightness);
   if (isDriving) {
     updateDashboard();
   }
@@ -63,7 +63,8 @@ function shineTailLight() {
   if (isWetNight) {
     const back = tailLight.set(0, 0, 1).applyQuaternion(quaternion);
     const behind =
-      back.x * (camera.position.x - car.p[0]) + back.z * (camera.position.z - car.p[2]);
+      back.x * (camera.position.x - car.position[0]) +
+      back.z * (camera.position.z - car.position[2]);
     strength =
       Math.min(0.6, carModel.mats.tail.emissiveIntensity * 0.35) *
       Math.max(0, Math.min(1, behind / 2));

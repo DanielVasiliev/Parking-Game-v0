@@ -1,6 +1,6 @@
 // How far along the marked way the car is.
 
-import { clamp } from '../driving/vehicle.js';
+import { clamp } from '../numbers.js';
 import { game } from './state.js';
 
 /** Metres from the start to the place on the way that is nearest to x, z. */

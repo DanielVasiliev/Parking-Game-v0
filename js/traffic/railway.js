@@ -159,7 +159,7 @@ class Railway {
   step(dt, player) {
     const { at } = this.f;
     const all = this.list;
-    const near = Math.hypot(player.p[0] - this.def.x, player.p[2] - this.def.z) < 58;
+    const near = Math.hypot(player.position[0] - this.def.x, player.position[2] - this.def.z) < 58;
     const was = this.t;
     this.t += dt;
     const past = (t) => was < t && this.t >= t;

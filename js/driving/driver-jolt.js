@@ -2,104 +2,118 @@
 // Braking tips the driver a little forward, bends lean them out, and a crash throws them at the
 // wheel, the head after the chest, then back into the seat. No graphics here. Everything is in the
 // car's own space: x right, y up, -z ahead.
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const STEP = 1 / 240;
-const G = 9.81;
-// For each part: height over its joint, how fast its muscles pull it back (rad/s), damping, and
-// how far it can go [least, most].
-const CHEST = { up: 0.42, pull: 9.5, damp: 0.42 };
-const HEAD = { up: 0.3, pull: 12, damp: 0.3 };
-const FAR = {
+
+import { clamp } from '../numbers.js';
+
+const STEP = 1 / 240; // seconds
+const GRAVITY = 9.81;
+
+// Height over its joint in metres, how fast its muscles pull it back (rad/s), and damping.
+const CHEST = { height: 0.42, pull: 9.5, damping: 0.42 };
+const HEAD = { height: 0.3, pull: 12, damping: 0.3 };
+// How far each can go, in radians: the chest ahead and to the side; the head nods, tilts to the
+// side and looks round.
+const RANGE = {
   ahead: [-0.07, 0.48],
   side: [-0.2, 0.34],
   nod: [-0.42, 0.62],
   tilt: [-0.42, 0.42],
   look: [-0.6, 0.6],
 };
+const MOVED_AWAY = 25; // metres per second: a bigger change means the car was put somewhere else
 
 class Jolt {
   constructor() {
-    this.v = null;
-    this.reset();
-  }
-
-  reset() {
-    for (const k in FAR) {
-      this[k] = { x: 0, v: 0 };
+    // For each: x is how far out it is, v how fast it moves.
+    for (const name of Object.keys(RANGE)) {
+      this[name] = { x: 0, v: 0 };
     }
 
-    this.slide = { x: 0, v: 0 };
-    this.limp = 0;
-    this.v = null;
-    this.left = 0;
+    this.slide = { x: 0, v: 0 }; // forward on the seat, metres
+    this.limp = 0; // after a knock the muscles give for a moment, 0 to 1
+    this.forget();
   }
 
-  // One part swings; what its stop takes away is handed back, so the neck can snap on when the
-  // chest is caught.
-  swing(name, part, push, soft, dt) {
-    const p = this[name];
-    const [lo, hi] = FAR[name];
-    const w = part.pull * soft;
-    p.v += (push - w * w * p.x - 2 * part.damp * w * p.v) * dt;
-    p.x += p.v * dt;
-    let lost = 0;
-    if (p.x < lo || p.x > hi) {
-      lost = p.v;
-      p.x = clamp(p.x, lo, hi);
-      p.v *= -0.18;
-      lost -= p.v;
+  /** The next step starts from a new speed, without a jolt. */
+  forget() {
+    this.lastVelocity = null;
+    this.lastSpin = 0;
+  }
+
+  /**
+   * One part swings under a push (rad/s²). Returns the speed that its stop takes away, so that the
+   * neck can snap on when the chest is caught.
+   */
+  swing(name, { pull, damping }, push, strength, dt) {
+    const part = this[name];
+    const [least, most] = RANGE[name];
+    const stiffness = pull * strength;
+    part.v += (push - stiffness * stiffness * part.x - 2 * damping * stiffness * part.v) * dt;
+    part.x += part.v * dt;
+    if (part.x >= least && part.x <= most) {
+      return 0;
     }
 
-    return lost;
+    const before = part.v;
+    part.x = clamp(part.x, least, most);
+    part.v *= -0.18;
+    return before - part.v;
   }
 
-  // "v" is the car's velocity in the world, "spin" how fast it turns (to the right), "local"
-  // turns a world vector into the car's space.
-  step(dt, v, spin, local) {
+  /**
+   * "velocity" is the car's in the world, "spin" how fast it turns (to the right), "toLocal" turns
+   * a world vector into the car's space.
+   */
+  step(dt, velocity, spin, toLocal) {
     if (!(dt > 0)) {
       return;
     }
 
-    if (!this.v) {
-      this.v = v.slice();
-      this.spin = spin;
+    const { lastSpin, lastVelocity } = this;
+    this.lastVelocity = velocity.slice();
+    this.lastSpin = spin;
+    if (!lastVelocity) {
       return;
     }
 
-    const d = local([v[0] - this.v[0], v[1] - this.v[1], v[2] - this.v[2]]);
-    const turned = spin - this.spin;
-    const g = local([0, -G, 0]);
-    this.v = v.slice();
-    this.spin = spin;
-    if (Math.hypot(...d) > 25) {
+    const change = toLocal(velocity.map((part, i) => part - lastVelocity[i]));
+    const gravity = toLocal([0, -GRAVITY, 0]);
+    if (Math.hypot(...change) > MOVED_AWAY) {
       return;
-    } // put somewhere else, not thrown
+    }
 
-    const blow = Math.hypot(d[0], d[2]);
+    const blow = Math.hypot(change[0], change[2]);
     if (blow > 1.2 && blow / dt > 14) {
       this.limp = Math.max(this.limp, Math.min(1, blow / 7));
-    } // a real knock: for a moment the muscles give
+    }
 
-    const n = Math.min(60, Math.max(1, Math.round(dt / STEP)));
-    const h = dt / n;
-    const ahead = d[2] / dt - g[2] * 0.5;
-    const side = -d[0] / dt + g[0] * 0.5;
-    const down = -d[1] / dt;
-    for (let i = 0; i < n; i++) {
-      this.limp = Math.max(0, this.limp - h * 0.55);
-      const soft = 1 - 0.5 * Math.min(1, this.limp * 1.4);
-      const a = this.swing('ahead', CHEST, ahead / CHEST.up, soft, h);
-      const b = this.swing('side', CHEST, side / CHEST.up, soft, h);
-      this.nod.v += clamp(a, -9, 9) * 0.8;
-      this.tilt.v += clamp(b, -7, 7) * 0.7;
-      this.look.v += (turned / n) * -0.8;
-      this.swing('nod', HEAD, (ahead / HEAD.up) * 0.55 + clamp(down, -40, 40) * 0.35, soft, h);
-      this.swing('tilt', HEAD, (side / HEAD.up) * 0.5, soft, h);
-      this.swing('look', HEAD, 0, soft, h);
-      const s = this.slide;
-      s.v += (ahead * 0.5 - 160 * s.x - 18 * s.v) * h;
-      s.x = clamp(s.x + s.v * h, -0.02, 0.09);
+    const push = {
+      ahead: change[2] / dt - gravity[2] * 0.5,
+      side: -change[0] / dt + gravity[0] * 0.5,
+      down: -change[1] / dt,
+    };
+    const steps = clamp(Math.round(dt / STEP), 1, 60);
+    for (let i = 0; i < steps; i++) {
+      this.look.v += ((spin - lastSpin) / steps) * -0.8;
+      this.swingAll(push, dt / steps);
     }
   }
+
+  swingAll({ ahead, down, side }, dt) {
+    const { slide } = this;
+    this.limp = Math.max(0, this.limp - dt * 0.55);
+    const strength = 1 - 0.5 * Math.min(1, this.limp * 1.4);
+    const caughtAhead = this.swing('ahead', CHEST, ahead / CHEST.height, strength, dt);
+    const caughtSide = this.swing('side', CHEST, side / CHEST.height, strength, dt);
+    this.nod.v += clamp(caughtAhead, -9, 9) * 0.8;
+    this.tilt.v += clamp(caughtSide, -7, 7) * 0.7;
+    const nodPush = (ahead / HEAD.height) * 0.55 + clamp(down, -40, 40) * 0.35;
+    this.swing('nod', HEAD, nodPush, strength, dt);
+    this.swing('tilt', HEAD, (side / HEAD.height) * 0.5, strength, dt);
+    this.swing('look', HEAD, 0, strength, dt);
+    slide.v += (ahead * 0.5 - 160 * slide.x - 18 * slide.v) * dt;
+    slide.x = clamp(slide.x + slide.v * dt, -0.02, 0.09);
+  }
 }
+
 export { Jolt };

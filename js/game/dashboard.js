@@ -1,6 +1,6 @@
 // The instruments and the short messages over the picture.
 
-import { clamp } from '../driving/vehicle.js';
+import { clamp } from '../numbers.js';
 import * as Score from './score.js';
 import { game } from './state.js';
 
@@ -24,7 +24,7 @@ function updateDashboard() {
   updateBay();
   $('clock').textContent = run.time.toFixed(1);
   $('kmh').textContent = Math.round(Math.abs(car.speed) * 3.6);
-  $('gear').textContent = car.dir < 0 ? 'R' : car.gear + 1;
+  $('gear').textContent = car.direction < 0 ? 'R' : car.gear + 1;
   const revs = clamp((car.rpm / car.spec.engine.redline) * 100, 0, 100);
   $('rev').setAttribute('stroke-dasharray', `${revs.toFixed(0)} 100`);
   car.wheels.forEach((wheel, i) => {

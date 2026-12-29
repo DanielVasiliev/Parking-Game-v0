@@ -1,6 +1,6 @@
 // The boxes on the pickup: crates of thin boards with things in them. driving/cargo.js moves them.
 
-import { BED, BOXES } from '../driving/cargo.js';
+import { BED, BOXES, frontAxleOf } from '../driving/cargo.js';
 import * as CarModel from './car-model.js';
 import * as Surface from './surfaces.js';
 
@@ -104,7 +104,7 @@ function show(spec) {
   }
 
   const g = new T.Group();
-  const zf = -spec.wheelbase * (1 - spec.frontWeight);
+  const frontAxle = frontAxleOf(spec);
   const mat = Surface.shade(
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }),
     'plain',
@@ -113,12 +113,16 @@ function show(spec) {
   const one = new T.Vector3(1, 1, 1);
   const at = new T.Vector3();
   const q = new T.Quaternion();
-  const list = BOXES.map(([x, z, w, h, l, m, what], i) => {
+  const list = BOXES.map(({ x, z, width, height, length, goods }, i) => {
     const k = new CarModel.Parts();
-    crate(k, w, h, l, what, i);
+    crate(k, width, height, length, goods, i);
     const mesh = new T.Mesh(k.geo(), mat);
     mesh.castShadow = mesh.receiveShadow = true;
-    mesh.position.set(x, BED.floor + h / 2 + (i === BOXES.length - 1 ? BOXES[3][3] : 0), zf + z);
+    mesh.position.set(
+      x,
+      BED.floor + height / 2 + (i === BOXES.length - 1 ? BOXES[3].height : 0),
+      frontAxle + z,
+    );
     g.add(mesh);
     return mesh;
   });
@@ -131,18 +135,24 @@ function show(spec) {
 
       cargo.boxes.forEach((k, i) => {
         const m = list[i];
-        if (k.b) {
-          const p = k.b.translation();
-          const r = k.b.rotation();
+        if (k.rigid) {
+          const p = k.rigid.translation();
+          const r = k.rigid.rotation();
           m.position.set(p.x, p.y, p.z);
           m.quaternion.set(r.x, r.y, r.z, r.w);
-        } else if (k.o?.pose) {
+        } else if (k.obstacle?.pose) {
           truck.updateMatrixWorld();
           g.updateMatrixWorld();
           inv
             .copy(g.matrixWorld)
             .invert()
-            .multiply(new T.Matrix4().compose(at.set(...k.o.pose.p), q.set(...k.o.pose.q), one))
+            .multiply(
+              new T.Matrix4().compose(
+                at.set(...k.obstacle.pose.p),
+                q.set(...k.obstacle.pose.q),
+                one,
+              ),
+            )
             .decompose(m.position, m.quaternion, m.scale);
         } else {
           m.visible = false;

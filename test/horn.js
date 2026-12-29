@@ -40,7 +40,7 @@ function go(seed, honks) {
     for (const p of traffic.people) {
       if (p.mad > 0.5) {
         out.mad.add(p);
-        out.far = Math.max(out.far, Math.hypot(p.x - car.p[0], p.z - car.p[2]));
+        out.far = Math.max(out.far, Math.hypot(p.x - car.position[0], p.z - car.position[2]));
       }
 
       if (p.floor == null && !p.mount && !p.rail && city.inside(p.x, p.z)) {
