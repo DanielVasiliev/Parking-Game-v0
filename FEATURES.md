@@ -28,7 +28,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 20. [Start screen and loading](#20-start-screen-and-loading) (8)
 21. [Shared top 10](#21-shared-top-10) (13)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
-23. [Online match](#23-online-match) (10)
+23. [Multiplayer](#23-multiplayer) (10)
 
 ## 1. Runs and scoring
 
@@ -384,9 +384,9 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **22.6 Zip package.** `tools/package.sh` packs the game for any web host.
 - **22.7 Model, texture and sound tools.** Scripts in `tools/` that made the cars, people, surfaces, engines, horns, bells and voices.
 
-## 23. Online match
+## 23. Multiplayer
 
-- **23.1 Match button.** Waits for another real person who taps it, then both drive at the same time. **Test:** `match`, `two-phones`
+- **23.1 Multiplayer button.** Waits for another real person who taps it, then both drive at the same time. **Test:** `match`, `two-phones`
 - **23.2 Invite a friend.** A link that opens the match for whoever gets it. The one who sent it may switch to another app meanwhile. **Test:** `match`, `two-phones`
 - **23.3 Same round for both.** The same small car, street, weather, time of day and green light. Weather and time of day are left to chance. Nobody can leave before green. **Test:** `match`, `two-phones`
 - **23.4 The other car.** Blue, beside yours at the light, with its steering, brake lights, horn and hand gestures. It fades where the two overlap, because they pass through each other. **Test:** `rival`

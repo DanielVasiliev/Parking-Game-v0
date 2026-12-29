@@ -105,7 +105,7 @@ async function openPhones(browser, server, port) {
 
 async function testMatch(a, b) {
   await tap(a, 'find');
-  check((await title(a)) === 'Looking for an opponent', 'whoever taps Match first waits');
+  check((await title(a)) === 'Looking for an opponent', 'whoever taps Multiplayer first waits');
   await picture(a, 'waiting');
   await tap(b, 'find');
   const isFound = () => window.game.match?.startsAt > 0 && window.game.mode === 'drive';
@@ -215,7 +215,7 @@ async function testInvitation(a, b, server) {
   check(link.startsWith(`${server.url}/index.html?match=`), 'an invitation is a link to the game');
   await b.goto(link);
   await becomes(b, () => document.querySelector('[data-match="accept"]'));
-  check((await title(b)) === 'You are invited to a match', 'it opens on an invitation');
+  check((await title(b)) === 'You are invited to a multiplayer race', 'it opens on an invitation');
   await picture(b, 'invited');
   await tap(b, 'accept');
   const isOn = () => window.game.match?.startsAt > 0;

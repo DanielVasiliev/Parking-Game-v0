@@ -59,7 +59,7 @@ function findOpponent() {
   line = wait({ found: enter, old: tellOld, fail: tellUnreachable });
   showText(
     'Looking for an opponent',
-    'Same street, same light, same small car. Whoever is first inside the lines of the bay wins. Keep this page open until somebody else taps Match.',
+    'Same street, same light, same small car. Whoever is first inside the lines of the bay wins. Keep this page open until somebody else taps Multiplayer.',
     button('stop', 'Cancel') + button('invite', 'Invite a friend', 'go'),
   );
 }
@@ -71,7 +71,7 @@ function invite() {
   enter(code);
   showText(
     'Waiting for your friend',
-    `Send this link. The match begins when it is opened.<br><b class="link">${linkTo(code)}</b>`,
+    `Send this link. The race begins when it is opened.<br><b class="link">${linkTo(code)}</b>`,
     button('stop', 'Cancel') + button('share', 'Send the link', 'go'),
   );
   share();
@@ -97,7 +97,7 @@ function showInvitation() {
   }
 
   showText(
-    'You are invited to a match',
+    'You are invited to a multiplayer race',
     'Same street, same light, same small car. Whoever is first inside the lines of the bay wins.',
     button('stop', 'Not now') + button('accept', 'Drive', 'go'),
   );
@@ -122,7 +122,7 @@ function enter(code) {
     again: tellAgain,
     refused: takeBack,
     left: tellLeft,
-    full: () => stopWith('This match is taken', 'Somebody else is already driving it.'),
+    full: () => stopWith('This race is taken', 'Somebody else is already driving it.'),
     old: tellOld,
     fail: tellUnreachable,
   });
@@ -349,7 +349,7 @@ function end({ winner, why, times }) {
     </div>
     <div class="acts">
       ${button('stop', 'Back to the start')}
-      ${why === 'left' ? button('find', 'Match', 'go') : button('again', 'Play again', 'go')}
+      ${why === 'left' ? button('find', 'Multiplayer', 'go') : button('again', 'Play again', 'go')}
     </div>`;
   showCard(true);
 }
@@ -374,23 +374,26 @@ function tellLeft() {
     setStatus('Your opponent has left.');
     const again = card.querySelector('[data-match="again"]');
     again?.replaceWith(
-      document.createRange().createContextualFragment(button('find', 'Match', 'go')),
+      document.createRange().createContextualFragment(button('find', 'Multiplayer', 'go')),
     );
     hangUp();
   } else {
-    stopWith('Your opponent has left', 'The match did not begin.');
+    stopWith('Your opponent has left', 'The race did not begin.');
   }
 }
 
 const tellOld = () =>
-  stopWith('This page is out of date', 'Load it again to get the newest version, then tap Match.');
+  stopWith(
+    'This page is out of date',
+    'Load it again to get the newest version, then tap Multiplayer.',
+  );
 
 const tellUnreachable = () =>
-  stopWith('No connection', 'The match service cannot be reached right now.');
+  stopWith('No connection', 'The multiplayer service cannot be reached right now.');
 
 function stopWith(title, text) {
   leaveTown();
-  showText(title, text, button('stop', 'Back to the start') + button('find', 'Match', 'go'));
+  showText(title, text, button('stop', 'Back to the start') + button('find', 'Multiplayer', 'go'));
 }
 
 /** Closes the lines. Whoever is in a match gives it up. */

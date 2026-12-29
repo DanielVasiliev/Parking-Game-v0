@@ -99,7 +99,7 @@ function showMenu() {
       <p class="hint">${CARS[pick.car].note}. ${WEATHER[pick.weather].note}.</p>
       ${bestRunsHtml()}
       <div class="acts">
-        ${Match.isOn() ? '<button data-match="find">Match</button>' : ''}
+        ${Match.isOn() ? '<button data-match="find">Multiplayer</button>' : ''}
         <button class="go" data-do="drive">Drive</button>
       </div>
     </div>`;
