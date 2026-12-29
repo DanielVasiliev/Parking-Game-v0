@@ -82,6 +82,7 @@ export const CARS = {
     },
     look: {
       model: 'fiat500',
+      door: [-0.75, 0.18],
       paint: '#dcdccd',
       nose: 0.62,
       hood: 0.8,
@@ -154,6 +155,7 @@ export const CARS = {
       lamps: 'round',
       square: 0.8,
       model: 'saloon',
+      door: [-0.55, 0.2],
     },
   },
   truck64: {
@@ -206,6 +208,8 @@ export const CARS = {
     },
     look: {
       model: 'truck',
+      door: [-1.35, -0.57],
+      bed: -0.3,
       paint: '#8fa596',
       hood: 1,
       windscreen: [-1.4, -1.1],

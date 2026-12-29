@@ -11,10 +11,16 @@ import { clamp } from '../numbers.js';
 const LIMITS = {
   front: [0.3, 2, 4.5],
   back: [0.3, 2, 4.5],
+  left: [0.3, 1.5, 3.5],
+  right: [0.3, 1.5, 3.5],
+  leftDoor: [0.5, 1.5, 3],
+  rightDoor: [0.5, 1.5, 3],
 };
 const SAME_HIT = 0.5; // seconds: a car that grinds along a wall takes one hit, not a hundred
 const NEXT_MARK = 0.35; // metres further along, it leaves another mark
 const MOST_BLOWS = 60;
+const WALL_TO_MIDDLE = 0.45; // see placeOnSide
+const DOOR_FEELS = 1.3; // metres: a hit this far from the door leaves it alone
 
 // Things that reach no higher than the bonnet. Everything else dents the whole height.
 const LOW = new Set(
@@ -23,12 +29,14 @@ const LOW = new Set(
   ),
 );
 
-/** How far metal goes in, in metres. */
-const depthOf = (speed) => clamp((speed - 0.6) * 0.036, 0, 0.22);
+/** How far metal goes in, in metres. The sides have less behind them, and there people sit. */
+const depthOf = (speed, isSide) =>
+  isSide ? clamp((speed - 0.4) * 0.036, 0, 0.13) : clamp((speed - 0.6) * 0.036, 0, 0.22);
 
 class Damage {
   constructor(spec) {
     this.spec = spec;
+    this.door = spec.look.door ?? [-0.5, 0.2]; // from its front to its back edge, metres
     this.levels = {};
     this.powers = {}; // by part: what it has been through, as the speed of one hit
     this.contacts = {}; // by part: the hit that is going on, or the last one
@@ -37,7 +45,7 @@ class Damage {
       this.powers[part] = 0;
     }
 
-    this.blows = []; // { part, x, z, isLow, depth }, in the car's own space
+    this.blows = []; // { part, place, isLow, depth }, see strike
     this.time = 0;
     this.heard = 0; // how many of the car's hits have been dealt with
   }
@@ -54,17 +62,20 @@ class Damage {
     const { heading, position } = car;
     const place = turnToCar(heading, x - position[0], z - position[2]);
     const push = turnToCar(heading, normal[0], normal[1]);
-    if (Math.abs(push.z) < Math.abs(push.x)) {
-      return;
-    }
-
-    const part = push.z > 0 ? 'front' : 'back';
-    this.strike(part, { ...place, speed, isLow: LOW.has(kind) });
+    const isSide = Math.abs(push.z) < Math.abs(push.x);
+    const sides = push.x > 0 ? 'left' : 'right';
+    const ends = push.z > 0 ? 'front' : 'back';
+    this.strike(isSide ? sides : ends, { ...place, speed, isLow: LOW.has(kind) });
   }
 
+  /**
+   * One hit in the car's own space. Its "place" is how far along that side of the car it is: to the
+   * right of the middle for front and back, behind the centre of gravity for left and right.
+   */
   strike(part, { isLow, speed, x, z }) {
     const { width } = this.spec;
-    const place = clamp(x, -width / 2, width / 2);
+    const isSide = part === 'left' || part === 'right';
+    const place = isSide ? this.placeOnSide(z, isLow) : clamp(x, -width / 2, width / 2);
     let contact = this.contacts[part];
     if (!contact || this.time - contact.time > SAME_HIT) {
       contact = { before: this.powers[part], speed: 0, depth: 0, place: null };
@@ -80,13 +91,39 @@ class Damage {
 
     contact.speed = Math.max(contact.speed, speed);
     this.wear(part, Math.hypot(contact.before, contact.speed));
-    const depth = depthOf(speed);
+    if (isSide) {
+      this.wearDoor(part, place, contact);
+    }
+
+    const depth = depthOf(speed, isSide);
     const deeper = isNew ? depth : Math.max(0, depth - contact.depth);
     contact.depth = isNew ? depth : Math.max(depth, contact.depth);
     contact.place = place;
     if (this.blows.length < MOST_BLOWS) {
-      this.blows.push({ part, x: place, z, isLow, depth: deeper });
+      this.blows.push({ part, place, isLow, depth: deeper });
     }
+  }
+
+  /**
+   * To the driving a car is a box, and a wall beside it touches a corner of that. In truth cars are
+   * widest around the doors, so a wall marks them there, and lower things mark the wings too.
+   */
+  placeOnSide(z, isLow) {
+    const { bodyBack = 0, length } = this.spec;
+    const reach = length / 2 - 0.35;
+    const [front, back] = this.door;
+    return isLow
+      ? clamp(z, bodyBack - reach, bodyBack + reach)
+      : clamp(z * WALL_TO_MIDDLE, front + 0.15, back);
+  }
+
+  wearDoor(side, place, contact) {
+    const [front, back] = this.door;
+    const away = Math.max(0, front - place, place - back);
+    const door = `${side}Door`;
+    contact.doorBefore ??= this.powers[door];
+    const felt = contact.speed * Math.max(0, 1 - away / DOOR_FEELS);
+    this.wear(door, Math.hypot(contact.doorBefore, felt));
   }
 
   wear(part, power) {

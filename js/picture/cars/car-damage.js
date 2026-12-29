@@ -1,20 +1,30 @@
-// Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, and
-// a bumper that comes off at one end.
+// Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, a
+// bumper that comes off at one end, and doors that don't shut any more.
 
-import { Dent, bend, refine } from './bending.js';
+import { Dent, bend } from './bending.js';
+import { cutAlong, refine } from './cutting.js';
+import { cutOf, doorOf, takeOutDoor } from './doors.js';
 import { HangingPart } from './hanging-part.js';
 import { piecesOf, takeOut } from './pieces.js';
 
 const T = THREE;
 const LONGEST_EDGE = { paint: 0.1, chrome: 0.12, trim: 0.14 }; // metres
 const CLEARANCE = 0.07; // metres between a bumper that hangs and the road
+const DOOR_AJAR = [0, 0, 0.05, 0.3]; // radians, by level
+const DOOR_SAGS = 0.14; // how far its hinge leans
+const DOOR_PARTS = ['paint', 'glass', 'chrome', 'trim'];
 
-/** Makes the parts of a car, see car-parts.js, fine enough to bend. */
-function readyToBend(parts) {
+/** Makes the parts of a car, see car-parts.js, fine enough to bend, and cuts out its doors. */
+function readyToBend(parts, spec) {
   const ready = { ...parts };
+  const door = cutOf(spec);
   for (const [name, longest] of Object.entries(LONGEST_EDGE)) {
     if (parts[name]) {
-      ready[name] = refine(parts[name], longest);
+      const isCut = door && name === 'paint';
+      ready[name] = refine(
+        isCut ? cutAlong(parts[name], door, spec.width / 2) : parts[name],
+        longest,
+      );
     }
   }
 
@@ -36,14 +46,32 @@ class CarDamage {
   /** "model" is a PlayerCar that has all its parts. */
   constructor(model, { end, start }) {
     const { body, spec } = model;
+    this.model = model;
     this.body = body;
-    this.bounds = { start, end, halfWidth: spec.width / 2 };
+    this.bounds = { start, end, halfWidth: spec.width / 2, bed: spec.look.bed };
     this.shown = 0; // how many blows
     this.hanging = {}; // parts that have come loose, by name
     this.surfaces = findSurfaces(body);
     this.glows = body.children.filter((part) => part.isSprite);
-    this.chrome = body.children.find(({ name }) => name === 'chrome');
-    this.bumpers = this.chrome ? findBumpers(this.chrome.geometry, spec, this.bounds) : {};
+    const { paint } = this.meshes();
+    // found now, because looking for them at the moment of a crash would hold up the picture
+    const pieces = Object.fromEntries(
+      Object.entries(this.meshes()).map(([name, { geometry }]) => [
+        name,
+        name === 'paint' && cutOf(spec) ? [] : piecesOf(geometry), // one skin, or many pieces
+      ]),
+    );
+    this.bumpers = findBumpers(pieces.chrome, spec, this.bounds);
+    this.doors = {
+      left: doorOf(pieces, paint.geometry, spec, -1),
+      right: doorOf(pieces, paint.geometry, spec, 1),
+    };
+  }
+
+  /** The parts of the body that doors and bumpers are made of, by name. */
+  meshes() {
+    const parts = this.body.children.filter(({ name }) => DOOR_PARTS.includes(name));
+    return Object.fromEntries(parts.map((part) => [part.name, part]));
   }
 
   /** Once per picture. "damage" is a Damage of the same car. */
@@ -54,13 +82,20 @@ class CarDamage {
 
     for (const end of ['front', 'back']) {
       if (levels[end] === 3 && this.bumpers[end] && !this.hanging[end]) {
-        this.dropBumper(end, blows.findLast(({ part }) => part === end)?.x ?? 0);
+        this.dropBumper(end, blows.findLast(({ part }) => part === end)?.place ?? 0);
+      }
+    }
+
+    for (const side of ['left', 'right']) {
+      const level = levels[`${side}Door`];
+      if (DOOR_AJAR[level]) {
+        this.bendDoor(side, DOOR_AJAR[level]);
       }
     }
 
     const shake = car.accel[1] * 0.5 + car.accel[0] * 0.15 + car.accel[2] * 0.15;
     for (const part of Object.values(this.hanging)) {
-      part.swing(dt, shake);
+      part?.swing(dt, shake);
     }
   }
 
@@ -80,15 +115,49 @@ class CarDamage {
 
   /** The end that was hit comes off; the other one still holds. */
   dropBumper(end, x) {
-    const { max, min, pieces } = this.bumpers[end];
+    const { max, min, triangles } = this.bumpers[end];
     const side = x < 0 ? -1 : 1;
     const middle = end === 'front' ? min[2] : max[2];
     const pivot = [side < 0 ? max[0] : min[0], max[1], middle];
     const drop = Math.max(0.08, min[1] - CLEARANCE);
-    const bumper = new HangingPart(takeOut(this.chrome, pieces), pivot, [0, 0, 1]);
+    const bumper = new HangingPart([takeOut(this.meshes().chrome, triangles)], pivot, [0, 0, 1]);
     bumper.goal = -side * Math.asin(Math.min(0.5, drop / (max[0] - min[0])));
     this.body.add(bumper.group);
     this.hanging[end] = bumper;
+  }
+
+  /** The door comes out of its lock and stands ajar. */
+  bendDoor(name, angle) {
+    const side = name === 'left' ? -1 : 1;
+    if (this.hanging[name] === undefined) {
+      this.hanging[name] = this.hangDoor(this.doors[name], side);
+    }
+
+    if (this.hanging[name]) {
+      this.hanging[name].goal = side * angle;
+    }
+  }
+
+  hangDoor(door, side) {
+    const { model } = this;
+    const { spec } = model;
+    if (!door) {
+      return null;
+    }
+
+    const parts = takeOutDoor(this.meshes(), door);
+    if (side < 0 && model.window) {
+      const window = new T.Group(); // glass too, so that it goes when seen from inside
+      window.name = 'glass';
+      window.add(model.window);
+      parts.push(window);
+    }
+
+    const hinge = [(side * spec.width) / 2, 0.6, spec.look.door[0]];
+    const hanging = new HangingPart(parts, hinge, [0, 1, DOOR_SAGS]);
+    this.body.add(hanging.group);
+    model.showFromInside(model.isInside);
+    return hanging;
   }
 }
 
@@ -120,9 +189,8 @@ function findSurfaces(body) {
   return [...surfaces.values()].sort((a, b) => (b.name === 'paint') - (a.name === 'paint'));
 }
 
-/** { front, back }, each { pieces, min, max }, for cars that have bumpers. */
-function findBumpers(chrome, { width }, { end, start }) {
-  const pieces = piecesOf(chrome);
+/** { front, back }, each { triangles, min, max }, for cars that have bumpers. */
+function findBumpers(pieces, { width }, { end, start }) {
   const bumpers = {};
   const bars = pieces.filter(({ max, min }) => max[0] - min[0] > width * 0.7 && max[1] < 0.56);
   for (const { max, min } of bars) {
@@ -134,7 +202,11 @@ function findBumpers(chrome, { width }, { end, start }) {
         piece.min[2] > min[2] - 0.05 &&
         piece.max[2] < max[2] + 0.05,
     );
-    bumpers[middle < (start + end) / 2 ? 'front' : 'back'] = { pieces: parts, min, max };
+    bumpers[middle < (start + end) / 2 ? 'front' : 'back'] = {
+      triangles: parts.flatMap(({ triangles }) => triangles),
+      min,
+      max,
+    };
   }
 
   return bumpers;

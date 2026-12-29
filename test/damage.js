@@ -26,15 +26,20 @@ const streetWithWall = (distance, wall = {}) => ({
 });
 
 /** Rolls at a speed in km/h, minus is backwards, and brakes after the hit. */
-function roll(kmh, { car: id = 'city65', heading = 0, seconds = 1.5, damage = true, wall } = {}) {
+function roll(
+  kmh,
+  { car: id = 'city65', heading = 0, seconds = 1.5, damage = true, isSliding, wall } = {},
+) {
   const spec = CARS[id];
-  const world = streetWithWall(kmh > 0 ? 3 : -3, wall);
+  const gap = isSliding ? spec.width / 2 + 0.53 : 3;
+  const world = streetWithWall(kmh > 0 ? gap : -gap, wall);
   const car = new Vehicle(spec, world, 0, 0, heading);
   const speed = kmh / 3.6;
   car.hold = false;
-  car.velocity = [Math.sin(heading) * speed, 0, -Math.cos(heading) * speed];
+  const way = isSliding ? 0 : heading;
+  car.velocity = [Math.sin(way) * speed, 0, -Math.cos(way) * speed];
   for (const wheel of car.wheels) {
-    wheel.spin = speed / spec.radius;
+    wheel.spin = isSliding ? 0 : speed / spec.radius;
   }
 
   const listener = new Damage(spec);
@@ -57,13 +62,28 @@ for (const id of ['city65', 'saloon66', 'truck64']) {
 {
   const { blows, levels } = roll(-12);
   check(levels.back === 2 && !levels.front, `backwards at 12 km/h: level ${levels.back} behind`);
-  check(blows[0].z > 1, `and it is dented behind, ${blows[0].z.toFixed(2)} m from the middle`);
+  check(blows[0].part === 'back', `and it is dented ${blows[0].part}`);
 }
 
 {
   const wall = { x: 3.2, hx: 3 };
   const { blows } = roll(20, { wall });
-  check(blows[0].x > 0.2, `a wall on the right dents the right, ${blows[0].x.toFixed(2)} m over`);
+  check(
+    blows[0].place > 0.2,
+    `a wall on the right dents the right, ${blows[0].place.toFixed(2)} m over`,
+  );
+}
+
+/** Slides sideways into the wall, which then is on the right. */
+function slide(kmh, id, wall) {
+  const { levels } = roll(kmh, { car: id, heading: -Math.PI / 2, isSliding: true, wall });
+  return [levels.right, levels.rightDoor];
+}
+
+for (const id of ['city65', 'saloon66', 'truck64']) {
+  const [light, medium, hard] = [4, 9, 20].map((kmh) => slide(kmh, id));
+  const text = [light, medium, hard].map((levels) => levels.join('/')).join(', ');
+  check(text === '1/1, 2/2, 3/3', `${id} sideways at 4, 9 and 20 km/h, side/door: ${text}`);
 }
 
 {

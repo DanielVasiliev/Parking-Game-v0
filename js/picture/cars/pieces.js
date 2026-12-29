@@ -71,12 +71,27 @@ function shapeOf({ attributes }, triangles) {
   return shape.setIndex(triangles);
 }
 
-/** Takes pieces out of a mesh and returns them as a mesh of their own. */
-function takeOut(mesh, pieces) {
-  const triangles = pieces.flatMap((piece) => piece.triangles);
-  const taken = new Set(triangles);
-  const rest = Array.from(mesh.geometry.index.array).filter((point) => !taken.has(point));
+/** Takes triangles, three points each, out of a mesh and returns them as a mesh of their own. */
+function takeOut(mesh, triangles) {
+  // one number for the three points of a triangle, and which points are the first of one
+  const nameOf = (list, i) => (list[i] * 2 ** 17 + list[i + 1]) * 2 ** 17 + list[i + 2];
+  const isFirst = new Uint8Array(mesh.geometry.attributes.position.count);
+  const taken = new Set();
+  for (let i = 0; i < triangles.length; i += 3) {
+    isFirst[triangles[i]] = 1;
+    taken.add(nameOf(triangles, i));
+  }
+
+  const { array } = mesh.geometry.index;
+  const rest = [];
+  for (let i = 0; i < array.length; i += 3) {
+    if (!isFirst[array[i]] || !taken.has(nameOf(array, i))) {
+      rest.push(array[i], array[i + 1], array[i + 2]);
+    }
+  }
+
   const part = new T.Mesh(shapeOf(mesh.geometry, triangles), mesh.material);
+  part.name = mesh.name;
   part.castShadow = mesh.castShadow;
   part.receiveShadow = mesh.receiveShadow;
   mesh.geometry = shapeOf(mesh.geometry, rest);

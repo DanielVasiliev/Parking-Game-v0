@@ -38,7 +38,7 @@ const SALOON_CORNER = [
 class PlayerCar {
   /** "paint", number "plate" and who drives ("look", see people/looks.js) are other ones for an opponent. */
   constructor(spec, { paint = spec.look.paint, look = PLAYER, plate = PLATE } = {}) {
-    const parts = readyToBend(carParts(spec));
+    const parts = readyToBend(carParts(spec), spec);
     const seat = seatOf(spec);
     this.spec = spec;
     this.materials = carMaterials();
@@ -212,7 +212,10 @@ class PlayerCar {
   showFromInside(isInside) {
     this.isInside = isInside;
     this.lining.visible = isInside;
-    for (const part of this.body.children) {
+    const loose = Object.values(this.damage.hanging).flatMap(
+      (hanging) => hanging?.part.children ?? [],
+    );
+    for (const part of [...this.body.children, ...loose]) {
       if (part.name === 'glass') {
         part.visible = !isInside;
       } else if (part.name === 'corner') {
