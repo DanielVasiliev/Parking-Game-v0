@@ -1,10 +1,11 @@
 // A house that is being repaired: steel tubes and planks in front of it, a ladder, canvas against
 // the dust, a pulley, and what the masons need.
 
+import { dice } from '../numbers.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Shops from './shops.js';
 import * as Water from './water.js';
-import { DEEP, LIFT } from '../town/scaffolding.js';
+import { DEPTH, DECK_HEIGHT } from '../town/scaffolding.js';
 
 const LIFTS = 4; // how many decks
 
@@ -14,7 +15,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   const M = Shops.M;
   const g = new T.Group();
   const k = new Parts();
-  const rnd = city.random(4127);
+  const rnd = dice(4127);
   const W = q.w;
   const bays = Math.round(W / 2);
   const y0 = city.ground(q.x + q.n[0] * 0.8, q.z + q.n[1] * 0.8);
@@ -46,8 +47,8 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   };
 
   const xs = Array.from({ length: bays + 1 }, (_, i) => -W / 2 + (W * i) / bays);
-  const Z = [0.28, DEEP];
-  const TOP = LIFT * LIFTS + 0.35;
+  const Z = [0.28, DEPTH];
+  const TOP = DECK_HEIGHT * LIFTS + 0.35;
   k.of('metal');
   for (const x of xs) {
     for (const z of Z) {
@@ -58,7 +59,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   }
 
   for (let l = 0; l <= LIFTS; l++) {
-    const y = l ? l * LIFT - 0.07 : 0.22;
+    const y = l ? l * DECK_HEIGHT - 0.07 : 0.22;
     for (const z of Z) {
       pipe(V(-W / 2 - 0.25 - rnd() * 0.2, y, z), V(W / 2 + 0.25 + rnd() * 0.2, y, z));
       for (const x of xs) {
@@ -67,16 +68,20 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     }
 
     for (const x of xs) {
-      pipe(V(x, y + 0.05, 0.08), V(x, y + 0.05, DEEP + 0.18 + rnd() * 0.12));
+      pipe(V(x, y + 0.05, 0.08), V(x, y + 0.05, DEPTH + 0.18 + rnd() * 0.12));
     }
   }
 
   for (let l = 1; l <= LIFTS; l++) {
     for (const h of [0.5, 1]) {
-      if (l * LIFT + h < TOP + 0.2) {
-        pipe(V(-W / 2 - 0.15, l * LIFT + h, DEEP), V(W / 2 + 0.15, l * LIFT + h, DEEP), 0.02);
+      if (l * DECK_HEIGHT + h < TOP + 0.2) {
+        pipe(
+          V(-W / 2 - 0.15, l * DECK_HEIGHT + h, DEPTH),
+          V(W / 2 + 0.15, l * DECK_HEIGHT + h, DEPTH),
+          0.02,
+        );
         for (const x of xs) {
-          clamp(x, l * LIFT + h, DEEP);
+          clamp(x, l * DECK_HEIGHT + h, DEPTH);
         }
       }
     }
@@ -85,8 +90,8 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   for (let l = 0; l < LIFTS; l++) {
     for (let b = l % 2; b < bays; b += 2) {
       pipe(
-        V(xs[b], l * LIFT + 0.1, DEEP + 0.05),
-        V(xs[b + 1], (l + 1) * LIFT - 0.15, DEEP + 0.05),
+        V(xs[b], l * DECK_HEIGHT + 0.1, DEPTH + 0.05),
+        V(xs[b + 1], (l + 1) * DECK_HEIGHT - 0.15, DEPTH + 0.05),
         0.02,
       );
     }
@@ -107,7 +112,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
           if (r - p > 0.15) {
             k.box(
               (p + r) / 2,
-              l * LIFT + rnd() * 0.012,
+              l * DECK_HEIGHT + rnd() * 0.012,
               z,
               r - p - 0.015,
               0.042,
@@ -131,14 +136,14 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   }
 
   for (let l = 1; l <= LIFTS; l++) {
-    k.box(0, l * LIFT + 0.11, DEEP - 0.045, W + 0.2, 0.18, 0.025, plank());
+    k.box(0, l * DECK_HEIGHT + 0.11, DEPTH - 0.045, W + 0.2, 0.18, 0.025, plank());
   }
 
   for (let l = 0; l < LIFTS; l++) {
     const x = gap(l + 1);
-    const y = l ? l * LIFT + 0.02 : low(x, 0.7);
+    const y = l ? l * DECK_HEIGHT + 0.02 : low(x, 0.7);
     const a = V(x, y, 0.92);
-    const b = V(x, (l + 1) * LIFT + 0.85, 0.36);
+    const b = V(x, (l + 1) * DECK_HEIGHT + 0.85, 0.36);
     const d = b.clone().sub(a);
     const n = 9;
     for (const s of [-0.19, 0.19]) {
@@ -156,19 +161,19 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     const x = W / 2 - 0.35;
     const y = TOP + 0.1;
     k.of('metal');
-    pipe(V(x, y, 0.1), V(x, y, DEEP + 0.85), 0.028);
-    k.disc(x, y - 0.13, DEEP + 0.7, 0.1, 0.035, '#4d4a45', 'x', 14);
+    pipe(V(x, y, 0.1), V(x, y, DEPTH + 0.85), 0.028);
+    k.disc(x, y - 0.13, DEPTH + 0.7, 0.1, 0.035, '#4d4a45', 'x', 14);
     for (const [s, foot] of [
       [-0.1, 3.1],
       [0.1, 0.9],
     ]) {
-      pipe(V(x, y - 0.13, DEEP + 0.7 + s), V(x, foot, DEEP + 0.7 + s), 0.009, '#b7a47c');
+      pipe(V(x, y - 0.13, DEPTH + 0.7 + s), V(x, foot, DEPTH + 0.7 + s), 0.009, '#b7a47c');
     }
 
-    k.add(new T.CylinderGeometry(0.15, 0.115, 0.26, 12, 1), '#5c5f5b', M(x, 2.86, DEEP + 0.6)).add(
+    k.add(new T.CylinderGeometry(0.15, 0.115, 0.26, 12, 1), '#5c5f5b', M(x, 2.86, DEPTH + 0.6)).add(
       new T.TorusGeometry(0.14, 0.006, 4, 12, Math.PI),
       '#3a3a37',
-      M(x, 2.98, DEEP + 0.6),
+      M(x, 2.98, DEPTH + 0.6),
     );
   }
 
@@ -206,11 +211,11 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     );
   };
 
-  brick(-1.6, LIFT + 0.03, 1.0, 4, 3);
-  bucket(0.9, LIFT + 0.03, 0.95);
-  bucket(-2.4, LIFT * 2 + 0.03, 0.9);
-  sack(1.5, LIFT * 2 + 0.03, 0.98, 0.2);
-  brick(2.2, LIFT * 3 + 0.03, 1.0, 3, 2);
+  brick(-1.6, DECK_HEIGHT + 0.03, 1.0, 4, 3);
+  bucket(0.9, DECK_HEIGHT + 0.03, 0.95);
+  bucket(-2.4, DECK_HEIGHT * 2 + 0.03, 0.9);
+  sack(1.5, DECK_HEIGHT * 2 + 0.03, 0.98, 0.2);
+  brick(2.2, DECK_HEIGHT * 3 + 0.03, 1.0, 3, 2);
   {
     const f = low(-W / 2 + 1.2, 2);
     const x = -W / 2 + 1.1;
@@ -274,7 +279,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
       ['#b3a37f', '#a89a78', '#bdb08e'][Math.floor(rnd() * 3)],
     );
     c.scale.y = 1.35;
-    c.position.set(x, l * LIFT + (l === 4 ? 0.95 : 1), DEEP + 0.05);
+    c.position.set(x, l * DECK_HEIGHT + (l === 4 ? 0.95 : 1), DEPTH + 0.05);
     g.add(c);
   }
 

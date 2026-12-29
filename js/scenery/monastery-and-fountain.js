@@ -3,6 +3,7 @@
 // with columns, niches and a tablet. Both close the view down the street. "k" holds the tools of
 // landmarks.js; places are (s, v, o): along the front, up, and out towards the street.
 
+import { dice } from '../numbers.js';
 import { Leaves } from './plants.js';
 import * as Water from './water.js';
 
@@ -12,7 +13,7 @@ const TAU = Math.PI * 2;
 function kit(k) {
   const { quad, at, dir, tone, city, dark } = k;
   const snow = !!k.snow;
-  const green = new Leaves(city.random(1911), snow);
+  const green = new Leaves(dice(1911), snow);
   // A round thing standing upright at (s, o): pairs of radius and height, from the foot up.
   const lathe = (s, o, P, c, M = 14, m = 'trim') => {
     const f = ([r, v], a) => at(s + Math.cos(a) * r, v, o + Math.sin(a) * r);
@@ -121,7 +122,7 @@ function kit(k) {
   // crown.
   const pine = (s, o, H, R, lean = 0.4) => {
     const bark = k.what('bark', '#75523f');
-    const r = city.random(Math.round(1000 + s * 37 + o * 11));
+    const r = dice(Math.round(1000 + s * 37 + o * 11));
     const top = [s + lean, H - R * 0.62, o];
     bough(
       [[s, -1, o], [s + lean * 0.25, H * 0.3, o + 0.1], [s + lean * 0.8, H * 0.55, o - 0.05], top],
@@ -166,7 +167,7 @@ function kit(k) {
   };
 
   const cypress = (s, o, H, R) => {
-    const r = city.random(Math.round(2000 + s * 31 + o * 17));
+    const r = dice(Math.round(2000 + s * 31 + o * 17));
     bough(
       [
         [s, -0.5, o],
@@ -197,7 +198,7 @@ function kit(k) {
   };
 
   const ivy = (s, v, o, w, h, n) => {
-    const r = city.random(Math.round(3000 + s * 13 + v * 7));
+    const r = dice(Math.round(3000 + s * 13 + v * 7));
     const out = new T.Vector3(...dir(0, 0, 1));
     for (let i = 0; i < n; i++) {
       const y = r();

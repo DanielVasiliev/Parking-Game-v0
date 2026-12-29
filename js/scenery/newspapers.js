@@ -12,6 +12,8 @@ const CALM = 3.8;
 const REACH = 2.6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+import { dice } from '../numbers.js';
+
 class Sheets {
   constructor(city, main, others, weather) {
     this.city = city;
@@ -22,7 +24,7 @@ class Sheets {
       return;
     } // nobody sees them under the snow
 
-    const rand = city.random(city.def.seed + 211);
+    const rand = dice(city.def.seed + 211);
     const long = (w) =>
       w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0);
     for (let i = 0, tries = 0; i < COUNT && tries < 900; tries++) {

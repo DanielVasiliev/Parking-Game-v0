@@ -8,6 +8,7 @@ import { Playback, Recording, fromText, momentAt, toText } from '../js/game/reco
 import library from '../lib/rapier.mjs';
 import { SCENARIOS, makeCity } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
 
 const TIME_STEP = 1 / 300;
@@ -31,7 +32,7 @@ function drive(scenario, weatherId, { seconds, crashAt = Infinity, recorded, hea
   Crash.start(city);
   const car = new Vehicle(spec, city, start.x, start.z, start.heading);
   const seed = 77;
-  const traffic = new Traffic(city, CARS, city.random(seed));
+  const traffic = new Traffic(city, CARS, dice(seed));
   const pilot = new Pilot(scenario);
   const recording = new Recording({ seed, green: GREEN });
   const tape = recorded ? new Playback(recorded) : recording;

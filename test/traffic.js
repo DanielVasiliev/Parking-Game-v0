@@ -8,6 +8,7 @@ import * as Physics from '../js/driving/vehicle.js';
 import { newPerson } from '../js/people/person.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const dt = 1 / 300;
 let bad = 0;
@@ -31,7 +32,7 @@ const check = (ok, text) => {
   const fresh = (seed, wk = 'clear') => {
     const city = makeCity(sc.city, WEATHER[wk]);
     Crash.start(city);
-    return { city, traffic: new Traffic(city, CARS, city.random(seed)) };
+    return { city, traffic: new Traffic(city, CARS, dice(seed)) };
   };
 
   {

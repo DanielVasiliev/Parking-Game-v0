@@ -6,6 +6,7 @@ import * as Crash from '../js/driving/crash.js';
 import * as Physics from '../js/driving/vehicle.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const dt = 1 / 300;
 let bad = 0;
@@ -201,7 +202,7 @@ const tilt = (o) => {
       let far = 0;
       let high = 0;
       for (let j = 0; j < 5; j++) {
-        const traffic = ridden && new Traffic(city, CARS, city.random(5 + j));
+        const traffic = ridden && new Traffic(city, CARS, dice(5 + j));
         const rider = ridden && traffic.riders.find((r) => r.type === 'scooter' && !r.duty);
         const o = ridden ? rider.obstacle : { ...parked };
         if (ridden) {

@@ -5,6 +5,7 @@ import { Vehicle } from '../js/driving/vehicle.js';
 import { score } from '../js/game/score.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
 
 const dt = 1 / 300;
@@ -224,7 +225,7 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
   const sc = SCENARIOS[0];
   const city = makeCity(sc.city, WEATHER.clear);
   const car = new Vehicle(CARS.saloon66, city, sc.start.x, sc.start.z, 0);
-  const traffic = new Traffic(city, CARS, city.random(5));
+  const traffic = new Traffic(city, CARS, dice(5));
   const run = { go: false, wait: 0, green: 5, time: 0 };
   car.hold = false;
   let touched = 0;
@@ -259,7 +260,7 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
   const sc = SCENARIOS[0];
   const city = makeCity(sc.city, WEATHER.clear);
   const car = new Vehicle(CARS.city65, city, sc.city.bay.x, sc.city.bay.z, sc.city.bay.heading);
-  const traffic = new Traffic(city, CARS, city.random(5));
+  const traffic = new Traffic(city, CARS, dice(5));
   const run = { go: true, wait: 9, green: 5, time: 0 };
   const all = traffic.riders.filter((r) => !r.duty);
   const far = all.map(() => 0);
@@ -281,13 +282,13 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
 for (const sc of SCENARIOS) {
   for (const id of sc.cars) {
     for (const wk of Object.keys(WEATHER)) {
-      for (const dice of [5, 6, 7]) {
+      for (const seed of [5, 6, 7]) {
         const wx = WEATHER[wk];
         const city = makeCity(sc.city, wx);
         const car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading);
         const pilot = new Pilot(sc);
         const run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 };
-        const traffic = new Traffic(city, CARS, city.random(dice));
+        const traffic = new Traffic(city, CARS, dice(seed));
         let done = false;
         let maxDisp = 0;
         while (!done && run.time < 150) {
@@ -317,7 +318,7 @@ for (const sc of SCENARIOS) {
         run.struck = traffic.struck;
         run.hits = car.hits;
         const r = score(run, car, sc);
-        if (run.struck && !run.hits.length && dice < 7) {
+        if (run.struck && !run.hits.length && seed < 7) {
           console.log(
             `     ${sc.id} ${id} ${wk}: somebody stepped out in front of the car, once more with other dice`,
           );

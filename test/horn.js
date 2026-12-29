@@ -5,6 +5,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Physics from '../js/driving/vehicle.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const dt = 1 / 120;
 const sc = SCENARIOS[0];
@@ -19,7 +20,7 @@ const check = (ok, text) => {
 
 function go(seed, honks) {
   const city = makeCity(sc.city, WEATHER.clear);
-  const traffic = new Traffic(city, CARS, city.random(seed));
+  const traffic = new Traffic(city, CARS, dice(seed));
   const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, sc.start.a || 0);
   const run = { go: false, wait: 0, green: sc.green || 5, time: 0 };
   car.hold = true;

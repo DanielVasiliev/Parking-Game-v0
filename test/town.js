@@ -4,7 +4,13 @@
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import * as Physics from '../js/driving/vehicle.js';
-import * as Court from '../js/town/courtyards.js';
+import {
+  findCourtyards,
+  HALF_PASSAGE,
+  HALF_YARD,
+  PASSAGE_LENGTH,
+  YARD_END,
+} from '../js/town/courtyards.js';
 import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import * as Fronts from '../js/town/house-fronts.js';
@@ -31,7 +37,7 @@ const check = (ok, text) => {
   for (const seed of [3, 8, 21]) {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const def = city.def;
-    const T = (Crash.start(city), new Traffic(city, CARS, city.random(seed)));
+    const T = (Crash.start(city), new Traffic(city, CARS, dice(seed)));
     const E = T.errands;
     const bay = def.bay;
     const car = new Physics.Vehicle(CARS.city65, city, 129.55, 185.2, 0);
@@ -357,11 +363,11 @@ const check = (ok, text) => {
       ),
     );
     const wrong = all.filter((b) => {
-      const m = b.long / 2;
+      const m = b.length / 2;
       const at = (s, d) => b.spotAt(s, d);
       const [x, z] = at(m, 0.4);
       const low = b.edge.some(([s, d]) => rise(...at(s, d * 0.6)) < 0.09);
-      const firm = [0, m, b.long].every((s) => rise(...at(s, 1.05)) > 0.11);
+      const firm = [0, m, b.length].every((s) => rise(...at(s, 1.05)) > 0.11);
       return (
         !low ||
         !firm ||
@@ -423,15 +429,15 @@ const check = (ok, text) => {
     // courtyards: behind a front, inside the block, clear of shops and of the houses on the other
     // side
     const { def, walls, inside } = makeCity(SCENARIOS[0].city, WEATHER.clear);
-    const wrong = Court.find(def, walls).filter((q) => {
+    const wrong = findCourtyards(def, walls).filter((q) => {
       const at = (a, o) => [q.x + q.u[0] * a - q.n[0] * o, q.z + q.u[1] * a - q.n[1] * o];
-      const spots = [-Court.WIDE, 0, Court.WIDE].flatMap((a) =>
-        [Court.DEEP + 1, 9, Court.BACK].map((o) => at(a, o)),
+      const spots = [-HALF_YARD, 0, HALF_YARD].flatMap((a) =>
+        [PASSAGE_LENGTH + 1, 9, YARD_END].map((o) => at(a, o)),
       );
       return (
         !spots.every((p) => inside(...p)) ||
         inside(...at(0, -1)) ||
-        def.shops.some((s) => Math.hypot(s.x - q.x, s.z - q.z) < s.w / 2 + Court.HALF + 0.4) ||
+        def.shops.some((s) => Math.hypot(s.x - q.x, s.z - q.z) < s.w / 2 + HALF_PASSAGE + 0.4) ||
         walls.some(
           (e) =>
             Math.hypot(e.a[0] - q.x, e.a[1] - q.z) > 0.1 &&

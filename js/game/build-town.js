@@ -14,6 +14,7 @@ import * as Splashes from '../picture/splashes.js';
 import * as Newspapers from '../scenery/newspapers.js';
 import * as World from '../scenery/world.js';
 import { HourBell } from '../sound/church-bells.js';
+import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
@@ -38,7 +39,7 @@ let environment; // what shiny things mirror: sky, houses, stones
 let streetPicture; // the same in more detail, for the cars
 let builtFor = ''; // the conditions the town that stands there was built for
 let leftovers = []; // functions that free the materials of towns that are gone
-let dice; // what is left to chance in this drive
+let luck; // what is left to chance in this drive
 
 /** The seed for traffic and people, and when the light turns green. A replay uses the same again. */
 const throwDice = () => ({
@@ -56,7 +57,7 @@ function* build() {
   const conditions = pick.weather + pick.time + levelKey();
   chooseScenario(pick.car);
   const { scenario } = game;
-  dice = game.watching?.recording ?? throwDice();
+  luck = game.watching?.recording ?? throwDice();
   game.city?.loose?.free();
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
   if (conditions !== builtFor || game.town?.used) {
@@ -160,7 +161,7 @@ function addTrafficAndPeople() {
     game.crowd.dispose();
   }
 
-  game.traffic = new Traffic(city, CARS, city.random(dice.seed));
+  game.traffic = new Traffic(city, CARS, dice(luck.seed));
   if (town.dark) {
     game.traffic.people = game.traffic.people.filter((person) => !person.day);
   }
@@ -260,7 +261,7 @@ function addHeadlights(model, spec) {
 const newRun = () => ({
   time: 0, // seconds since green
   wait: 0, // seconds at the red light
-  green: dice.green, // when it turns green
+  green: luck.green, // when it turns green
   go: false, // it has turned green
   isLightGreen: null, // what the light at the start shows after that
   redLight: false, // drove off before that
@@ -282,7 +283,7 @@ function startOver() {
   game.hourBell = new HourBell(scenario.city, game.pick.time);
   town.bell?.quaternion.identity();
   game.run = newRun();
-  game.recording = game.watching ? null : new Recording(dice);
+  game.recording = game.watching ? null : new Recording(luck);
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();

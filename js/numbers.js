@@ -21,3 +21,9 @@ export function dice(seed) {
   let last = seed;
   return () => (last = (last * 16807) % 2147483647) / 2147483647;
 }
+
+/** The same gentle change from 0 to 1, while the value goes from "start" to "end". */
+export const easeBetween = (value, start, end) => ease((value - start) / (end - start));
+
+/** The number that lies "part" of the way (0 to 1) from one to the other. */
+export const between = (from, to, part) => from + (to - from) * part;

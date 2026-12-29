@@ -6,6 +6,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { PLAN } from '../js/town/station-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 let bad = 0;
 const check = (ok, text) => {
@@ -18,7 +19,7 @@ const check = (ok, text) => {
 
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);
-const traffic = new Traffic(city, CARS, city.random(5));
+const traffic = new Traffic(city, CARS, dice(5));
 const rail = traffic.railway;
 const dt = 1 / 60;
 const far = { position: [0, 0, 0] };
