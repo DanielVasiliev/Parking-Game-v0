@@ -49,7 +49,7 @@ const game = {
   splashes: null,
   newspapers: null,
   windowLife: null,
-  guideLine: null,
+  guide: null, // the line on the road, see guide.js
 };
 
 const scenarioOf = (carId) => City.SCENARIOS.find((scenario) => scenario.cars.includes(carId));

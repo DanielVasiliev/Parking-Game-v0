@@ -50,6 +50,7 @@ const testAccess = {
 };
 for (const name of [
   'car',
+  'guide',
   'match',
   'mode',
   'playback',

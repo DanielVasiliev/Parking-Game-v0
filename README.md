@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Route follows you off course
 - FPS counter on by default
 - FPS counter
 - Brass door knobs
 - Release notes past 100 versions
-- Winery by the market
 
 <!-- /latest -->
 
@@ -106,6 +106,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
+    node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather
     node test/scooter.js      # parked scooters tip, slide, bend and can be driven over
     node test/cargo.js        # the boxes on the pickup slide; only the top one can fall off
