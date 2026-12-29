@@ -1,0 +1,98 @@
+// node test/damage.js : what crashes do to a car. Harder hits do more, several add up, a long
+// scrape is one hit, and nothing of it changes how the car drives.
+
+import { CARS } from '../js/driving/cars.js';
+import { Damage } from '../js/driving/damage.js';
+import { Vehicle } from '../js/driving/vehicle.js';
+
+const TIME_STEP = 1 / 300;
+let failures = 0;
+
+function check(passed, text) {
+  if (!passed) {
+    failures++;
+  }
+
+  console.log((passed ? 'ok   ' : 'FAIL ') + text);
+}
+
+/** A flat street with one wall across it, "distance" metres ahead of a car that looks north. */
+const streetWithWall = (distance, wall = {}) => ({
+  height: () => 0,
+  smooth: () => 0,
+  ground: () => 0,
+  surface: () => ({ mu: 0.9, type: 'asphalt', drag: 0 }),
+  obstacles: [{ x: 0, z: -distance, hx: 6, hz: 0.5, a: 0, ...wall }],
+});
+
+/** Rolls at a speed in km/h, minus is backwards, and brakes after the hit. */
+function roll(kmh, { car: id = 'city65', heading = 0, seconds = 1.5, damage = true, wall } = {}) {
+  const spec = CARS[id];
+  const world = streetWithWall(kmh > 0 ? 3 : -3, wall);
+  const car = new Vehicle(spec, world, 0, 0, heading);
+  const speed = kmh / 3.6;
+  car.hold = false;
+  car.velocity = [Math.sin(heading) * speed, 0, -Math.cos(heading) * speed];
+  for (const wheel of car.wheels) {
+    wheel.spin = speed / spec.radius;
+  }
+
+  const listener = new Damage(spec);
+  for (let time = 0; time < seconds; time += TIME_STEP) {
+    car.brake = car.hits.length ? 1 : 0;
+    car.step(TIME_STEP);
+    if (damage) {
+      listener.step(TIME_STEP, car);
+    }
+  }
+
+  return { car, ...listener };
+}
+
+for (const id of ['city65', 'saloon66', 'truck64']) {
+  const levels = [0, 5, 12, 30].map((kmh) => (kmh ? roll(kmh, { car: id }).levels.front : 0));
+  check(levels.join() === '0,1,2,3', `${id} into a wall at 5, 12 and 30 km/h: level ${levels}`);
+}
+
+{
+  const { blows, levels } = roll(-12);
+  check(levels.back === 2 && !levels.front, `backwards at 12 km/h: level ${levels.back} behind`);
+  check(blows[0].z > 1, `and it is dented behind, ${blows[0].z.toFixed(2)} m from the middle`);
+}
+
+{
+  const wall = { x: 3.2, hx: 3 };
+  const { blows } = roll(20, { wall });
+  check(blows[0].x > 0.2, `a wall on the right dents the right, ${blows[0].x.toFixed(2)} m over`);
+}
+
+{
+  const { spec } = roll(5);
+  const damage = new Damage(spec);
+  const hit = { x: 0, z: -1.5, speed: 3 };
+  const levels = [1, 2, 3].map(() => {
+    damage.time += 2;
+    damage.strike('front', hit);
+    return damage.levels.front;
+  });
+  check(levels.join() === '2,2,3', `three medium hits make a hard one: ${levels}`);
+}
+
+{
+  const damage = new Damage(CARS.city65);
+  for (let i = 0; i < 600; i++) {
+    damage.time += TIME_STEP;
+    damage.strike('front', { x: 0.3, z: -1.5, speed: 0.4 });
+  }
+
+  const { blows, levels } = damage;
+  check(blows.length === 1 && levels.front === 1, `two seconds along a wall: ${blows.length} mark`);
+}
+
+{
+  const places = [true, false].map((damage) => roll(25, { damage }).car.position.join());
+  check(places[0] === places[1], 'the car drives the same with and without damage');
+}
+
+console.log(failures ? `${failures} FAILED` : 'all passed');
+process.exit(failures ? 1 : 0);

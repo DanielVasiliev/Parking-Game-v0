@@ -1,0 +1,105 @@
+// What crashes do to a car: which parts are damaged and how badly. It only listens to what the car
+// ran into and never changes how the car drives. No graphics in here; picture/cars/car-damage.js
+// shows it.
+//
+// Every part goes from level 0 (fine) to 3. A part keeps what it has been through, so two medium
+// hits in the same place add up to a hard one. Each blow is also written down for the picture.
+
+import { clamp } from '../numbers.js';
+
+// Metres per second at which a part reaches level 1, 2 and 3.
+const LIMITS = {
+  front: [0.3, 2, 4.5],
+  back: [0.3, 2, 4.5],
+};
+const SAME_HIT = 0.5; // seconds: a car that grinds along a wall takes one hit, not a hundred
+const NEXT_MARK = 0.35; // metres further along, it leaves another mark
+const MOST_BLOWS = 60;
+
+// Things that reach no higher than the bonnet. Everything else dents the whole height.
+const LOW = new Set(
+  'car scooter pot table chair crate bollard board bicycle bench bin basin bed barrier warning barrow sand stones stall tyres drum timber cart wreck'.split(
+    ' ',
+  ),
+);
+
+/** How far metal goes in, in metres. */
+const depthOf = (speed) => clamp((speed - 0.6) * 0.036, 0, 0.22);
+
+class Damage {
+  constructor(spec) {
+    this.spec = spec;
+    this.levels = {};
+    this.powers = {}; // by part: what it has been through, as the speed of one hit
+    this.contacts = {}; // by part: the hit that is going on, or the last one
+    for (const part of Object.keys(LIMITS)) {
+      this.levels[part] = 0;
+      this.powers[part] = 0;
+    }
+
+    this.blows = []; // { part, x, z, isLow, depth }, in the car's own space
+    this.time = 0;
+    this.heard = 0; // how many of the car's hits have been dealt with
+  }
+
+  /** After each step of the car. */
+  step(dt, car) {
+    this.time += dt;
+    for (; this.heard < car.hits.length; this.heard++) {
+      this.take(car, car.hits[this.heard]);
+    }
+  }
+
+  take(car, { kind, normal, speed, x, z }) {
+    const { heading, position } = car;
+    const place = turnToCar(heading, x - position[0], z - position[2]);
+    const push = turnToCar(heading, normal[0], normal[1]);
+    if (Math.abs(push.z) < Math.abs(push.x)) {
+      return;
+    }
+
+    const part = push.z > 0 ? 'front' : 'back';
+    this.strike(part, { ...place, speed, isLow: LOW.has(kind) });
+  }
+
+  strike(part, { isLow, speed, x, z }) {
+    const { width } = this.spec;
+    const place = clamp(x, -width / 2, width / 2);
+    let contact = this.contacts[part];
+    if (!contact || this.time - contact.time > SAME_HIT) {
+      contact = { before: this.powers[part], speed: 0, depth: 0, place: null };
+      this.contacts[part] = contact;
+    }
+
+    contact.time = this.time;
+    const isNew = contact.place === null || Math.abs(place - contact.place) > NEXT_MARK;
+    const isHarder = speed > contact.speed * 1.15;
+    if (!isNew && !isHarder) {
+      return;
+    }
+
+    contact.speed = Math.max(contact.speed, speed);
+    this.wear(part, Math.hypot(contact.before, contact.speed));
+    const depth = depthOf(speed);
+    const deeper = isNew ? depth : Math.max(0, depth - contact.depth);
+    contact.depth = isNew ? depth : Math.max(depth, contact.depth);
+    contact.place = place;
+    if (this.blows.length < MOST_BLOWS) {
+      this.blows.push({ part, x: place, z, isLow, depth: deeper });
+    }
+  }
+
+  wear(part, power) {
+    this.powers[part] = Math.max(power, this.powers[part]);
+    this.levels[part] = LIMITS[part].filter((limit) => this.powers[part] >= limit).length;
+  }
+}
+
+/** From the street's x and z to the car's: x to its right, z behind it. */
+function turnToCar(heading, x, z) {
+  const sin = Math.sin(heading);
+  const cos = Math.cos(heading);
+  return { x: x * cos + z * sin, z: z * cos - x * sin };
+}
+
+export { Damage, LIMITS };

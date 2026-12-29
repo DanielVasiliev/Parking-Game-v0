@@ -36,6 +36,7 @@ const game = {
   rival: null,
 
   car: null, // how it moves
+  damage: null, // what crashes have done to it, see driving/damage.js
   carModel: null, // what you see of it
   gestures: null, // of the player's driver
   turnSignals: null, // the player's driver at the lever

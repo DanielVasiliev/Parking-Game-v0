@@ -4,6 +4,7 @@ import { ARCH } from '../../driving/vehicle.js';
 import { showBoxes } from '../cargo-boxes.js';
 import { contactShadow } from '../contact-shadows.js';
 import { Shapes } from '../shapes.js';
+import { CarDamage, bendable, readyToBend } from './car-damage.js';
 import { seatOf } from './car-inside.js';
 import { CarSignals, addLampGlow, findLenses } from './car-lights.js';
 import { carMaterials } from './car-materials.js';
@@ -13,6 +14,7 @@ import { DriverInCar } from './driver-in-car.js';
 import { makeHandlebars } from './handlebars.js';
 import { makeLettering } from './lettering.js';
 import { numberPlates } from './number-plates.js';
+import { showScratches } from './scratches.js';
 import { makeSteeringWheel } from './steering-wheel.js';
 import { makeWipers } from './wipers.js';
 
@@ -36,10 +38,11 @@ const SALOON_CORNER = [
 class PlayerCar {
   /** "paint", number "plate" and who drives ("look", see people/looks.js) are other ones for an opponent. */
   constructor(spec, { paint = spec.look.paint, look = PLAYER, plate = PLATE } = {}) {
-    const parts = carParts(spec);
+    const parts = readyToBend(carParts(spec));
     const seat = seatOf(spec);
     this.spec = spec;
     this.materials = carMaterials();
+    showScratches(this.materials.paint);
     this.materials.paint.color.set(paint);
     this.cloth = new T.MeshStandardMaterial({
       color: '#1a1511',
@@ -63,12 +66,13 @@ class PlayerCar {
     this.signals = new CarSignals(this.body, findLenses(parts.trim));
     this.wipers = makeWipers(spec, parts.glass, this.materials.trim);
     this.add(this.wipers?.group);
-    this.add(numberPlates(spec, plate));
+    this.add(bendable(numberPlates(spec, plate), 0.06));
     this.add(makeLettering(spec));
     this.wheels = this.addWheels();
     this.boxes = showBoxes(spec);
     this.add(this.boxes?.group);
     this.addShadow(parts);
+    this.damage = new CarDamage(this, parts);
     this.body.position.y = -spec.cgHeight;
     this.root.add(this.body);
   }
@@ -270,6 +274,11 @@ class PlayerCar {
       steering.rotation.y = -steer;
       wheel.rotation.x = -turn;
     });
+  }
+
+  /** Frees the shapes: every drive starts with a new car. */
+  dispose() {
+    this.root.traverse(({ geometry }) => geometry?.dispose());
   }
 
   shineTailLights(isBraking) {
