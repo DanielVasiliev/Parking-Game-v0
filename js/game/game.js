@@ -14,8 +14,9 @@ import { countFrame, restartCounting } from './frame-counter.js';
 import { secondsToDrive, showInvitation, updateMatch } from './match.js';
 import { camera, easeOffIfSlow, renderer, scene } from './graphics.js';
 import { pace, updateReplay } from './replay.js';
-import { endRun, showMenu, startRun } from './screens.js';
+import { endRun, startRun } from './screens.js';
 import { settings } from './settings.js';
+import { showMenu } from './start-menu.js';
 import { game, scenarioOf } from './state.js';
 
 const LONGEST_FRAME = 0.05; // seconds: slower devices get slow motion instead of jumps

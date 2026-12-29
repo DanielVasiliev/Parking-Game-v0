@@ -36,7 +36,7 @@
 export const CARS = {
   city65: {
     name: 'Small runabout',
-    note: 'Tiny and light, two-cylinder engine in the back, thin tyres',
+    note: 'Tiny and light, on thin tyres',
     drive: 'rear',
     mass: 590,
     length: 2.97,
@@ -160,7 +160,7 @@ export const CARS = {
   },
   truck64: {
     name: 'Three-wheeled pickup',
-    note: 'One wheel in front, handlebars, boxes loose in the back. It leans, so take bends gently',
+    note: 'Boxes loose in the back, and it leans in bends',
     drive: 'rear',
     threeWheels: true,
     mass: 540,

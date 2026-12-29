@@ -38,10 +38,17 @@ const isHidden = (id) => document.getElementById(id).hidden;
 async function testFrameCounter(page) {
   const reading = () => /^\d+ FPS$/.test(document.getElementById('fps').textContent);
   const isOnAtFirst = await page.evaluate(isVisible, 'fps');
+  await page.click('[data-do="settings"]');
+  check(
+    !(await page.textContent('#card .version')).includes('simple crashes'),
+    'Settings opens, and the crash library is there',
+  );
+  check((await page.locator('#card .credit a').count()) > 5, 'with the credits');
   await page.click('[data-set="fpsCounter"][data-v="off"]');
   const goesOff = await page.evaluate(isHidden, 'fps');
   await page.click('[data-set="fpsCounter"][data-v="on"]');
   const isBuilding = await page.evaluate(() => window.game.busy);
+  await page.click('[data-do="done"]');
   check(isOnAtFirst, 'the FPS counter is on at first');
   check(goesOff && !isBuilding, 'it can be switched off and on without a wait');
   check(await becomes(page, isVisible, 'fps'), 'it appears');
@@ -144,6 +151,7 @@ async function testChoices(page) {
     'the pickup can be chosen, with rain and night',
   );
   check((await page.textContent('#card h1')) !== title, 'and brings its own job');
+  await page.click('[data-do="settings"]');
   await page.click('[data-set="fpsCounter"][data-v="off"]');
   check(await becomes(page, isHidden, 'fps'), 'the FPS counter can be switched off');
 }
@@ -156,10 +164,6 @@ async function main() {
     viewport,
     prepare: chooseLowGraphics,
   });
-  check(
-    !(await page.textContent('.version')).includes('simple crashes'),
-    'the page loads, with the crash library',
-  );
   await testFrameCounter(page);
   await testDriving(page);
   await testButtons(page);

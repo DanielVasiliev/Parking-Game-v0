@@ -330,36 +330,6 @@ h2 {
 #card p {
   margin: 8px 0 14px;
 }
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0 0 12px;
-}
-legend {
-  padding: 0;
-  margin-bottom: 5px;
-  font-size: 14px;
-  opacity: 0.85;
-}
-.opts {
-  display: flex;
-  gap: 6px;
-}
-.opts button {
-  flex: 1;
-  padding: 4px;
-  background: #fbf1dc17;
-  font-size: 15px;
-  line-height: 1.15;
-}
-.opts button.on {
-  background: var(--ink);
-  color: #2b211a;
-  font-weight: 600;
-}
-.acts ~ fieldset {
-  margin-top: 14px;
-}
 .note {
   font-size: 14px;
   margin: 5px 0 0 !important;
@@ -799,4 +769,224 @@ legend {
 .times b {
   font-weight: 600;
   text-align: right;
+}
+/* the start screen: no card, the street itself is the background */
+#sheet:has(.start) {
+  padding: 0;
+  align-items: stretch;
+  background: linear-gradient(#2b211a59, #2b211a00 12% 40%, #241a13e0 60%, #241a13f7);
+}
+#card:has(.start) {
+  width: min(100%, 520px);
+  padding: 10px 18px 16px;
+  border-radius: 0;
+  background: none;
+}
+body:has(.start) #busy {
+  top: 62px;
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.top-line {
+  display: flex;
+  align-items: center;
+  margin: 0 -10px auto 0;
+  text-shadow: 0 1px 6px #0009;
+}
+.top-line b {
+  flex: 1;
+  font-weight: 600;
+  font-size: 18px;
+}
+.top-line button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  background: none;
+  font-size: 15px;
+  text-shadow: inherit;
+}
+.top-line svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px #0009);
+}
+.top-line span {
+  display: none;
+}
+.cars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.cars button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #1b140ea6;
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: left;
+}
+.cars img {
+  flex: none;
+  height: 32px;
+}
+.cars button.on {
+  background: var(--ink);
+  color: #2b211a;
+  font-weight: 600;
+}
+.start .brief {
+  margin: 7px 0 6px !important;
+  font-size: 15px;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+/* choices as a line of words */
+.words {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+.words button {
+  position: relative;
+  padding: 0 2px;
+  border-radius: 0;
+  background: none;
+  color: #fbf1dcbf;
+  font-size: 17px;
+}
+.words button.on {
+  color: var(--gold);
+  font-weight: 600;
+}
+.words button.on::after {
+  content: '';
+  position: absolute;
+  inset: -1px 2px auto;
+  height: 3px;
+  background: var(--gold);
+}
+#card .hint {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.start .best {
+  margin: 0 !important;
+  font-size: 14px;
+}
+.start .acts {
+  margin-top: 12px;
+}
+.start .acts button {
+  min-height: 56px;
+  border-radius: 8px;
+  font-size: 18px;
+}
+.start .go {
+  flex-grow: 2.2;
+  font-size: 20px;
+}
+.settings .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings .title button {
+  background: none;
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 17px;
+}
+.settings h1 {
+  font-size: 30px;
+}
+.settings h2 {
+  margin: 14px 0 7px;
+  font-size: 14px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+.settings [aria-label='FPS counter'] {
+  justify-content: flex-start;
+  gap: 36px;
+}
+#card .settings .credit {
+  margin: 0;
+  opacity: 0.85;
+}
+#card .settings .version {
+  position: static;
+  margin: 14px 0 0;
+}
+@media (min-width: 640px) and (orientation: landscape) {
+  #sheet:has(.start) {
+    background:
+      linear-gradient(90deg, #241a13f2, #241a13d9 26%, #241a1300 50%),
+      linear-gradient(#2b211a66, #2b211a00 14%);
+  }
+  #card:has(.start) {
+    width: 456px;
+    padding: 24px 0 40px 56px;
+  }
+  /* the buttons at the top go to the right edge of the window */
+  .top-line {
+    width: calc(100vw - 96px);
+    margin-right: 0;
+  }
+  .top-line b {
+    font-size: 21px;
+  }
+  .top-line button {
+    padding: 0 16px;
+    font-size: 17px;
+  }
+  .top-line span {
+    display: inline;
+  }
+  .cars {
+    margin-bottom: 22px;
+  }
+  .start h1 {
+    font-size: 48px;
+  }
+  .start .brief {
+    margin: 10px 0 14px !important;
+    font-size: 17px;
+  }
+}
+/* a phone on its side */
+@media (max-height: 560px) and (orientation: landscape) {
+  .start .brief {
+    display: none;
+  }
+  .start h1 {
+    font-size: 28px;
+  }
+  .cars {
+    margin: 4px 0 8px;
+  }
+  #card:has(.start) {
+    width: 400px;
+    padding: 4px 0 10px 24px;
+  }
+  .top-line {
+    width: calc(100vw - 48px);
+  }
 }
