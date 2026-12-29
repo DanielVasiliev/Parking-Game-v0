@@ -308,7 +308,7 @@ function hangBack(line) {
 }
 
 class WindowLifeView {
-  /** "places" are windows from scenery/facade.js, "options" those of WindowLife. */
+  /** "places" are windows from scenery/houses/upper-windows.js, "options" those of WindowLife. */
   constructor(root, city, places, options) {
     this.places = places.filter((place) => {
       place.pieces = place.line ? piecesOn(place.line).length : undefined;

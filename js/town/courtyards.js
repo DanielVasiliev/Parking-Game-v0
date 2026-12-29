@@ -1,5 +1,5 @@
 // Courtyards: where they are, and how large. A carriage passage leads through a house into a yard
-// behind it that is open to the sky. scenery/courtyards.js builds them. All in metres.
+// behind it that is open to the sky. scenery/houses/courtyard.js builds them. All in metres.
 
 import { nearestWall } from './walls.js';
 

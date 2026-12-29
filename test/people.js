@@ -93,9 +93,7 @@ const check = (ok, text) => {
           }
 
           let hit = 0;
-          let top = 0;
           let high = 0;
-          let base = 0;
           let gap = 0;
           let up = 0;
           let slow = 0;

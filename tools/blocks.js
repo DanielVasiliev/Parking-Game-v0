@@ -450,7 +450,7 @@ const turn = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b
 
       const first = take()[0];
       const beside = () => {
-        const [k, q] = take();
+        const [k] = take();
         const f = foot(k);
         const e = edge(f.r, f.s);
         return (

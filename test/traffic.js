@@ -85,7 +85,6 @@ const check = (ok, text) => {
     check(b2.hit === 12, `back turned at 40 km/h: ${say(b2)}`);
   }
 
-  const only = process.argv[2];
   const jam = (name, setup, limit, seed = 5) => {
     // the player stands still somewhere; does everybody else get through?
     const { city, traffic } = fresh(seed);

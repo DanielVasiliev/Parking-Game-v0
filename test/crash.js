@@ -135,7 +135,6 @@ const check = (ok, text) => {
 
   {
     const c = fresh();
-    const [a, b] = c.obstacles.filter((o) => o.parked);
     let near = null;
     for (const p of c.obstacles.filter((o) => o.parked)) {
       for (const q of c.obstacles.filter((o) => o.parked)) {
