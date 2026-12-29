@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Butcher in the alley
 - Model and tokens in the README
 - No gaps inside dented cars
 - Broken turn signals
 - Scared people hold still
-- Damage in a match
 
 <!-- /latest -->
 

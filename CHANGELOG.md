@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 139 · Butcher in the alley
+
+- A butcher has opened in the winding alley on the way home, across from the bakery. Hams, salami and sausages hang in the window, and people go in and out through the door.
+- The top 10, your best runs and all replays stay.
+
 ## 138 · Model and tokens in the README
 
 - The README now says under the version which AI model builds the game and how many tokens it has used so far.

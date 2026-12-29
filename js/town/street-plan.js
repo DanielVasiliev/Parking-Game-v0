@@ -382,6 +382,15 @@ const laterShops = [
       [124.8, 96.83],
     ],
   },
+  {
+    kind: 'norcineria',
+    w: 4.2,
+    houseDoor: [125.34177468927462, 114.74892579759563],
+    wall: [
+      [126.32, 112.96],
+      [123.05, 118.94],
+    ],
+  },
 ].map(({ houseDoor, kind, w, wall: [a, b] }) => {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const toMiddle = (w / 2 - DOOR_TO_EDGE) / length;

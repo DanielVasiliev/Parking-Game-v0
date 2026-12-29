@@ -42,6 +42,7 @@ const SHOP = {
   vino: 'Wine',
   pesce: 'Fish',
   macelleria: 'Butcher',
+  norcineria: 'Butcher',
   officina: 'Garage',
   gommista: 'Tyres',
   falegname: 'Carpenter',
