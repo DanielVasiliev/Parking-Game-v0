@@ -5,6 +5,7 @@ import { clamp } from '../../numbers.js';
 import { textures } from '../../picture/photo-textures.js';
 import { DETAIL } from '../../picture/shader-code.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
+import * as coffeeRooms from './rooms-of-coffee.js';
 import * as eatingRooms from './rooms-to-eat-in.js';
 import * as workshopRooms from './rooms-of-workshops.js';
 import * as foodRooms from './rooms-with-food.js';
@@ -14,7 +15,7 @@ import { SHOPS } from './shop-kinds.js';
 
 const T = THREE;
 const DEPTH = -BACK_WALL;
-const FURNISH = { ...eatingRooms, ...foodRooms, ...goodsRooms, ...workshopRooms }; // one function for each kind of shop
+const FURNISH = { ...coffeeRooms, ...eatingRooms, ...foodRooms, ...goodsRooms, ...workshopRooms }; // one function for each kind of shop
 const LAMP = { x: 0, y: ROOM_HEIGHT - 0.6, z: -1.25 };
 const BULB = 0.13; // metres around the lamp that shine by themselves
 const FLOOR_ROWS = 6;

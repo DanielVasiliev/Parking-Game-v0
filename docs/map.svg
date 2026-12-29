@@ -320,7 +320,7 @@
 <path d="M737.0 735.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1078.0 980.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1184.0 980.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
-<path d="M950.0 488.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
+<path d="M998.6 428.8v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1308.0 541.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1359.0 576.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1968.5 958.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
@@ -435,6 +435,10 @@
 <text x="630.8" y="1454.7" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
 <circle cx="1578.5" cy="1471.5" r="2.75" fill="#4a3b2c"/>
 <text x="1578.5" y="1490.5" font-size="15" text-anchor="middle" font-style="italic">Tavern</text>
+<circle cx="1020.3" cy="522.2" r="2.75" fill="#4a3b2c"/>
+<text x="1025.8" y="528.2" font-size="15" text-anchor="start" font-style="italic">Coffee</text>
+<circle cx="1000.1" cy="496.0" r="2.75" fill="#4a3b2c"/>
+<text x="1005.6" y="502.0" font-size="15" text-anchor="start" font-style="italic">Coffee gear</text>
 <path d="M1007.8 931.0L906 1029" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="1007.8" cy="931.0" r="2.1" fill="#4a3b2c"/>
 <text x="900.0" y="1035.0" font-size="25" text-anchor="end" font-weight="bold">Start</text>

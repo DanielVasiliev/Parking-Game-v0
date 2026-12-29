@@ -46,6 +46,10 @@ function wallOf(city, shop) {
 }
 
 function shopPlaces(city, shop) {
+  if (shop.houseDoor) {
+    return []; // people still use its door as a house door, see laterShops in street-plan.js
+  }
+
   const found = wallOf(city, shop);
   if (!found) {
     return [];

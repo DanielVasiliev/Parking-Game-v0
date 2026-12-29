@@ -5,7 +5,8 @@
  * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who serves (see
  * js/people/looks.js) and "keeperAt" where that person stands: sideways from the middle as a part of
  * the width of the shop, and metres from the front. A workshop ("isOpen") has no window: it is open
- * to the street under a rolled-up shutter.
+ * to the street under a rolled-up shutter. "detail" is written smaller beside the sign. With
+ * "hasDoorCurtain" nobody can look in through the door.
  */
 export const SHOPS = {
   trattoria: {
@@ -210,5 +211,30 @@ export const SHOPS = {
     keeper: 5,
     keeperAt: [-0.16, -2.1],
     isPaintedByNeighbour: true,
+  },
+  romazza: {
+    sign: 'ROMAZZA',
+    detail: 'CAFFÈ TOSTATO',
+    ink: '#e9d3a0',
+    board: '#1f2a48',
+    woodwork: '#5a2a26',
+    walls: '#e0d0ac',
+    floor: '#a08468',
+    keeper: 4,
+    keeperAt: [-0.16, -2.2],
+    awning: ['#ead9c0', '#a8434a'],
+    hasDoorCurtain: true,
+  },
+  daggia: {
+    sign: 'DAGGIA',
+    detail: 'MACCHINE DA CAFFÈ',
+    ink: '#f0e6cc',
+    board: '#8e2a22',
+    woodwork: '#38413f',
+    walls: '#cfd0be',
+    floor: '#8d8f86',
+    keeper: 3,
+    keeperAt: [-0.02, -2.25],
+    hasDoorCurtain: true,
   },
 };

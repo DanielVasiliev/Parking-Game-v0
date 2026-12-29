@@ -359,6 +359,41 @@ const trades = [
   ['scalo', 0.365, 'l', 'osteria', 4.8],
 ];
 
+// Shops that moved into a house later, through its old front door. The walls and all places people go
+// to stay exactly as they were, so replays of older drives still fit. "wall" are the two ends of the
+// wall, "houseDoor" is where the door of the house was, "w" the width of the shop.
+const DOOR_TO_EDGE = 0.57; // metres from the middle of a shop door to the end of the shop
+const laterShops = [
+  {
+    kind: 'romazza',
+    w: 4.2,
+    houseDoor: [131.93405139011747, 105.75793124162188],
+    wall: [
+      [132.93, 107.47],
+      [129.62, 101.78],
+    ],
+  },
+  {
+    kind: 'daggia',
+    w: 4.2,
+    houseDoor: [128.18129186123983, 100.30248852969649],
+    wall: [
+      [129.62, 101.78],
+      [124.8, 96.83],
+    ],
+  },
+].map(({ houseDoor, kind, w, wall: [a, b] }) => {
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const toMiddle = (w / 2 - DOOR_TO_EDGE) / length;
+  return {
+    kind,
+    w,
+    houseDoor,
+    x: houseDoor[0] + (b[0] - a[0]) * toMiddle,
+    z: houseDoor[1] + (b[1] - a[1]) * toMiddle,
+  };
+});
+
 /** The outline of a street of this width along a line. */
 const strip = (line, width) => [...beside(line, -width / 2), ...beside(line, width / 2).reverse()];
 
@@ -495,6 +530,7 @@ export {
   dents,
   landmarks,
   trades,
+  laterShops,
   path,
   bow,
   island,
