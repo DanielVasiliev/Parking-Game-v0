@@ -4,6 +4,7 @@
 import { WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { placeSigns, routeTo } from '../js/town/direction-signs.js';
+import { PLACES, placeRoundSigns } from '../js/town/round-signs.js';
 import { streetNet } from '../js/town/street-net.js';
 
 const sc = SCENARIOS[0];
@@ -61,5 +62,26 @@ check(
   !wrong.length,
   `all arrows point the right way${wrong.length ? ': ' + wrong.join('; ') : ''}`,
 );
+
+const rounds = placeRoundSigns(city, [], list);
+check(
+  rounds.length === PLACES.length,
+  `${rounds.length} round signs: ${rounds.map((s) => `${s.kind} in ${s.way} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`).join('; ')}`,
+);
+// The delivery is driven by a pickup. No sign that keeps trucks out may face it on its way.
+const { path } = SCENARIOS.find(({ id }) => id === 'delivery');
+const forbidden = rounds.filter(
+  ({ kind, to, x, z }) =>
+    kind === 'noCarts' &&
+    path.some(([px, pz], i) => {
+      const next = path[i + 1];
+      return (
+        next &&
+        Math.hypot(px - x, pz - z) < 7 &&
+        (next[0] - px) * to[0] + (next[1] - pz) * to[1] > 0
+      );
+    }),
+);
+check(!forbidden.length, 'the pickup may go everywhere on its way');
 console.log(bad ? `${bad} failed` : 'all passed');
 process.exit(bad ? 1 : 0);
