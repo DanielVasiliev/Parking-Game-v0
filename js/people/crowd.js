@@ -1746,5 +1746,6 @@ function sat(look) {
 export const women = () =>
   kit ? LOOKS.flatMap(([k, , duty], i) => (kit.sex[k] === 'female' && !duty ? [i] : [])) : [];
 export const figure = (root, look) => new Figure(root, look, cloth());
-export const sex = (look) => kit?.sex[LOOKS[look % LOOKS.length][0]] || 'm';
+/** 'm' or 'f', as the voices in sounds/ are marked. */
+export const sex = (look) => (kit?.sex[LOOKS[look % LOOKS.length][0]] === 'female' ? 'f' : 'm');
 export { sat, view, load, seated, driver, cloth };

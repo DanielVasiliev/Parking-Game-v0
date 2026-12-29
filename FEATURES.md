@@ -24,7 +24,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 16. [The town](#16-the-town) (29)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
-19. [Sound](#19-sound) (12)
+19. [Sound](#19-sound) (14)
 20. [Start screen and loading](#20-start-screen-and-loading) (7)
 21. [Shared top 10](#21-shared-top-10) (11)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
@@ -313,10 +313,12 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.6 Puddle splash.** A soft swell of water.
 - **19.7 Crash sounds.** Louder for harder hits.
 - **19.8 Recorded horns.** Different for each kind of vehicle. Bicycles ring a bell.
-- **19.9 Voices on foot.** Quiet recorded words and sounds in the local language that fit the moment.
+- **19.9 Voices on foot.** Quiet recorded phrases, words and sounds in the local language that fit the moment and the person. **Test:** `voices`
 - **19.10 Drivers' voices.** Louder shouts from other cars.
 - **19.11 Sound with a place.** Voices, horns, bells and the train come from their direction, fade with distance and echo.
 - **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.
+- **19.13 Echo of the street.** Voices bounce off the houses: more in an alley than on a square, more from far away. A house in between muffles them. **Test:** `voices`
+- **19.14 Voices from inside the car.** Softer through the open window, dull when it is shut in rain and snow.
 
 ## 20. Start screen and loading
 

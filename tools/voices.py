@@ -1,21 +1,31 @@
 """Builds sounds/it-drivers.* and sounds/it-people.* from recordings of real people.
 
-  python3 -I tools/voices.py <Multilingual Spoken Words folder with clips/ and it_splits.csv> <folder of EmoGator .mp3 files> <output folder>
+  pip install audb librosa soundfile praat-parselmouth scipy; apt install espeak-ng
+  python3 -I tools/voices.py <Multilingual Spoken Words folder with it_splits.csv and it/clips/> <work folder> <old sounds> <sounds folder>
 
-Words come from the spoken words corpus, wordless sounds (a gasp, an "oh", a grumble, a laugh) from EmoGator. For each it keeps
-clear recordings that are close to how most people sound, one per speaker. They are cut out, brought to one loudness and
-otherwise left alone: no pitch change, no added edge, because that is what makes a voice sound made by a machine.
+Three kinds of pieces:
+- What people say with feeling comes from Emozionalmente: volunteers acting short sentences angrily, happily, surprised.
+  Whole sentences become street talk. Where a part of a sentence is what somebody would shout at a car ("presto!"), only
+  that part is kept: the computer voice espeak says the same sentence, and lining the two up shows where each word starts.
+- Single words ("Attento!") come from the spoken words corpus. Most of those are read out flatly, so the ones whose pitch
+  moves the most win.
+- Sounds without words (a gasp, a laugh) are EmoGator's, cut out of the sounds folder of version 93 (<old sounds>).
+
+Everything is then made to sound like a voice across a street instead of one at a microphone: no boom, a little
+more edge, even loudness. The echo of the street is added by the game (js/sound/sound.js), because it depends on the place.
 """
 
-import csv, json, subprocess, sys, tempfile, warnings
+import csv, ctypes, json, subprocess, sys, tempfile, warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import librosa, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+import librosa, numpy as np, parselmouth, soundfile as sf
+from scipy.signal import butter, sosfilt, sosfiltfilt
 
 warnings.filterwarnings("ignore")
 SR = 24000
-# word: (when drivers call it, when people on foot say it, how many voices of each sex)
+HOP = 240  # 10 ms
+
+# word: (when drivers call it, when people on foot say it)
 WORDS = {
     "partenza": ("", "depart"),
     "carrozza": ("", "depart"),
@@ -26,229 +36,392 @@ WORDS = {
     "diritti": ("", "chant"),
     "unità": ("", "chant"),
     "attento": ("warn", "warn near"),
+    "attenzione": ("warn", "warn"),
+    "occhio": ("warn", "warn near"),
     "fermo": ("warn", "warn"),
+    "ferma": ("warn", "warn"),
     "piano": ("slow", "slow near"),
-    "andiamo": ("angry", ""),
-    "avanti": ("angry", ""),
+    "andiamo": ("angry slow", ""),
+    "avanti": ("angry slow", ""),
     "basta": ("angry", ""),
+    "sveglia": ("angry slow", ""),
     "dai": ("angry slow", "near slow"),
+    "vergogna": ("angry", "near"),
+    "stupido": ("angry", ""),
+    "imbecille": ("angry", ""),
+    "disgraziato": ("angry", "near"),
+    "animale": ("angry", ""),
+    "bestia": ("angry", ""),
     "pazzo": ("angry warn", "near"),
+    "matto": ("angry warn", "near"),
     "madonna": ("shock angry", "shock near"),
     "mamma": ("shock", "shock"),
     "dio": ("shock", "shock"),
+    "aiuto": ("", "shock"),
     "aspetta": ("", "warn slow"),
     "ciao": ("", "hello"),
     "salve": ("", "hello"),
     "signora": ("", "hello"),
     "guarda": ("", "near"),
-    "ecco": ("", "talk"),
-    "beh": ("", "talk"),
-    "bravo": ("", "talk"),
-    "scusa": ("", "near"),
     "permesso": ("", "near"),
+    "davvero": ("", "talk"),
+    "certo": ("", "talk"),
     "perché": ("", "talk"),
-    "grazie": ("", "talk"),
     "salute": ("", "toast"),
     "viva": ("", "toast"),
 }
-# feeling in EmoGator: (name, when drivers, when people, shortest, longest)
-SOUNDS = {
-    "03": ("grumble", "angry", "", 0.3, 1.1),
-    "06": ("huff", "angry slow", "near", 0.25, 0.9),
-    "15": ("gasp", "shock", "shock warn", 0.25, 1),
-    "27": ("startled", "shock warn", "shock warn", 0.25, 1),
-    "28": ("oh", "", "hello", 0.3, 1),
-    "05": ("huh", "", "near slow talk", 0.25, 0.9),
-    "17": ("mm", "", "talk", 0.3, 1),
-    "02": ("laugh", "", "talk merry", 0.5, 1.5),
-    "22": ("phew", "", "relief", 0.4, 1.4),
+
+# The sentences of Emozionalmente that people in a street could say.
+SENTENCES = {
+    "s0": "è andato a scuola dopo pranzo",
+    "s1": "tornerà a casa presto",
+    "s3": "zia Marta ha detto che devo stare a casa stasera",
+    "s5": "Tommaso ha detto che dovevo scegliere io cosa fare",
+    "s6": "il capo mi ha affidato un altro lavoro",
+    "s7": "ieri un gatto ha bevuto dalla tazza",
+    "s8": "non sapevo che fosse in città",
+    "s12": "il cane ha riportato qui la palla",
+    "s13": "la cascata fa molto rumore",
+    "s14": "l'ho incontrato oggi dopo due anni",
+    "s15": "gli operai si alzano presto",
+    "s16": "oggi c'è una partita di basket",
 }
+# name, sentence, first word, word after the last, feelings, when drivers, when people, voices of each sex
+PHRASES = [
+    ("presto", "s1", 3, None, ("anger",), "angry slow", "", 2),
+    ("presto", "s15", 4, None, ("anger",), "angry slow", "", 2),
+    ("fa molto rumore", "s13", 2, None, ("anger",), "angry", "", 3),
+    ("dopo due anni", "s14", 3, None, ("anger", "surprise"), "angry slow", "", 2),
+    ("Tommaso", "s5", 0, 1, ("happiness", "surprise"), "", "hello", 2),
+    ("zia Marta", "s3", 0, 2, ("happiness", "surprise"), "", "hello", 2),
+    ("stasera", "s3", 8, None, ("happiness", "surprise"), "", "talk", 1),
+    ("fosse in città", "s8", 0, None, ("surprise",), "", "talk", 3),
+    ("incontrato oggi", "s14", 0, None, ("surprise", "happiness"), "", "talk", 3),
+    ("un gatto", "s7", 0, None, ("surprise", "happiness"), "", "talk", 2),
+    ("il capo", "s6", 0, None, ("anger", "surprise"), "", "talk", 3),
+    ("a scuola", "s0", 0, None, ("surprise", "happiness"), "", "talk", 1),
+    ("a casa presto", "s1", 0, None, ("happiness", "surprise"), "", "talk", 1),
+    ("il cane", "s12", 0, None, ("happiness", "surprise"), "", "talk", 1),
+    ("gli operai", "s15", 0, None, ("anger", "surprise"), "", "talk", 1),
+    ("una partita", "s16", 0, None, ("happiness", "surprise"), "", "talk", 2),
+]
+LONGEST = 2.5  # seconds; in a chat each side has about two
+# Pieces that a sound classifier (YAMNet) heard as a sneeze, a duck or a dial tone: word, voice, seconds.
+REJECTED = [
+    ("presto", "f", 0.52),
+    ("fa molto rumore", "f", 1.78),
+    ("occhio", "m", 0.58),
+    ("dai", "f", 0.29),
+    ("dai", "f", 0.26),
+    ("pazzo", "f", 0.56),
+    ("Tommaso", "f", 0.54),
+]
+FLAT = 5  # semitones; a word whose pitch moves less is somebody reading aloud
+KEEP = "grumble huff gasp startled oh huh mm laugh phew".split()
 
 
-def load(p):
-    return np.frombuffer(
-        subprocess.run(
-            ["ffmpeg", "-v", "error", "-i", str(p), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-            capture_output=True,
-        ).stdout,
-        np.float32,
-    ).copy()
+def load(path):
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+        capture_output=True,
+    ).stdout
+    return np.frombuffer(raw, np.float32).astype(float)
 
 
-def look(job):
-    p, lo, hi, word = job
-    y = load(p)
-    if len(y) < SR * 0.3 or np.abs(y).max() < 0.02 or (np.abs(y) > 0.985).mean() > 0.0005:
-        return None
-    e = librosa.feature.rms(y=y, frame_length=480, hop_length=120)[0]
-    n = len(e)
-    top = e.max()
-    mid = n // 3 + int(np.argmax(e[n // 3 : 2 * n // 3])) if word else int(np.argmax(e))
+def loudness(y):
+    return librosa.feature.rms(y=y, frame_length=600, hop_length=HOP)[0]
+
+
+def spoken(y):
+    """First and last frame with a voice, and how far the voice stands out from the room, in dB."""
+    e = loudness(y)
     floor = np.percentile(e, 8)
-    quiet = max(top * 0.05, floor * 1.8)
-    a = b = mid
-    gap = 9 if word else 26
-    while a > 0 and (e[max(0, a - gap) : a + 1] > quiet).any():
-        a -= 1
-    while b < n - 1 and (e[b : b + gap + 1] > quiet).any():
-        b += 1
-    a = max(0, a - 3)
-    b = min(n - 1, b + 5)
-    long = (b - a) * 120 / SR
-    snr = 20 * np.log10(top / (floor + 1e-6) + 1e-9)
-    if not lo < long < hi or snr < (24 if word else 30) or (word and (a < 3 or b > n - 4)):
+    on = np.where(e > max(e.max() * 0.05, floor * 2))[0]
+    if len(on) < 12:
         return None
-    w = y[a * 120 : b * 120]
-    f0, voiced, prob = librosa.pyin(w, fmin=70, fmax=600, sr=SR, frame_length=1024, hop_length=256)
-    f = f0[~np.isnan(f0)]
-    pitch = float(np.median(f)) if len(f) > 4 else 0
-    m = librosa.feature.mfcc(y=w, sr=SR, n_mfcc=13)
-    c = librosa.feature.spectral_centroid(y=w, sr=SR)[0]
-    r = librosa.feature.rms(y=w)[0]
-    return dict(
-        p=str(p),
-        y=w,
-        long=long,
-        snr=snr,
-        pitch=pitch,
-        voiced=float(np.mean(~np.isnan(f0))),
-        rise=float(np.log2(np.percentile(f, 90) / np.percentile(f, 15))) if len(f) > 4 else 0,
-        f=np.concatenate(
-            [
-                m[1:].mean(1) / 12,
-                m[1:].std(1) / 8,
-                [
-                    np.log2(long) * 2,
-                    float(np.mean(~np.isnan(f0))) * 2,
-                    c.mean() / 900,
-                    r.std() / r.mean() * 2,
-                ],
-            ]
-        ),
+    return max(0, on[0] - 2), min(len(e), on[-1] + 5), 20 * np.log10(e.max() / (floor + 1e-6))
+
+
+def melody(y):
+    """How far the pitch moves, in semitones, and its middle in Hz."""
+    p = parselmouth.Sound(y, SR).to_pitch(0.01, 70, 600).selected_array["frequency"]
+    p = p[p > 0]
+    if len(p) < 8:
+        return 0, 0
+    s = 12 * np.log2(p / np.median(p))
+    s = s[np.abs(s) < 14]
+    return float(np.percentile(s, 92) - np.percentile(s, 8)), float(np.median(p))
+
+
+def effort(y):
+    """Raised voices have more treble: energy above 1 kHz against below, in dB."""
+    s = np.abs(np.fft.rfft(y)) ** 2
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    high, low = s[(f > 1000) & (f < 4000)].sum(), s[(f > 100) & (f < 1000)].sum()
+    return float(10 * np.log10(high / (low + 1e-12) + 1e-12))
+
+
+def shape(y):
+    m = librosa.feature.mfcc(y=y, sr=SR, n_mfcc=13, n_fft=600, hop_length=HOP, n_mels=40, fmax=7600)
+    m = np.vstack([m[1:], librosa.feature.delta(m, width=5) * 2])
+    return (m - m.mean(1, keepdims=True)) / (m.std(1, keepdims=True) + 1e-6)
+
+
+def espeak(folder):
+    """Lets espeak say every sentence. Gives the sound and when each word starts."""
+
+    class Event(ctypes.Structure):
+        _fields_ = [
+            ("type", ctypes.c_int),
+            ("uid", ctypes.c_uint),
+            ("position", ctypes.c_int),
+            ("length", ctypes.c_int),
+            ("ms", ctypes.c_int),
+            ("sample", ctypes.c_int),
+            ("user", ctypes.c_void_p),
+            ("id", ctypes.c_char * 8),
+        ]
+
+    lib = ctypes.CDLL("libespeak-ng.so.1")
+    rate = lib.espeak_Initialize(1, 500, None, 0)
+    lib.espeak_SetVoiceByName(b"it")
+    lib.espeak_SetParameter(1, 165, 0)
+    kind = ctypes.CFUNCTYPE(
+        ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_int, ctypes.POINTER(Event)
     )
+    out = {}
+    for name, text in SENTENCES.items():
+        starts, sound, at = {}, [], {0}
+        for i, c in enumerate(text):
+            if c == " ":
+                at.add(i + 1)
 
+        def heard(wav, n, events):
+            if n > 0:
+                sound.append(np.ctypeslib.as_array(wav, (n,)).copy())
+            i = 0
+            while events[i].type:
+                if events[i].type == 1 and events[i].position - 1 in at:
+                    starts[events[i].position - 1] = events[i].ms / 1000
+                i += 1
+            return 0
 
-def choose(found, many, lively):
-    F = np.array([x["f"] for x in found])
-    middle = np.median(F, 0)
-    far = np.sqrt(((F - middle) ** 2).mean(1))
-    far = (far - far.mean()) / (far.std() + 1e-6)
-    out = []
-    for x, d in zip(found, far):
-        x["score"] = -d * 1.1 + min(x["snr"], 48) / 15 + min(x["rise"], 0.9) * lively
-    for sex in "mf":
-        used = set()
-        out += [
-            x
-            for x in sorted((x for x in found if x["sex"] == sex), key=lambda x: -x["score"])
-            if not (x["who"] in used or used.add(x["who"]))
-        ][:many]
+        call = kind(heard)
+        lib.espeak_SetSynthCallback(call)
+        b = text.encode() + b"\0"
+        lib.espeak_Synth(b, len(b), 0, 1, 0, 1, None, None)
+        lib.espeak_Synchronize()
+        file = Path(folder) / f"{name}.wav"
+        sf.write(file, np.concatenate(sound) / 32768, rate)
+        y = load(file)
+        a, b, _ = spoken(y)
+        out[name] = (shape(y[a * HOP : b * HOP]), [starts[p] - a / 100 for p in sorted(starts)])
     return out
 
 
+def sentence(job):
+    """One acted sentence: where its words start, and the parts of it that are wanted."""
+    file, (model, starts), phrases = job
+    y = load(file)
+    if np.abs(y).max() < 0.02 or (np.abs(y) > 0.985).mean() > 0.0005 or not (s := spoken(y)):
+        return []
+    a, b, clear = s
+    w = y[a * HOP : b * HOP]
+    steps = np.array([[1, 1], [1, 2], [2, 1], [1, 0], [0, 1]])
+    _, path = librosa.sequence.dtw(
+        model, shape(w), step_sizes_sigma=steps, weights_mul=np.array([1, 1, 1, 1.6, 1.6])
+    )
+    path, e, cuts = path[::-1], loudness(w), []
+    for start in starts:  # the quietest moment close to where the word should start
+        t = int(path[np.argmin(np.abs(path[:, 0] - start * 100)), 1])
+        lo = max(0, t - 7)
+        cuts.append(lo + int(np.argmin(e[lo : t + 8])) if t > 5 else 0)
+    out = []
+    for i, first, last in phrases:
+        f, l = cuts[first], cuts[last] if last else len(e)
+        piece = w[f * HOP : l * HOP]
+        said = " ".join(SENTENCES[PHRASES[i][1]].split()[first:last])
+        vowels = sum(c in "aeiouàèéìòù" for c in said)
+        if len(piece) < 0.12 * vowels * SR or len(piece) > LONGEST * SR:
+            continue
+        gap = max(e[c] / e[f:l].max() for c, cut in ((f, first), (min(l, len(e) - 1), last)) if cut) if first or last else 0
+        moves, pitch = melody(piece)
+        out.append(
+            dict(i=i, y=piece, clear=clear, gap=20 * np.log10(gap + 1e-6), moves=moves, pitch=pitch, effort=effort(piece))
+        )
+    return out
+
+
+def word(file):
+    """The one word in the middle of a clip, if it stands free."""
+    y = load(file)
+    if len(y) < SR * 0.3 or np.abs(y).max() < 0.02 or (np.abs(y) > 0.985).mean() > 0.0005:
+        return None
+    e = loudness(y)
+    n, floor = len(e), np.percentile(e, 8)
+    a = b = n // 3 + int(np.argmax(e[n // 3 : 2 * n // 3]))
+    quiet = max(e.max() * 0.05, floor * 1.8)
+    while a > 0 and (e[max(0, a - 5) : a + 1] > quiet).any():
+        a -= 1
+    while b < n - 1 and (e[b : b + 6] > quiet).any():
+        b += 1
+    a, b = max(0, a - 2), min(n - 1, b + 3)
+    clear = 20 * np.log10(e.max() / (floor + 1e-6))
+    if not 0.22 < (b - a) / 100 < 0.95 or clear < 22 or a < 2 or b > n - 3:
+        return None
+    w = y[a * HOP : b * HOP]
+    moves, pitch = melody(w)
+    return dict(y=w, clear=clear, gap=-60, moves=moves, pitch=pitch, effort=effort(w), shape=shape(w))
+
+
+def alike(found):
+    """How far each word sounds from the others of its kind: a high number is a wrong cut or a wrong word."""
+    n = len(found)
+    d = np.zeros((n, n))
+    for i in range(n):
+        for j in range(i):
+            c, p = librosa.sequence.dtw(found[i]["shape"], found[j]["shape"])
+            d[i, j] = d[j, i] = c[-1, -1] / len(p)
+    m = np.array([np.median(np.delete(d[i], i)) for i in range(n)])
+    return (m - m.mean()) / (m.std() + 1e-6)
+
+
+def choose(found, many, taken):
+    """The liveliest voices, a speaker only once."""
+    out = []
+    for x in found:
+        x["score"] = (
+            min(x["moves"], 14) / 3 + min(x["clear"], 50) / 20 + np.clip(x["effort"], -14, 2) / 7
+            + min(0, -22 - x["gap"]) / 4 + x.get("agree", 0.8) * 2 - max(0, x.get("odd", 0)) * 1.2
+        )
+    for sex in "mf":
+        k = 0
+        for x in sorted((x for x in found if x["sex"] == sex), key=lambda x: -x["score"]):
+            if k < many and x["who"] not in taken:
+                taken.add(x["who"])
+                out.append(x)
+                k += 1
+    return out
+
+
+def outdoors(y):
+    """From a voice at a microphone to a voice across a street."""
+    y = sosfiltfilt(butter(2, 170, "high", fs=SR, output="sos"), y)
+    y = y + 0.5 * sosfilt(butter(1, [1500, 4200], "band", fs=SR, output="sos"), y)
+    e = np.repeat(loudness(y), HOP)[: len(y)]
+    e = np.convolve(np.pad(e, (0, len(y) - len(e)), "edge"), np.hanning(961) / np.hanning(961).sum(), "same")
+    top = np.percentile(e, 90) + 1e-6
+    return y * np.maximum(e / top, 0.12) ** -0.3 # quiet parts come up a little, as when one speaks up
+
+
 def finish(y):
-    y = sosfiltfilt(butter(2, 90, "high", fs=SR, output="sos"), y)
-    n, k = int(0.006 * SR), int(0.06 * SR)
+    n, k = int(0.006 * SR), int(0.05 * SR)
+    y = y.copy()
     y[:n] *= np.linspace(0, 1, n)
     y[-k:] *= np.linspace(1, 0, k) ** 1.5
-    loud = librosa.feature.rms(y=y, frame_length=1200, hop_length=300)[0]
-    y = y / (np.sqrt(np.mean(np.sort(loud)[-max(3, len(loud) // 2) :] ** 2)) + 1e-6) * 0.13
+    loud = np.sort(librosa.feature.rms(y=y, frame_length=1200, hop_length=300)[0])
+    y = y / (np.sqrt(np.mean(loud[-max(3, len(loud) // 2) :] ** 2)) + 1e-6) * 0.13
     return y / max(1, np.abs(y).max() / 0.95)
 
 
+def acted(work):
+    """The clips of Emozionalmente in which listeners heard the feeling that was meant."""
+    import audb, pandas as pd
+
+    at = dict(cache_root=str(work), verbose=False, num_workers=16)
+    db = audb.load("emozionalmente", version="1.0.0", only_metadata=True, full_path=False, **at)
+    f = db["files"].df.copy()
+    part = lambda t: pd.concat([db[f"emotion.categories.{s}.{t}"].df for s in ("train", "dev", "test")])
+    f["felt"], f["agree"] = part("gold_standard")["emotion"], part("gold_standard")["emotion.agreement"]
+    f["meant"] = part("desired")["emotion"]
+    f = f.join(db["speaker"].df, on="speaker")
+    f = f[(f.felt == f.meant) & (f.agree >= 0.6) & (f.age >= 18) & f.gender.isin(["male", "female"])]
+    f = f[f.transcription.isin(list(SENTENCES)) & f.felt.isin(["anger", "surprise", "happiness"])]
+    media = audb.load("emozionalmente", version="1.0.0", media=list(f.index), **at)
+    where = {Path(p).name: p for p in media.files}
+    f["path"] = [where[Path(p).name] for p in f.index]
+    return f
+
+
 def main():
-    words, bursts, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+    words, work, old, out = map(Path, sys.argv[1:5])
+    work.mkdir(exist_ok=True, parents=True)
+    sets = {"drivers": [], "people": []}
+
+    def add(name, car, foot, x):
+        for k, mood in (("drivers", car), ("people", foot)):
+            if mood:
+                sets[k].append((name, mood, x["sex"], finish(outdoors(x["y"]))))
+        print(f"{name:16} {x['sex']} {len(x['y']) / SR:.2f} s, pitch {x['pitch']:.0f} Hz moves {x['moves']:.1f}, score {x['score']:.1f}")
+
     who = {
         r["LINK"].rsplit(".", 1)[0]: (r["GENDER"][:1].lower(), r["SPEAKER"])
         for r in csv.DictReader(open(words / "it_splits.csv"))
         if r["WORD"] in WORDS and r["VALID"] == "True"
     }
-    sets = {"drivers": [], "people": []}
+    models = espeak(work)
     with ProcessPoolExecutor() as pool:
-        for word, (car, foot) in WORDS.items():
+        f = acted(work)
+        jobs = [
+            (r.path, models[r.transcription], [(i, p[2], p[3]) for i, p in enumerate(PHRASES) if p[1] == r.transcription and r.felt in p[4]])
+            for r in f.itertuples()
+        ]
+        found = [[] for _ in PHRASES]
+        for r, parts in zip(f.itertuples(), pool.map(sentence, jobs, chunksize=8)):
+            for x in parts:
+                found[x["i"]].append({**x, "sex": r.gender[0], "who": r.speaker, "agree": r.agree})
+        taken = set()
+        for p, l in zip(PHRASES, found):
+            for x in choose(l, p[7], taken):
+                add(p[0], p[5], p[6], x)
+
+        for name, (car, foot) in WORDS.items():
             files = [
                 p
-                for p in sorted((words / "clips" / word).glob("*.opus"))
-                if who.get(f"{word}/{p.stem}", ("",))[0] in ("m", "f")
-            ][:120]
-            found = [
-                x
-                for x in pool.map(look, [(p, 0.22, 0.95, True) for p in files], chunksize=8)
-                if x and x["pitch"]
-            ]
-            for x in found:
-                x["sex"], x["who"] = who[f"{word}/{Path(x['p']).stem}"]
-            found = [
-                x
-                for x in found
-                if (75 < x["pitch"] < 210 if x["sex"] == "m" else 145 < x["pitch"] < 380)
-            ]
-            if len(found) < 2:
-                print(word, "too few", len(found), flush=True)
+                for p in sorted((words / "it/clips" / name).glob("*.opus"))
+                if who.get(f"{name}/{p.stem}", ("",))[0] in ("m", "f")
+            ][:110]
+            l = []
+            for p, x in zip(files, pool.map(word, files, chunksize=8)):
+                if x and x["pitch"]:
+                    x["sex"], x["who"] = who[f"{name}/{p.stem}"]
+                    if (75 < x["pitch"] < 260) if x["sex"] == "m" else (140 < x["pitch"] < 420):
+                        l.append(x)
+            if len(l) < 3:
+                print(name, "too few:", len(l))
                 continue
-            for x in choose(found, 2, 1.3):
-                print(
-                    word,
-                    x["sex"],
-                    Path(x["p"]).name,
-                    f"{x['long']:.2f}s {x['snr']:.0f} dB pitch {x['pitch']:.0f} range {x['rise']:.2f}",
-                )
-                [sets[k].append((word, m, x)) for k, m in (("drivers", car), ("people", foot)) if m]
-        for code, (name, car, foot, lo, hi) in SOUNDS.items():
-            files = sorted(bursts.rglob(f"*-{code}-*.mp3"))[:240]
-            found = [
-                x
-                for x in pool.map(look, [(p, lo, hi, False) for p in files], chunksize=8)
-                if x and x["voiced"] > 0.25 and x["pitch"]
-            ]
-            for x in found:
-                x["who"] = Path(x["p"]).name[:6]
-                x["sex"] = "m" if x["pitch"] < 170 else "f" if 190 < x["pitch"] < 420 else ""
-            for x in choose([x for x in found if x["sex"]], 3, 0.6):
-                print(
-                    name,
-                    x["sex"],
-                    Path(x["p"]).name,
-                    f"{x['long']:.2f}s {x['snr']:.0f} dB pitch {x['pitch']:.0f} range {x['rise']:.2f}",
-                )
-                [sets[k].append((name, m, x)) for k, m in (("drivers", car), ("people", foot)) if m]
-    out.mkdir(exist_ok=True)
+            for x, odd in zip(l, alike(l)):
+                x["odd"] = odd
+            good = [x for x in l if x["odd"] < 1]
+            lively = [x for x in good if x["moves"] >= FLAT]
+            for x in choose(lively if len(lively) > 1 else good, 2, set()):
+                add(name, car, foot, x)
+
+    for k in sets:
+        sound, seen = load(old / f"it-{k}.mp3"), json.loads((old / f"it-{k}.json").read_text())
+        for w in seen:
+            if w["word"] in KEEP:
+                y = sound[int(w["at"] * SR) : int((w["at"] + w["long"] - 0.03) * SR)]
+                sets[k].append((w["word"], " ".join(w["mood"]), w["sex"], finish(outdoors(y))))
+
     hush = np.zeros(int(0.2 * SR))
-    for k, found in sets.items():
+    for k, pieces in sets.items():
         parts, listing, at = [], [], 0
-        for word, mood, x in found:
-            y = finish(x["y"].astype(float))
+        for name, mood, sex, y in pieces:
+            long = len(y) / SR + 0.03
+            if any(name == w and sex == s and abs(long - l) < 0.012 for w, s, l in REJECTED):
+                continue
             parts += [hush, y]
             at += len(hush)
-            listing.append(
-                {
-                    "word": word,
-                    "mood": mood.split(),
-                    "sex": x["sex"],
-                    "at": round(at / SR, 3),
-                    "long": round(len(y) / SR + 0.03, 3),
-                }
-            )
+            listing.append(dict(word=name, mood=mood.split(), sex=sex, at=round(at / SR, 3), long=round(long, 3)))
             at += len(y)
         with tempfile.TemporaryDirectory() as t:
             sf.write(f"{t}/a.wav", np.concatenate(parts + [hush]), SR)
             subprocess.run(
-                [
-                    "ffmpeg",
-                    "-v",
-                    "error",
-                    "-y",
-                    "-i",
-                    f"{t}/a.wav",
-                    "-b:a",
-                    "64k",
-                    "-map_metadata",
-                    "-1",
-                    str(out / f"it-{k}.mp3"),
-                ],
+                ["ffmpeg", "-v", "error", "-y", "-i", f"{t}/a.wav", "-b:a", "48k", "-map_metadata", "-1", str(out / f"it-{k}.mp3")],
                 check=True,
             )
-        (out / f"it-{k}.json").write_text(json.dumps(listing).replace("}, {", "},\n {") + "\n")
+        (out / f"it-{k}.json").write_text(json.dumps(listing, ensure_ascii=False).replace("}, {", "},\n {") + "\n")
         print(k, len(listing), "pieces", round(at / SR, 1), "s")
 
 
