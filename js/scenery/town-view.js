@@ -27,7 +27,7 @@ import { Potholes, cutTrench, earthMaterial } from './potholes.js';
 import { makeRoadClosures } from './road-closures.js';
 import { RoadPaint, sewerCaps } from './road-marks.js';
 import { makeScaffolding } from './scaffolding.js';
-import * as Shops from './shops.js';
+import { makeShops } from './shops/shops.js';
 import { Sidewalks } from './sidewalks.js';
 import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
@@ -205,9 +205,9 @@ class TownView {
     }
 
     for (const shops of neighbours.values()) {
-      const group = Shops.build(shops, this.isDark, dice);
-      this.shopLeaves.push(...group.userData.leaves);
-      this.trade.add(...group.children);
+      const { doors, root } = makeShops(shops, this.isDark);
+      this.shopLeaves.push(...doors);
+      this.trade.add(...root.children);
       const count = this.trade.children.length;
       yield Math.min(0.8, 0.67 + (0.13 * count) / (count + 20));
     }
