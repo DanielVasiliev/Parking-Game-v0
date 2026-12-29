@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Garage in the upper town
 - Police, fire station, medical center
 - Butcher in the alley
 - Model and tokens in the README
 - No gaps inside dented cars
-- Broken turn signals
 
 <!-- /latest -->
 

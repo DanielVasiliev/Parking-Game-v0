@@ -62,6 +62,14 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
     later.length === 3 && later.every(fits),
     `${later.map((shop) => shop.kind).join(', ')} use the doors of their houses`,
   );
+  // and those that only took windows left the house door beside them alone
+  const beside = SCENARIOS[0].city.shops.filter((shop) => shop.isLater && !shop.houseDoor);
+  const hasHouseDoor = ({ w, x, z }) =>
+    doors.some((d) => d.kind === 'door' && Math.hypot(d.x - x, d.z - z) < w / 2 + 1.6);
+  check(
+    beside.length === 1 && beside.every(hasHouseDoor),
+    `${beside.map((shop) => shop.kind).join(', ')} beside a house door that is still there`,
+  );
 }
 
 {

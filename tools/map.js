@@ -45,6 +45,7 @@ const SHOP = {
   norcineria: 'Butcher',
   officina: 'Garage',
   gommista: 'Tyres',
+  garage: 'Garage',
   falegname: 'Carpenter',
   fabbro: 'Smith',
   friggitoria: 'Fried food',
