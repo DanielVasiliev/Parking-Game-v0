@@ -1,10 +1,11 @@
-// node test/elbow.js : with the elbow in the window, the arm of the small car's driver lies on the
-// edge of the door, and the hand still holds the wheel without a sharp bend of the wrist.
+// node test/elbow.js : the left arm of the small car's driver lies in the open window while the right
+// hand steers alone, and comes to help only when that one has passed 9 o'clock or 5 o'clock.
 import { createRequire } from 'node:module';
 
 globalThis.THREE = createRequire(import.meta.url)('three');
 const { wheelBar } = await import('../js/people/driver-arms.js');
-const { elbowOnSill, holdBar } = await import('../js/people/wheel-grip.js');
+const { HOUR, SteeringHands } = await import('../js/people/steering-hands.js');
+const { holdBar, restInWindow } = await import('../js/people/wheel-grip.js');
 
 const EDGE = [-0.575, 0.905]; // of the open window, as in seatOf in picture/cars/car-inside.js
 const SEAT = { side: 0.264, wheelHeight: 0.8, wheel: -0.2 };
@@ -19,25 +20,79 @@ const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);
 };
 
-// The wheel turns a little while the elbow is out, see restElbow in js/people/driver.js.
-for (const turned of [-0.25, 0, 0.25]) {
-  const shoulder = new THREE.Vector3(-0.459, 0.871, 0.106);
-  const bar = wheelBar(SEAT, -1, 0.1 + turned, 0);
-  const sill = elbowOnSill(shoulder, EDGE, BONES.upper);
-  const { elbow, fingers, wrist } = holdBar(shoulder, bar, BONES, -1, {
-    middle: -SEAT.side,
-    rest: 1,
-    sill,
-  });
-  const above = elbow.y - EDGE[1];
+const shoulder = new THREE.Vector3(-0.459, 0.871, 0.106);
+const rest = restInWindow(shoulder, EDGE, BONES);
+const above = rest.elbow.y - EDGE[1];
+check(
+  above > 0.02 && above < 0.08 && rest.elbow.x < EDGE[0] && rest.wrist.y > EDGE[1],
+  `the elbow is out, ${(above * 100).toFixed(1)} cm over the edge, the hand hangs over it`,
+);
+
+// The right hand alone, from 9 o'clock to 5 o'clock.
+const rightShoulder = new THREE.Vector3(-0.102, 0.847, 0.141);
+for (const hour of [-3, -1, 0, 2, 3, 5]) {
+  const bar = wheelBar(SEAT, 1, hour * HOUR, 0);
+  const { elbow, fingers, wrist } = holdBar(rightShoulder, bar, BONES, 1, -SEAT.side);
+  const apart = Math.abs(wrist.distanceTo(elbow) - BONES.lower);
   const bend = wrist.clone().sub(elbow).angleTo(fingers) / DEGREE;
-  const name = `wheel turned by ${turned}`;
   check(
-    above > 0.02 && above < 0.08 && elbow.x < EDGE[0],
-    `${name}: the elbow is out, ${(above * 100).toFixed(1)} cm over the edge`,
+    apart < 0.01 && bend < 65,
+    `at ${hour > 0 ? hour : hour + 12} o'clock the arm reaches the hand, the wrist bends by ${bend.toFixed(0)} degrees`,
   );
-  check(bend < 60, `${name}: the wrist bends by ${bend.toFixed(0)} degrees`);
 }
+
+/** Turns the wheel to each of "turns" (degrees) and then holds it still; returns what was seen. */
+function steer(turns, options) {
+  const hands = new SteeringHands();
+  const seen = { cameAt: null, alone: 0, isHeld: true };
+  let wheel = 0;
+  const step = () => {
+    hands.step(1 / 60, wheel * DEGREE, options);
+    const { left, right } = hands;
+    if (left.away < 1) {
+      seen.cameAt ??= right.angle / HOUR;
+    }
+
+    seen.isHeld &&= left.isHolding || right.isHolding;
+  };
+
+  step();
+  for (const to of turns) {
+    const from = wheel;
+    for (let i = 1; i <= 90; i++) {
+      wheel = from + ((to - from) * i) / 90;
+      step();
+    }
+
+    for (let i = 0; i < 90; i++) {
+      step();
+    }
+  }
+
+  return { ...seen, hands };
+}
+
+const dry = { canRest: true };
+check(steer([-145, 0, 85, 0], dry).cameAt === null, 'the right hand steers alone up to 9 and 5');
+const toLeft = steer([-270], dry).cameAt;
+const toRight = steer([270], dry).cameAt;
+check(toLeft < -3 && toLeft > -3.3, 'to the left, the left hand comes when the right one passes 9');
+check(toRight > 5 && toRight < 5.3, 'to the right, it comes when the right one passes 5');
+for (const turns of [
+  [-270, 0],
+  [270, 0],
+  [-270, 270, 0],
+  [200, -100, 0],
+]) {
+  const { hands, isHeld } = steer(turns, dry);
+  const { left, right } = hands;
+  check(
+    isHeld && left.away === 1 && Math.abs(right.angle - 2 * HOUR) < 0.1,
+    `after ${turns.join(', ')} degrees the left arm is back in the window, and one hand always held the wheel`,
+  );
+}
+
+check(steer([-270, 270, 0], {}).hands.left.away === 0, 'with the window shut both hands stay');
 
 console.log(bad ? `${bad} failed` : 'all passed');
 process.exit(bad ? 1 : 0);

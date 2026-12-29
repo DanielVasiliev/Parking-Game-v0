@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 148 · Natural arms at the wheel
+
+- Seen from the driver's seat, the hands now close firmly round the wheel and the arms hang from them, also in the pickup.
+- In dry weather the right hand steers the small car alone, and the left arm hangs in the open window. The left hand comes in to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. Then the wheel goes hand over hand.
+
 ## 147 · Route follows you off course
 
 - Leave the marked route and the yellow line now finds a new way to the parking spot from where you are. It is fainter, so you can look around town in peace.

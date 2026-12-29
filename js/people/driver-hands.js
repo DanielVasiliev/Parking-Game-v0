@@ -18,6 +18,7 @@ const FINGERS = [
   { x: 0.0092, length: 0.074, twist: 0.02, curl: 0.012 },
   { x: 0.0268, length: 0.058, twist: 0.03, curl: 0.019 },
 ];
+const CLOSED_RADII = [0.0092, 0.0112, 0.01, 0.0096, 0.0078];
 const LOWER_TIPS = [0.003, 0, 0, 0.011]; // how much shorter each finger is with the tips together
 
 /** The rings of a tube: [part of its length, how wide, how far beyond the end]. */
@@ -95,13 +96,13 @@ const OPEN_PALM = {
 };
 const CLOSED_PALM = {
   points: [
-    [0, -0.022, 0],
-    [0, 0.012, 0],
-    [-0.001, 0.045, 0.001],
-    [0, 0.066, 0.001],
-    [0, 0.075, 0],
+    [0, -0.006, 0],
+    [0, 0.012, 0.001],
+    [-0.001, 0.036, 0.004],
+    [0, 0.056, 0.002],
+    [0, 0.066, -0.002],
   ],
-  radii: [0.0255, 0.029, 0.0375, 0.0385, 0.031],
+  radii: [0.0265, 0.0285, 0.0355, 0.0375, 0.032],
 };
 
 function addPalm(hand, { points, radii }) {
@@ -172,42 +173,50 @@ function addSpreadFingers(hand) {
   addTube(hand, thumb, [0.0142, 0.0128, 0.0116, 0.0088], { joints: [0.45, 0.75] });
 }
 
-/** Round where the wrist bends. */
-function addWrist(hand) {
+/** The end of the forearm in the sleeve, round where the wrist bends. */
+function addForearm(hand) {
   const points = [
-    [0, 0.012, 0],
+    [0, 0.006, 0],
     [0, -0.004, 0],
-    [0, -0.02, 0],
+    [0, -0.05, 0],
   ];
-  addTube(hand, points, [0.029, 0.0275, 0.0257], { flat: 0.42, sides: 18 });
+  addTube(hand, points, [0.0262, 0.0265, 0.027], { flat: 0.62, sides: 18, steps: 6 });
 }
+
+// Joints of a finger that is closed round the bar, from the middle of a bar as thick as that of a
+// steering wheel: [along the hand, out of its back].
+const CLOSED_FINGER = [
+  [0.027, 0.004], // middle joint
+  [0.017, -0.019], // last joint
+  [-0.004, -0.0215], // tip
+];
+const KNUCKLES = [
+  [0.0605, 0.0065],
+  [0.0635, 0.0085],
+  [0.061, 0.007],
+  [0.055, 0.003],
+]; // the same, from the wrist
 
 /** Fingers and thumb round a bar with this radius that lies across the palm. */
 function addClosedFingers(hand, radius) {
-  const [barY, barZ] = [0.086, -0.015 - radius]; // the middle of the bar
+  const [barY, barZ] = [0.066, -0.015 - radius]; // the middle of the bar
   const toFinger = radius + 0.0098; // from there to the middle of a finger
-  for (const { length, x } of FINGERS) {
-    // Longer fingers go further round. Angles in degrees: 0 is the back of the hand, 90 the
-    // fingertips' way.
-    const end = Math.min(215, (length / toFinger) * (180 / Math.PI) + 28);
-    const round = (part) => {
-      const angle = ((30 + (end - 30) * part) * Math.PI) / 180;
-      return [
-        x * (1 - 0.06 * part),
-        barY + Math.sin(angle) * toFinger,
-        barZ + Math.cos(angle) * toFinger,
-      ];
-    };
+  const thicker = toFinger / 0.0213;
+  FINGERS.forEach(({ x }, i) => {
+    const [knuckleY, knuckleZ] = KNUCKLES[i];
+    const joints = CLOSED_FINGER.map(([along, out], joint) => [
+      x * (0.98 - 0.03 * joint),
+      barY + along * thicker,
+      barZ + out * thicker,
+    ]);
+    const radii = i === 3 ? [0.0088, 0.0104, 0.0092, 0.0088, 0.0072] : CLOSED_RADII;
+    addTube(hand, [[x * 0.9, 0.034, 0.002], [x, knuckleY, knuckleZ], ...joints], radii, {
+      steps: 28,
+      joints: [0.25, 0.5, 0.75],
+    });
+  });
 
-    addTube(
-      hand,
-      [[x * 0.96, 0.05, 0.003], [x, 0.072, 0.0035], ...[0, 0.25, 0.5, 0.75, 1].map(round)],
-      [0.0105, 0.0122, 0.0112, 0.0108, 0.0101, 0.0094, 0.0082],
-      { steps: 24, joints: [0.17, 0.5, 0.8] },
-    );
-  }
-
-  const toThumb = radius + 0.0112;
+  const toThumb = radius + 0.0108;
   const beside = (x, angle) => [
     x,
     barY - Math.cos(angle) * toThumb,
@@ -215,10 +224,35 @@ function addClosedFingers(hand, radius) {
   ];
   addTube(
     hand,
-    [[-0.02, 0.026, -0.009], [-0.034, 0.046, -0.017], beside(-0.043, 0.3), beside(-0.055, 1)],
-    [0.0145, 0.0136, 0.0122, 0.009],
-    { joints: [0.45, 0.75] },
+    [[-0.016, 0.018, -0.007], [-0.033, 0.036, -0.017], beside(-0.044, 0.5), beside(-0.046, 1.75)],
+    [0.0135, 0.0132, 0.0115, 0.0086],
+    { joints: [0.4, 0.7] },
   );
+}
+
+/** Fingers and thumb that hang down loosely. */
+function addLooseFingers(hand) {
+  FINGERS.forEach(({ length, x }, i) => {
+    const curl = 0.55 + i * 0.12;
+    const along = (part) => [
+      x * (1 + 0.06 * part),
+      0.078 + Math.sin(curl * part * 1.6) * (length / (curl * 1.6)),
+      0.001 - (1 - Math.cos(curl * part * 1.6)) * (length / (curl * 1.6)),
+    ];
+    addTube(
+      hand,
+      [[x * 0.95, 0.05, 0.001], along(0), along(0.4), along(0.72), along(1)],
+      [0.0098, 0.0106, 0.0098, 0.009, 0.0074],
+      { joints: [0.25, 0.5, 0.78] },
+    );
+  });
+  const thumb = [
+    [-0.019, 0.024, -0.008],
+    [-0.034, 0.046, -0.016],
+    [-0.041, 0.07, -0.024],
+    [-0.042, 0.092, -0.031],
+  ];
+  addTube(hand, thumb, [0.0138, 0.0124, 0.0112, 0.0086], { joints: [0.45, 0.75] });
 }
 
 const shapes = {}; // by kind and radius
@@ -232,16 +266,26 @@ function shapeOf(kind, barRadius) {
 
 function makeShape(kind, barRadius) {
   const hand = { positions: [], corners: [], colours: [] };
+  if (kind === 'forearm') {
+    addForearm(hand);
+    return finished(hand);
+  }
+
   addPalm(hand, kind === 'grip' ? CLOSED_PALM : OPEN_PALM);
   if (kind === 'grip') {
-    addWrist(hand);
     addClosedFingers(hand, barRadius);
+  } else if (kind === 'rest') {
+    addLooseFingers(hand);
   } else if (kind === 'purse') {
     addFingersTogether(hand);
   } else {
     addSpreadFingers(hand);
   }
 
+  return finished(hand);
+}
+
+function finished(hand) {
   const shape = new T.BufferGeometry();
   shape.setAttribute('position', new T.Float32BufferAttribute(hand.positions, 3));
   shape.setAttribute('color', new T.Float32BufferAttribute(hand.colours, 3));
@@ -267,26 +311,42 @@ class DriverHand {
       'car',
     );
     this.hands = {};
-    for (const kind of ['purse', 'wave', 'grip']) {
+    for (const kind of ['purse', 'wave', 'grip', 'rest']) {
       const hand = new T.Mesh(shapeOf(kind, barRadius), material);
       hand.userData.shared = true;
       hand.castShadow = true;
       this.hands[kind] = hand;
       this.group.add(hand);
     }
+
+    this.forearm = new T.Mesh(shapeOf('forearm'), material);
+    this.forearm.userData.shared = true;
+    this.forearm.matrixAutoUpdate = false;
+    this.group.add(this.forearm);
   }
 
-  /** "fingers" is the way they point, "palm" where the palm looks. */
-  show(kind, wrist, fingers, palm) {
+  /**
+   * "fingers" is the way they point, "palm" where the palm looks, "forearm" the way from elbow to
+   * wrist.
+   */
+  show(kind, wrist, fingers, palm, forearm) {
     for (const [name, hand] of Object.entries(this.hands)) {
       hand.visible = name === kind;
     }
 
-    const up = fingers.clone().normalize();
+    const { matrix } = this.group;
+    this.pointTo(matrix, fingers, palm).setPosition(wrist);
+    const inCar = this.pointTo(new T.Matrix4(), forearm, palm).setPosition(wrist);
+    this.forearm.matrix.copy(matrix).invert().multiply(inCar);
+    this.group.matrixWorldNeedsUpdate = true;
+  }
+
+  /** Turns "matrix" so that a hand points along "way" and the palm looks to "palm". */
+  pointTo(matrix, way, palm) {
+    const up = way.clone().normalize();
     const back = palm.clone().addScaledVector(up, -palm.dot(up)).normalize().negate();
     const right = new T.Vector3().crossVectors(up, back).multiplyScalar(this.side);
-    this.group.matrix.makeBasis(right, up, back).setPosition(wrist);
-    this.group.matrixWorldNeedsUpdate = true;
+    return matrix.makeBasis(right, up, back);
   }
 }
 

@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Natural arms at the wheel
 - Route follows you off course
 - FPS counter on by default
 - FPS counter
 - Brass door knobs
-- Release notes past 100 versions
 
 <!-- /latest -->
 
@@ -93,7 +93,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/drive.js        # physics, then every car in every weather along the route
     node test/crash.js        # parked cars, pots and scooters after a hit
     node test/damage.js       # what crashes do to the car: levels, dents, and that it drives the same
-    node test/elbow.js        # the driver's elbow lies on the edge of the window
+    node test/elbow.js        # the driver's left arm lies in the window and helps in tight turns
     node test/jolt.js         # how the driver is thrown about in a crash
     node test/traffic.js      # do people notice cars, do other cars get out of a jam
     node test/people.js 1     # people who are hit fall, are driven over and get up again
