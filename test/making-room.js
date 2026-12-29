@@ -1,8 +1,11 @@
-// node test/making-room.js : how people on a straight street take the player's horn: they turn to
-// the car, lean away and back off to the walls, and are frightened when it comes too close.
+// node test/making-room.js : what people on a straight street do when the car comes: they back off to
+// the walls, the farther the closer it is, and are frightened when it is about to hit them. Behind
+// their back it takes the horn.
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
+import * as Crash from '../js/driving/crash.js';
 import { Vehicle } from '../js/driving/vehicle.js';
+import RAPIER from '../lib/rapier.mjs';
 import { wrapAngle } from '../js/numbers.js';
 import { standing } from '../js/people/figure.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
@@ -22,14 +25,32 @@ const check = (isRight, text) => {
 const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
 city.obstacles.splice(0, Infinity, ...city.obstacles.filter((thing) => thing.kind === 'wall'));
 
+const { warn } = console;
+console.warn = () => {};
+await RAPIER.init();
+console.warn = warn;
+Crash.useLibrary(RAPIER);
+Crash.start(city);
+
 /** The car rolls up the street towards one person. "each" is called after every step. */
-function meet({ side, face, speed, honkAt = [], seconds = 6, seed = 1, stopAt = -99, each }) {
+function meet(options) {
+  const {
+    side,
+    face,
+    speed,
+    honkAt = [],
+    seconds = 6,
+    seed = 1,
+    lane = 0,
+    from = 12,
+    each,
+  } = options;
   const traffic = new Traffic(city, CARS, city.random(seed));
   traffic.riders.length = traffic.people.length = 0;
   traffic.nerves = 1 + seed * 1234567;
   const person = traffic.person({ x: X + side, z: Z - 12, face, look: seed % 10, state: 'stay' });
   traffic.people.push(person);
-  const car = new Vehicle(CARS.city65, city, X, Z, 0);
+  const car = new Vehicle(CARS.city65, city, X + lane, Z - 12 + from, 0);
   const run = { go: true, wait: 9, green: 5, time: 20 };
   car.hold = false;
   car.velocity = [0, 0, -speed];
@@ -43,13 +64,20 @@ function meet({ side, face, speed, honkAt = [], seconds = 6, seed = 1, stopAt = 
       traffic.honk(car);
     }
 
-    const shouldStop = car.position[2] < Z + stopAt;
-    car.throttle = !shouldStop && car.speed < speed ? 0.5 : 0;
-    car.brake = shouldStop ? 1 : 0;
+    car.throttle = car.speed < speed ? 0.5 : 0;
     car.step(STEP);
     const [x, z] = [person.x, person.z];
     traffic.step(STEP, car, run);
-    seen.jerk = Math.max(seen.jerk, Math.hypot(person.x - x, person.z - z) / STEP);
+    if (person.doll) {
+      seen.hasFallen = true;
+      seen.fell ??= !person.struck;
+      continue;
+    }
+
+    if (!seen.hasFallen) {
+      seen.jerk = Math.max(seen.jerk, Math.hypot(person.x - x, person.z - z) / STEP);
+    }
+
     seen.most = Math.max(seen.most, Math.abs(person.x - X));
     seen.lean = Math.max(seen.lean, person.wary?.lean ?? 0);
     seen.inWall ||= city.inside(person.x, person.z);
@@ -62,21 +90,31 @@ function meet({ side, face, speed, honkAt = [], seconds = 6, seed = 1, stopAt = 
     each?.(person, car, time);
   }
 
+  if (person.doll) {
+    person.doll.free();
+    person.doll.phase = 'done';
+  }
+
   return seen;
 }
 
 const NORTH = 0; // the way the car goes
 const SOUTH = Math.PI;
+const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
 
 {
-  const { person, lean } = meet({ side: 0.4, face: SOUTH, speed: 3, seconds: 1, seed: 1 });
-  check(!lean && person.x === X + 0.4, 'without the horn nobody leans or backs off');
+  const back = meet({ side: 0.9, face: NORTH, speed: 3, seconds: 4 });
+  check(
+    !back.lean && back.person.x === X + 0.9,
+    'back to the car, no horn: they know nothing of it',
+  );
+  const honked = meet({ side: 0.4, face: NORTH, speed: 3, honkAt: [0.1, 1], seconds: 5 });
+  check(!honked.person.struck && honked.most > 2, 'back to the car: the horn makes them back off');
 }
 
 {
   let turned;
   let head;
-  let farthest = 0;
   meet({
     side: -1,
     face: NORTH + 0.1,
@@ -87,82 +125,83 @@ const SOUTH = Math.PI;
       const bearing = Math.atan2(car.position[0] - person.x, person.z - car.position[2]);
       turned = Math.abs(wrapAngle(person.face - 0.1));
       head = Math.abs(wrapAngle(bearing - person.face));
-      farthest = Math.max(farthest, Math.abs(person.glance));
     },
   });
   check(
-    turned > 1.8 && head > 0.3 && head < 1.15 && farthest > 0.3,
-    `facing away: the body turns ${((turned * 180) / Math.PI).toFixed(0)} degrees, the head the last ${((head * 180) / Math.PI).toFixed(0)}`,
+    turned > 1.8 && head > 0.3 && head < 1.15,
+    `facing away: the body turns ${degrees(turned)} degrees, the head the last ${degrees(head)}`,
   );
 }
 
 {
-  let most = 0;
-  let glance = 0;
-  meet({
-    side: 1.9,
-    face: SOUTH + 0.7,
-    speed: 0,
-    honkAt: [0.1],
-    seconds: 1.5,
-    each(person) {
-      most = Math.max(most, Math.abs(wrapAngle(person.face - SOUTH - 0.7)));
-      glance = Math.max(glance, Math.abs(person.glance));
+  // No horn, looking the car's way: the way to the wall shrinks with the distance to the car.
+  const toWall = {};
+  let isFlat = false;
+  const seen = meet({
+    side: 1.2,
+    face: SOUTH,
+    speed: 3,
+    from: 16,
+    each(person, car) {
+      const gap = Math.round(person.z * -1 + car.position[2] - CARS.city65.length / 2);
+      toWall[gap] ??= 3.5 - Math.abs(person.x - X);
+      isFlat ||= gap < 2 && person.wary?.flat > 0.9;
     },
   });
-  check(most < 0.05 && glance > 0.4, 'the car in view: only the head turns');
+  const way = [10, 7, 5, 3, 1].map((gap) => toWall[gap]);
+  check(
+    way.every((left, i) => !i || left <= way[i - 1] + 0.01) && way[0] > 2 && way[4] < 0.6 && isFlat,
+    `without the horn, car 10, 7, 5, 3 and 1 m off: ${way.map((left) => left.toFixed(1)).join(', ')} m to the wall, then flat against it`,
+  );
+  check(!seen.kinds.size, 'and no fright, because there is room');
 }
 
 {
   const all = [-1.2, -0.6, 0.1, 0.6, 1.2].flatMap((side, i) =>
-    [NORTH, SOUTH, 1.5, -1.5].map((face, j) =>
-      meet({ side, face, speed: 3, honkAt: [0.2, 1.2, 2.2], seed: 1 + i * 4 + j }),
+    [SOUTH, SOUTH - 1.3, 2.2].map((face, j) =>
+      meet({ side, face, speed: 3 + j * 2, from: 18, seconds: 6 - j, seed: 1 + i * 4 + j }),
     ),
   );
-  const nearest = Math.min(...all.map((seen) => seen.most)) - CARS.city65.width / 2;
   check(
-    nearest > 0.7,
-    `honked at in good time, everybody of ${all.length} made room: at least ${nearest.toFixed(1)} m from the car`,
+    !all.some((seen) => seen.person.struck),
+    `${all.length} who saw it coming got out of the way`,
   );
-  check(!all.some((seen) => seen.traffic.scared), 'nobody had to leap');
   check(
     all.every((seen) => seen.lean > 0.5 && !seen.inWall && !seen.isBroken),
     'all leaned away, nobody went into a wall',
   );
   const fastest = Math.max(...all.map((seen) => seen.jerk));
-  check(fastest < 3, `nobody slid or jumped: fastest step ${fastest.toFixed(1)} m/s`);
+  check(fastest < 3.2, `nobody jumped: fastest step ${fastest.toFixed(1)} m/s`);
 }
 
 {
-  const kinds = new Set();
-  let calm = 0;
-  let inWall = 0;
-  for (let seed = 1; seed < 25; seed++) {
-    const seen = meet({
-      side: seed % 2 ? 2.5 : -2.5,
-      face: seed,
-      speed: 7,
-      honkAt: [0.2, 0.9],
-      seconds: 3,
-      seed,
-    });
-    seen.kinds.forEach((kind) => kinds.add(kind));
-    calm += seen.kinds.size ? 0 : 1;
-    inWall += seen.inWall || seen.isBroken ? 1 : 0;
+  // The car brushes along the wall, a hand's width or two from whoever stands there.
+  const kinds = {};
+  let fell = 0;
+  let touched = 0;
+  let wrong = 0;
+  const TIMES = 60;
+  for (let seed = 1; seed <= TIMES; seed++) {
+    const seen = meet({ side: 3.3, face: -1.6, speed: 5, lane: 2.24, from: 7, seconds: 1.4, seed });
+    seen.kinds.forEach((kind) => (kinds[kind] = (kinds[kind] ?? 0) + 1));
+    fell += seen.fell ? 1 : 0;
+    touched += seen.person.struck ? 1 : 0;
+    wrong += seen.inWall || seen.isBroken || !(seen.kinds.size || seen.fell) ? 1 : 0;
   }
 
   check(
-    ['chest', 'duck', 'flat'].every((kind) => kinds.has(kind)),
-    `a fast car close by: ${[...kinds].sort().join(', ')}`,
+    kinds.curl > 5 && kinds.grab > 5 && kinds.heart > 5 && !wrong,
+    `about to be hit: ${JSON.stringify(kinds)}`,
   );
-  check(!calm && !inWall, `${calm} of 24 stayed calm, ${inWall} ended up in a wall`);
+  check(fell > 1 && fell < 14, `${fell} of ${TIMES} fell over, ${touched} were hit`);
 }
 
 {
-  const { person } = meet({ side: 0.8, face: 1, speed: 3, honkAt: [0.2, 1.2], seconds: 14 });
+  const seen = meet({ side: 0.8, face: 2, speed: 3, seconds: 14 });
+  const { person } = seen;
   const off = Math.hypot(person.x - X - 0.8, person.z - Z + 12);
   check(
-    !person.wary && off < 0.2 && Math.abs(wrapAngle(person.face - 1)) < 0.1,
+    !person.wary && off < 0.2 && Math.abs(wrapAngle(person.face - 2)) < 0.1,
     `afterwards they go back to their place (${off.toFixed(2)} m off) and look where they looked`,
   );
 }

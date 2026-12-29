@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 269 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 271 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (115 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (118 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -18,7 +18,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (6)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (18)
+13. [People on foot](#13-people-on-foot) (20)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (29)
@@ -40,7 +40,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **1.7 Parking with P.** Ends the run. Refused with a message while the car is rolling or not in the bay. **Test:** `page`
 - **1.8 P button hint.** P lights up, and a message appears, once the car stands in the bay. **Test:** `page`
 - **1.9 Parking score (40).** Falls with the distance from the middle, the angle, and any part of the car outside the bay. **Test:** `drive`
-- **1.10 Clean driving score (30).** Loses points for hits (harder hits cost more), the red light, people hit or made to jump, wheels on the sidewalk, and a lost box. **Test:** `drive`
+- **1.10 Clean driving score (30).** Loses points for hits (harder hits cost more), the red light, people hit, wheels on the sidewalk, and a lost box. **Test:** `drive`
 - **1.11 Time score (20).** Full points under 60 seconds, falling to none at 90. **Test:** `drive`
 - **1.12 Smooth ride score (10).** Falls with the time spent braking, turning or accelerating roughly. **Test:** `drive`
 - **1.13 Quiet penalties.** Penalties are not announced while you drive. The result card explains them.
@@ -169,8 +169,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **10.2 People hurry.** Whoever is walking in front of the car speeds up. **Test:** `horn`
 - **10.3 People get upset.** Up to three nearby people stop, face the car and complain with hands and words, then calm down. **Test:** `horn`
 - **10.4 Drivers answer.** Other drivers honk back or shout. **Test:** `horn`
-- **10.5 People make room.** Whoever is honked at turns their head to the car, or the body first when facing away, leans back and backs off towards the wall. **Test:** `making-room`
-- **10.6 People cower.** When the car then comes dangerously close, they duck with a leg up and their arms over their head, press flat against the wall with the face turned away, or clutch their chest. **Test:** `making-room`
+- **10.5 People turn to the horn.** They turn their head to the car, or the body first when facing away, and lean back. **Test:** `making-room`
+- **10.6 A warning from behind.** Somebody with their back to the car backs off only once you honk. **Test:** `making-room`
 
 ## 11. Crashes and loose things
 
@@ -195,7 +195,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **12.4 Getting up.** After about 4 seconds they start to get up, in stages that depend on how they landed. **Test:** `people`
 - **12.5 Crawling out.** Someone stuck under a standing car gets clear of it before standing up.
 - **12.6 Carrying on.** Back on their feet, they continue to where they were going.
-- **12.7 Penalty.** Each person hit or made to jump costs 20 points, once per person.
+- **12.7 Penalty.** Each person hit costs 20 points, once per person. Frightening them costs nothing. **Test:** `drive`
 
 ## 13. People on foot
 
@@ -208,8 +208,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.7 Going home.** They go through a front door and come out later.
 - **13.8 Other errands.** Looking into windows, sitting on benches and café chairs, drinking at the fountain. **Test:** `town`
 - **13.9 Meeting and chatting.** People who know each other greet or stop to talk.
-- **13.10 Noticing cars.** They see what is in front of them and hear a close car behind. Fog, rain and snow make it harder. **Test:** `traffic`
-- **13.11 Getting out of the way.** A few quick steps if there is time, otherwise a jump. **Test:** `traffic`, `drive`
+- **13.10 Noticing cars.** They see what is in front of them or beside them, not a car that comes from behind. Fog, rain and snow make it harder. **Test:** `traffic`
+- **13.11 Backing away from the car.** The closer it gets, the more people back off, until they stand flat against the wall. Nobody jumps. **Test:** `making-room`, `traffic`
 - **13.12 Reactions to a crash.** Someone close by gasps.
 - **13.13 Outdoor seats and rain.** Nobody chooses a bench or a café seat in rain and snow.
 - **13.14 People coming home.** Now and then somebody near your way opens a house door inwards, goes in and shuts it. **Test:** `comings`
@@ -217,6 +217,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.16 Washing taken in.** Now and then a woman opens her window and takes the washing off the line, piece by piece. **Test:** `sills`
 - **13.17 Flowers watered.** Another waters the box outside her window with a tin can. **Test:** `sills`
 - **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut. **Test:** `sills`
+- **13.19 Fright.** With the car about to hit them, people turn sideways and curl up with a knee and both arms raised, spread their arms along the wall, or lean back with both hands on their chest. **Test:** `making-room`
+- **13.20 A fall from fright.** One in ten grabs their chest and falls flat on their back, then gets up slowly. **Test:** `making-room`
 
 ## 14. Other traffic
 

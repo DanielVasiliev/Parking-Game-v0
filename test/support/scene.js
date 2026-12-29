@@ -178,15 +178,7 @@ async function playScene({ pick, controls: wanted }) {
       drivers: everyone(traffic.riders, (rider) => [rider.o.x, rider.o.z, rider.o.a]),
       people: everyone(traffic.people, (person) => [person.x, person.z, person.a ?? 0]),
       obstacles: everyone(car.world.obstacles, (thing) => [thing.x, thing.z, thing.a ?? 0]),
-      run: [
-        run.time,
-        run.rough,
-        run.walkTime,
-        run.hits.length,
-        run.scared,
-        run.struck,
-        run.redLight,
-      ],
+      run: [run.time, run.rough, run.walkTime, run.hits.length, run.struck, run.redLight],
     };
   }
 

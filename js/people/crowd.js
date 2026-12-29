@@ -1586,12 +1586,7 @@ function view(traffic, city, dark) {
       return;
     }
 
-    f.show(
-      pose,
-      d > 13 ? 1 : 0,
-      seated || p.doll || (p.state === 'jump' && p.jump < (p.leap || 0.42)) ? null : ground,
-      X,
-    );
+    f.show(pose, d > 13 ? 1 : 0, seated || p.doll ? null : ground, X);
     belongings(p, f, d);
     if (p.toast) {
       drink(p, f, d);

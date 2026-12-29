@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People back away from the car
 - Driver stays in the seat
 - Device icons in top 10
 - Bells tell the hour
 - City hum 20% louder
-- Top 10 replays
 
 <!-- /latest -->
 
@@ -96,7 +96,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/bests.js        # which of your runs are kept as your best
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
-    node test/making-room.js  # people you honk at look, back off to the walls, and cower when you come too close
+    node test/making-room.js  # people back off to the walls as the car comes closer, and take fright when it nearly hits them
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
@@ -176,7 +176,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the replays, the shared top 10 and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street, turn signals, the railcar |
-| `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), how they take your horn (`honk-reaction.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |
+| `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), how they back away from the car (`making-room.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js`), and the ground and walls as the car feels them (`city.js`) |
 | `scenery/` | builds the town you see. `world.js` calls the others: house fronts, roofs, shops, landmarks, the station, the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |

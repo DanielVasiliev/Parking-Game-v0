@@ -64,8 +64,8 @@ function cleanPoints(run) {
     points -= 15;
   }
 
-  if (run.scared) {
-    points -= 20 * run.scared;
+  if (run.struck) {
+    points -= 20 * run.struck;
   }
 
   if (run.lost) {
@@ -85,7 +85,6 @@ function cleanNotes(run) {
   const notes = [];
   const hits = run.hits.length;
   const knocked = run.struck || 0;
-  const leapt = (run.scared || 0) - knocked;
   if (hits) {
     notes.push(hits === 1 ? 'You hit something once' : `You hit something ${hits} times`);
   }
@@ -94,16 +93,8 @@ function cleanNotes(run) {
     notes.push('You ran the red light');
   }
 
-  if (run.scared && knocked) {
+  if (knocked) {
     notes.push(knocked === 1 ? 'You knocked someone over' : `You knocked ${knocked} people over`);
-  }
-
-  if (run.scared && leapt) {
-    notes.push(
-      leapt === 1
-        ? 'Someone had to jump out of your way'
-        : `${leapt} people had to jump out of your way`,
-    );
   }
 
   if (run.lost) {

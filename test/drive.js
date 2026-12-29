@@ -239,7 +239,6 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
       const x = p.x - car.position[0];
       const z = p.z - car.position[2];
       if (
-        p.state !== 'jump' &&
         Math.abs(x * Math.cos(h) + z * Math.sin(h)) < CARS.saloon66.width / 2 &&
         Math.abs(x * Math.sin(h) - z * Math.cos(h)) < CARS.saloon66.length / 2
       ) {
@@ -248,10 +247,7 @@ for (const id of ['city65', 'saloon66', 'ev23']) {
     }
   }
 
-  check(
-    !touched,
-    `people on the crossing stop for the car or get clear (${traffic.scared} had to jump), none touched`,
-  );
+  check(!touched, `people on the crossing stop for the car or get clear, none touched`);
   check(
     traffic.riders.some((r) => r.gone && r.spec),
     'a crossing car that is hit leaves its lane and stays there',
@@ -318,10 +314,10 @@ for (const sc of SCENARIOS) {
         }
 
         run.finished = done;
-        run.scared = traffic.scared;
+        run.struck = traffic.struck;
         run.hits = car.hits;
         const r = score(run, car, sc);
-        if (run.scared && !run.hits.length && dice < 7) {
+        if (run.struck && !run.hits.length && dice < 7) {
           console.log(
             `     ${sc.id} ${id} ${wk}: somebody stepped out in front of the car, once more with other dice`,
           );
@@ -329,7 +325,7 @@ for (const sc of SCENARIOS) {
         }
 
         check(
-          done && r.total >= 70 && !run.scared && !run.hits.length,
+          done && r.total >= 70 && !run.struck && !run.hits.length,
           `${sc.id} ${id} ${wk}: ${r.total}/100 in ${run.time.toFixed(1)} s ${JSON.stringify(r.parts)} side ${r.error.side.toFixed(2)} along ${r.error.along.toFixed(2)} ang ${r.error.angle.toFixed(1)} bump ${(maxDisp * 100).toFixed(0)}cm ${r.notes.join('; ')}`,
         );
         break;

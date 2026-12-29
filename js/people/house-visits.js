@@ -160,7 +160,7 @@ class Comings {
       p.bag = '';
       p.act = '';
       p.pose = '';
-      p.scared = p.struck = p.saw = false;
+      p.struck = p.saw = false;
       p.notice = p.sore = p.pace = p.step = 0;
       p.from = q;
       E.enlist(p);

@@ -54,7 +54,6 @@ function step(testDriver) {
   recording?.after(car);
   playback?.after(car);
   traffic.step(STEP, car, run);
-  run.scared = traffic.scared;
   run.struck = traffic.struck;
   changeLight();
   gestures.honks = isHornPressed();

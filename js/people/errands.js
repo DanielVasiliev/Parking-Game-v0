@@ -717,7 +717,7 @@ class Errands {
     p.act = '';
   }
 
-  // After a leap, a fall or a detour they carry on to the same place.
+  // After a fall or a detour they carry on to the same place.
   again(p) {
     const a = p.plan;
     p.state = 'walk';

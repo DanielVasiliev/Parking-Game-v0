@@ -7,7 +7,7 @@
 
 import * as Errands from '../people/errands.js';
 import * as Doll from '../people/figure.js';
-import * as Honk from '../people/honk-reaction.js';
+import * as Room from '../people/making-room.js';
 import * as Comings from '../people/house-visits.js';
 import * as Railway from './railway.js';
 
@@ -101,7 +101,6 @@ class Traffic {
     this.rand = rand;
     this.t = 0;
     this.tick = 0;
-    this.scared = 0;
     this.struck = 0;
     this.events = [];
     this.soon = [];
@@ -1033,11 +1032,7 @@ class Traffic {
           this.people.push(q);
           this.knock(q, k ? [k.vx * 1.2, k.vz * 1.2] : [q.vx, q.vz], Doll.riding(a, this.city));
           if (!q.doll) {
-            q.state = 'jump';
-            q.leap = 0.42;
-            q.jx = q.jz = 0;
-            q.fx = q.x;
-            q.fz = q.z;
+            this.resume(q);
           }
         }
 
@@ -1309,7 +1304,7 @@ class Traffic {
   }
 
   // The player's horn, once for every second it is held. Everybody near looks up and makes room, see
-  // honk-reaction.js. Whoever walks in front of the car hurries, and the nearest few stop to say what they think of it. Drivers
+  // making-room.js. Whoever walks in front of the car hurries, and the nearest few stop to say what they think of it. Drivers
   // answer in their own language: with the horn.
   honk(player) {
     const s = Math.sin(player.heading);
@@ -1327,15 +1322,7 @@ class Traffic {
     };
 
     for (const p of this.people) {
-      if (
-        p.rail ||
-        p.floor != null ||
-        p.doll ||
-        p.mount > 0 ||
-        p.away ||
-        p.state === 'jump' ||
-        p.state === 'aside'
-      ) {
+      if (p.rail || p.floor != null || p.doll || p.mount > 0 || p.away) {
         continue;
       }
 
@@ -1346,7 +1333,7 @@ class Traffic {
 
       p.heard = 1.6 + this.odd();
       p.notice = Math.min(1.6, (p.notice || 0) + 1.1);
-      Honk.hear(p, at.d, at.f);
+      Room.hear(p, at.d, at.f);
       if (at.f > 0 && at.f < 11 && Math.abs(at.r) < half + 0.8) {
         p.hurry = 2.4;
       }
@@ -1677,14 +1664,10 @@ class Traffic {
 
   // Hit by something that moves at [vx, vz].
   knock(p, push, pose) {
-    Honk.forget(p);
+    Room.forget(p);
     if (!p.struck) {
       p.struck = true;
       this.struck++;
-      if (!p.scared) {
-        p.scared = true;
-        this.scared++;
-      }
     }
 
     if (p.doll) {
@@ -1783,11 +1766,9 @@ class Traffic {
           }
         }
 
-        if (open) {
-          rate +=
-            (front > 0.5 ? 3.4 : front > -0.12 ? 1.5 : 0) *
-            clamp(v / 4, 0.5, 1.3) *
-            (1 - (0.6 * d) / sight);
+        // Behind their back they don't notice it, however loud it is: only the horn turns them round.
+        if (open && front > -0.12) {
+          rate += (front > 0.5 ? 3.4 : 1.5) * clamp(v / 4, 0.5, 1.3) * (1 - (0.6 * d) / sight);
         }
 
         const loud =
@@ -1795,7 +1776,7 @@ class Traffic {
           Math.min(0.6, v * 0.03) +
           (player.wheels.some((w) => w.slip > 2 && w.load > 200) ? 0.6 : 0);
         const far = (5 + 11 * loud) * (this.city.weather === 'Rain' ? 0.65 : 1);
-        if (d < far) {
+        if (d < far && front > -0.12) {
           rate += 4 * p.wits * (1 - d / far);
         }
       }
@@ -1807,9 +1788,7 @@ class Traffic {
 
     if (!p.saw && p.notice >= 1) {
       p.saw = true;
-      const behind = -dx * Math.sin(p.face) + dz * Math.cos(p.face) < 0;
-      p.react =
-        (0.14 + this.rand() * 0.2 + (behind ? 0.18 : 0) + (p.pose === 'sit' ? 0.35 : 0)) / p.quick;
+      p.react = (0.14 + this.rand() * 0.2 + (p.pose === 'sit' ? 0.35 : 0)) / p.quick;
     } else if (p.saw && p.notice < 0.4) {
       p.saw = false;
     }
@@ -1931,92 +1910,20 @@ class Traffic {
       }
 
       this.notice(p, dt, player, dx, dz);
-      Honk.feel(this, p, dt, player);
-      const fast = Math.abs(v);
-      const sure = !this.city.loose;
-      const inWay = fast > 0.7 && front > -s.length && Math.abs(side) < half + Honk.leapMargin(p);
-      const left = Math.max(0, front) / Math.max(0.1, fast); // seconds until the bumper is here
-      const out = (extra) => {
-        const room = (q) => {
-          const d = half + extra - Math.abs(side) * Math.sign(q * side || 1);
-          const x = p.x + cs * q * d;
-          const z = p.z + sn * q * d;
-          return this.city.inside(x, z) ? 0 : d;
-        };
-
-        let q = side >= 0 ? 1 : -1;
-        let d = room(q);
-        if (!d) {
-          q = -q;
-          d = room(q);
-        }
-
-        if (!d) {
-          q = -q;
-          d = Math.max(0, half + 0.3 - Math.abs(side));
-        }
-
-        return [q, d];
-      };
-
-      if (
-        sure
-          ? inWay && p.state !== 'jump' && front < fast * 0.5 + 0.3
-          : inWay && p.state !== 'jump' && p.saw && p.react <= 0 && left < 2.6
-      ) {
-        const [q, d] = out(sure ? 1.15 : 0.75);
-        const need = d / (3.1 * p.quick) + 0.25;
-        if (!sure && Honk.hasTime(p, left, d)) {
-          // honked at in good time: they back off, see below
-        } else if (!sure && left > need + 0.75) {
-          if (p.state !== 'aside') {
-            p.state = 'aside';
-            p.pose = '';
-            p.idle = 0;
-            if (this.rand() < 0.5) {
-              this.yell(p, p.look, 'slow', 0.5);
-            }
-          }
-
-          p.way1 = [cs * q, sn * q];
-        } // time enough: a few quick steps
-        else {
-          // a leap, as far as legs can carry in one go. Too late, and the car catches them in the
-          // air
-          p.state = 'jump';
-          p.pose = '';
-          p.jump = 0;
-          p.leap = sure ? 0.42 : 0.12 + d / (3.1 * p.quick);
-          p.jx = cs * q * d;
-          p.jz = sn * q * d;
-          p.fx = p.x;
-          p.fz = p.z;
-          p.vx = p.jx / p.leap;
-          p.vz = p.jz / p.leap;
-          p.face = Math.atan2(-p.jx, p.jz);
-          if (!p.scared) {
-            p.scared = true;
-            this.scared++;
-            this.events.push({ type: 'scare', p });
-            if (!sure && this.rand() < 0.8) {
-              this.yell(p, p.look, 'warn', 0.25);
-            }
-          }
-        }
+      Room.feel(this, p, dt, player);
+      if (p.doll) {
+        continue; // fell over with fright
       }
 
+      const fast = Math.abs(v);
+      const sure = !this.city.loose;
       {
         const by = Math.hypot(
           Math.max(0, Math.abs(side) - half),
           Math.max(0, Math.abs(ahead) - s.length / 2),
         ); // too fast or too close past people
         p.told = Math.max(0, (p.told || 0) - dt);
-        if (
-          !p.told &&
-          !inWay &&
-          p.state !== 'jump' &&
-          ((fast > 9 && by < 3.5) || (fast > 3 && by < 0.9))
-        ) {
+        if (!p.told && ((fast > 9 && by < 3.5) || (fast > 3 && by < 0.9))) {
           p.told = 9;
           if (this.odd() < 0.65) {
             this.yell(p, p.look, 'near', 0.12 + this.odd() * 0.25);
@@ -2024,53 +1931,7 @@ class Traffic {
         }
       }
 
-      if (p.state === 'jump') {
-        p.jump += dt;
-        const t = Math.min(1, p.jump / p.leap);
-        const u = sure ? t : Math.max(0, (t - 0.15) / 0.85);
-        p.x = p.fx + p.jx * u;
-        p.z = p.fz + p.jz * u;
-        p.pace = 0;
-        if (t === 1) {
-          p.vx = p.vz = 0;
-          if (!sure) {
-            p.face += wrap(Math.atan2(-dx, dz) - p.face) * Math.min(1, dt * 3);
-          }
-        }
-
-        if (p.jump > 3.4) {
-          this.resume(p);
-        }
-
-        continue;
-      }
-
-      if (p.state === 'aside') {
-        // hurry out of the way, then watch the car go by
-        const clear = Math.abs(side) > half + 0.62 || !inWay;
-        const [ux, uz] = p.way1;
-        const go = !clear && !this.city.inside(p.x + ux * 0.35, p.z + uz * 0.35);
-        p.pace = go ? 2.3 * p.quick : 0;
-        p.x += ux * p.pace * dt;
-        p.z += uz * p.pace * dt;
-        p.step = p.pace;
-        p.phase += (p.pace * dt * 2 * Math.PI) / Doll.stride(p.pace, p.size);
-        p.face +=
-          wrap((go ? Math.atan2(ux, -uz) : Math.atan2(-dx, dz)) - p.face) *
-          Math.min(1, dt * (go ? 9 : 3));
-        p.idle = go ? 0 : p.idle + dt;
-        if (p.idle > (fast > 0.7 && front > -s.length ? 3 : 1.1)) {
-          if (this.odd() < 0.4) {
-            this.yell(p, p.look, 'relief', 0.1);
-          }
-
-          this.resume(p);
-        }
-
-        continue;
-      }
-
-      if (Honk.makeRoom(this, p, dt) || this.vent(p, dt, player)) {
+      if (Room.makeRoom(this, p, dt) || this.vent(p, dt, player)) {
         continue;
       }
 

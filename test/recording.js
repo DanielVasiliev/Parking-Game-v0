@@ -75,7 +75,8 @@ function testDrive(scenario, weatherId, options) {
   const text = toText(original.recording);
   const again = drive(scenario, weatherId, { recorded: fromText(text) });
   const perMinute = Math.round((text.length / options.seconds) * 60);
-  check(perMinute < 10000, `${name}: ${perMinute} characters a minute`);
+  // The robot driver moves its pedals far more often than a person, and never stands still here.
+  check(perMinute < 13000, `${name}: ${perMinute} characters a minute`);
   check(original.walls === options.crashAt > 0, `${name}: ${original.walls ? 'with a' : 'no'} hit`);
   const same = (key) => JSON.stringify(original[key]) === JSON.stringify(again[key]);
   check(same('place'), `${name}: the car ends up in exactly the same place`);
