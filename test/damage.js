@@ -104,6 +104,14 @@ for (const id of ['city65', 'saloon66', 'truck64']) {
 }
 
 {
+  const lampsOf = ({ leftHead, rightHead, leftTail }) => [leftHead, rightHead, leftTail].join();
+  const damage = new Damage(CARS.city65);
+  damage.strike('front', { x: -0.6, z: -1.5, speed: 4.5 });
+  const lamps = lampsOf(damage.levels);
+  check(lamps === '3,0,0', `a hit on the left: left lamp, right lamp, tail light: ${lamps}`);
+}
+
+{
   const damage = new Damage(CARS.city65);
   for (let i = 0; i < 600; i++) {
     damage.time += TIME_STEP;

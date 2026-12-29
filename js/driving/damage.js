@@ -19,7 +19,12 @@ const LIMITS = {
   rearWindow: [3, 4.5, 6],
   leftWindows: [2, 3, 4.5],
   rightWindows: [2, 3, 4.5],
+  leftHead: [1.2, 2.5, 4],
+  rightHead: [1.2, 2.5, 4],
+  leftTail: [1.2, 2.5, 4],
+  rightTail: [1.2, 2.5, 4],
 };
+const LAMPS = { front: 'Head', back: 'Tail' };
 // The glass that each side of the car shakes.
 const GLASS = {
   front: 'windscreen',
@@ -32,6 +37,8 @@ const SAME_HIT = 0.5; // seconds: a car that grinds along a wall takes one hit, 
 const NEXT_MARK = 0.35; // metres further along, it leaves another mark
 const MOST_BLOWS = 60;
 const WALL_TO_MIDDLE = 0.45; // see placeOnSide
+const LAMP_AT = 0.36; // of the width of the car, to the side of its middle
+const LAMP_FEELS = 1.1; // metres
 const DOOR_FEELS = 1.3; // metres: a hit this far from the door leaves it alone
 
 // Things that reach no higher than the bonnet. Everything else dents the whole height.
@@ -106,6 +113,9 @@ class Damage {
     this.wear(GLASS[part], contact.speed * (isLow ? LOW_SHAKES : 1), contact);
     if (isSide) {
       this.wear(`${part}Door`, contact.speed * this.shareOfDoor(place), contact);
+    } else {
+      this.wear(`left${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, -1), contact);
+      this.wear(`right${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, 1), contact);
     }
 
     const depth = depthOf(speed, isSide);
@@ -135,6 +145,14 @@ class Damage {
     const [front, back] = this.door;
     const away = Math.max(0, front - place, place - back);
     return Math.max(0, 1 - away / DOOR_FEELS);
+  }
+
+  /** The same for a lamp; "side" is -1 or 1. With three wheels the headlight is in the middle. */
+  shareOfLamp(part, place, side) {
+    const { threeWheels, width } = this.spec;
+    const lamp = threeWheels && part === 'front' ? 0 : side * width * LAMP_AT;
+    const away = Math.abs(place - lamp);
+    return Math.max(0, 1 - Math.max(0, away - 0.2) / LAMP_FEELS);
   }
 
   /** Adds a hit to what a part had been through before it. */

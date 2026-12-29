@@ -2,7 +2,7 @@
 // its frame however badly it is cracked; the other windows fall out.
 
 import { crackPicture } from './crack-pictures.js';
-import { shapeOf, takeOut } from './pieces.js';
+import { boxOf, shapeOf, takeOut } from './pieces.js';
 
 const T = THREE;
 const BROKEN = 3; // the level
@@ -132,17 +132,6 @@ function crackMaterial(level) {
     roughness: 0.4,
     side: T.DoubleSide,
   });
-}
-
-/** The box around the triangles of a shape; its other points don't count. */
-function boxOf({ attributes: { position }, index }) {
-  const box = new T.Box3();
-  const point = new T.Vector3();
-  for (const i of index.array) {
-    box.expandByPoint(point.fromBufferAttribute(position, i));
-  }
-
-  return box;
 }
 
 /** Where on the picture each point is. The cracks start nearest to the blow. */

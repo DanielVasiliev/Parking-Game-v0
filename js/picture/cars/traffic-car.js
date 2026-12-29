@@ -91,8 +91,8 @@ class TrafficCar {
     head.emissiveIntensity = isDark ? 2 : 0;
     tail.emissiveIntensity = isDark ? 0.7 : 0;
     if (isDark) {
-      addLampGlow(this.group, parts.head, 'head', head)();
-      addLampGlow(this.group, parts.tail, 'tail', tail)();
+      addLampGlow(this.group, parts.head, 'head')(false, [{ material: head }]);
+      addLampGlow(this.group, parts.tail, 'tail')(false, [{ material: tail }]);
     }
 
     const own = { ...materials, paint, head, tail };

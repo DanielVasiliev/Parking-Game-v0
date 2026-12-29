@@ -46,8 +46,9 @@ function draw(dt) {
 function updateCar(dt) {
   const { car, carModel, damage, gestures, mode, turnSignals } = game;
   carModel.update(car, dt, input.gear, gestures);
-  if (carModel.damage.follow(damage, car, dt)) {
-    Sound.shatter({ x: car.position[0], z: car.position[2] });
+  const splinters = carModel.damage.follow(damage, car, dt);
+  if (splinters) {
+    Sound.shatter({ x: car.position[0], z: car.position[2] }, splinters);
   }
 
   const side = mode === 'drive' || mode === 'replay' ? turnSignals.step(dt, car) : 0;
@@ -71,8 +72,7 @@ function shineTailLight() {
       back.x * (camera.position.x - car.position[0]) +
       back.z * (camera.position.z - car.position[2]);
     strength =
-      Math.min(0.6, carModel.materials.tail.emissiveIntensity * 0.35) *
-      Math.max(0, Math.min(1, behind / 2));
+      Math.min(0.6, carModel.lamps.brightest('tail') * 0.35) * Math.max(0, Math.min(1, behind / 2));
   }
 
   tailLight

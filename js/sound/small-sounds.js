@@ -43,13 +43,14 @@ function clink(event) {
   }
 }
 
-/** A window breaks at { x, z }: many small pieces, most of them at once, the last ones tinkle. */
-function shatter(at) {
+/** Glass breaks at { x, z }: many small pieces, most of them at once, the last ones tinkle. */
+function shatter(at, splinters) {
   if (!audio.context) {
     return;
   }
 
-  const out = placeInStreet(at, 0.3);
+  const size = Math.min(1, 0.35 + splinters / 70); // a lamp is not a window
+  const out = placeInStreet(at, 0.3 * size);
   for (let i = 0; i < SPLINTERS; i++) {
     const late = (i / SPLINTERS) ** 2.5;
     ring(out, {
