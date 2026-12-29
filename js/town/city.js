@@ -57,7 +57,7 @@ const SCENARIOS = [
     bay: Town.bay,
     path: Town.home,
     par: 60,
-    limit: 600,
+    limit: 300, // seconds: not parked by then is lost
   },
   {
     id: 'delivery',
@@ -74,7 +74,7 @@ const SCENARIOS = [
     bay: Town.shop,
     path: Town.delivery,
     par: 60,
-    limit: 600,
+    limit: 300, // seconds: not parked by then is lost
   },
 ];
 

@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 158 · Five minute limit
+
+- A drive now lasts 5 minutes at most, counted from green. If you have not parked by then, you lose: "Time is up" and 0 points. Before, it went on for 10 minutes.
+- One minute before the end, a short message warns you.
+- Multiplayer matches have no limit, and the map still stops the clock. The top 10, your best runs and all replays stay.
+
 ## 157 · Changelog in the game
 
 - "Changelog" at the top of the start screen shows what is new in each version, the newest first. "Show older versions" goes back to the first one.

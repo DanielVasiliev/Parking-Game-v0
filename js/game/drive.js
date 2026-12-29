@@ -15,6 +15,7 @@ import { game } from './state.js';
 const STEP = 1 / 300; // seconds
 const SAME_HIT = 0.7; // seconds: hits closer together than this count as one
 const SLOW_MOTION_HIT = 1.5; // metres per second: harder hits are shown slowly in the replay
+const LAST_WARNING = 60; // seconds before the time is up
 const ROUGH = 4.5; // metres per second squared
 
 let timeToDrive = 0; // seconds that have passed but not been driven yet
@@ -79,8 +80,19 @@ function step(testDriver) {
   countRoughDriving();
   waitForGreen();
   countSidewalk();
-  if (run.time > game.scenario.limit && !playback && !game.match) {
+  if (!playback && !game.match) {
+    watchTheTime();
+  }
+}
+
+/** Whoever drives around for too long has lost. An online match goes on until somebody wins. */
+function watchTheTime() {
+  const { run, scenario } = game;
+  if (run.time > scenario.limit) {
     endRun();
+  } else if (!run.toldTime && run.time > scenario.limit - LAST_WARNING) {
+    run.toldTime = true;
+    toast('One minute left to park', 4);
   }
 }
 

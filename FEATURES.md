@@ -2,7 +2,7 @@
 
 Everything the game does today that can be tested: 299 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (151 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (152 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -36,7 +36,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **1.2 Start at a red light.** The run begins at the lights. They turn green after a random 4 to 6 seconds.
 - **1.3 Red light check.** Crossing the stop line before green costs 15 points.
 - **1.4 Clock.** Counts from green, shown in tenths of a second.
-- **1.5 Time limit.** A run ends by itself after 10 minutes.
+- **1.5 Time limit.** Whoever has not parked 5 minutes after green has lost: the run ends with 0 points. A message comes one minute before. Replays and online matches have no limit. **Test:** `page`
 - **1.6 Parking bay.** A dashed outline on the road that turns green when the car is inside and straight.
 - **1.7 Parking with P.** Ends the run. Refused with a message while the car is rolling or not in the bay. **Test:** `page`
 - **1.8 P button hint.** P lights up, and a message appears, once the car stands in the bay. **Test:** `page`
