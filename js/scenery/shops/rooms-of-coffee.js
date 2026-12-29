@@ -12,7 +12,7 @@ const BLACK = '#211e1c';
 const BRASS = '#c09a4e';
 const BEAN = '#4a2a18';
 const CHINA = '#f3eee2';
-const ROSE = '#b8404c'; // the bags of the house blend
+const RED = '#c8141a'; // the bags of the house blend
 const LOBBY_WIDTH = 1.14; // the same as the door with its posts, see shop-front.js
 const LOBBY_DEPTH = 1.3;
 
@@ -127,16 +127,16 @@ function grinder(shapes, x, y, z, color) {
     .madeOf();
 }
 
-/** A paper bag of beans: rose red, with a pale band for the name and folded over at the top. */
+/** A paper bag of beans: red, with a pale band for the name and folded over at the top. */
 function coffeeBag(shapes, x, y, z, size = 1, turn = 0) {
   const part = (up, wide, tall, deep, color) =>
     shapes.box(x, y + up * size, z, wide * size, tall * size, deep * size, color, turn);
   shapes.madeOf('plain');
-  part(0.12, 0.15, 0.24, 0.09, ROSE);
+  part(0.12, 0.15, 0.24, 0.09, RED);
   part(0.12, 0.152, 0.075, 0.092, '#f0e2c8');
   part(0.12, 0.1, 0.022, 0.095, '#2a3558'); // the name, too small to read
   part(0.185, 0.152, 0.01, 0.092, BRASS);
-  part(0.255, 0.135, 0.035, 0.035, '#97303c');
+  part(0.255, 0.135, 0.035, 0.035, '#9c1015');
   shapes.madeOf();
 }
 
@@ -175,7 +175,7 @@ function beanJar(shapes, x, y, z, color) {
     .madeOf();
 }
 
-/** The coffee roaster: beans by weight, the house blend in rose red bags, and a cup at the counter. */
+/** The coffee roaster: beans by weight, the house blend in red bags, and a cup at the counter. */
 function romazza(shapes, width) {
   const left = -width / 2;
   const right = width / 2 - LOBBY_WIDTH;
@@ -201,8 +201,8 @@ function romazza(shapes, width) {
   // the counter: machine, grinder, jars of beans and cups
   const top = 1.045;
   counter(shapes, left + 0.12, right - 0.1, -1.7, '#6b2f28', '#e2dccd');
-  leverMachine(shapes, left + 0.62, top, -1.72, { color: ROSE, groups: 2, size: 1 });
-  grinder(shapes, left + 1.12, top, -1.68, ROSE);
+  leverMachine(shapes, left + 0.62, top, -1.72, { color: RED, groups: 2, size: 1 });
+  grinder(shapes, left + 1.12, top, -1.68, RED);
   for (const [i, color] of ['#5a341f', '#3c2114', '#6b4226'].entries()) {
     beanJar(shapes, right - 0.75 + i * 0.22, top, -1.72, color);
   }

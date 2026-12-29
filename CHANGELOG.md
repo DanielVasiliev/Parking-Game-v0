@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 126 · Red coffee bags
+
+- The coffee bags, the machine and the awning at Romazza are now a clear red instead of pink.
+
 ## 125 · Two coffee shops
 
 - On the last bend before the church there are two new shops side by side. **Romazza** roasts coffee: rose red bags piled up in the window, open sacks of beans, and a lever machine on the counter.
