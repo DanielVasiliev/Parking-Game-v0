@@ -5,7 +5,7 @@
 
 import { ease } from '../numbers.js';
 import { LIMB } from './skeleton.js';
-import { elbowOnSill, holdBar, nearestBar } from './wheel-grip.js';
+import { elbowOnSill, holdBar } from './wheel-grip.js';
 import { LEFT_HAND } from './wrists.js';
 
 const T = THREE;
@@ -69,16 +69,6 @@ function wheelBar(seat, side, off, lift) {
     thumb: thumb.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     radius: WHEEL_RADIUS,
   };
-}
-
-/** The parts of the wheel where a hand can lie while the elbow is in the window. */
-function wheelBars(seat, side) {
-  const bars = [];
-  for (let angle = -1.9; angle < 0.3; angle += 0.05) {
-    bars.push(wheelBar(seat, side, angle + HOLD_ANGLE, 0));
-  }
-
-  return bars;
 }
 
 /** The same for handlebars that are turned by "turn" radians. */
@@ -185,9 +175,6 @@ class PlayersArm extends Arm {
     let sill = null;
     if (onSill > 0.001) {
       sill = elbowOnSill(shoulder, [-seat.sill[0], seat.sill[1]], upper);
-      const there = nearestBar(wheelBars(seat, side), sill, lower, side);
-      bar.point.lerp(there.point, onSill);
-      bar.thumb.lerp(there.thumb, onSill).normalize();
     }
 
     const options = { middle: -seat.side, rest: onSill, sill };
