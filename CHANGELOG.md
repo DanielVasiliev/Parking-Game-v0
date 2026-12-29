@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 97 · People react to honks
+
+- Honk at people and they turn their head to your car. If they are facing the other way, they turn their body first.
+- They lean away and back off towards the walls to make room for you, and go on once you have passed.
+- Come dangerously close after that and each of them does one of three things: lifts a leg and covers their head, presses flat against the wall with the face turned away, or clutches their chest.
+- Whoever stands right in front of a fast car still has to leap, and that still costs points.
+
 ## 96 · City in the background
 
 - The city is never silent any more. By day you hear birds, far traffic and people, when the sun is low the swifts, and at night crickets and a dog somewhere.

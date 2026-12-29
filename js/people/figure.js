@@ -193,8 +193,8 @@ function along(d, x) {
 }
 
 // Puts a hand of a pose (1: right, -1: left) at a point in the world. The elbow goes down and a
-// little out.
-function grasp(pose, to, size, face, hand = 1) {
+// little out, or where "elbow" says: to the side, up and ahead.
+function grasp(pose, to, size, face, hand = 1, elbow = [0.45, -1, 0]) {
   const arm = hand > 0 ? 4 : 3;
   const P = places(pose.root, pose.Q, size);
   const S = P[arm];
@@ -206,7 +206,12 @@ function grasp(pose, to, size, face, hand = 1) {
   const d = v.map((x) => x / l);
   const c = (A * A + D * D - B * B) / (2 * A * D);
   const high = A * Math.sqrt(Math.max(0, 1 - c * c));
-  const out = [Math.cos(face) * 0.45 * hand, -1, Math.sin(face) * 0.45 * hand];
+  const [side, up, ahead] = elbow;
+  const out = [
+    Math.cos(face) * side * hand + Math.sin(face) * ahead,
+    up,
+    Math.sin(face) * side * hand - Math.cos(face) * ahead,
+  ];
   const k = out[0] * d[0] + out[1] * d[1] + out[2] * d[2];
   const o = out.map((x, i) => x - d[i] * k);
   const n = Math.hypot(...o) || 1;
@@ -332,6 +337,10 @@ function carry(p, pose, city) {
 
 function standing(p, city) {
   const pose = upright(p, city);
+  if (p.wary && !p.doll) {
+    flinch(p, pose, city);
+  }
+
   return p.holds && !p.doll ? carry(p, pose, city) : pose;
 }
 
@@ -478,8 +487,11 @@ const own = (p, i) => {
 // Walking: each foot lands on its heel, stays put while the body passes over it, rolls off its
 // toes and swings through.
 function gait(p, v, size) {
+  const drift = p.drift || 0; // where they go, seen from where they face: 0 is straight ahead
+  const on = Math.cos(drift);
+  const across = Math.sin(drift);
   const c = (p.phase || 0) / (2 * Math.PI);
-  const S = stride(v);
+  const S = stride(v) * (drift ? (p.short ?? 1) : 1);
   const hold = v < 1.7 ? 0.6 : 0.5;
   const half = (S * hold) / 2;
   const big = clamp(v / 1.3, 0.3, 1.25);
@@ -498,18 +510,19 @@ function gait(p, v, size) {
       const r = clamp((t - 0.6) / 0.4, 0, 1) ** 1.5;
       x = lead - 2 * half * t + 0.045 * r;
       tip = t < 0.16 ? 0.3 * big * (1 - t / 0.16) : -0.72 * big * r;
+      tip *= Math.max(0.25, on);
       y = 0.15 * Math.sin(Math.max(0, -tip));
     } else {
       const t = (u - hold) / (1 - hold);
       const e = t - (Math.sin(2 * Math.PI * t) / (2 * Math.PI)) * 0.55;
       x = 0.045 - back + (2 * half - 0.045) * e;
-      tip = -0.72 * big + 1.02 * big * ease(t * 1.35);
+      tip = (-0.72 * big + 1.02 * big * ease(t * 1.35)) * Math.max(0.25, on);
       y =
         0.15 * Math.sin(0.72 * big) * (1 - t) ** 1.6 + (0.05 + 0.035 * big) * Math.sin(Math.PI * t);
     }
 
-    const [t, k] = reach(THIGH, CALF, x, hip - y, true);
-    return { x, t, k, f: tip - t - k, u };
+    const [t, k] = reach(THIGH, CALF, x * on, hip - y, true);
+    return { x, t, k, f: tip - t - k, u, out: across ? Math.atan((x * across) / hip) : 0 };
   };
 
   const L = leg(0);
@@ -546,10 +559,10 @@ function gait(p, v, size) {
           : p.bag
             ? 0.16
             : elbow + arms * 0.55 * Math.max(0, lag),
-      thighL: [L.t + 0.025 * v, k * pel, 0.035],
+      thighL: [L.t + 0.025 * v, k * pel, 0.035 + L.out],
       calfL: L.k,
       footL: L.f,
-      thighR: [R.t + 0.025 * v, k * pel, -0.035],
+      thighR: [R.t + 0.025 * v, k * pel, -0.035 + R.out],
       calfR: R.k,
       footR: R.f,
     }),
@@ -572,7 +585,7 @@ function waiting(p, base) {
   const glance = (p.glance || 0) - (p.peek || 0);
   const o = {
     chest: [-0.03 + breath, m * 0.06, m * 0.035],
-    head: [0.04, glance - m * 0.1 + (p.peek ? 0 : wander), -m * 0.03],
+    head: [0.04, glance - m * 0.1 + (p.peek || p.wary ? 0 : wander), -m * 0.03],
     thighL: [0.03 + 0.2 * L, 0.02 + 0.1 * L, -m * 0.03 + 0.01],
     calfL: -0.04 - 0.36 * L,
     footL: 0.01 + 0.16 * L,
@@ -806,6 +819,99 @@ function temper(p, o, T) {
       : a + (c - a) * w;
   for (const k in to) {
     o[k] = mix(o[k], to[k]);
+  }
+}
+
+// The player honked at them, see honk-reaction.js: the upper body leans away from the car, and in
+// fear the arms go up. "fear" and "lean" go from 0 to 1.
+const FRIGHT = {
+  // one leg up, both arms over the head
+  duck: {
+    chest: [-0.62, 0, 0],
+    head: [-0.42, 0, 0],
+    thighL: [1.25, 0, 0.12],
+    calfL: -1.45,
+    footL: -0.25,
+    thighR: [0.42, 0, 0.04],
+    calfR: -0.78,
+    footR: 0.36,
+  },
+  // back and hands on the wall, on their toes, the face turned away
+  flat: {
+    chest: [0.05, 0, 0],
+    head: [0.1, 1, 0],
+    armL: [-0.26, 0, -0.36],
+    foreL: 0.12,
+    armR: [-0.26, 0, 0.36],
+    foreR: 0.12,
+    thighL: [0.02, 0, 0.02],
+    calfL: -0.03,
+    footL: -0.2,
+    thighR: [0.02, 0, -0.02],
+    calfR: -0.03,
+    footR: -0.2,
+  },
+  // the hands on the heart, knees weak
+  chest: {
+    chest: [-0.16, 0, 0],
+    head: [0.12, 0, 0],
+    thighL: [0.38, 0, 0.05],
+    calfL: -0.6,
+    footL: 0.22,
+    thighR: [0.12, 0, -0.05],
+    calfR: -0.4,
+    footR: 0.28,
+  },
+};
+
+function flinch(p, pose, city) {
+  const { fear, kind, lean, away } = p.wary;
+  const size = p.size || 1;
+  const sits = p.pose === 'sit';
+  const tip = lean * (kind === 'flat' ? 1 - fear : 1) * 0.17;
+  const w = Math.sin(tip / 2);
+  const back = [away[1] * w, 0, -away[0] * w, Math.cos(tip / 2)];
+  pose.Q = pose.Q.map((q, b) => (b > 0 && b < 7 ? mul(back, q) : q));
+  if (!fear || !kind) {
+    return;
+  }
+
+  const k = ease(fear);
+  const shake = Math.sin((p.clock || 0) * 47) * 0.012 * fear;
+  const to = { ...FRIGHT[kind] };
+  const glance = p.glance || 0;
+  to.head = [
+    to.head[0] + shake,
+    kind === 'flat' ? -(Math.sign(glance) || 1) : glance * (kind === 'duck' ? -0.5 : 1),
+    0,
+  ];
+  to.chest = [to.chest[0] - shake, kind === 'duck' ? -glance * 0.35 : 0, 0];
+  const Q = spread(heading(p.face), bend(to));
+  for (let b = 1; b < 7; b++) {
+    Q[b] = mul(back, Q[b]);
+  }
+
+  if (kind !== 'flat') {
+    // the hands go to the heart or on top of the head
+    const there = { root: pose.root, Q };
+    const isDuck = kind === 'duck';
+    const middle = isDuck ? 2 : 1;
+    const from = places(pose.root, Q, size)[middle];
+    for (const hand of [1, -1]) {
+      const at = isDuck
+        ? [0.07 * hand, hand > 0 ? 0.2 : 0.17, hand > 0 ? -0.02 : 0.06]
+        : [0.05 * hand - 0.04, hand > 0 ? 0.2 : 0.14, 0.165];
+      const d = turn(Q[middle], [at[0] * size, at[1] * size, -at[2] * size]);
+      const elbow = isDuck ? [0.7, 0.1, 1] : undefined;
+      const spot = from.map((v, i) => v + d[i]);
+      grasp(there, spot, size, p.face, hand, elbow);
+    }
+  }
+
+  pose.Q = pose.Q.map((q, b) => (sits && (b === 0 || b > 6) ? q : slerp(q, Q[b], k)));
+  if (!sits && p.floor == null) {
+    const ground = (x, z) => city.ground(x, z);
+    pose.root = [p.x, settle(p.x, p.z, pose.Q, size, ground), p.z];
   }
 }
 

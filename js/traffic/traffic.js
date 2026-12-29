@@ -7,6 +7,7 @@
 
 import * as Errands from '../people/errands.js';
 import * as Doll from '../people/figure.js';
+import * as Honk from '../people/honk-reaction.js';
 import * as Comings from '../people/house-visits.js';
 import * as Railway from './railway.js';
 
@@ -1307,8 +1308,8 @@ class Traffic {
     this.events.push({ type: 'horn', x: a.o.x, z: a.o.z, kind: a.type, style });
   }
 
-  // The player's horn, once for every second it is held. Everybody near looks up. Whoever walks
-  // in front of the car hurries, and the nearest few stop to say what they think of it. Drivers
+  // The player's horn, once for every second it is held. Everybody near looks up and makes room, see
+  // honk-reaction.js. Whoever walks in front of the car hurries, and the nearest few stop to say what they think of it. Drivers
   // answer in their own language: with the horn.
   honk(player) {
     const s = Math.sin(player.heading);
@@ -1345,6 +1346,7 @@ class Traffic {
 
       p.heard = 1.6 + this.odd();
       p.notice = Math.min(1.6, (p.notice || 0) + 1.1);
+      Honk.hear(p, at.d, at.f);
       if (at.f > 0 && at.f < 11 && Math.abs(at.r) < half + 0.8) {
         p.hurry = 2.4;
       }
@@ -1675,6 +1677,7 @@ class Traffic {
 
   // Hit by something that moves at [vx, vz].
   knock(p, push, pose) {
+    Honk.forget(p);
     if (!p.struck) {
       p.struck = true;
       this.struck++;
@@ -1928,9 +1931,10 @@ class Traffic {
       }
 
       this.notice(p, dt, player, dx, dz);
+      Honk.feel(this, p, dt, player);
       const fast = Math.abs(v);
       const sure = !this.city.loose;
-      const inWay = fast > 0.7 && front > -s.length && Math.abs(side) < half + 0.32;
+      const inWay = fast > 0.7 && front > -s.length && Math.abs(side) < half + Honk.leapMargin(p);
       const left = Math.max(0, front) / Math.max(0.1, fast); // seconds until the bumper is here
       const out = (extra) => {
         const room = (q) => {
@@ -1962,7 +1966,9 @@ class Traffic {
       ) {
         const [q, d] = out(sure ? 1.15 : 0.75);
         const need = d / (3.1 * p.quick) + 0.25;
-        if (!sure && left > need + 0.75) {
+        if (!sure && Honk.hasTime(p, left, d)) {
+          // honked at in good time: they back off, see below
+        } else if (!sure && left > need + 0.75) {
           if (p.state !== 'aside') {
             p.state = 'aside';
             p.pose = '';
@@ -2064,7 +2070,7 @@ class Traffic {
         continue;
       }
 
-      if (this.vent(p, dt, player)) {
+      if (Honk.makeRoom(this, p, dt) || this.vent(p, dt, player)) {
         continue;
       }
 
