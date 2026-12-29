@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 298 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 299 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (150 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (151 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -25,7 +25,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
-20. [Start screen and loading](#20-start-screen-and-loading) (8)
+20. [Start screen and loading](#20-start-screen-and-loading) (9)
 21. [Shared top 10](#21-shared-top-10) (13)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
 23. [Multiplayer](#23-multiplayer) (10)
@@ -357,6 +357,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **20.6 Always the newest version.** The website checks for a newer version on the start screen and reloads by itself.
 - **20.7 Credits.** Names and licenses for the car model and voices, in Settings. **Test:** `page`
 - **20.8 Settings.** A button on the start screen opens graphics, the FPS counter, the credits and the version. **Test:** `page`
+- **20.9 Changelog.** A button on the start screen opens what is new in each version, the newest first. **Test:** `page`
 
 ## 21. Shared top 10
 

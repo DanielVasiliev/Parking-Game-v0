@@ -795,6 +795,7 @@ body:has(.start) #busy {
   align-items: center;
   margin: 0 -10px auto 0;
   text-shadow: 0 1px 6px #0009;
+  white-space: nowrap;
 }
 .top-line b {
   flex: 1;
@@ -934,6 +935,47 @@ body:has(.start) #busy {
 #card .settings .version {
   position: static;
   margin: 14px 0 0;
+}
+@media (max-width: 400px) {
+  .top-line [data-do='top'] svg {
+    display: none;
+  }
+}
+.changes {
+  max-height: calc(100dvh - 124px);
+  margin-top: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.changes section {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.settings .changes h2 {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.25;
+  opacity: 1;
+}
+.changes h2 span {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.changes ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.changes li {
+  margin-top: 4px;
+  opacity: 0.9;
+}
+.changes button {
+  width: 100%;
+  background: #fbf1dc17;
 }
 @media (min-width: 640px) and (orientation: landscape) {
   #sheet:has(.start) {

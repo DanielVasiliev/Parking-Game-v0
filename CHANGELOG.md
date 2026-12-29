@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 157 · Changelog in the game
+
+- "Changelog" at the top of the start screen shows what is new in each version, the newest first. "Show older versions" goes back to the first one.
+
 ## 156 · Match is now Multiplayer
 
 - The "Match" button is now called "Multiplayer", and the messages around it say the same.
