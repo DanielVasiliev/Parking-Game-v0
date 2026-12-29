@@ -124,7 +124,7 @@ class HouseVisits {
     const distanceTo = (place) => Math.hypot(place.x - person.x, place.z - person.z);
     const [best] = this.traffic.errands.places
       .filter((place) => {
-        const isFree = !place.user && !place.local && place !== person.cameFrom;
+        const isFree = !place.user && !place.isShut && !place.local && place !== person.cameFrom;
         return isFree && place.type === type && distanceTo(place) > 7 && distanceTo(place) < 110;
       })
       .map((place) => ({ place, far: distanceTo(place) * (0.6 + 0.8 * this.chance()) }))
@@ -155,7 +155,7 @@ class HouseVisits {
     const homes = [];
     let sum = 0;
     for (const place of this.traffic.errands.places) {
-      if (place.type !== 'home' || place.user || this.recentHomes.includes(place)) {
+      if (place.type !== 'home' || place.isShut || place.user || this.recentHomes.includes(place)) {
         continue;
       }
 

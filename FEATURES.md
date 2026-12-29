@@ -22,7 +22,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (35)
-17. [Weather and time of day](#17-weather-and-time-of-day) (9)
+17. [Weather and time of day](#17-weather-and-time-of-day) (10)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
 20. [Start screen and loading](#20-start-screen-and-loading) (9)
@@ -306,7 +306,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 ## 17. Weather and time of day
 
 - **17.1 Four times of day.** Sunrise, noon, sunset and night, each with its own sun, sky and colours.
-- **17.2 Night.** Stars, street lamps, lit windows and shops, and lights on every car on the move.
+- **17.2 Night.** Stars, street lamps, lit windows, and lights on every car on the move.
 - **17.3 Clear.** Dry stones, with clouds in the sky.
 - **17.4 Fog.** A short view and damp stones.
 - **17.5 Rain.** Falling drops, rings where they land, wet streets and water in every pothole.
@@ -314,6 +314,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **17.7 Wind.** Leaves, washing and flags move in gusts, stronger in rain and snow.
 - **17.8 Puddles.** Nine potholes hold water in dry weather too, with ripples when a wheel goes through.
 - **17.9 Splashes.** Wheels of all cars throw up water and mist.
+- **17.10 Closing time.** At night shops and workshops are dark and empty, with shutters down or a "CHIUSO" plate, and nobody sells at the market. The trattoria, the osteria, the bars, police, fire station and medical center stay open. **Test:** `night`
 
 ## 18. Picture
 

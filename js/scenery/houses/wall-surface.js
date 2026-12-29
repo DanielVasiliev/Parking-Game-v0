@@ -2,6 +2,7 @@
 // belongs to the wall near the street.
 
 import { HALF_PASSAGE, PASSAGE_HEIGHT } from '../../town/courtyards.js';
+import { isOpenAtNight } from '../../town/opening-hours.js';
 import { waves } from '../../town/unevenness.js';
 import { made } from '../colors.js';
 import { ROOM_HEIGHT } from '../shops/shop-fittings.js';
@@ -52,12 +53,15 @@ function addShopOpening(house, { a: left, b: right, houseDoor, kind, s: along, w
     town.doors?.push({ x: doorX, z: doorZ, n: wall.n, y, isShop: true });
   }
 
-  town.lights.push({
-    p: [x + wall.n[0] * 1.1, y + 1.9, z + wall.n[1] * 1.1],
-    wall: front.at(along, 2, 0.02),
-    n: front.dir(0, 0, 1),
-    shop: true,
-  });
+  if (!town.isDark || isOpenAtNight(kind)) {
+    town.lights.push({
+      p: [x + wall.n[0] * 1.1, y + 1.9, z + wall.n[1] * 1.1],
+      wall: front.at(along, 2, 0.02),
+      n: front.dir(0, 0, 1),
+      shop: true,
+    });
+  }
+
   house.addOpening({ left, right, bottom: floor, top: floor + ROOM_HEIGHT, isShop: true });
 }
 

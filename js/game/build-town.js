@@ -172,7 +172,7 @@ function addTrafficAndPeople() {
 
   game.traffic = new Traffic(city, CARS, dice(luck.seed));
   if (town.isDark) {
-    game.traffic.people = game.traffic.people.filter((person) => !person.day);
+    game.traffic.startNight(luck.shopsShutAtNight !== false);
   }
 
   game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);

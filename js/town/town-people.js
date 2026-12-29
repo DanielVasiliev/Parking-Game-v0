@@ -1,6 +1,7 @@
 // Who walks and stands in the streets when a drive starts. "look" is the number of their clothes
 // and hair, "face" the heading of somebody who stands, "act" what they do. Who has a "path" walks
-// to and fro on it, or "once". People with "day" are gone at night.
+// to and fro on it, or "once". People with "day" are gone at
+// night, and so are those with "sells", behind the market stalls.
 
 import { beside, lengthOf, partOf } from './curves.js';
 import { EAST, SOUTH } from './directions.js';
@@ -127,9 +128,9 @@ const people = [
     ],
     look: 1,
   },
-  { x: 285.5, z: 186.5, face: SOUTH, look: 5, act: 'talk' },
-  { x: 302.5, z: 186.5, face: SOUTH, look: 4, act: 'talk' },
-  { x: 289.2, z: 197.7, face: SOUTH, look: 7, act: 'talk' },
+  { x: 285.5, z: 186.5, face: SOUTH, look: 5, act: 'talk', sells: true },
+  { x: 302.5, z: 186.5, face: SOUTH, look: 4, act: 'talk', sells: true },
+  { x: 289.2, z: 197.7, face: SOUTH, look: 7, act: 'talk', sells: true },
   {
     path: [
       [271, 214],

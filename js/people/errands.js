@@ -17,6 +17,7 @@
 //   the rest      see walking.js
 
 import { clamp } from '../numbers.js';
+import { isOpenAtNight } from '../town/opening-hours.js';
 import { chat, doErrand, swingLeg } from './doing.js';
 import { stride } from './gait.js';
 import { makePlaces } from './places.js';
@@ -42,6 +43,14 @@ class Errands {
     this.queue = []; // who waits for their way to be found
     this.searching = null; // { person, plan, search } whose way is being looked for
     this.player = null;
+  }
+
+  /** At night nobody goes into a shop that has shut, not even through the house door that some use. */
+  shutShops() {
+    for (const place of this.places) {
+      const isOldHouseDoor = place.type === 'home' && !!place.door.isShop;
+      place.isShut = isOldHouseDoor || (place.type === 'shop' && !isOpenAtNight(place.kind));
+    }
   }
 
   /** The dice that decide for somebody. */
@@ -111,6 +120,7 @@ class Errands {
     return (
       isInQuarter &&
       !place.user &&
+      !place.isShut &&
       !plan.recent.includes(place) &&
       !place.obstacle?.gone &&
       !place.obstacle?.moved &&

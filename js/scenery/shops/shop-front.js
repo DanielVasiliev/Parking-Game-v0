@@ -9,13 +9,15 @@ const T = THREE;
 const DOOR_WIDTH = 1.14; // with its posts, on the right
 const BOARD_HEIGHT = 2.54; // the middle of the board with the sign
 const SIDES = [-1, 1];
+const SHUTTER_HEIGHT = 2.12; // metres
+const SLAT = 0.088;
 const PALE = 1.35; // how much lighter the panels are than the frame
 
 const doorStart = (width) => width / 2 - DOOR_WIDTH;
 
-function addFront(shapes, width, kind) {
+function addFront(shapes, width, kind, isShut) {
   if (SHOPS[kind].isOpen) {
-    addGate(shapes, width, SHOPS[kind]);
+    addGate(shapes, width, SHOPS[kind], isShut);
   } else {
     addWoodwork(shapes, width, SHOPS[kind]);
     addDoorstep(shapes, width);
@@ -26,7 +28,7 @@ function addFront(shapes, width, kind) {
 }
 
 /** Stone posts, the sign, and what shuts it at night: a rolled-up shutter or a wooden gate. */
-function addGate(shapes, width, { board, hasWoodenGate, woodwork }) {
+function addGate(shapes, width, { board, hasWoodenGate, woodwork }, isShut) {
   shapes.madeOf('stone');
   for (const side of SIDES) {
     const x = side * (width / 2 - 0.09);
@@ -38,10 +40,10 @@ function addGate(shapes, width, { board, hasWoodenGate, woodwork }) {
     .box(0, BOARD_HEIGHT, 0.02, width, 0.38, 0.16, board)
     .box(0, 2.75, 0.05, width + 0.12, 0.05, 0.26, woodwork);
   if (hasWoodenGate) {
-    addWoodenGate(shapes, width, woodwork);
+    addWoodenGate(shapes, width, woodwork, isShut);
     addBranch(shapes, 0.35 - width / 2);
   } else {
-    addShutter(shapes, width);
+    addShutter(shapes, width, isShut);
   }
 
   shapes
@@ -50,22 +52,38 @@ function addGate(shapes, width, { board, hasWoodenGate, woodwork }) {
     .madeOf();
 }
 
-/** Rolled up, in its rails. */
-function addShutter(shapes, width) {
+/** Rolled up, in its rails, or down to the ground. */
+function addShutter(shapes, width, isShut) {
   shapes.madeOf('metal').disc(0, 2.24, -0.12, 0.16, width - 0.4, '#6f6f66', 'x', 14);
   for (const side of SIDES) {
     shapes.box(side * (width / 2 - 0.2), 1.1, -0.08, 0.05, 2.2, 0.07, '#5a5a52');
   }
 
-  shapes.box(0, 2.06, -0.1, width - 0.4, 0.07, 0.03, '#5d5d55');
+  const across = width - 0.4;
+  if (isShut) {
+    const count = Math.round(SHUTTER_HEIGHT / SLAT);
+    for (let i = 0; i < count; i++) {
+      const slat = new T.BoxGeometry(across, SLAT - 0.008, 0.02);
+      shapes.add(slat, i % 2 ? '#6f6f66' : '#67675f', placeAt(0, SLAT * (i + 0.5), -0.1, -0.25));
+    }
+
+    shapes.box(0, 0.09, -0.075, 0.3, 0.05, 0.04, '#3a3a36'); // the handle with the lock
+  }
+
+  shapes.box(0, isShut ? 0.03 : 2.06, -0.1, across, 0.07, 0.03, '#5d5d55');
 }
 
-/** Two leaves of heavy boards, open against the side walls. */
-function addWoodenGate(shapes, width, woodwork) {
+/** Two leaves of heavy boards, open against the side walls or shut. */
+function addWoodenGate(shapes, width, woodwork, isShut) {
   const BOARDS = 6;
   const BOARD = 0.19;
   const pale = new T.Color(woodwork).multiplyScalar(PALE);
   shapes.madeOf('wood').box(0, 2.3, -0.04, width - 0.36, 0.1, 0.12, woodwork);
+  if (isShut) {
+    addShutLeaves(shapes, width, woodwork, pale);
+    return;
+  }
+
   for (const side of SIDES) {
     const x = side * (width / 2 - 0.13);
     for (let i = 0; i < BOARDS; i++) {
@@ -80,6 +98,25 @@ function addWoodenGate(shapes, width, woodwork) {
         .madeOf('wood');
     }
   }
+}
+
+function addShutLeaves(shapes, width, woodwork, pale) {
+  const across = width - 0.4;
+  const count = 2 * Math.round(across / 0.4); // as many on each leaf
+  const board = across / count;
+  for (let i = 0; i < count; i++) {
+    const x = (i + 0.5) * board - across / 2;
+    shapes.box(x, 1.14, -0.12, board - 0.012, 2.24, 0.06, i % 2 ? woodwork : pale);
+  }
+
+  shapes.madeOf('metal');
+  for (const side of SIDES) {
+    for (const y of [0.4, 1.85]) {
+      shapes.box((side * across) / 4, y, -0.08, across / 2 - 0.12, 0.07, 0.015, '#2e2b28');
+    }
+  }
+
+  shapes.box(0, 1.1, -0.07, 0.34, 0.06, 0.03, '#2e2b28').madeOf('wood'); // the bolt
 }
 
 /** A bunch of leaves on a stick over the gate: the old sign that there is wine to taste. */

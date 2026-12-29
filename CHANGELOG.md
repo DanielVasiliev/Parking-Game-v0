@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 164 · Shops close at night
+
+- At night the shops and workshops are shut: nobody inside, the light off, shutters down, the winery's gate closed and a small "CHIUSO" plate on the doors. Before, all 59 were lit and staffed around the clock.
+- The trattoria, the osteria and the bars stay open, and the police, the firemen and the medical center keep their people.
+- People in the street no longer walk into a shop at night, and nobody stands behind the market stalls.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed with the people of that time.
+
 ## 163 · Shop workers at work
 
 - Everybody who works in a shop or workshop now does the job, with tools in hand. Before, they stood still behind the counter.

@@ -31,6 +31,7 @@ const FURNISH = {
 const LAMP = { x: 0, y: ROOM_HEIGHT - 0.6, z: -1.25 };
 const BULB = 0.13; // metres around the lamp that shine by themselves
 const FLOOR_ROWS = 6;
+const AFTER_HOURS = 0.05; // of the light by day
 
 function addWallsAndFloor(shapes, width, { floor, walls }) {
   const middle = BACK_WALL / 2;
@@ -67,8 +68,11 @@ function addLamp(shapes) {
     .ball(0, ROOM_HEIGHT - 0.62, LAMP.z, 0.06, '#fff6d8');
 }
 
-/** Multiplies the colors by the light of the lamp and, by day, what comes in from the street. */
-function lightRoom(shape, width, isDark) {
+/**
+ * Multiplies the colors by the light of the lamp and, by day, what comes in from the street. When the
+ * shop "isShut" the lamp is out, and only a little light from the street reaches what is near it.
+ */
+function lightRoom(shape, width, isDark, isShut) {
   const { color, normal, position } = shape.attributes;
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i);
@@ -79,6 +83,12 @@ function lightRoom(shape, width, isDark) {
     const towardsLamp =
       (toLamp[0] * normal.getX(i) + toLamp[1] * normal.getY(i) + toLamp[2] * normal.getZ(i)) /
       distance;
+    if (isShut) {
+      const shade = AFTER_HOURS * clamp(1 + z / 2.2, 0.15, 1);
+      color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade * 1.5);
+      continue;
+    }
+
     const isBulb = distance < BULB;
     const fromLamp =
       (0.95 * Math.max(0, towardsLamp * 0.85 + 0.15)) / (1 + 0.16 * distance * distance);
@@ -100,12 +110,12 @@ function lightRoom(shape, width, isDark) {
 }
 
 /** Gives { shape, plants }: a room with all that is in it. "random" throws the dice for it. */
-function makeRoom(kind, width, isDark, random) {
+function makeRoom(kind, width, { isDark, isShut }, random) {
   const shapes = new Shapes();
   addWallsAndFloor(shapes, width, SHOPS[kind]);
   addLamp(shapes);
   const plants = FURNISH[kind](shapes, width, random)?.mesh();
-  return { shape: lightRoom(shapes.geometry(), width, isDark), plants };
+  return { shape: lightRoom(shapes.geometry(), width, isDark, isShut), plants };
 }
 
 /** Wood grain and stone on what stands in the rooms, although they are lit in advance. */

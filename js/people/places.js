@@ -10,6 +10,7 @@
 //   n          the way the wall looks, for places with a door; "floor" is the height inside,
 //              "open" how far the door is open, and "wanted" says that somebody is at it
 //   obstacle   the chair, bench or car that belongs to it: no use when that is gone
+//   isShut     a shop at night, see errands.js
 //   user       who is there or on the way there
 //   local      a place of the poor quarter in the south, only for the people who live there
 
