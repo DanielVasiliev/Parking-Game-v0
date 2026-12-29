@@ -110,7 +110,11 @@ class CarDamage {
       }
     }
 
-    const broken = [...this.windows.show(levels, blows), ...this.model.lamps.show(levels)];
+    const broken = [
+      ...this.windows.show(levels, blows),
+      ...this.model.lamps.show(levels),
+      ...this.model.signals.show(levels),
+    ];
     for (const [side, mirror] of Object.entries(this.mirrors)) {
       broken.push(...mirror.show(levels[`${side}Mirror`]));
     }

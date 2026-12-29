@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Broken turn signals
 - Scared people hold still
 - Damage in a match
 - Dragging exhaust
 - Hanging mirrors
-- Broken headlights
 
 <!-- /latest -->
 

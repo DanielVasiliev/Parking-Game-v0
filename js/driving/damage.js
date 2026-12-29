@@ -25,6 +25,10 @@ const LIMITS = {
   rightHead: [1.2, 2.5, 4],
   leftTail: [1.2, 2.5, 4],
   rightTail: [1.2, 2.5, 4],
+  leftFrontSignal: [1.2, 2.5, 4],
+  rightFrontSignal: [1.2, 2.5, 4],
+  leftBackSignal: [1.2, 2.5, 4],
+  rightBackSignal: [1.2, 2.5, 4],
   exhaust: [6, 9.5, 14],
 };
 const LAMPS = { front: 'Head', back: 'Tail' };
@@ -155,8 +159,17 @@ class Damage {
       const caught = isLow ? Math.max(0, 1 - Math.abs(z - this.door[0]) / MIRROR_FEELS) : 1;
       this.wear(`${part}Mirror`, contact.speed * caught, contact);
     } else {
-      this.wear(`left${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, -1), contact);
-      this.wear(`right${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, 1), contact);
+      const end = part === 'front' ? 'Front' : 'Back';
+      const isSingle = this.spec.threeWheels && part === 'front'; // the headlight in the middle
+      for (const [name, side] of [
+        ['left', -1],
+        ['right', 1],
+      ]) {
+        const share = this.shareOfLamp(place, side);
+        const shareOfHead = isSingle ? this.shareOfLamp(place, 0) : share;
+        this.wear(name + LAMPS[part], contact.speed * shareOfHead, contact);
+        this.wear(`${name}${end}Signal`, contact.speed * share, contact);
+      }
     }
 
     const depth = depthOf(speed, isSide);
@@ -188,11 +201,9 @@ class Damage {
     return Math.max(0, 1 - away / DOOR_FEELS);
   }
 
-  /** The same for a lamp; "side" is -1 or 1. With three wheels the headlight is in the middle. */
-  shareOfLamp(part, place, side) {
-    const { threeWheels, width } = this.spec;
-    const lamp = threeWheels && part === 'front' ? 0 : side * width * LAMP_AT;
-    const away = Math.abs(place - lamp);
+  /** The same for a lamp; "side" is -1, 1, or 0 for one in the middle. */
+  shareOfLamp(place, side) {
+    const away = Math.abs(place - side * this.spec.width * LAMP_AT);
     return Math.max(0, 1 - Math.max(0, away - 0.2) / LAMP_FEELS);
   }
 

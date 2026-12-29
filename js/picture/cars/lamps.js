@@ -2,19 +2,15 @@
 // the other still shines. First the lens cracks, then pieces fall out and the lamp flickers, and in
 // the end it stays dark.
 
-import { dice } from '../../numbers.js';
 import { addLampGlow } from './car-lights.js';
+import { layPicture, lensPicture } from './broken-lenses.js';
 import { boxOf, shapeOf } from './pieces.js';
 
 const T = THREE;
-const PIXELS = 256;
-const FLICKERING = 2; // the levels
-const BROKEN = 3;
+const FLICKERING = 2; // the level
 const SHINES = [1, 0.8, 0.6, 0]; // by level
-const IN_THE_LAMP = '#2b2a28'; // where the lens is gone
 const KINDS = { head: 'Head', tail: 'Tail' };
 const SHARD_COLOR = { head: '#e9e6d8', tail: '#a3231b' };
-const pictures = [];
 
 class Lamps {
   constructor({ body, materials }) {
@@ -116,73 +112,6 @@ class Lamps {
     const isStuttering = Math.sin(time * 1.3) + Math.sin(time * 3.1) > 0.7;
     return isStuttering && Math.sin(time * 47) + Math.sin(time * 29) > 0 ? 0.15 : 1;
   }
-}
-
-/** The picture covers the lamp as seen from the front. */
-function layPicture(shape) {
-  const { position } = shape.attributes;
-  const { max, min } = boxOf(shape);
-  const places = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) {
-    places[i * 2] = (position.getX(i) - min.x) / (max.x - min.x);
-    places[i * 2 + 1] = (position.getY(i) - min.y) / (max.y - min.y);
-  }
-
-  return new T.Float32BufferAttribute(places, 2);
-}
-
-/** The lens at a level. It multiplies the colour of the lamp and its light: white is whole glass. */
-function lensPicture(level) {
-  if (!pictures[level]) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = PIXELS;
-    drawLens(canvas.getContext('2d'), level);
-    pictures[level] = new T.CanvasTexture(canvas);
-    pictures[level].colorSpace = T.SRGBColorSpace;
-  }
-
-  return pictures[level];
-}
-
-/** Splinters between cracks that run out from one place; the more damage, the more are gone. */
-function drawLens(context, level) {
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, PIXELS, PIXELS);
-  if (!level) {
-    return;
-  }
-
-  const random = dice(7 + level);
-  const middle = [PIXELS * 0.56, PIXELS * 0.45];
-  const rays = Array.from({ length: 11 }, (_, i) => {
-    const angle = ((i + random() * 0.8) / 11) * Math.PI * 2;
-    return [0.22 + random() * 0.12, 0.42 + random() * 0.1, 1.2].map((out) => [
-      middle[0] + Math.cos(angle + (random() - 0.5) * 0.2) * out * PIXELS,
-      middle[1] + Math.sin(angle + (random() - 0.5) * 0.2) * out * PIXELS,
-    ]);
-  });
-  const gone = [0, 0, 0.45, 1][level];
-  context.strokeStyle = '#4a4640';
-  context.lineWidth = 3.5;
-  context.fillStyle = IN_THE_LAMP;
-  rays.forEach((ray, i) => {
-    const next = rays[(i + 1) % rays.length];
-    const isGone = random() < gone;
-    const far = level === BROKEN && random() < 0.7 ? 2 : 1;
-    context.beginPath();
-    context.moveTo(...middle);
-    ray.slice(0, isGone ? far : 1).forEach((point) => context.lineTo(...point));
-    context.lineTo(...next[isGone ? far - 1 : 0]);
-    context.closePath();
-    if (isGone) {
-      context.fill();
-    }
-
-    context.stroke();
-    context.beginPath();
-    ray.forEach((point) => context.lineTo(...point));
-    context.stroke();
-  });
 }
 
 export { Lamps };

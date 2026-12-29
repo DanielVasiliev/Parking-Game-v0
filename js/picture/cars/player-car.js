@@ -6,7 +6,7 @@ import { contactShadow } from '../contact-shadows.js';
 import { Shapes } from '../shapes.js';
 import { CarDamage, bendable, readyToBend } from './car-damage.js';
 import { seatOf } from './car-inside.js';
-import { CarSignals, findLenses } from './car-lights.js';
+import { CarSignals, findLenses } from './car-signals.js';
 import { carMaterials } from './car-materials.js';
 import { PARTS, carParts, wheelShape } from './car-parts.js';
 import { makeDashboard } from './dashboard.js';
