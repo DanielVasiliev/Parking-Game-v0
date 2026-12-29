@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 122 · Guide to the code
+
+- Nothing in the game changes. `docs/GUIDE.md` says how the game fits together, which rules keep replays and scores working, and where to go for the most common changes.
+
 ## 121 · Scenery code cleanup, part 5
 
 - Nothing looks or drives differently. The ordinary houses have a folder of their own with a file for each part: windows, doors, gates, walls, eaves, roofs, courtyards, plants and lanterns.

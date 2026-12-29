@@ -1,5 +1,5 @@
-// The kinds of shop there are, by their name in js/town/town.js. How each looks inside is in the
-// files that begin with "rooms".
+// The kinds of shop there are, by their name in js/town/street-plan.js ("trades"). How each looks
+// inside is in the files that begin with "rooms".
 
 /**
  * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who serves (see
