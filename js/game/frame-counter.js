@@ -1,5 +1,5 @@
-// The small FPS counter in the corner: how many pictures a second this device really draws. Off
-// until the player switches it on under "FPS counter" on the start screen.
+// The small FPS counter in the corner: how many pictures a second this device really draws. On
+// until the player switches it off under "FPS counter" on the start screen.
 
 import { settings } from './settings.js';
 
@@ -10,7 +10,7 @@ const label = document.getElementById('fps');
 let frames = 0;
 let countingSince = null; // milliseconds, the time of the picture before the first one counted
 
-const isOn = () => settings.frameCounter === 'on';
+const isOn = () => settings.fpsCounter === 'on';
 
 /** Called after each picture, with the time the browser gives for it. */
 function countFrame(now) {

@@ -10,7 +10,8 @@ const settings = {
   bests: {}, // see personal-bests.js
   mute: false,
   level: 'auto', // see LEVELS in graphics.js
-  frameCounter: 'off', // or 'on', see frame-counter.js
+  // or 'off', see frame-counter.js. Not "frameCounter": version 145 saved that as 'off' for everybody.
+  fpsCounter: 'on',
   ...readSaved(),
 };
 settings.pick = { car, weather, time, ...settings.pick };
