@@ -77,14 +77,15 @@ export class Pilot {
       }
 
       if (!(this.n = (this.n || 0) + 1) || this.n % 10 === 1) {
-        this.gap = traffic.gapAhead(
+        const gap = traffic.gapAhead(
           this.path,
           this.s + car.spec.length / 2 + (car.spec.bodyBack ?? car.spec.centre ?? 0),
           car.spec.width / 2 - (this.wait > 4 ? 0.33 : 0),
           null,
           null,
           16,
-        ).d;
+        );
+        this.gap = gap.distance ?? gap.d; // d before version 94
       }
 
       this.wait =

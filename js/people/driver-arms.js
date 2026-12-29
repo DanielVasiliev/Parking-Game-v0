@@ -1,0 +1,295 @@
+// The arms of whoever is at the wheel: where the hands hold it, how shoulder, elbow and hand
+// follow, the elbow on the window sill, and the arm of a gesture. Everything is in the space of the
+// car (x right, y up, -z ahead); "seat" is the driver's place, see seatOf in
+// picture/car-model.js.
+
+import { ease } from '../numbers.js';
+import { LIMB } from './skeleton.js';
+import { elbowOnSill, holdBar, nearestBar } from './wheel-grip.js';
+import { LEFT_HAND } from './wrists.js';
+
+const T = THREE;
+const vector = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+
+const HOLD_ANGLE = 1.1; // where each hand holds the wheel: radians from its top
+const RIM = 0.19; // metres: the radius of the steering wheel
+const WHEEL_RADIUS = 0.0115; // how thick the bars are that the hands hold
+const HANDLEBAR_RADIUS = 0.0185;
+const COLUMN_LEAN = 0.45; // radians
+const FOREARM_LENGTH = 1.4; // to the middle of the hand, compared with the upper arm
+const DOOR = 0.2; // metres from the driver's middle: elbows stay inside
+const BACK_OF_HAND = 0.012; // metres
+const UPWARDS = vector(0, 1, 0);
+const TO_THE_RIGHT = vector(1, 0, 0);
+
+/**
+ * Where a hand (side 1: right, -1: left) holds the wheel. "off" is how far round from its usual
+ * place in radians, "lift" (0 to 1) how far it has let go.
+ */
+function gripPlace(seat, side, off, lift) {
+  const angle = side * HOLD_ANGLE + off;
+  const radius = RIM + 0.048 + lift * 0.02;
+  const y = Math.cos(angle) * radius;
+  const z = 0.012 + lift * 0.06;
+  return vector(
+    -seat.side + Math.sin(angle) * radius,
+    seat.wheelHeight + y * Math.cos(COLUMN_LEAN) + z * Math.sin(COLUMN_LEAN),
+    seat.wheel - y * Math.sin(COLUMN_LEAN) + z * Math.cos(COLUMN_LEAN),
+  );
+}
+
+/** The same for handlebars that are turned by "turn" radians. */
+function handlebarPlace(seat, side, turn) {
+  const [halfWidth, up, back] = seat.handlebars;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const x = side * halfWidth;
+  const turnedX = x * cos - back * sin;
+  const turnedZ = back * cos + x * sin;
+  const y = up + 0.028;
+  return vector(
+    -seat.side + turnedX,
+    seat.wheelHeight + y * Math.cos(seat.columnLean) - turnedZ * Math.sin(seat.columnLean),
+    seat.wheel + y * Math.sin(seat.columnLean) + turnedZ * Math.cos(seat.columnLean) + 0.02,
+  );
+}
+
+/**
+ * The part of the wheel that a hand of the player's driver holds, for wheel-grip.js: a place on the
+ * bar, the way along it in which the thumb lies, and how thick it is. The rest as in gripPlace.
+ */
+function wheelBar(seat, side, off, lift) {
+  const angle = side * HOLD_ANGLE + off;
+  const radius = RIM + lift * 0.02;
+  const middle = vector(-seat.side, seat.wheelHeight, seat.wheel);
+  const point = vector(Math.sin(angle) * radius, Math.cos(angle) * radius, lift * 0.06);
+  const thumb = vector(-side * Math.cos(angle), side * Math.sin(angle), 0);
+  return {
+    point: point.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN).add(middle),
+    thumb: thumb.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
+    radius: WHEEL_RADIUS,
+  };
+}
+
+/** The parts of the wheel where a hand can lie while the elbow is in the window. */
+function wheelBars(seat, side) {
+  const bars = [];
+  for (let angle = -1.9; angle < 0.3; angle += 0.05) {
+    bars.push(wheelBar(seat, side, angle + HOLD_ANGLE, 0));
+  }
+
+  return bars;
+}
+
+/** The same for handlebars that are turned by "turn" radians. */
+function handlebar(seat, side, turn) {
+  const [halfWidth, up, back] = seat.handlebars;
+  const middle = vector(-seat.side, seat.wheelHeight, seat.wheel);
+  const point = vector(side * halfWidth, 0, back).applyAxisAngle(UPWARDS, -turn);
+  const thumb = vector(-side * 0.075, 0, -0.024)
+    .applyAxisAngle(UPWARDS, -turn)
+    .normalize();
+  return {
+    point: vector(0, up, 0).add(point).applyAxisAngle(TO_THE_RIGHT, seat.columnLean).add(middle),
+    thumb: thumb.applyAxisAngle(TO_THE_RIGHT, seat.columnLean),
+    radius: HANDLEBAR_RADIUS,
+  };
+}
+
+const boneLength = (joints, from, to) =>
+  Math.hypot(...joints[to].map((value, i) => value - joints[from][i]));
+
+/** Turns a direction towards another, as far as "part" (0 to 1) says. */
+const turnTo = (direction, other, part) => direction.lerp(other, part).normalize();
+
+/** The arm of any other driver, whose hands are never seen close by. */
+class Arm {
+  constructor(side, seat, joints, bones) {
+    this.side = side;
+    this.seat = seat;
+    this.shoulder = side < 0 ? LIMB.leftArm : LIMB.rightArm;
+    this.elbow = side < 0 ? LIMB.leftForearm : LIMB.rightForearm;
+    this.upperBone = bones[this.shoulder];
+    this.lowerBone = bones[this.elbow];
+    this.upper = boneLength(joints, this.shoulder, this.elbow);
+    this.lower = this.upper * FOREARM_LENGTH;
+  }
+
+  /** "places" are those of the joints, "hand" is where it should be. */
+  reach(places, hand) {
+    const shoulder = vector(...places[this.shoulder]);
+    const direction = hand.clone().sub(shoulder);
+    const distance = Math.min(direction.length(), this.upper + this.lower - 0.004);
+    direction.normalize();
+    const elbow = this.findElbow(shoulder, direction, distance);
+    const upperWay = elbow.clone().sub(shoulder).normalize();
+    const lowerWay = shoulder.clone().addScaledVector(direction, distance).sub(elbow).normalize();
+    this.placeBones(shoulder, upperWay, lowerWay);
+  }
+
+  /** It hangs down and a little out, and is tucked in when the door is close. */
+  findElbow(shoulder, direction, distance) {
+    const { lower, seat, side, upper } = this;
+    const cos = (upper * upper + distance * distance - lower * lower) / (2 * upper * distance);
+    const beside = upper * Math.sqrt(Math.max(0, 1 - cos * cos));
+    const way = vector();
+    const elbow = vector();
+    for (let out = 0.45; out > -2.5; out -= 0.05) {
+      way.set(side * out, -1, 0.15);
+      way.addScaledVector(direction, -way.dot(direction)).normalize();
+      elbow
+        .copy(shoulder)
+        .addScaledVector(direction, upper * cos)
+        .addScaledVector(way, beside);
+      if ((elbow.x + seat.side) * side < DOOR) {
+        break;
+      }
+    }
+
+    return elbow;
+  }
+
+  /** Returns the place of the elbow. */
+  placeBones(shoulder, upperWay, lowerWay) {
+    const elbow = shoulder.clone().addScaledVector(upperWay, this.upper);
+    const hinge = vector().crossVectors(upperWay, lowerWay).normalize();
+    const place = (bone, way, joint) => {
+      const up = way.clone().negate(); // limbs hang along -y
+      const back = vector().crossVectors(hinge, up);
+      bone.matrix.makeBasis(hinge, up, back).setPosition(joint);
+    };
+
+    place(this.upperBone, upperWay, shoulder);
+    place(this.lowerBone, lowerWay, elbow);
+    return elbow;
+  }
+}
+
+/** The arm of the player's driver. It ends in a hand of driver-hands.js. */
+class PlayersArm extends Arm {
+  constructor(side, seat, joints, bones, hand) {
+    super(side, seat, joints, bones);
+    const wrist = LEFT_HAND + (side < 0 ? 0 : 1);
+    this.lower = boneLength(joints, this.elbow, wrist);
+    this.wristBone = bones[wrist]; // of the figure's own hand
+    this.hand = hand;
+  }
+
+  /**
+   * "bar" is what the hand holds, see wheelBar. "onSill" (0 to 1) is how much the elbow lies in the
+   * open window, "gesture" comes from gesturePose.
+   */
+  hold(places, bar, onSill, gesture) {
+    const { lower, seat, side, upper } = this;
+    const shoulder = vector(...places[this.shoulder]);
+    let sill = null;
+    if (onSill > 0.001) {
+      sill = elbowOnSill(shoulder, [-seat.sill[0], seat.sill[1]], upper);
+      const there = nearestBar(wheelBars(seat, side), sill, lower, side);
+      bar.point.lerp(there.point, onSill);
+      bar.thumb.lerp(there.thumb, onSill).normalize();
+    }
+
+    const options = { middle: -seat.side, rest: onSill, sill };
+    const grip = holdBar(shoulder, bar, { upper, lower }, side, options);
+    const upperWay = grip.elbow.clone().sub(shoulder).normalize();
+    const lowerWay = grip.wrist.clone().sub(grip.elbow).normalize();
+    if (gesture) {
+      turnTo(upperWay, gesture.elbow.clone().sub(shoulder).normalize(), gesture.strength);
+      turnTo(lowerWay, gesture.forearm, gesture.strength);
+    }
+
+    const elbow = this.placeBones(shoulder, upperWay, lowerWay);
+    const wrist = gesture ? elbow.addScaledVector(lowerWay, lower) : grip.wrist;
+    this.wristBone.matrix.makeScale(1e-3, 1e-3, 1e-3).setPosition(wrist); // out of sight
+    if (gesture?.strength > 0.45) {
+      wrist.addScaledVector(lowerWay, BACK_OF_HAND);
+      this.hand.show(gesture.kind, wrist, gesture.fingers, gesture.palm);
+    } else {
+      this.hand.show('grip', wrist, grip.fingers, grip.palm);
+    }
+  }
+}
+
+// ---------- gestures
+
+/**
+ * An arm that talks, out of the window on the left or in front of the windscreen on the right:
+ * where the elbow goes and where forearm, fingers and palm point. "isInside": seen from the
+ * driver's eyes. "temper" is in driver-gestures.js.
+ */
+function gesturePose(temper, side, isInside, seat) {
+  const { beat, kind, strength } = temper;
+  const isOutside = side < 0;
+  const elbow = isOutside
+    ? vector(-seat.sill[0] - 0.06, seat.sill[1] + 0.06, seat.wheel + 0.2)
+    : vector(-seat.side + (isInside ? 0.235 : 0.34), seat.sill[1] - 0.1, seat.wheel + 0.15);
+  const arm =
+    kind === 'purse'
+      ? fingersTogether(beat, elbow, isOutside, isInside)
+      : palmUp(beat, elbow, isOutside, isInside);
+  return { kind, strength, ...arm };
+}
+
+/** How low the open hand is: it chops down hard, stops dead with a small bounce, is lifted. */
+function chop(beat) {
+  const round = (beat * 1.9 + 0.25) % 1;
+  if (round < 0.5) {
+    return 1 - ease(round / 0.5);
+  }
+
+  if (round < 0.62) {
+    return ((round - 0.5) / 0.12) ** 2;
+  }
+
+  const after = (round - 0.62) / 0.38;
+  return 1 - 0.13 * Math.sin(after * Math.PI) * (1 - after);
+}
+
+function palmUp(beat, elbow, isOutside, isInside) {
+  const down = chop(beat);
+  const angle = (isOutside ? 1.2 : 1.14) - down * (isOutside ? 1.25 : 0.52);
+  const inFront = isInside ? -0.6 : -0.1;
+  const across = isOutside ? -0.5 : inFront;
+  const length = Math.hypot(across, 0.85);
+  const pointing = (up) =>
+    vector((across / length) * Math.cos(up), Math.sin(up), (-0.85 / length) * Math.cos(up));
+  const rise = Math.sin(angle);
+  return {
+    elbow: elbow.add(vector(0, 0.05 * (1 - down), 0)),
+    forearm: pointing(angle).normalize(),
+    fingers: pointing(angle - 0.12 + 0.3 * (1 - down)).normalize(),
+    palm: vector(
+      (-across / length) * rise,
+      Math.max(0.05, Math.cos(angle)),
+      (0.85 / length) * rise,
+    ),
+  };
+}
+
+function fingersTogether(beat, elbow, isOutside, isInside) {
+  const isPausing = beat % 1.25 >= 0.95;
+  const shake = Math.sin(beat * 2 * Math.PI * 2.3) * (isPausing ? 0.2 : 1);
+  const lean = 0.42 + shake * 0.2;
+  const forearm = isOutside
+    ? vector(-0.48, 1, -lean * 1.1)
+    : vector(isInside ? -0.66 : -0.12, 0.5 + shake * 0.05, -0.42 - lean * 0.3);
+  return {
+    elbow,
+    forearm: forearm.normalize(),
+    fingers: vector(isOutside ? -0.15 : -0.1, 1, 0.1 - shake * 0.28).normalize(),
+    palm: vector(isOutside ? 0.45 : -0.45, 0.1, 1),
+  };
+}
+
+export {
+  Arm,
+  HANDLEBAR_RADIUS,
+  PlayersArm,
+  WHEEL_RADIUS,
+  gesturePose,
+  gripPlace,
+  handlebar,
+  handlebarPlace,
+  wheelBar,
+};

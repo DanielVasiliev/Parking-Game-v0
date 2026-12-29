@@ -112,7 +112,8 @@ async function playScene({ pick, controls: wanted }) {
   const PICTURES_AT = [0, 6, 13, 22]; // seconds
   const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
-  const hash = (array) => {
+  const hash = (numbers) => {
+    const array = numbers.map((number) => number + 0); // 0 and -0 are the same
     const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
     let h = 2166136261;
     for (let i = 0; i < bytes.length; i++) {
@@ -175,7 +176,10 @@ async function playScene({ pick, controls: wanted }) {
     const everyone = (list, placeOf) => hash(new Float64Array(list.flatMap(placeOf)));
     return {
       car: [position, velocity, rotation].flat().map((value) => +value.toFixed(9)),
-      drivers: everyone(traffic.riders, (rider) => [rider.o.x, rider.o.z, rider.o.a]),
+      drivers: everyone(traffic.riders, (rider) => {
+        const { x, z, a } = rider.obstacle ?? rider.o; // o before version 94
+        return [x, z, a];
+      }),
       people: everyone(traffic.people, (person) => [person.x, person.z, person.a ?? 0]),
       obstacles: everyone(car.world.obstacles, (thing) => [thing.x, thing.z, thing.a ?? 0]),
       run: [run.time, run.rough, run.walkTime, run.hits.length, run.struck, run.redLight],

@@ -68,8 +68,8 @@ function lookFromSeat() {
   const { spec } = car;
   const { ahead, look, nod, side, tilt } = carModel.jolt;
   const carTurn = new THREE.Quaternion(...car.rotation);
-  if (carModel.nod) {
-    lean.copy(carModel.nod);
+  if (carModel.headShift) {
+    lean.copy(carModel.headShift);
   } else {
     lean.set(0, 0, 0);
   }

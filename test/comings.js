@@ -4,7 +4,8 @@
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import * as Fronts from '../js/town/house-fronts.js';
-import { Traffic, Line } from '../js/traffic/traffic.js';
+import { Line } from '../js/traffic/line.js';
+import { Traffic } from '../js/traffic/traffic.js';
 
 let failed = 0;
 const check = (ok, text) => {
@@ -50,14 +51,14 @@ for (const sc of SCENARIOS) {
     },
   };
   const did = { in: 0, out: 0, shop: 0, home: 0 };
-  const C = t.comings;
+  const C = t.houseVisits;
   let s = 0;
   let pop = 0;
   let open = 0;
   let most = 0;
   let first = 0;
   let early = 0;
-  const was = new Map(C.pool.map((p) => [p, { away: true, x: 0, z: 0 }]));
+  const was = new Map(C.guests.map((p) => [p, { away: true, x: 0, z: 0 }]));
   const dt = 1 / 60;
   // twice round: along the route at town speed, then parked at the end for a while
   for (let k = 0; k < 60 * 240; k++) {
@@ -77,7 +78,7 @@ for (const sc of SCENARIOS) {
     });
     car.velocity = [Math.sin(car.heading) * v, 0, -Math.cos(car.heading) * v];
     t.step(dt, car, { go: time > 1, time, wait: 0, green: 1 });
-    const seen = C.seen;
+    const seen = C.seenCount;
     if (seen && !first) {
       first = time;
     }
@@ -87,7 +88,7 @@ for (const sc of SCENARIOS) {
     }
 
     let about = 0;
-    for (const p of C.pool) {
+    for (const p of C.guests) {
       const o = was.get(p);
       const q = p.plan?.place;
       if (!p.away) {
@@ -100,7 +101,7 @@ for (const sc of SCENARIOS) {
           if (q.open < 0.02) {
             pop++;
           }
-        } else if (C.noticed(p.x, p.z, car)) {
+        } else if (C.wouldBeNoticed(p.x, p.z, car)) {
           pop++;
         }
       }
@@ -118,22 +119,25 @@ for (const sc of SCENARIOS) {
         pop++;
       }
 
-      if (q?.type === 'shop' && o.q === q && p.plan.k === 3 && o.k !== 3) {
+      if (q?.type === 'shop' && o.q === q && p.plan.stage === 'inside' && o.stage !== 'inside') {
         did.shop++;
       }
 
-      was.set(p, { away: p.away, x: p.x, z: p.z, floor: p.floor, q, k: p.plan?.k });
+      was.set(p, { away: p.away, x: p.x, z: p.z, floor: p.floor, q, stage: p.plan?.stage });
     }
 
     most = Math.max(most, about);
   }
 
-  console.log(sc.id, JSON.stringify(did), 'seen', C.seen);
+  console.log(sc.id, JSON.stringify(did), 'seen', C.seenCount);
   check(
     early >= 1 && early <= 3,
     `${sc.id}: ${early} at a door near the player in the first minute, the first after ${first.toFixed(0)} s`,
   );
-  check(C.seen >= 1 && C.seen <= 9, `${C.seen} in four minutes, never more than ${most} about`);
+  check(
+    C.seenCount >= 1 && C.seenCount <= 9,
+    `${C.seenCount} in four minutes, never more than ${most} about`,
+  );
   check(!pop, `nobody turns up or is gone in plain view (${pop})`);
   check(
     did.home > 0 && !open,

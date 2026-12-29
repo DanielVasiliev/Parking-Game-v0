@@ -3,7 +3,9 @@
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Physics from '../js/driving/vehicle.js';
-import * as Doll from '../js/people/figure.js';
+import { jointPlaces } from '../js/people/skeleton.js';
+import { standing } from '../js/people/standing.js';
+import { turnVector } from '../js/people/turns.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -30,9 +32,9 @@ const start = (w) => {
 };
 
 const hand = (p, city) => {
-  const pose = Doll.standing(p, city);
-  const P = Doll.places(pose.root, pose.Q, p.size);
-  const d = Doll.turn(pose.Q[6], [0, -0.3 * p.size, 0]);
+  const pose = standing(p, city);
+  const P = jointPlaces(pose.root, pose.turns, p.size);
+  const d = turnVector(pose.turns[6], [0, -0.3 * p.size, 0]);
   return P[6].map((v, i) => v + d[i]);
 };
 
@@ -48,8 +50,8 @@ const hand = (p, city) => {
   for (let t = 0; t < 60; t += dt) {
     go();
     tables.forEach((b, i) => {
-      const H = b.list.map((p) => hand(p, city));
-      b.list.forEach((p, k) => {
+      const H = b.people.map((p) => hand(p, city));
+      b.people.forEach((p, k) => {
         const o = last.get(p);
         if (o) {
           jump = Math.max(jump, Math.hypot(...o.map((v, q) => v - H[k][q])));
@@ -84,7 +86,10 @@ const hand = (p, city) => {
   const b = traffic.parties[0];
   b.table.moved = true;
   go();
-  check(traffic.parties.length === 2 && !b.list.length, 'the party is over when its table is hit');
+  check(
+    traffic.parties.length === 2 && !b.people.length,
+    'the party is over when its table is hit',
+  );
 }
 
 check(

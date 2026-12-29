@@ -30,7 +30,7 @@ function sample(car, traffic) {
   return {
     car: car.position.map(round),
     speed: round(car.speed),
-    drivers: sum(traffic.riders, (rider) => rider.o.x + rider.o.z * 3),
+    drivers: sum(traffic.riders, (rider) => rider.obstacle.x + rider.obstacle.z * 3),
     people: sum(traffic.people, (person) => person.x + person.z * 3),
   };
 }

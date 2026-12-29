@@ -2,13 +2,12 @@
 // fence, one track along a wall that goes into the hill on both sides, and a railcar of the forties
 // in brown and cream. What the train does is in railway.js.
 
-import * as Crowd from '../people/crowd.js';
+import { sittingPassenger } from '../people/figure.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Surface from '../picture/surfaces.js';
-import * as Railway from '../traffic/railway.js';
+import { PLAN as P, stationFrame } from '../town/station-plan.js';
 
 const T = THREE;
-const P = Railway.PLAN;
 const { Parts } = CarModel;
 
 // ---------- everything that stands still. "k" holds the tools of landmarks.js; places are (s, v,
@@ -51,13 +50,13 @@ function raise(k) {
   const END = P.end;
   const night = new T.Color('#070605');
   // the track in its bed of broken stone
-  box('trim', -END - 1, END + 1, -1.4, P.rail - 0.17, P.wall, P.edge + 0.05, earth, 't');
+  box('trim', -END - 1, END + 1, -1.4, P.railHeight - 0.17, P.wall, P.edge + 0.05, earth, 't');
   box(
     'trim',
     -END - 1,
     END + 1,
     -1.4,
-    P.up - 0.17,
+    P.platformHeight - 0.17,
     P.edge - 0.02,
     P.edge + 0.02,
     tone(rough, 0.8),
@@ -68,8 +67,8 @@ function raise(k) {
       'trim',
       s - 0.12,
       s + 0.12,
-      P.rail - 0.2,
-      P.rail - 0.13,
+      P.railHeight - 0.2,
+      P.railHeight - 0.13,
       P.track - 1.25,
       P.track + 1.25,
       what('wood', ['#3f342a', '#4a3d30', '#372e26'][Math.round(Math.abs(s * 7)) % 3]),
@@ -82,8 +81,8 @@ function raise(k) {
       'trim',
       -END - 1,
       END + 1,
-      P.rail - 0.14,
-      P.rail - 0.02,
+      P.railHeight - 0.14,
+      P.railHeight - 0.02,
       P.track + g - 0.05,
       P.track + g + 0.05,
       rust,
@@ -93,8 +92,8 @@ function raise(k) {
       'trim',
       -END - 1,
       END + 1,
-      P.rail - 0.03,
-      P.rail,
+      P.railHeight - 0.03,
+      P.railHeight,
       P.track + g - 0.033,
       P.track + g + 0.033,
       steel,
@@ -515,8 +514,8 @@ function raise(k) {
         const [s1, o1] = x(((i + 1) * Math.PI) / 4);
         quad(
           'trim',
-          at(s0, P.up, o0),
-          at(s1, P.up, o1),
+          at(s0, P.platformHeight, o0),
+          at(s1, P.platformHeight, o1),
           at(s1, H + 0.1, o1),
           at(s0, H + 0.1, o0),
           [
@@ -529,7 +528,16 @@ function raise(k) {
         );
       }
 
-      box('trim', s - 0.17, s + 0.17, P.up, P.up + 0.32, o - 0.17, o + 0.17, u);
+      box(
+        'trim',
+        s - 0.17,
+        s + 0.17,
+        P.platformHeight,
+        P.platformHeight + 0.32,
+        o - 0.17,
+        o + 0.17,
+        u,
+      );
       box('trim', s - 0.13, s + 0.13, H - 0.95, H - 0.85, o - 0.13, o + 0.13, u);
       for (const q of [-1, 1]) {
         for (let i = 0; i < 8; i++) {
@@ -618,7 +626,7 @@ function raise(k) {
 
   for (const s of [4.6, 20.4]) {
     const o = -2.1;
-    const v = P.up;
+    const v = P.platformHeight;
     for (const x of [-0.75, 0.75]) {
       box('trim', s + x - 0.03, s + x + 0.03, v, v + 0.45, o - 0.2, o + 0.2, iron);
       box('trim', s + x - 0.03, s + x + 0.03, v + 0.45, v + 0.95, o + 0.16, o + 0.21, iron);
@@ -635,8 +643,17 @@ function raise(k) {
 
   for (const s of [9.2, 17.6]) {
     const o = -1.1;
-    box('trim', s - 0.045, s + 0.045, P.up, 3.9, o - 0.045, o + 0.045, iron);
-    box('trim', s - 0.13, s + 0.13, P.up, P.up + 0.5, o - 0.13, o + 0.13, iron);
+    box('trim', s - 0.045, s + 0.045, P.platformHeight, 3.9, o - 0.045, o + 0.045, iron);
+    box(
+      'trim',
+      s - 0.13,
+      s + 0.13,
+      P.platformHeight,
+      P.platformHeight + 0.5,
+      o - 0.13,
+      o + 0.13,
+      iron,
+    );
     box('trim', s - 0.02, s + 0.02, 3.75, 3.8, o - 0.9, o, iron);
     box('trim', s - 0.16, s + 0.16, 3.66, 3.75, o - 1.06, o - 0.74, green);
     box(
@@ -662,7 +679,7 @@ function raise(k) {
   for (const s of [13.4]) {
     const o = -1.7;
     for (const x of [-1.15, 1.15]) {
-      box('trim', s + x - 0.04, s + x + 0.04, P.up, 2.75, o - 0.04, o + 0.04, iron);
+      box('trim', s + x - 0.04, s + x + 0.04, P.platformHeight, 2.75, o - 0.04, o + 0.04, iron);
     }
 
     for (const f of [1, -1]) {
@@ -830,22 +847,22 @@ const LINE = '#7a2e22';
 const ROOF = '#6b6259';
 const SIDE = 1.46;
 const FLAT = 10.35;
-const HALF = P.long;
+const HALF = P.halfLength;
 const SILL = 1.98;
 const TOP = 2.8;
 const EAVES = 3.02;
 const LOW = 0.62;
-const FLOOR = P.floor - P.rail;
+const FLOOR = P.carFloor - P.railHeight;
 
 function train(k, def) {
   const root = new T.Group();
   const car = new T.Group();
-  const F = Railway.frame(def);
+  const F = stationFrame(def);
   const y0 = k.city.smooth(def.x, def.z);
   const M = (x, y, z) => new T.Matrix4().setPosition(x, y, z);
   const [cx, cz] = F.at(P.stop, P.track);
-  root.position.set(cx, y0 + P.rail, cz);
-  root.rotation.y = F.way;
+  root.position.set(cx, y0 + P.railHeight, cz);
+  root.rotation.y = F.front;
   root.add(car);
   const paint = new Parts();
   const dull = new Parts();
@@ -1218,46 +1235,44 @@ function train(k, def) {
     }
   }
 
-  if (Crowd.sat) {
-    for (const [i, look, q] of [
-      [1, 5, 1],
-      [4, 8, 1],
-      [6, 3, -1],
-      [9, 6, 1],
-      [10, 0, -1],
-    ]) {
-      const m = Crowd.sat(look);
-      if (!m) {
-        continue;
-      }
-
-      m.position.set(-7.48 + i * 1.36 + (i % 2 ? 0.02 : -0.02), FLOOR - 0.02, q * 0.92);
-      m.rotation.y = i % 2 ? Math.PI / 2 : -Math.PI / 2;
-      car.add(m);
+  for (const [i, look, q] of [
+    [1, 5, 1],
+    [4, 8, 1],
+    [6, 3, -1],
+    [9, 6, 1],
+    [10, 0, -1],
+  ]) {
+    const m = sittingPassenger(look);
+    if (!m) {
+      continue;
     }
+
+    m.position.set(-7.48 + i * 1.36 + (i % 2 ? 0.02 : -0.02), FLOOR - 0.02, q * 0.92);
+    m.rotation.y = i % 2 ? Math.PI / 2 : -Math.PI / 2;
+    car.add(m);
   }
 
   const smoke = [];
   return {
     root,
-    update(rail, dt, eye) {
-      if (!rail) {
+    update(railway, dt, eye) {
+      if (!railway) {
         return;
       }
 
       const d = Math.hypot(eye.x - def.x, eye.z - def.z);
-      root.visible = d < 150 && Math.abs(rail.off + P.stop) < P.end + P.long + 4;
+      root.visible = d < 150 && Math.abs(railway.offset + P.stop) < P.end + P.halfLength + 4;
       if (!root.visible) {
         return;
       }
 
-      car.position.x = rail.off;
-      const v = rail.v;
-      const t = (rail.clock = (rail.clock || 0) + dt);
+      car.position.x = railway.offset;
+      const v = railway.speed;
+      const t = (railway.clock = (railway.clock || 0) + dt);
       car.position.y = Math.sin(t * 3.1) * 0.004 * Math.min(1, v);
       car.rotation.x = Math.sin(t * 2.3) * 0.0035 * Math.min(1, v / 3);
       for (const w of wings) {
-        w.g.position.x = w.d + (w.q > 0 ? rail.open : 0) * -Math.sign(w.d) * 0.86;
+        w.g.position.x = w.d + (w.q > 0 ? railway.doorsOpen : 0) * -Math.sign(w.d) * 0.86;
       }
     },
   };

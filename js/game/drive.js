@@ -1,7 +1,7 @@
 // A run while it lasts: moves the car and the street in small steps, plays what can be heard of
 // it, and counts what the score needs.
 
-import * as Crowd from '../people/crowd.js';
+import { sexOf } from '../people/looks.js';
 import * as Sound from '../sound/sound.js';
 import { AT_THE_WHEEL } from './camera.js';
 import { isHornPressed, keepHonking, useControls } from './controls.js';
@@ -56,7 +56,7 @@ function step(testDriver) {
   traffic.step(STEP, car, run);
   run.struck = traffic.struck;
   changeLight();
-  gestures.honks = isHornPressed();
+  gestures.isHonking = isHornPressed();
   gestures.step(STEP, car);
   keepHonking(STEP);
   // Scares, knocks and a red light are not announced while driving: they count, and the card at
@@ -116,7 +116,7 @@ function playEvent(event) {
       Sound.horn(event);
       break;
     case 'yell':
-      Sound.say(event.mood, Crowd.sex(event.look), event);
+      Sound.say(event.mood, sexOf(event.look), event);
       break;
     case 'clink':
       Sound.clink(event);
@@ -128,10 +128,10 @@ function playEvent(event) {
       Sound.railhorn(event);
       break;
     case 'chant':
-      Sound.chant(event, event.many ? null : Crowd.sex(event.look));
+      Sound.chant(event, event.many ? null : sexOf(event.look));
       break;
     case 'ticket':
-      game.parkedCars.ticket(event.o);
+      game.parkedCars.ticket(event.car);
       break;
     case 'struck':
       Sound.knock(event.speed * 0.6);
@@ -261,7 +261,7 @@ function updateSounds(dt) {
   const at = { x: car.position[0], z: car.position[2] };
   Sound.listen(camera, city, cabin, game.pick, at);
   Sound.update(car, weather === 'rain', atTheWheel);
-  Sound.train(traffic.rail?.heard());
+  Sound.train(traffic.railway?.heard());
   const struckBell = hourBell.step(dt, car.position[0], car.position[2]);
   const bellDistance = hourBell.distance(car.position[0], car.position[2]);
   Sound.followBell(bellDistance);

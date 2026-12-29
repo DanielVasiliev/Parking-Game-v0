@@ -2,7 +2,7 @@
 
 import { TIMES, WEATHER } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
-import * as Crowd from '../people/crowd.js';
+import * as Looks from '../people/looks.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Surface from '../picture/surfaces.js';
 import { buildAtOnce, rebuild } from './build-town.js';
@@ -124,7 +124,7 @@ async function load() {
   await Surface.load((part) => {
     showLoading(`Building the street, ${Math.round(part * 100)}%`);
   });
-  await Promise.all([CarModel.load(), Crowd.load()]);
+  await Promise.all([CarModel.load(), Looks.load()]);
   await loadCrashLibrary();
   if (replacement?.ready) {
     await replacement.ready(start);

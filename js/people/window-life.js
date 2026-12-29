@@ -1,146 +1,185 @@
 // Life at the windows. Now and then a woman near the player's way opens a window and takes in the
-// washing or waters her flowers, or she opens or closes the shutters. The class Sills decides who,
-// where and when, without graphics; "view" draws it. A place is a window from facade.js: { kind, x,
-// z, y, n, w, h, ... }, y is the height of its sill.
-const FIRST = [16, 10];
-const NEXT = [30, 30];
-const PIECE = 1.8;
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const ease = (t) => {
-  t = clamp(t, 0, 1);
-  return t * t * (3 - 2 * t);
-};
+// washing or waters her flowers, or she opens or closes the shutters. This decides who, where and
+// when, without graphics; window-life-view.js draws it.
+//
+// A place is a window from scenery/facade.js: { kind, x, z, y, n, w, h, … } with y at its sill.
+// "kind" is what can happen there: wash, water, open or close (the shutters).
 
-const mix = (a, b, t) => a + (b - a) * t;
-const span = (t, a, b) => ease((t - a) / (b - a)); // 0 before a, 1 after b, smooth between
-const length = (w) =>
-  w.kind === 'wash'
-    ? 2.2 + PIECE * (w.pieces || 3) + 2
-    : w.kind === 'water'
-      ? 10.4
-      : w.kind === 'open'
-        ? 8.6
-        : 5.4;
+import { dice, ease } from '../numbers.js';
 
-class Sills {
-  // wet: rain or snow, dark: night. Then nobody waters flowers or hangs out washing, but shutters
-  // are always opened and closed.
-  constructor(city, places, { wet = false, dark = false, seed = 60271 } = {}) {
-    let luck = seed;
-    const dice = (this.dice = () => (luck = (luck * 16807) % 2147483647) / 2147483647);
-    this.city = city;
-    this.now = null;
-    this.seen = 0;
-    this.done = new Set();
-    this.wait = FIRST[0] + dice() * FIRST[1];
-    this.places = places.filter((w) =>
-      w.kind === 'open' || w.kind === 'close' ? !(dark && w.kind === 'open') : !wet && !dark,
-    );
+// Seconds until the first time and between two, each [at least, up to so much more].
+const FIRST_AFTER = [16, 10];
+const NEXT_AFTER = [30, 30];
+const PER_PIECE = 1.8; // seconds to take in one piece of washing
+const [NEAREST, FARTHEST, BEST] = [13, 44, 26]; // metres from the car
+
+/** 0 before "from", 1 after "to", smooth between. */
+const during = (time, from, to) => ease((time - from) / (to - from));
+
+/** How many seconds it lasts. */
+function durationOf({ kind, pieces }) {
+  if (kind === 'wash') {
+    return 2.2 + PER_PIECE * (pieces || 3) + 2;
   }
 
-  clear(a, b) {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const n = Math.ceil(l / 0.6);
-    for (let i = 1; i < n; i++) {
-      if (this.city.inside(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) {
+  return { water: 10.4, open: 8.6, close: 5.4 }[kind];
+}
+
+/**
+ * How far everything is at a time, all from 0 to 1: the two window "panes" (0 shut), whether she
+ * is "atSill" (0 back in the room), how far she leans out ("lean"), and the "shutters" (1 folded
+ * back).
+ */
+function progressAt(kind, time, duration) {
+  const beforeEnd = (from, to) => 1 - during(time, duration - from, duration - to);
+  switch (kind) {
+    case 'wash':
+      return {
+        panes: during(time, 0, 1.1) * beforeEnd(1.1, 0),
+        atSill: during(time, 0.7, 1.8) * beforeEnd(2, 0.9),
+        lean: during(time, 1.7, 2.3) * beforeEnd(2.4, 1.8),
+        shutters: 1,
+      };
+    case 'water':
+      return {
+        panes: during(time, 0, 1.1) * beforeEnd(1.1, 0),
+        atSill: during(time, 0.7, 1.8) * beforeEnd(2, 0.9),
+        lean: 0.3 * during(time, 1.6, 2.3) * beforeEnd(2.5, 1.8),
+        shutters: 1,
+      };
+    case 'open':
+      return {
+        panes: beforeEnd(1.1, 0),
+        atSill: during(time, 0.9, 1.9) * beforeEnd(2, 0.9),
+        lean: 0.55 * during(time, 2.1, 3) * beforeEnd(2.8, 2),
+        shutters: during(time, 0.2, 2),
+      };
+    default:
+      return {
+        panes: during(time, 0, 1),
+        atSill: during(time, 0.6, 1.5) * (1 - during(time, 3.1, 4.2)),
+        lean: 0.8 * during(time, 1.4, 2.1) * (1 - during(time, 2.7, 3.7)),
+        shutters: 1 - during(time, 2.5, 4.6),
+      };
+  }
+}
+
+class WindowLife {
+  /**
+   * "isWet": rain or snow. Nobody waters flowers or hangs out washing then or at night, but
+   * shutters are always closed, and opened by day.
+   */
+  constructor(city, places, { isWet = false, isDark = false, seed = 60271 } = {}) {
+    this.city = city;
+    this.random = dice(seed);
+    this.now = null; // { place, time, duration, look }
+    this.done = new Set(); // places where something has happened
+    this.lastKind = null;
+    this.wait = FIRST_AFTER[0] + this.random() * FIRST_AFTER[1];
+    this.places = places.filter(({ kind }) => {
+      if (kind === 'close') {
+        return true;
+      }
+
+      return kind === 'open' ? !isDark : !isWet && !isDark;
+    });
+  }
+
+  step(dt, car) {
+    if (this.now) {
+      this.now.time += dt;
+      if (this.now.time >= this.now.duration) {
+        this.now = null;
+        this.wait = NEXT_AFTER[0] + this.random() * NEXT_AFTER[1];
+      }
+
+      return;
+    }
+
+    this.wait -= dt;
+    if (this.wait <= 0 && !this.start(car)) {
+      this.wait = 0.6;
+    }
+  }
+
+  /** False if there is no window worth looking at. */
+  start(car) {
+    const choices = this.places
+      .map((place) => ({ place, worth: this.worthOf(place, car) }))
+      .filter(({ worth }) => worth > 0);
+    if (!choices.length) {
+      return false;
+    }
+
+    // not the same thing twice in a row if there is another
+    const kinds = [...new Set(choices.map(({ place }) => place.kind))].sort();
+    const others = kinds.filter((kind) => kind !== this.lastKind);
+    const from = others.length ? others : kinds;
+    const kind = from[Math.floor(this.random() * from.length)];
+    const place = this.pick(choices.filter((choice) => choice.place.kind === kind));
+    this.lastKind = kind;
+    this.done.add(place);
+    this.now = {
+      place,
+      time: 0,
+      duration: durationOf(place),
+      look: Math.floor(this.random() * 997),
+    };
+    return true;
+  }
+
+  /** By chance, but rather the ones that are good to look at. */
+  pick(choices) {
+    let left = this.random() * choices.reduce((sum, { worth }) => sum + worth, 0);
+    for (const { place, worth } of choices) {
+      left -= worth;
+      if (left <= 0) {
+        return place;
+      }
+    }
+
+    return choices[0].place;
+  }
+
+  /** How good a window is to look at from where the player will be; 0 is not at all. */
+  worthOf(place, car) {
+    if (this.done.has(place)) {
+      return 0;
+    }
+
+    const [outX, outZ] = place.n;
+    const [carX, , carZ] = car.position;
+    const x = place.x + outX * 0.7;
+    const z = place.z + outZ * 0.7;
+    const apartX = x - carX;
+    const apartZ = z - carZ;
+    const distance = Math.hypot(apartX, apartZ);
+    if (distance < NEAREST || distance > FARTHEST) {
+      return 0;
+    }
+
+    const ahead = (apartX * Math.sin(car.heading) - apartZ * Math.cos(car.heading)) / distance;
+    const facing = -(apartX * outX + apartZ * outZ) / distance;
+    if (ahead < 0.75 || facing < 0.12 || !this.isClear([carX, carZ], [x, z])) {
+      return 0;
+    }
+
+    return (1.3 - Math.abs(distance - BEST) / BEST) * (0.4 + facing);
+  }
+
+  /** No house between two points. */
+  isClear([fromX, fromZ], [toX, toZ]) {
+    const steps = Math.ceil(Math.hypot(toX - fromX, toZ - fromZ) / 0.6);
+    for (let i = 1; i < steps; i++) {
+      const x = fromX + ((toX - fromX) * i) / steps;
+      const z = fromZ + ((toZ - fromZ) * i) / steps;
+      if (this.city.inside(x, z)) {
         return false;
       }
     }
 
     return true;
   }
-
-  // How good a window is to look at from where the player will be: 0 is not at all.
-  worth(w, c) {
-    if (this.done.has(w)) {
-      return 0;
-    }
-
-    const x = w.x + w.n[0] * 0.7;
-    const z = w.z + w.n[1] * 0.7;
-    const dx = x - c.position[0];
-    const dz = z - c.position[2];
-    const d = Math.hypot(dx, dz);
-    if (d < 13 || d > 44) {
-      return 0;
-    }
-
-    const ahead = (dx * Math.sin(c.heading) - dz * Math.cos(c.heading)) / d;
-    const faces = -(dx * w.n[0] + dz * w.n[1]) / d;
-    return ahead < 0.75 || faces < 0.12 || !this.clear([c.position[0], c.position[2]], [x, z])
-      ? 0
-      : (1.3 - Math.abs(d - 26) / 26) * (0.4 + faces);
-  }
-
-  start(c) {
-    const list = this.places.map((w) => [w, this.worth(w, c)]).filter((q) => q[1] > 0);
-    if (!list.length) {
-      return false;
-    }
-
-    const kinds = [...new Set(list.map((q) => q[0].kind))].sort();
-    const fresh = kinds.filter((k) => k !== this.last);
-    const kind = (fresh.length ? fresh : kinds)[
-      Math.floor(this.dice() * (fresh.length || kinds.length))
-    ];
-    // not the same thing twice in a row if there is another
-    const own = list.filter((q) => q[0].kind === kind);
-    let r = this.dice() * own.reduce((s, q) => s + q[1], 0);
-    const w = own.find((q) => (r -= q[1]) <= 0)?.[0] || own[0][0];
-    this.last = kind;
-    this.done.add(w);
-    this.seen++;
-    this.now = { w, t: 0, long: length(w), look: Math.floor(this.dice() * 997) };
-    return true;
-  }
-
-  step(dt, c) {
-    if (this.now) {
-      this.now.t += dt;
-      if (this.now.t >= this.now.long) {
-        this.now = null;
-        this.wait = NEXT[0] + this.dice() * NEXT[1];
-      }
-
-      return;
-    }
-
-    if ((this.wait -= dt) <= 0 && !this.start(c)) {
-      this.wait = 0.6;
-    }
-  }
 }
 
-// How far everything is at time t: the two window leaves (0 shut, 1 open), her place (0 back in
-// the room, 1 at the sill), how far she leans out, and the shutters (0 shut, 1 folded back).
-function acts(kind, t, long) {
-  if (kind === 'wash' || kind === 'water') {
-    return {
-      pane: span(t, 0, 1.1) * (1 - span(t, long - 1.1, long)),
-      at: span(t, 0.7, 1.8) * (1 - span(t, long - 2, long - 0.9)),
-      lean:
-        kind === 'water'
-          ? 0.3 * span(t, 1.6, 2.3) * (1 - span(t, long - 2.5, long - 1.8))
-          : span(t, 1.7, 2.3) * (1 - span(t, long - 2.4, long - 1.8)),
-      leaf: 1,
-    };
-  }
-
-  if (kind === 'open') {
-    return {
-      pane: 1 - span(t, long - 1.1, long),
-      at: span(t, 0.9, 1.9) * (1 - span(t, long - 2, long - 0.9)),
-      lean: 0.55 * span(t, 2.1, 3) * (1 - span(t, long - 2.8, long - 2)),
-      leaf: span(t, 0.2, 2),
-    };
-  }
-
-  return {
-    pane: span(t, 0, 1),
-    at: span(t, 0.6, 1.5) * (1 - span(t, 3.1, 4.2)),
-    lean: 0.8 * span(t, 1.4, 2.1) * (1 - span(t, 2.7, 3.7)),
-    leaf: 1 - span(t, 2.5, 4.6),
-  };
-}
-
-export { Sills, acts, length, PIECE, clamp, mix, span };
+export { PER_PIECE, WindowLife, during, durationOf, progressAt };

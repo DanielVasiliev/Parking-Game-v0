@@ -8,7 +8,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { SCENARIOS } from '../js/town/city.js';
 import * as Plan from '../js/town/street-plan.js';
-import { PLAN as P, frame } from '../js/traffic/railway.js';
+import { PLAN as P, stationFrame } from '../js/town/station-plan.js';
 
 const sc = SCENARIOS[0];
 const c = sc.city;
@@ -184,7 +184,7 @@ for (const p of c.props) {
 
 // The station: its house, the platform, the track between two tunnels and the railcar.
 function rails(l) {
-  const { at, way } = frame(l);
+  const { at, front: way } = stationFrame(l);
   const E = P.end;
   const bar = (o, w, more) =>
     out.push(line([at(-E, o), at(E, o)], `stroke-width="${w * K}" ${more}`));
@@ -202,7 +202,7 @@ function rails(l) {
   const [x, z] = at(P.stop, P.track);
   const [u, v] = at(-14.6, -2.4);
   const [a, b] = at(6, -3.8);
-  out.push(box(x, z, way, P.long * 2, 3, `rx="8" fill="#7a4634" stroke="${ink}" stroke-width="2"`));
+  out.push(box(x, z, way, P.halfLength * 2, 3, `rx="8" fill="#7a4634" stroke="${ink}" stroke-width="2"`));
   out.push(box(u, v, way, 12.8, 5, `fill="#b9774a" stroke="${ink}" stroke-width="3"`));
   out.push(text(X(a), +Z(b) + 7, 'Station', 20));
 }

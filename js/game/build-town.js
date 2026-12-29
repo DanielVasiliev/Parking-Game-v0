@@ -4,9 +4,9 @@ import * as Cargo from '../driving/cargo.js';
 import { CARS, TIMES, WEATHER } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
 import { Vehicle } from '../driving/vehicle.js';
-import * as Crowd from '../people/crowd.js';
+import { Crowd } from '../people/crowd.js';
 import { Temper } from '../people/driver-gestures.js';
-import * as WindowLife from '../people/window-life-view.js';
+import { WindowLifeView } from '../people/window-life-view.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Exhaust from '../picture/exhaust.js';
 import * as Reflections from '../picture/reflections.js';
@@ -15,8 +15,9 @@ import * as Newspapers from '../scenery/newspapers.js';
 import * as World from '../scenery/world.js';
 import { HourBell } from '../sound/church-bells.js';
 import * as City from '../town/city.js';
-import * as Traffic from '../traffic/traffic.js';
-import * as TurnSignals from '../traffic/turn-signals.js';
+import { Line } from '../traffic/line.js';
+import { Traffic } from '../traffic/traffic.js';
+import { SignalHabit } from '../traffic/turn-signals.js';
 import { applyView, restartCamera } from './camera.js';
 import { resetControls } from './controls.js';
 import { updateDashboard } from './dashboard.js';
@@ -159,12 +160,12 @@ function addTrafficAndPeople() {
     game.crowd.dispose();
   }
 
-  game.traffic = new Traffic.Traffic(city, CARS, city.random(dice.seed));
+  game.traffic = new Traffic(city, CARS, city.random(dice.seed));
   if (town.dark) {
     game.traffic.people = game.traffic.people.filter((person) => !person.day);
   }
 
-  game.crowd = Crowd.view(game.traffic, city, town.dark);
+  game.crowd = new Crowd(game.traffic, city, town.dark);
   scene.add(game.crowd.root);
 }
 
@@ -182,9 +183,9 @@ function addEffects() {
   };
 
   game.windowLife?.dispose();
-  game.windowLife = WindowLife.view(scene, city, town.sills, {
-    wet: weather === 'rain' || weather === 'snow',
-    dark: town.dark,
+  game.windowLife = new WindowLifeView(scene, city, town.sills, {
+    isWet: weather === 'rain' || weather === 'snow',
+    isDark: town.dark,
   });
   replace(
     'exhaust',
@@ -287,8 +288,8 @@ function startOver() {
   restartCamera();
   town.signal('red');
   applyView();
-  const route = Object.assign(new Traffic.Line(scenario.path), { meets: trafficPlan.meets });
-  game.turnSignals = new TurnSignals.Habit(route);
+  const route = Object.assign(new Line(scenario.path), { meets: trafficPlan.meets });
+  game.turnSignals = new SignalHabit(route);
   game.gestures = new Temper(weather !== 'rain' && weather !== 'snow');
   game.carModel.update(car, 0, 'D', game.gestures);
   Reflections.reflect(scene, streetPicture.texture);

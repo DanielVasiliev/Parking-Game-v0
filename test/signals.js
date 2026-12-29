@@ -3,8 +3,9 @@
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import { Traffic, Line } from '../js/traffic/traffic.js';
-import { corners, due, Habit, Relay } from '../js/traffic/turn-signals.js';
+import { Line } from '../js/traffic/line.js';
+import { Traffic } from '../js/traffic/traffic.js';
+import { SignalHabit, SignalRelay, cornersOf, signalAt } from '../js/traffic/turn-signals.js';
 
 const sc = SCENARIOS[0];
 let bad = 0;
@@ -18,10 +19,10 @@ const check = (ok, text) => {
 
 const home = Object.assign(new Line(sc.path), { meets: sc.city.traffic.meets });
 check(
-  corners(home)
+  cornersOf(home)
     .map((c) => c.side)
     .join() === '1,-1',
-  `the way home: ${corners(home)
+  `the way home: ${cornersOf(home)
     .map((c) => (c.side > 0 ? 'right' : 'left') + ' at ' + c.from + ' m')
     .join(', ')}`,
 );
@@ -29,12 +30,12 @@ const traffic = new Traffic(makeCity(sc.city, WEATHER.clear), CARS, () => 0.5);
 const share = Object.entries(traffic.lines).map(([k, l]) => {
   let on = 0;
   for (let s = 0; s < l.len; s++) {
-    if (due(l, s)) {
+    if (signalAt(l, s)) {
       on++;
     }
   }
 
-  return [k, on / l.len, corners(l).length];
+  return [k, on / l.len, cornersOf(l).length];
 });
 check(
   share.every(([, on, n]) => n > 0 && on < 0.75),
@@ -43,18 +44,21 @@ check(
 const bend = new Line(
   [...Array(60)].map((_, i) => [30 * Math.sin(i / 20), -30 * Math.cos(i / 20)]),
 );
-check(!corners(bend).length, 'a wide bend of 30 m radius is no turn');
+check(!cornersOf(bend).length, 'a wide bend of 30 m radius is no turn');
 const left = new Line([
   [0, 0],
   [0, -30],
   [-30, -30],
 ]);
 check(
-  !due(left, 5) && due(left, 20) === -1 && due(left, 29) === -1 && !due(left, 45),
+  !signalAt(left, 5) &&
+    signalAt(left, 20) === -1 &&
+    signalAt(left, 29) === -1 &&
+    !signalAt(left, 45),
   'a left turn: nothing far off, left before and during it, nothing after',
 );
 {
-  const h = new Habit(home);
+  const h = new SignalHabit(home);
   const car = { position: [1.8, 0, 60], heading: 1.5, speed: 3, steer: 0 };
   const go = (n) => {
     for (let i = 0; i < n; i++) {
@@ -77,7 +81,7 @@ check(
 }
 
 {
-  const r = new Relay();
+  const r = new SignalRelay();
   let n = 0;
   let most = 0;
   for (let t = 0; t < 10; t += 0.01) {
@@ -85,7 +89,7 @@ check(
       n++;
     }
 
-    most = Math.max(most, r.lit[0]);
+    most = Math.max(most, r.brightness[0]);
   }
 
   check(

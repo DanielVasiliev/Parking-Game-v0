@@ -38,7 +38,7 @@ function go(seed, honks) {
 
     traffic.step(dt, car, run);
     for (const p of traffic.people) {
-      if (p.mad > 0.5) {
+      if (p.anger > 0.5) {
         out.mad.add(p);
         out.far = Math.max(out.far, Math.hypot(p.x - car.position[0], p.z - car.position[2]));
       }
@@ -61,7 +61,7 @@ function go(seed, honks) {
     }
   }
 
-  out.left = traffic.people.filter((p) => p.ire > 0 || p.mad).length;
+  out.left = traffic.people.filter((p) => p.angryFor > 0 || p.anger).length;
   return out;
 }
 

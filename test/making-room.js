@@ -7,7 +7,8 @@ import * as Crash from '../js/driving/crash.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import RAPIER from '../lib/rapier.mjs';
 import { wrapAngle } from '../js/numbers.js';
-import { standing } from '../js/people/figure.js';
+import { newPerson } from '../js/people/person.js';
+import { standing } from '../js/people/standing.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -48,7 +49,10 @@ function meet(options) {
   const traffic = new Traffic(city, CARS, city.random(seed));
   traffic.riders.length = traffic.people.length = 0;
   traffic.nerves = 1 + seed * 1234567;
-  const person = traffic.person({ x: X + side, z: Z - 12, face, look: seed % 10, state: 'stay' });
+  const person = newPerson(
+    { x: X + side, z: Z - 12, face, look: seed % 10, state: 'stay' },
+    traffic.random,
+  );
   traffic.people.push(person);
   const car = new Vehicle(CARS.city65, city, X + lane, Z - 12 + from, 0);
   const run = { go: true, wait: 9, green: 5, time: 20 };
@@ -85,13 +89,13 @@ function meet(options) {
       seen.kinds.add(person.wary.kind);
     }
 
-    const { root, Q } = standing(person, city);
-    seen.isBroken ||= [...root, ...Q.flat()].some((value) => !Number.isFinite(value));
+    const { root, turns } = standing(person, city);
+    seen.isBroken ||= [...root, ...turns.flat()].some((value) => !Number.isFinite(value));
     each?.(person, car, time);
   }
 
   if (person.doll) {
-    person.doll.free();
+    person.doll.removeBodies();
     person.doll.phase = 'done';
   }
 

@@ -5,7 +5,9 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import { toWorld } from '../js/driving/vectors.js';
 import * as Physics from '../js/driving/vehicle.js';
-import * as Doll from '../js/people/figure.js';
+import { jointPlaces } from '../js/people/skeleton.js';
+import { newPerson } from '../js/people/person.js';
+import { knockDown } from '../js/people/reactions.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -47,9 +49,9 @@ const check = (ok, text) => {
   const { x: X, z: Z } = SCENARIOS[0].city.straight; // a straight street that runs north from here
   const run = { go: true, wait: 9, green: 5, time: 20 };
   const gaps = (d) => {
-    const P = Doll.places(d.pose.root, d.pose.Q, d.size);
+    const P = jointPlaces(d.pose.root, d.pose.turns, d.size);
     return Math.max(
-      ...d.b.map((b, i) => {
+      ...d.bodies.map((b, i) => {
         const t = b.translation();
         return Math.hypot(t.x - P[i][0], t.y - P[i][1], t.z - P[i][2]);
       }),
@@ -69,13 +71,16 @@ const check = (ok, text) => {
           const { city, traffic } = empty();
           const s = CARS[id];
           const z0 = Z;
-          const p = traffic.person({
-            x: X,
-            z: z0 - 9,
-            face: brake ? 1.5 : 3,
-            look: 1,
-            state: 'stay',
-          });
+          const p = newPerson(
+            {
+              x: X,
+              z: z0 - 9,
+              face: brake ? 1.5 : 3,
+              look: 1,
+              state: 'stay',
+            },
+            traffic.random,
+          );
           p.notice = -9;
           traffic.people.push(p);
           const car = new Physics.Vehicle(s, city, X, z0, 0);
@@ -114,9 +119,9 @@ const check = (ok, text) => {
               const y = d.pose.root[1] - city.ground(p.x, p.z);
               high = Math.max(high, y);
               sunk = Math.min(sunk, y);
-              if (d.b) {
+              if (d.bodies) {
                 gap = Math.max(gap, gaps(d));
-                const l = d.b[0].linvel();
+                const l = d.bodies[0].linvel();
                 fast = Math.max(fast, Math.hypot(l.x, l.y, l.z));
               }
 
@@ -167,16 +172,16 @@ const check = (ok, text) => {
 
         let p;
         if (lying) {
-          p = traffic.person({ x: X - 0.5, z: Z - 8, face: 0, look: 1, state: 'stay' });
+          p = newPerson({ x: X - 0.5, z: Z - 8, face: 0, look: 1, state: 'stay' }, traffic.random);
           traffic.people.push(p);
-          traffic.knock(p, [1, 0]);
+          knockDown(traffic, p, [1, 0]);
           const far = new Physics.Vehicle(s, city, sc0.x, sc0.z, 0);
           for (let t = 0; t < 1.2; t += dt) {
             far.step(dt);
             traffic.step(dt, far, run);
           }
 
-          p.doll.lie = 99;
+          p.doll.liesFor = 99;
           car.position[0] = p.x + s.track / 2;
         }
 
@@ -232,7 +237,7 @@ const check = (ok, text) => {
       }
 
       struck += traffic.struck;
-      stuck += traffic.people.filter((p) => p.doll && p.doll.t > 12).length;
+      stuck += traffic.people.filter((p) => p.doll && p.doll.time > 12).length;
       city.loose.free();
     }
 

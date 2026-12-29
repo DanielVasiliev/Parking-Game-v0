@@ -2,7 +2,7 @@
 // Same units everywhere: metres, x to the east, z to the south, headings in radians with 0 to the
 // north.
 
-import * as Railway from '../traffic/railway.js';
+import { platform } from './station-plan.js';
 import * as Layout from './curves.js';
 import * as Blocks from './house-blocks.js';
 import * as Plan from './street-plan.js';
@@ -1784,7 +1784,7 @@ export const Town = {
     [191.7, 183.4, 4],
     [151.3, 235.3, 5],
   ], // where a kerb has broken away: x, z, how many pieces of it. See js/town/broken-kerbs.js
-  walks: [Railway.platform(station), ...isles, ...walks],
+  walks: [platform(station), ...isles, ...walks],
   surfaces: [
     ...tar,
     { type: 'gravel', x0: 90, x1: 133.6, z0: 246.4, z1: 268 },

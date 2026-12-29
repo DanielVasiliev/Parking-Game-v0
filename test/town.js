@@ -5,6 +5,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import * as Physics from '../js/driving/vehicle.js';
 import * as Court from '../js/town/courtyards.js';
+import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import * as Fronts from '../js/town/house-fronts.js';
 import * as Plan from '../js/town/street-plan.js';
@@ -35,7 +36,7 @@ const check = (ok, text) => {
     const bay = def.bay;
     const car = new Physics.Vehicle(CARS.city65, city, 129.55, 185.2, 0);
     const run = { go: true, wait: 9, green: 5, time: 0 };
-    T.luck = seed * 7919;
+    T.chance = dice(seed * 7919);
     // The player waits out of sight and comes to the bay after 75 seconds.
     car.position[2] = 215;
     car.position[0] = 136;
@@ -47,9 +48,9 @@ const check = (ok, text) => {
     const at = new Map();
     const still = new Map();
     const did = {};
-    const down = T.riders.find((r) => r.way === 'forno');
+    const down = T.riders.find((r) => r.lineName === 'forno');
     const officer = T.riders.find((r) => r.duty);
-    const W = officer.who;
+    const W = officer.person;
     let jumps = 0;
     let wall = 0;
     let arrived = 0;
@@ -73,7 +74,7 @@ const check = (ok, text) => {
         early = t < COME;
       }
 
-      if (left && officer.off && !square) {
+      if (left && officer.parked && !square) {
         square = t;
       }
 
@@ -88,15 +89,15 @@ const check = (ok, text) => {
       for (const e of T.events.splice(0)) {
         if (e.type === 'ticket') {
           ticket ||= t;
-          tickets.push([t, e.o.x]);
+          tickets.push([t, e.car.x]);
         }
       }
 
-      if (!arrived && Math.hypot(officer.o.x - bay.x, officer.o.z - bay.z) < 22) {
+      if (!arrived && Math.hypot(officer.obstacle.x - bay.x, officer.obstacle.z - bay.z) < 22) {
         arrived = t;
       }
 
-      if (!parked && officer.off) {
+      if (!parked && officer.parked) {
         parked = t;
       }
 
@@ -105,7 +106,7 @@ const check = (ok, text) => {
       }
 
       steer = Math.max(steer, ...T.riders.map((r) => Math.abs(r.steer || 0)));
-      if (!officer.off) {
+      if (!officer.parked) {
         at.delete(W);
       }
 
@@ -132,7 +133,7 @@ const check = (ok, text) => {
               p.z.toFixed(2),
               p.state,
               a.phase,
-              a.k,
+              a.stage,
               a.place?.type,
               p.doll ? 'down' : '',
             );
@@ -141,15 +142,15 @@ const check = (ok, text) => {
 
         if (p.pace > 0.3 && p.floor == null) {
           walked += dt;
-          if (E.town.isRoad(p.x, p.z)) {
+          if (E.map.isRoad(p.x, p.z)) {
             road += dt;
           }
         }
 
-        const s = p.state + a.phase + a.k + (a.place ? a.place.x : '');
-        if (a.phase === 'do' && a.k !== p.saidK) {
-          p.saidK = a.k;
-          if (!a.k) {
+        const s = p.state + a.phase + a.stage + (a.place ? a.place.x : '');
+        if (a.phase === 'do' && a.stage !== p.lastStage) {
+          p.lastStage = a.stage;
+          if (a.stage === 'arrives') {
             did[a.place.type] = (did[a.place.type] || 0) + 1;
           }
         }
@@ -171,11 +172,11 @@ const check = (ok, text) => {
                 a.place?.x,
                 a.place?.z,
                 'kerb',
-                a.kerb,
+                a.atKerbFor,
                 'most',
-                a.most,
+                a.paceLimit,
                 'queued',
-                a.queued,
+                a.isQueued,
                 JSON.stringify(a.way),
               );
             }
@@ -204,7 +205,7 @@ const check = (ok, text) => {
     check(
       square &&
         square < left + 45 &&
-        Math.hypot(officer.o.x - 176.6, officer.o.z - 123.2) < 12 &&
+        Math.hypot(officer.obstacle.x - 176.6, officer.obstacle.z - 123.2) < 12 &&
         tickets.some((q) => q[0] > square && q[1] < 180),
       `stops at the square at ${square.toFixed(1)} s and gives tickets there: ${tickets.map((q) => q[0].toFixed(0) + ' s').join(', ')}`,
     );

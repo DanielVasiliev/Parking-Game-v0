@@ -6,11 +6,13 @@
 // sideways with a knee to the chest and the hands on the face, spread their arms and grab the wall,
 // or put both hands on the heart. One in ten falls over backwards.
 //
-// Whoever has their back to the car knows nothing of all this until the driver honks: see "notice"
-// in traffic.js. No graphics: the poses are in figure.js, under "flinch".
+// Whoever has their back to the car knows nothing of all this until the driver honks: see "watchCar"
+// in reactions.js. No graphics: the poses are in fright.js.
 
 import { clamp, wrapAngle } from '../numbers.js';
-import * as Doll from './figure.js';
+import { stride } from './gait.js';
+import { standing } from './standing.js';
+import { turnTowards } from './walking.js';
 
 const LASTS = 3.2; // seconds a person stays wary after a honk, longer while the car comes closer
 const EARSHOT = 17; // metres: farther away they only look up
@@ -42,7 +44,7 @@ function chance(traffic) {
 }
 
 /** The horn sounds. "distance" is how far the person is from the car, "ahead" how far in front. */
-function hear(person, distance, ahead) {
+function hearHorn(person, distance, ahead) {
   if (distance > EARSHOT || ahead < -3) {
     return;
   }
@@ -269,7 +271,7 @@ function chooseFright(traffic, person) {
 /** Falls flat on the back, away from the car. Nobody touched them, so it costs no points. */
 function fallOver(traffic, person) {
   const { away } = person.wary;
-  const pose = Doll.standing(person, traffic.city);
+  const pose = standing(person, traffic.city);
   forget(person);
   // The body goes back while the feet stay behind.
   person.vx = away[0] * 1.3;
@@ -309,7 +311,7 @@ function feel(traffic, person, dt, player) {
   wary.time = isComing(car) && wary.time > 0 ? Math.max(wary.time, 0.8) : wary.time - dt;
   const isWary = wary.time > 0;
   if (isWary) {
-    person.heard = Math.max(person.heard || 0, 0.3);
+    person.heardFor = Math.max(person.heardFor || 0, 0.3);
     person.peek = 0;
   }
 
@@ -361,7 +363,7 @@ function endReaction(person) {
 }
 
 /** Turns the body only as far as the neck needs: it leaves the last quarter of the turn to the head. */
-function faceCar(traffic, person, dt, bearing) {
+function faceCar(person, dt, bearing) {
   const { wary } = person;
   const turned = wrapAngle(bearing - person.face);
   if (Math.abs(turned) > NECK) {
@@ -369,7 +371,7 @@ function faceCar(traffic, person, dt, bearing) {
   }
 
   const want = wary.neck ? bearing - Math.sign(turned) * wary.neck : person.face;
-  if (traffic.errands.turn(person, want, dt, 5) < 0.06) {
+  if (turnTowards(person, want, dt, 5) < 0.06) {
     wary.neck = null;
   }
 }
@@ -403,10 +405,10 @@ function stepTowards(traffic, person, dt, way, speed) {
     person.pace = Math.min(person.pace, 0.15);
   }
 
-  const shuffle = Math.min(0.42, Math.abs(person.rate || 0) * 0.2); // turning on the spot
+  const shuffle = Math.min(0.42, Math.abs(person.turnRate || 0) * 0.2); // turning on the spot
   person.step = approach(person.step || 0, Math.max(person.pace, shuffle), dt * 6);
-  person.short = 1 - (1 - STEP_LENGTH) * Math.abs(Math.sin(person.drift / 2));
-  const length = Doll.stride(person.step, person.size) * person.short;
+  person.shortened = 1 - (1 - STEP_LENGTH) * Math.abs(Math.sin(person.drift / 2));
+  const length = stride(person.step, person.size) * person.shortened;
   person.phase += (person.step * dt * 2 * Math.PI) / length;
 }
 
@@ -417,7 +419,7 @@ function pressAgainstWall(traffic, person, dt, wall) {
   // Curled up they stand sideways to the car, otherwise with their back to the wall.
   const isCurled = person.wary.kind === 'curl';
   const face = isCurled ? sideways(person) : wall.face;
-  traffic.errands.turn(person, face, dt, 8);
+  turnTowards(person, face, dt, 8);
   person.pace = isThere ? 0 : approach(person.pace, Math.min(1.5, 0.3 + wall.distance * 2), dt * 8);
   person.vx = person.vz = 0;
   if (!isThere) {
@@ -431,9 +433,9 @@ function pressAgainstWall(traffic, person, dt, wall) {
 
   person.drift = wrapAngle(Math.atan2(wall.x, -wall.z) - person.face);
   person.step = approach(person.step || 0, person.pace, dt * 8);
-  person.short = STEP_LENGTH;
+  person.shortened = STEP_LENGTH;
   person.phase +=
-    (person.step * dt * 2 * Math.PI) / (Doll.stride(person.step, person.size) * STEP_LENGTH);
+    (person.step * dt * 2 * Math.PI) / (stride(person.step, person.size) * STEP_LENGTH);
 }
 
 /** The nearer way to turn a shoulder to the car. */
@@ -450,14 +452,14 @@ function walkHome(traffic, person, dt) {
   const distance = Math.hypot(dx, dz);
   person.wary.patience = (person.wary.patience ?? 8) - dt;
   if (distance < 0.08 || person.wary.patience < 0) {
-    person.faced = home[2]; // turns back to what they were looking at, see "walk" in traffic.js
+    person.turnBackTo = home[2]; // turns back to what they were looking at, see carryOn in reactions.js
     person.wary = null;
     person.drift = person.pace = person.step = 0;
     return;
   }
 
   const isFree = car.gap > 2 || car.pace < 0.3;
-  traffic.errands.turn(person, Math.atan2(dx, -dz), dt, 3);
+  turnTowards(person, Math.atan2(dx, -dz), dt, 3);
   const way = isFree ? [dx / distance, dz / distance] : null;
   stepTowards(traffic, person, dt, way, Math.min(1, 0.25 + distance));
 }
@@ -470,7 +472,7 @@ function makeRoom(traffic, person, dt) {
   }
 
   if (wary.isGoingHome) {
-    person.rate ??= 0;
+    person.turnRate ??= 0;
     walkHome(traffic, person, dt);
     return true;
   }
@@ -493,8 +495,8 @@ function makeRoom(traffic, person, dt) {
     return false;
   }
 
-  person.rate ??= 0;
-  person.hurry = Math.max(0, (person.hurry || 0) - dt);
+  person.turnRate ??= 0;
+  person.hurryFor = Math.max(0, (person.hurryFor || 0) - dt);
   const isAtTheWall = wary.side && !way && wary.behind < 0.3 && car.gap < FAR && isWary;
   const wall = isAtTheWall || wary.isFlat ? findWall(traffic, person) : null;
   if (wall && wall.distance < 0.7) {
@@ -504,9 +506,9 @@ function makeRoom(traffic, person, dt) {
 
   wary.isFlat = false;
   if (wary.kind === 'curl') {
-    traffic.errands.turn(person, sideways(person), dt, 9);
+    turnTowards(person, sideways(person), dt, 9);
   } else {
-    faceCar(traffic, person, dt, car.bearing);
+    faceCar(person, dt, car.bearing);
   }
 
   // Fear roots them to the spot, but only once they are out of the car's way.
@@ -519,4 +521,4 @@ function makeRoom(traffic, person, dt) {
   return true;
 }
 
-export { feel, forget, hear, makeRoom };
+export { feel, forget, hearHorn, makeRoom };
