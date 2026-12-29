@@ -127,7 +127,10 @@ const WARY = partsOf({
   kind: oneOf(['curl', 'grab', 'heart', 'faint']),
   ...all('away home way', spot),
   ...all('isGoingHome hasHeard isFlat', flag),
-  ...all('lean fear flat time side pause behind start neck shock clutch shoulder patience', number),
+  ...all(
+    'lean fear flat time side pause behind start neck shock clutch scaredFace sideOfCar patience',
+    number,
+  ),
 });
 
 /** The line that somebody of the rally walks on: the ring, or a way back to it. */

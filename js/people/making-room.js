@@ -332,6 +332,7 @@ function feel(traffic, person, dt, player) {
   const isAfraid = isWary && isAboutToHit(car);
   if (isAfraid && !wary.kind) {
     wary.kind = chooseFright(traffic, person);
+    holdStill(person);
     if (chance(traffic, person) < 0.8) {
       const mood = wary.kind === 'faint' || wary.kind === 'heart' ? 'shock' : 'warn';
       traffic.yell(person, person.look, mood, 0.1);
@@ -355,7 +356,7 @@ function feel(traffic, person, dt, player) {
   wary.flat = approach(wary.flat, wary.isFlat && isWary ? 1 : 0, dt * 4);
   const close = clamp(1.3 - car.gap / 12, 0.45, 1);
   wary.lean = approach(wary.lean, isWary ? close : 0, dt * 2.6);
-  if (isWary) {
+  if (isWary && !wary.kind) {
     wary.away = [-Math.sin(car.bearing), Math.cos(car.bearing)];
   }
 
@@ -432,7 +433,7 @@ function pressAgainstWall(traffic, person, dt, wall) {
   person.wary.isFlat = isThere;
   // Curled up they stand sideways to the car, otherwise with their back to the wall.
   const isCurled = person.wary.kind === 'curl';
-  const face = isCurled ? sideways(person) : wall.face;
+  const face = isCurled ? person.wary.scaredFace : wall.face;
   turnTowards(person, face, dt, 8);
   person.pace = isThere ? 0 : approach(person.pace, Math.min(1.5, 0.3 + wall.distance * 2), dt * 8);
   person.vx = person.vz = 0;
@@ -452,11 +453,16 @@ function pressAgainstWall(traffic, person, dt, wall) {
     (person.step * dt * 2 * Math.PI) / (stride(person.step, person.size) * STEP_LENGTH);
 }
 
-/** The nearer way to turn a shoulder to the car. */
-function sideways(person) {
+/**
+ * From now on they are stiff with fear and no longer follow the car, neither with the body nor with
+ * the head. Only somebody who curls up still turns a shoulder to it first, the nearer one.
+ */
+function holdStill(person) {
   const { wary } = person;
-  wary.shoulder ??= Math.sign(wrapAngle(person.face - wary.car.bearing)) || 1;
-  return wary.car.bearing + (wary.shoulder * Math.PI) / 2;
+  const { bearing } = wary.car;
+  const shoulder = Math.sign(wrapAngle(person.face - bearing)) || 1;
+  wary.scaredFace = wary.kind === 'curl' ? bearing + (shoulder * Math.PI) / 2 : person.face;
+  wary.sideOfCar = Math.sign(wrapAngle(bearing - person.face)) || 1;
 }
 
 function walkHome(traffic, person, dt) {
@@ -519,8 +525,8 @@ function makeRoom(traffic, person, dt) {
   }
 
   wary.isFlat = false;
-  if (wary.kind === 'curl') {
-    turnTowards(person, sideways(person), dt, 9);
+  if (wary.kind) {
+    turnTowards(person, wary.scaredFace, dt, 9);
   } else {
     faceCar(person, dt, car.bearing);
   }

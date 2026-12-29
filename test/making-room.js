@@ -203,6 +203,46 @@ const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
 }
 
 {
+  // Stiff with fear: neither the body nor the head follows the car as it drives by.
+  const swivels = { atTheWall: 0, inTheOpen: 0 };
+  let cases = 0;
+  const places = {
+    atTheWall: { side: 3.3, face: -1.6, speed: 5, lane: 2.24, from: 7, seconds: 2.4 },
+    inTheOpen: { side: 1, face: SOUTH + 0.6, speed: 6, from: 5, seconds: 2.4 },
+  };
+  for (const [place, options] of Object.entries(places)) {
+    for (let seed = 1; seed <= 20; seed++) {
+      let scaredFor = 0;
+      let first = null;
+      meet({
+        ...options,
+        seed,
+        each(person) {
+          scaredFor = person.wary?.fear === 1 ? scaredFor + STEP : 0;
+          if (scaredFor < 0.4) {
+            return; // still getting into the pose
+          }
+
+          const { turns } = standing(person, city);
+          const ahead = [turns[0], turns[LIMB.head]].map((turn) => turnVector(turn, [0, 0, -1]));
+          cases += first ? 0 : 1;
+          first ??= ahead;
+          ahead.forEach((now, limb) => {
+            const off = Math.hypot(...now.map((value, axis) => value - first[limb][axis]));
+            swivels[place] = Math.max(swivels[place], off);
+          });
+        },
+      });
+    }
+  }
+
+  check(
+    cases > 20 && Object.values(swivels).every((swivel) => swivel < 0.1),
+    `${cases} scared people hold still while the car drives by: ${JSON.stringify(swivels)}`,
+  );
+}
+
+{
   const seen = meet({ side: 0.8, face: 2, speed: 3, seconds: 14 });
   const { person } = seen;
   const off = Math.hypot(person.x - X - 0.8, person.z - Z + 12);

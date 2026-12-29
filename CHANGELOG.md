@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 135 · Scared people hold still
+
+- Once somebody has taken fright, body and head stay as they are until the car has gone past. Before, some of them kept turning to follow it.
+
 ## 134 · Damage in a match
 
 - In an online match you now see the damage to your opponent's car: dents, doors, windows, lamps, mirrors and the exhaust.

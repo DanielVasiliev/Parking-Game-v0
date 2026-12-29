@@ -132,7 +132,7 @@ function frightened(person, root, fright) {
   const { clock = 0, face, size = 1, wary } = person;
   const { body, elbows, handsOn, leftHand, nod, rightHand, turnAway } = fright;
   const tremble = Math.sin(clock * 47) * TREMBLING * wary.fear;
-  const sideOfCar = Math.sign(person.glance || 0) || 1;
+  const sideOfCar = wary.sideOfCar ?? 1; // where it was when the fright began
   const turns = turnsOf(facing(face), {
     ...body,
     chest: [body.chest[0] - tremble, 0, 0],
