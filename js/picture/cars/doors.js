@@ -52,6 +52,14 @@ const OUTLINES = {
   },
 };
 
+const LONG_STRIP = 1; // metres
+
+/** Along the side of the car, over both doors. */
+const isLongStrip = ({ max, min }) => max[2] - min[2] > LONG_STRIP && max[1] - min[1] < 0.3;
+
+const cutOut = ({ attributes }, { triangles }, outline, side, halfWidth) =>
+  trianglesInside({ attributes, index: { array: triangles } }, outline, side, halfWidth);
+
 /** For a car whose doors are part of its skin: where to cut it. */
 const cutOf = ({ look }) => {
   const door = OUTLINES[look.model];
@@ -60,9 +68,9 @@ const cutOf = ({ look }) => {
 
 /**
  * Which triangles of each part of the car, such as paint or glass, belong to the door of a side.
- * "pieces" holds those of each part, see pieces.js, and "paint" is the shape of the bodywork.
+ * "pieces" holds those of each part, see pieces.js, and "shapes" the whole parts.
  */
-function doorOf(pieces, paint, { look, width }, side) {
+function doorOf(pieces, shapes, { look, width }, side) {
   const door = OUTLINES[look.model];
   if (!door) {
     return null;
@@ -77,8 +85,15 @@ function doorOf(pieces, paint, { look, width }, side) {
     Object.entries(pieces).map(([name, list]) => [
       name,
       name === 'paint' && !isLoose
-        ? trianglesInside(paint, outline, side, width / 2)
-        : list.filter(isPartOfDoor).flatMap(({ triangles }) => triangles),
+        ? trianglesInside(shapes.paint, outline, side, width / 2)
+        : list.flatMap((piece) => {
+            if (isPartOfDoor(piece)) {
+              return piece.triangles;
+            }
+
+            const isStrip = !isLoose && name === 'chrome' && isLongStrip(piece);
+            return isStrip ? cutOut(shapes[name], piece, outline, side, width / 2) : [];
+          }),
     ]),
   );
 }

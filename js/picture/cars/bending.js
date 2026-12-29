@@ -58,7 +58,7 @@ class Dent {
   }
 
   /** Moves a point [x, y, z] and says whether it did. */
-  push(point) {
+  push(point, share = 1) {
     const [x, y, z] = point;
     const under = this.inside(x, z) - this.skin;
     if (!this.depth || under > this.reach * 1.3) {
@@ -76,7 +76,7 @@ class Dent {
     const part = clamp(1 - under / this.reach, 0, 1);
     const most = z > this.bounds.bed ? LOADED : 1;
     const pushed = Math.min(most, this.depth * strength * part * part * (1 + 0.34 * folds));
-    point[this.isSide ? 0 : 2] += this.sign * pushed;
+    point[this.isSide ? 0 : 2] += this.sign * pushed * share;
     if (!this.isSide && y > 0.5) {
       // the bonnet buckles upwards
       const wave = Math.sin(Math.PI * clamp(under / (this.reach * 1.3), 0, 1)) ** 2;
@@ -126,9 +126,10 @@ function facings({ array, count }, triangles, sums = new Float32Array(count * 3)
 
 /**
  * Bends the points of one or more shapes that share them. "triangles" are those of all these shapes.
+ * "share" is less than 1 for what must not come through the paint in a fold.
  * The light follows the bend: each normal turns as far as the faces round it have turned.
  */
-function bend({ normal, position, wear }, triangles, dent) {
+function bend({ normal, position, wear }, triangles, dent, share = 1) {
   const { array } = position;
   const moved = [];
   const point = [0, 0, 0];
@@ -149,7 +150,7 @@ function bend({ normal, position, wear }, triangles, dent) {
       }
     }
 
-    if (dent.push(point)) {
+    if (dent.push(point, share)) {
       moved.push(i);
       places[k] = point[0];
       places[k + 1] = point[1];

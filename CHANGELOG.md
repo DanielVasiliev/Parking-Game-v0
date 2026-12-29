@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 137 · No gaps inside dented cars
+
+- From the driver's seat no daylight comes in under the bonnet after a crash, and no dark patches or loose chrome strips show at the doors.
+- Cracks in the windscreen fill the whole pane and stay inside its frame.
+- The top 10, your best runs and all replays stay.
+
 ## 136 · Broken turn signals
 
 - A turn signal that is broken in a crash no longer blinks: the lens cracks, then it falls out and stays dark. The one at the other end still works. When both on a side are broken, the green light on the dashboard and the clicking stop too.

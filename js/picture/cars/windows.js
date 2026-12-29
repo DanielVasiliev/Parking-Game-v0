@@ -2,10 +2,11 @@
 // its frame however badly it is cracked; the other windows fall out.
 
 import { crackPicture } from './crack-pictures.js';
-import { boxOf, shapeOf, takeOut } from './pieces.js';
+import { boxOf, pointsOfEndPanes, shapeOf, takeOut } from './pieces.js';
 
 const T = THREE;
 const BROKEN = 3; // the level
+const FACES_END = 0.4; // less than this and cracks at the front and back stay within the frame
 const FACES_SIDE = 0.6; // of a normal: more than this and it is a side window
 const FROM_INSIDE = 0.65; // how strong the cracks are then
 const NAMES = ['windscreen', 'rearWindow', 'leftWindows', 'rightWindows'];
@@ -84,14 +85,17 @@ class Windows {
     return panes;
   }
 
-  trianglesOf({ attributes: { normal, position }, index: { array } }, name) {
+  trianglesOf(glass, name) {
+    const { normal, position } = glass.attributes;
+    const { array } = glass.index;
+    const isInEnd = pointsOfEndPanes(glass);
     const found = [];
     for (let i = 0; i < array.length; i += 3) {
       const side = normal.getX(array[i]) + normal.getX(array[i + 1]) + normal.getX(array[i + 2]);
       const isFront = position.getZ(array[i]) < this.middle;
       const ends = isFront ? 'windscreen' : 'rearWindow';
       const sides = side < 0 ? 'leftWindows' : 'rightWindows';
-      if ((Math.abs(side) / 3 > FACES_SIDE ? sides : ends) === name) {
+      if ((!isInEnd[array[i]] && Math.abs(side) / 3 > FACES_SIDE ? sides : ends) === name) {
         found.push(array[i], array[i + 1], array[i + 2]);
       }
     }
@@ -104,7 +108,8 @@ class Windows {
     const part = { windscreen: 'front', rearWindow: 'back' }[name] ?? name.replace('Windows', '');
     const place = blows.findLast((blow) => blow.part === part)?.place ?? 0;
     for (const { mesh, triangles } of this.panesOf(name)) {
-      const shape = shapeOf(mesh.geometry, triangles);
+      const seen = isSide ? triangles : facingEnds(mesh.geometry, triangles);
+      const shape = shapeOf(mesh.geometry, seen);
       shape.setAttribute('uv', layPicture(shape, isSide, place, crackPicture(level).width));
       const cracks = new T.Mesh(shape, this.materials[level - 1]);
       cracks.renderOrder = 1; // over the glass
@@ -122,6 +127,17 @@ class Windows {
       return { mesh, min, max };
     });
   }
+}
+
+/** Without the corners of glass that runs round the pillars. */
+function facingEnds(glass, triangles) {
+  const { normal } = glass.attributes;
+  const isInEnd = pointsOfEndPanes(glass);
+  return triangles.filter((_, i) => {
+    const first = i - (i % 3);
+    const corners = [triangles[first], triangles[first + 1], triangles[first + 2]];
+    return corners.every((point) => isInEnd[point] || Math.abs(normal.getX(point)) < FACES_END);
+  });
 }
 
 function crackMaterial(level) {
