@@ -4,7 +4,7 @@
 import { dice } from '../numbers.js';
 import { findCourtyards } from './courtyards.js';
 import { layGround } from './ground.js';
-import { clearDoors } from './house-fronts.js';
+import { clearDoors } from './doors.js';
 import { mapHouses } from './house-map.js';
 import { listObstacles } from './obstacles.js';
 import { PlaceGrid } from './place-grid.js';

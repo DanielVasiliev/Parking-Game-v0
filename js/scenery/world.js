@@ -7,7 +7,7 @@ import * as Surface from '../picture/surfaces.js';
 import * as Sight from '../picture/visibility.js';
 import { drawBrokenKerb, spilledEarth } from './broken-kerbs.js';
 import { placeSigns } from '../town/direction-signs.js';
-import * as Fronts from '../town/house-fronts.js';
+import { listHouses } from '../town/house-fronts.js';
 import * as Arch from './arch.js';
 import * as Facade from './facade.js';
 import * as Landmark from './landmarks.js';
@@ -874,7 +874,7 @@ function* steps(city, weather, time, wkey) {
   const wash = wet || snow ? null : [];
   const sills = [];
   const green = new Grove(dice(def.seed + 5), snow);
-  const plan = Fronts.plan(city);
+  const plan = listHouses(city);
   const row = Facade.builder({
     city,
     rnd,

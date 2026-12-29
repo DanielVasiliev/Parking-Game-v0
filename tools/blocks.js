@@ -27,14 +27,14 @@ for (const k in Plan.ways) {
   const p = Plan.path[k];
   const w = Plan.ways[k].wide;
   strips[k] = clip.union(
-    shape(Plan.ring(p, w)),
+    shape(Plan.strip(p, w)),
     shape(disc(p[0], w / 2 - 0.05)),
     shape(disc(p.at(-1), w / 2 - 0.05)),
   );
 }
 
 const open = [...Object.values(Plan.squares), Plan.yard].map(shape);
-const stairs = shape(Plan.ring([Plan.steps.a, Plan.steps.b], Plan.steps.wide));
+const stairs = shape(Plan.strip([Plan.steps.a, Plan.steps.b], Plan.steps.wide));
 const plinths = Plan.landmarks.map((l) => {
   const [a, b] = l.n;
   const P = (s, o) => [l.x - b * s + a * o, l.z + a * s + b * o];
@@ -180,7 +180,9 @@ for (const t of Plan.trades) {
   const named = typeof t[0] === 'string';
   const [kind, w = 4.2] = named ? t.slice(3) : t.slice(1);
   const at = named
-    ? ((o) => [o.x, o.z])(Plan.on(t[0], t[1], ((t[2] === 'r' ? 1 : -1) * Plan.ways[t[0]].wide) / 2))
+    ? ((o) => [o.x, o.z])(
+        Plan.placeOn(t[0], t[1], ((t[2] === 'r' ? 1 : -1) * Plan.ways[t[0]].wide) / 2),
+      )
     : t[0];
   let best = null;
   blocks.forEach((p, k) =>
