@@ -26,12 +26,13 @@ function circlesNear(traffic, [middleX, middleZ], reach, { self, player, props, 
     }
   };
 
+  // There are hundreds of these and few are near, so the rest is only read once that is clear.
   for (const obstacle of traffic.city.obstacles) {
-    const { x, z, a, hx, hz } = obstacle;
-    if (obstacle === self || obstacle.kind === 'wall' || !isNear(x, z)) {
+    if (obstacle === self || obstacle.kind === 'wall' || !isNear(obstacle.x, obstacle.z)) {
       continue;
     }
 
+    const { x, z, a, hx, hz } = obstacle;
     if (isVehicle(obstacle)) {
       addVehicle(x, z, a, hx, hz, obstacle);
     } else if (obstacle.gone ? obstacle.mass > 12 : props) {

@@ -271,11 +271,16 @@ function greet(errands, person, other) {
 function goRoundThings(view) {
   const { ahead, errands, left, person, right } = view;
   for (const obstacle of errands.city.obstacles) {
-    const { a: heading = 0, hx, hz, kind, x, z } = obstacle;
-    if (kind === 'wall' || Math.abs(x - person.x) > 4 || Math.abs(z - person.z) > 4) {
+    // Few are near, so the rest is only read once that is clear.
+    if (
+      obstacle.kind === 'wall' ||
+      Math.abs(obstacle.x - person.x) > 4 ||
+      Math.abs(obstacle.z - person.z) > 4
+    ) {
       continue;
     }
 
+    const { a: heading = 0, hx, hz, x, z } = obstacle;
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
     const touchesAt = (forwards) => {
