@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 142 · Winery by the market
+
+- A winery has opened on the last street before the market, on the delivery. Behind its wooden gate are a large barrel, smaller ones, a grape press, a crate of grapes and bottles in straw.
+- The top 10, your best runs and all replays stay.
+
 ## 141 · Garage in the upper town
 
 - A car garage stands open where the way home turns down to the small square. A small red car is up on the lift, and the mechanic is at work beside the bench.

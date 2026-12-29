@@ -67,7 +67,7 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   const hasHouseDoor = ({ w, x, z }) =>
     doors.some((d) => d.kind === 'door' && Math.hypot(d.x - x, d.z - z) < w / 2 + 1.6);
   check(
-    beside.length === 1 && beside.every(hasHouseDoor),
+    beside.length === 2 && beside.every(hasHouseDoor),
     `${beside.map((shop) => shop.kind).join(', ')} beside a house door that is still there`,
   );
 }

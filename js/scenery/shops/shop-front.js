@@ -25,8 +25,8 @@ function addFront(shapes, width, kind) {
   }
 }
 
-/** Stone posts, the sign, and a rolled-up shutter in its rails. */
-function addGate(shapes, width, { board, woodwork }) {
+/** Stone posts, the sign, and what shuts it at night: a rolled-up shutter or a wooden gate. */
+function addGate(shapes, width, { board, hasWoodenGate, woodwork }) {
   shapes.madeOf('stone');
   for (const side of SIDES) {
     const x = side * (width / 2 - 0.09);
@@ -36,18 +36,71 @@ function addGate(shapes, width, { board, woodwork }) {
   shapes
     .madeOf()
     .box(0, BOARD_HEIGHT, 0.02, width, 0.38, 0.16, board)
-    .box(0, 2.75, 0.05, width + 0.12, 0.05, 0.26, woodwork)
-    .madeOf('metal')
-    .disc(0, 2.24, -0.12, 0.16, width - 0.4, '#6f6f66', 'x', 14);
+    .box(0, 2.75, 0.05, width + 0.12, 0.05, 0.26, woodwork);
+  if (hasWoodenGate) {
+    addWoodenGate(shapes, width, woodwork);
+    addBranch(shapes, 0.35 - width / 2);
+  } else {
+    addShutter(shapes, width);
+  }
+
+  shapes
+    .madeOf('stone')
+    .box(0, -0.33, 0.02, width - 0.3, 0.66, 0.3, '#8f8776')
+    .madeOf();
+}
+
+/** Rolled up, in its rails. */
+function addShutter(shapes, width) {
+  shapes.madeOf('metal').disc(0, 2.24, -0.12, 0.16, width - 0.4, '#6f6f66', 'x', 14);
   for (const side of SIDES) {
     shapes.box(side * (width / 2 - 0.2), 1.1, -0.08, 0.05, 2.2, 0.07, '#5a5a52');
   }
 
-  shapes
-    .box(0, 2.06, -0.1, width - 0.4, 0.07, 0.03, '#5d5d55')
-    .madeOf('stone')
-    .box(0, -0.33, 0.02, width - 0.3, 0.66, 0.3, '#8f8776')
-    .madeOf();
+  shapes.box(0, 2.06, -0.1, width - 0.4, 0.07, 0.03, '#5d5d55');
+}
+
+/** Two leaves of heavy boards, open against the side walls. */
+function addWoodenGate(shapes, width, woodwork) {
+  const BOARDS = 6;
+  const BOARD = 0.19;
+  const pale = new T.Color(woodwork).multiplyScalar(PALE);
+  shapes.madeOf('wood').box(0, 2.3, -0.04, width - 0.36, 0.1, 0.12, woodwork);
+  for (const side of SIDES) {
+    const x = side * (width / 2 - 0.13);
+    for (let i = 0; i < BOARDS; i++) {
+      const z = -0.16 - BOARD * i;
+      shapes.box(x, 1.14, z, 0.06, 2.2, BOARD - 0.015, i % 2 ? woodwork : pale);
+    }
+
+    for (const y of [0.4, 1.85]) {
+      shapes
+        .madeOf('metal')
+        .box(x - side * 0.035, y, -0.55, 0.015, 0.07, 0.95, '#2e2b28')
+        .madeOf('wood');
+    }
+  }
+}
+
+/** A bunch of leaves on a stick over the gate: the old sign that there is wine to taste. */
+function addBranch(shapes, x) {
+  const LEAVES = 46;
+  shapes.madeOf('wood').box(x, 3.42, 0.22, 0.03, 0.03, 0.44, '#5a4028').madeOf();
+  for (let i = 0; i < LEAVES; i++) {
+    const angle = i * 2.4;
+    const down = i / LEAVES;
+    const out = 0.05 + 0.15 * Math.sin(Math.PI * Math.min(1, down * 1.15 + 0.1));
+    const leaf = new T.IcosahedronGeometry(0.062, 0).scale(1, 1.25, 0.35);
+    const place = placeAt(
+      x + Math.cos(angle) * out,
+      3.4 - down * 0.48,
+      0.36 + Math.sin(angle) * out,
+      0.5,
+      angle,
+      0.4,
+    );
+    shapes.add(leaf, ['#5d7a3c', '#4c6a34', '#758b48'][i % 3], place);
+  }
 }
 
 function addWoodwork(shapes, width, { board, woodwork }) {

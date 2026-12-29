@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 293 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 294 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (141 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (142 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (20)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (33)
+16. [The town](#16-the-town) (34)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
@@ -274,7 +274,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.9 Church.** Coloured glass windows that glow at night, carved saints and a bell tower.
 - **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
-- **16.12 Shops.** 56 shops of 20 trades, each with a sign, a furnished room and someone serving. Workshops stand open, the others have glass fronts.
+- **16.12 Shops.** 57 shops of 21 trades, each with a sign, a furnished room and someone serving. Workshops, the garage and the winery stand open, the others have glass fronts.
 - **16.13 Opening doors.** People push doors open with a hand on the handle and pull them shut on the way out. Shop doors, house doors and the plank doors of the huts swing inwards, and people walk on into the dark hall behind. **Test:** `open-doors`
 - **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
@@ -296,6 +296,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.31 Pork butcher.** In the winding alley, across from the bakery: hams, salami and sausages hang in the window over marble. **Test:** `doors`
 - **16.32 Police, fire station and medical center.** The police beside the theatre with a car in front, the fire station on the market square with an engine behind its open gate and a tower for the hoses, and the medical center on the small square by the home parking spot. People go in and out. **Test:** `doors`
 - **16.33 Garage in the upper town.** Where the way home turns down to the small square: a red car up on the lift behind an open shutter, a workbench and tools. **Test:** `doors`
+- **16.34 Winery.** On the last street of the delivery, before the market: barrels, a grape press and straw bottles behind an open wooden gate, and a green branch over it. **Test:** `doors`
 
 ## 17. Weather and time of day
 

@@ -402,6 +402,15 @@ const laterShops = [
       [227.73, 39.94],
     ],
   },
+  {
+    kind: 'cantina',
+    w: 3.8,
+    along: 4.75,
+    wall: [
+      [291.22, 136.28],
+      [287.42, 119.52],
+    ],
+  },
 ].map(({ along, houseDoor, kind, w, wall: [a, b] }) => {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const start = houseDoor || a;
