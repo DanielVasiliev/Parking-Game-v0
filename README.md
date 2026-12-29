@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Driver stays in the seat
 - Device icons in top 10
 - Bells tell the hour
 - City hum 20% louder
 - Top 10 replays
-- Replays
 
 <!-- /latest -->
 
