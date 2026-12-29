@@ -1,10 +1,12 @@
 // Turns a city plan into a 3D street: ground, houses, lamps, washing lines, sky and weather.
 
+import { waves } from '../town/unevenness.js';
+import { dice } from '../numbers.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Surface from '../picture/surfaces.js';
 import * as Sight from '../picture/visibility.js';
-import * as Curbs from '../town/broken-kerbs.js';
-import * as Signs from '../town/direction-signs.js';
+import { drawBrokenKerb, spilledEarth } from './broken-kerbs.js';
+import { placeSigns } from '../town/direction-signs.js';
 import * as Fronts from '../town/house-fronts.js';
 import * as Arch from './arch.js';
 import * as Facade from './facade.js';
@@ -161,7 +163,7 @@ function* steps(city, weather, time, wkey) {
   let pits = () => {};
   const root = new T.Group();
   const def = city.def;
-  const rnd = city.random(def.seed);
+  const rnd = dice(def.seed);
   const snow = wkey === 'snow';
   const wet = wkey === 'rain';
   const dark = !!time.dark;
@@ -289,8 +291,8 @@ function* steps(city, weather, time, wkey) {
           [1, 1],
           [0, 1],
         ].every(([i, j]) => {
-          const q = city.step(x + i, z + j);
-          return q ? q.s > 2 && q.s < q.q.long - 2 : city.inside(x + i, z + j);
+          const q = city.stairsAt(x + i, z + j);
+          return q ? q.along > 2 && q.along < q.stairs.length - 2 : city.inside(x + i, z + j);
         })
       ) {
         continue;
@@ -302,12 +304,12 @@ function* steps(city, weather, time, wkey) {
           [1, 0],
           [1, 1],
           [0, 1],
-        ].every(([i, j]) => city.tarred(x + i, z + j))
+        ].every(([i, j]) => city.isTarred(x + i, z + j))
       ) {
         continue;
       } // the tar comes next
 
-      const kind = city.floor(x + 0.5, z + 0.5);
+      const kind = city.floorAt(x + 0.5, z + 0.5);
       patch(G(kind, x, z), [x, z], [x, z + 1], [x + 1, z + 1], [x + 1, z], 0, SIZE[kind]);
     }
   }
@@ -316,7 +318,7 @@ function* steps(city, weather, time, wkey) {
   // runs.
   for (const {
     poly: [a, b, c, d],
-  } of city.tar) {
+  } of city.tarPieces) {
     const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
     const m = Math.ceil(Math.hypot(d[0] - a[0], d[1] - a[1]));
@@ -337,10 +339,8 @@ function* steps(city, weather, time, wkey) {
           const a = (i / n) * Math.PI * 2;
           const w =
             f *
-            (k === 3 ? 1.08 + 0.18 * city.noise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + s.x) : 1) *
-            (s.ragged
-              ? 0.62 + 0.7 * city.noise(Math.cos(a) * 1.6 + s.x, Math.sin(a) * 1.6 + s.z)
-              : 1);
+            (k === 3 ? 1.08 + 0.18 * waves(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + s.x) : 1) *
+            (s.ragged ? 0.62 + 0.7 * waves(Math.cos(a) * 1.6 + s.x, Math.sin(a) * 1.6 + s.z) : 1);
           return [
             s.x + Math.cos(a) * s.r[0] * w,
             s.z + Math.sin(a) * s.r[1] * w,
@@ -373,9 +373,9 @@ function* steps(city, weather, time, wkey) {
       y,
       q.a[1] + q.u[1] * s + q.u[0] * o,
     ];
-    const at = [2, ...q.at, q.long - 2];
+    const at = [2, ...q.starts, q.length - 2];
     for (let i = 0; i < at.length - 1; i++) {
-      const y = q.y0 + q.rise * i + 0.004;
+      const y = q.bottom + q.rise * i + 0.004;
       const s0 = at[i] + (i ? 0.2 : 0);
       const s1 = at[i + 1] + 0.02;
       const n = Math.max(1, Math.round((s1 - s0) / 1));
@@ -415,9 +415,9 @@ function* steps(city, weather, time, wkey) {
   }
 
   for (const b of city.broken) {
-    for (const [q, h, tone] of Curbs.dirt(b)) {
+    for (const { corners, height, tone } of spilledEarth(b)) {
       const skin = G('gravel', b.x, b.z);
-      patch(skin, ...q, h, SIZE.gravel);
+      patch(skin, ...corners, height, SIZE.gravel);
       for (let i = skin.c.length - 12; i < skin.c.length; i += 3) {
         skin.c[i] = tone * 1.08;
         skin.c[i + 1] = tone * 0.96;
@@ -448,9 +448,9 @@ function* steps(city, weather, time, wkey) {
     };
 
     for (let i = 1; i < w.kerb.length; i++) {
-      const b = city.broken.find((b) => b.walk === w && b.i0 === i - 1);
+      const b = city.broken.find((b) => b.walk === w && b.firstPoint === i - 1);
       if (b) {
-        Curbs.draw(b, {
+        drawBrokenKerb(b, {
           slab,
           kerb,
           lift,
@@ -458,10 +458,10 @@ function* steps(city, weather, time, wkey) {
           run,
           white,
           height: w.height,
-          made: (hex) => made('stone', new T.Color(hex)),
+          colour: (hex) => made('stone', new T.Color(hex)),
         });
-        run += b.long;
-        i = b.i1;
+        run += b.length;
+        i = b.lastPoint;
         continue;
       }
 
@@ -730,7 +730,7 @@ function* steps(city, weather, time, wkey) {
         const Z = z + Math.sin(a) * R;
         return [
           X,
-          city.smooth(X, Z) - 0.03 - deep * (1 - f * f) * (0.8 + 0.4 * city.noise(X * 9, Z * 9)),
+          city.smooth(X, Z) - 0.03 - deep * (1 - f * f) * (0.8 + 0.4 * waves(X * 9, Z * 9)),
           Z,
         ];
       };
@@ -873,7 +873,7 @@ function* steps(city, weather, time, wkey) {
   const homes = [];
   const wash = wet || snow ? null : [];
   const sills = [];
-  const green = new Grove(city.random(def.seed + 5), snow);
+  const green = new Grove(dice(def.seed + 5), snow);
   const plan = Fronts.plan(city);
   const row = Facade.builder({
     city,
@@ -925,7 +925,7 @@ function* steps(city, weather, time, wkey) {
   } // neighbours share their meshes
 
   for (const list of streets.values()) {
-    const g = Shops.build(list, dark, city.random);
+    const g = Shops.build(list, dark, dice);
     trade.userData.leaves.push(...g.userData.leaves);
     trade.add(...g.children);
     yield Math.min(0.8, 0.67 + (0.13 * trade.children.length) / (trade.children.length + 20));
@@ -933,7 +933,7 @@ function* steps(city, weather, time, wkey) {
 
   root.add(trade);
   const arches = (def.arches || []).map((a) => {
-    const x = Arch.build({ city, rnd: city.random(def.seed + 9), dark, lit, materials: skins }, a);
+    const x = Arch.build({ city, rnd: dice(def.seed + 9), dark, lit, materials: skins }, a);
     root.add(x.root);
     return x;
   });
@@ -960,7 +960,7 @@ function* steps(city, weather, time, wkey) {
   );
   {
     // washing at the windows, and across the courtyards
-    const own = city.random(def.seed + 53);
+    const own = dice(def.seed + 53);
     const any = (a) => a[Math.floor(own() * a.length)];
     for (const line of wash || []) {
       const { a, b, n, cord } = line;
@@ -1402,7 +1402,7 @@ function* steps(city, weather, time, wkey) {
         const z = k.p[i + 2];
         const r = Math.hypot(x, z);
         const a = Math.atan2(z, x);
-        const nz = city.noise(a * 3 + 20, y * 5);
+        const nz = waves(a * 3 + 20, y * 5);
         const jets =
           Math.max(...[0, 1, 2, 3].map((q) => Math.cos(a - 0.4 - (q * Math.PI) / 2))) ** 24;
         const wet_ =
@@ -1629,7 +1629,7 @@ function* steps(city, weather, time, wkey) {
 
   root.add(
     ...Street.signs(
-      Signs.place(
+      placeSigns(
         city,
         lit.filter((l) => !l.shop),
       ),
@@ -1637,7 +1637,7 @@ function* steps(city, weather, time, wkey) {
       stuff,
     ),
   );
-  const rnd2 = city.random(def.seed + 31);
+  const rnd2 = dice(def.seed + 31);
   {
     const t = Street.trench(city, earth, snow);
     if (t) {
@@ -1661,8 +1661,8 @@ function* steps(city, weather, time, wkey) {
       dark,
       stuff,
       crumple,
-      rnd: city.random(def.seed + 67),
-      noise: city.noise,
+      rnd: dice(def.seed + 67),
+      noise: waves,
     }),
   );
   let n = 0;
@@ -1759,7 +1759,7 @@ function* steps(city, weather, time, wkey) {
 
     const k = new Parts();
     const leaves = new Leaves(rnd, snow);
-    make[p.type](k, p, leaves, city.noise, rnd2);
+    make[p.type](k, p, leaves, waves, rnd2);
     const m = new T.Mesh(k.geo(), p.type === 'scooter' ? enamel : stuff);
     {
       const l = leaves.mesh();
@@ -2347,7 +2347,7 @@ function* steps(city, weather, time, wkey) {
   const empty = (q) => {
     const k = new Parts();
     const leaves = new Leaves(rnd, snow);
-    make[q.p.type](k, q.p, leaves, city.noise, rnd2, true);
+    make[q.p.type](k, q.p, leaves, waves, rnd2, true);
     keep(q);
     q.m.geometry.dispose();
     q.m.geometry = k.geo();

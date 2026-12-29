@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { SCENARIOS } from '../js/town/city.js';
+import { isInside } from '../js/town/curves.js';
 import * as Plan from '../js/town/street-plan.js';
 import { PLAN as P, stationFrame } from '../js/town/station-plan.js';
 
@@ -202,7 +203,9 @@ function rails(l) {
   const [x, z] = at(P.stop, P.track);
   const [u, v] = at(-14.6, -2.4);
   const [a, b] = at(6, -3.8);
-  out.push(box(x, z, way, P.halfLength * 2, 3, `rx="8" fill="#7a4634" stroke="${ink}" stroke-width="2"`));
+  out.push(
+    box(x, z, way, P.halfLength * 2, 3, `rx="8" fill="#7a4634" stroke="${ink}" stroke-width="2"`),
+  );
   out.push(box(u, v, way, 12.8, 5, `fill="#b9774a" stroke="${ink}" stroke-width="3"`));
   out.push(text(X(a), +Z(b) + 7, 'Station', 20));
 }
@@ -329,20 +332,7 @@ for (const f of c.flags) {
 
 out.push('</g>');
 // Shop names lie on the house side of the nearest wall.
-const within = (p, x, z) => {
-  let k = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i];
-    const [q, r] = p[j];
-    if (b > z !== r > z && x < ((q - a) * (z - b)) / (r - b) + a) {
-      k = !k;
-    }
-  }
-
-  return k;
-};
-
-const house = (x, z) => c.blocks.some((b) => within(b, x, z));
+const house = (x, z) => c.blocks.some((b) => isInside(b, x, z));
 const into = (x, z) => {
   let best = [9];
   for (const b of c.blocks) {
@@ -485,7 +475,7 @@ const docs = path.join(import.meta.dirname, '../docs');
 fs.mkdirSync(docs, { recursive: true });
 fs.writeFileSync(path.join(docs, 'map.svg'), svg + '\n');
 (async () => {
-  const b = chromium.launch();
+  const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: W, height: H + foot } });
   await p.setContent(`<body style="margin:0">${svg}`);
   await p.screenshot({ path: path.join(docs, 'map.png') });

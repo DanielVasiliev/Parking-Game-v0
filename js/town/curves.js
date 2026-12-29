@@ -1,171 +1,213 @@
 // Tools for drawing streets: soft curves, lines beside them, and ways that join one street to the
-// next.
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const ease = (x, a, b) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
+// next. A line is a list of points [x, z], a shape is a list of its corners.
 
-const within = (poly, x, z) => {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [a, b] = poly[i];
-    const [p, q] = poly[j];
-    if (b > z !== q > z && x < ((p - a) * (z - b)) / (q - b) + a) {
-      c = !c;
+import { clamp } from '../numbers.js';
+
+const distanceBetween = (from, to) => Math.hypot(to[0] - from[0], to[1] - from[1]);
+
+/** Is this place inside the shape? */
+function isInside(shape, x, z) {
+  let inside = false;
+  let before = shape.at(-1);
+  for (const corner of shape) {
+    const [x1, z1] = corner;
+    const [x2, z2] = before;
+    const crossesHere = z1 > z !== z2 > z && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1;
+    if (crossesHere) {
+      inside = !inside;
     }
+
+    before = corner;
   }
 
-  return c;
-};
-
-// A soft curve through a few points, one point about every "step" metres.
-function curve(pts, step = 6) {
-  const out = [];
-  const at = (i) => pts[clamp(i, 0, pts.length - 1)];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    const n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
-      const u = t * t;
-      const v = u * t;
-      out.push(
-        [0, 1].map(
-          (j) =>
-            0.5 *
-            (2 * b[j] +
-              (c[j] - a[j]) * t +
-              (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u +
-              (3 * b[j] - a[j] - 3 * c[j] + d[j]) * v),
-        ),
-      );
-    }
-  }
-
-  out.push(pts.at(-1).slice());
-  return out;
+  return inside;
 }
 
-// The same line moved "off" metres to the right of the way it runs.
-function beside(path, off) {
-  const side = (a, b) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+/** A soft curve through a few points, with a point about every "step" metres. */
+function softCurve(points, step = 6) {
+  const curve = [];
+  const point = (i) => points[clamp(i, 0, points.length - 1)];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [before, from, to, after] = [point(i - 1), point(i), point(i + 1), point(i + 2)];
+    const pieces = Math.max(1, Math.round(distanceBetween(from, to) / step));
+    for (let k = 0; k < pieces; k++) {
+      const t = k / pieces;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      // a Catmull-Rom curve
+      const coordinate = (axis) => {
+        const [a, b, c, d] = [before[axis], from[axis], to[axis], after[axis]];
+        return (
+          0.5 *
+          (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3)
+        );
+      };
+
+      curve.push([coordinate(0), coordinate(1)]);
+    }
+  }
+
+  curve.push(points.at(-1).slice());
+  return curve;
+}
+
+/** The same line moved "offset" metres to the right of the way it runs. */
+function beside(line, offset) {
+  const rightOf = (from, to) => {
+    const length = distanceBetween(from, to) || 1;
+    return [-(to[1] - from[1]) / length, (to[0] - from[0]) / length];
   };
 
-  return path.map((p, i) => {
-    const a = i ? side(path[i - 1], p) : null;
-    const b = i < path.length - 1 ? side(p, path[i + 1]) : null;
-    const n = a && b ? [a[0] + b[0], a[1] + b[1]] : a || b;
-    const k = a && b ? (off * 2) / Math.max(0.5, n[0] ** 2 + n[1] ** 2) : off;
-    return [p[0] + n[0] * k, p[1] + n[1] * k];
+  return line.map((point, i) => {
+    const before = i ? rightOf(line[i - 1], point) : null;
+    const after = i < line.length - 1 ? rightOf(point, line[i + 1]) : null;
+    if (!before || !after) {
+      const right = before || after;
+      return [point[0] + right[0] * offset, point[1] + right[1] * offset];
+    }
+
+    // at a bend the point moves further out, so that both pieces keep their distance
+    const right = [before[0] + after[0], before[1] + after[1]];
+    const far = (offset * 2) / Math.max(0.5, right[0] ** 2 + right[1] ** 2);
+    return [point[0] + right[0] * far, point[1] + right[1] * far];
   });
 }
 
-// A line with a point at least every "step" metres.
-const fine = (path, step = 4) =>
-  path.flatMap((p, i) => {
+/** The same line with a point at least every "step" metres. */
+const withPointEvery = (line, step = 4) =>
+  line.flatMap((point, i) => {
     if (!i) {
-      return [p];
+      return [point];
     }
 
-    const q = path[i - 1];
-    const n = Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / step);
-    return Array.from({ length: n }, (_, k) => [
-      q[0] + ((p[0] - q[0]) * (k + 1)) / n,
-      q[1] + ((p[1] - q[1]) * (k + 1)) / n,
+    const before = line[i - 1];
+    const pieces = Math.ceil(distanceBetween(before, point) / step);
+    return Array.from({ length: pieces }, (_, k) => [
+      before[0] + ((point[0] - before[0]) * (k + 1)) / pieces,
+      before[1] + ((point[1] - before[1]) * (k + 1)) / pieces,
     ]);
   });
-const long = (p) => {
-  const d = [0];
-  for (let i = 1; i < p.length; i++) {
-    d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+
+/** How far along the line each of its points is. */
+function distancesAlong(line) {
+  const distances = [0];
+  for (let i = 1; i < line.length; i++) {
+    distances.push(distances[i - 1] + distanceBetween(line[i - 1], line[i]));
   }
 
-  return d;
-};
+  return distances;
+}
 
-// The part of a line between two distances along it.
-function part(p, from, to) {
-  const d = long(p);
-  const at = (s) => {
+const lengthOf = (line) => distancesAlong(line).at(-1);
+
+/** The part of a line between two distances along it. */
+function partOf(line, from, to) {
+  const distances = distancesAlong(line);
+  const pointAt = (distance) => {
     let i = 1;
-    while (i < p.length - 1 && d[i] < s) {
+    while (i < line.length - 1 && distances[i] < distance) {
       i++;
     }
 
-    const k = (s - d[i - 1]) / (d[i] - d[i - 1]);
-    return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k];
+    const [x1, z1] = line[i - 1];
+    const [x2, z2] = line[i];
+    const share = (distance - distances[i - 1]) / (distances[i] - distances[i - 1]);
+    return [x1 + (x2 - x1) * share, z1 + (z2 - z1) * share];
   };
 
-  return [at(from), ...p.filter((_, i) => d[i] > from + 0.05 && d[i] < to - 0.05), at(to)];
+  const isBetween = (_, i) => distances[i] > from + 0.05 && distances[i] < to - 0.05;
+  return [pointAt(from), ...line.filter(isBetween), pointAt(to)];
 }
 
-// How far along a line the nearest place to a point is.
-function nearest(p, [x, z]) {
-  const d = long(p);
-  let best = 1e9;
-  let s = 0;
-  for (let i = 1; i < p.length; i++) {
-    const [a, b] = p[i - 1];
-    const [c, e] = p[i];
-    const l = d[i] - d[i - 1];
-    const t = clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l / l, 0, 1);
-    const q = Math.hypot(a + (c - a) * t - x, b + (e - b) * t - z);
-    if (q < best) {
-      best = q;
-      s = d[i - 1] + t * l;
+/** How far along the line its nearest place to this point is. */
+function howFarAlong(line, [x, z]) {
+  const distances = distancesAlong(line);
+  let nearest = 1e9;
+  let along = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [x1, z1] = line[i - 1];
+    const [x2, z2] = line[i];
+    const length = distances[i] - distances[i - 1];
+    const share = clamp(((x - x1) * (x2 - x1) + (z - z1) * (z2 - z1)) / length / length, 0, 1);
+    const distance = Math.hypot(x1 + (x2 - x1) * share - x, z1 + (z2 - z1) * share - z);
+    if (distance < nearest) {
+      nearest = distance;
+      along = distances[i - 1] + share * length;
     }
   }
 
-  return s;
+  return along;
 }
 
-// Joins pieces of road with soft turns. Each piece is cut back a little at both ends and a curve
-// is laid between them.
-function join(list, closed) {
-  const out = [];
-  const n = list.length;
-  for (let i = 0; i < n; i++) {
-    const p = list[i];
-    out.push(...p);
-    if (i === n - 1 && !closed) {
-      break;
-    }
-
-    const q = list[(i + 1) % n];
-    const a = p.at(-1);
-    const b = q[0];
-    const u = p.at(-2);
-    const v = q[1];
-    const far = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const l = Math.hypot(a[0] - u[0], a[1] - u[1]) || 1;
-    const m = Math.hypot(v[0] - b[0], v[1] - b[1]) || 1;
-    const turn = Math.acos(
-      clamp(((a[0] - u[0]) * (v[0] - b[0]) + (a[1] - u[1]) * (v[1] - b[1])) / l / m, -1, 1),
-    );
-    const h = far * (turn > 0.1 ? ((Math.tan(turn / 4) / Math.sin(turn / 2)) * 2) / 3 : 1 / 3);
-    // what makes it part of a circle
-    const c = [a[0] + ((a[0] - u[0]) / l) * h, a[1] + ((a[1] - u[1]) / l) * h];
-    const e = [b[0] - ((v[0] - b[0]) / m) * h, b[1] - ((v[1] - b[1]) / m) * h];
-    const k = Math.max(2, Math.ceil(far / 1.1));
-    for (let j = 1; j < k; j++) {
-      const t = j / k;
-      const w = 1 - t;
-      out.push(
-        [0, 1].map(
-          (o) => w * w * w * a[o] + 3 * w * w * t * c[o] + 3 * w * t * t * e[o] + t * t * t * b[o],
-        ),
-      );
-    }
-  }
-
-  if (closed) {
-    out.push(out[0]);
-  }
-
-  return out;
+// The points of a soft turn from the end of one line to the start of the next, without its ends.
+function turnBetween(line, next) {
+  const from = line.at(-1);
+  const to = next[0];
+  const before = line.at(-2);
+  const after = next[1];
+  const lengthBefore = distanceBetween(before, from) || 1;
+  const lengthAfter = distanceBetween(to, after) || 1;
+  const gap = distanceBetween(from, to);
+  const angle = Math.acos(
+    clamp(
+      ((from[0] - before[0]) * (after[0] - to[0]) + (from[1] - before[1]) * (after[1] - to[1])) /
+        lengthBefore /
+        lengthAfter,
+      -1,
+      1,
+    ),
+  );
+  // this makes the turn part of a circle
+  const pull = gap * (angle > 0.1 ? ((Math.tan(angle / 4) / Math.sin(angle / 2)) * 2) / 3 : 1 / 3);
+  const leave = [
+    from[0] + ((from[0] - before[0]) / lengthBefore) * pull,
+    from[1] + ((from[1] - before[1]) / lengthBefore) * pull,
+  ];
+  const arrive = [
+    to[0] - ((after[0] - to[0]) / lengthAfter) * pull,
+    to[1] - ((after[1] - to[1]) / lengthAfter) * pull,
+  ];
+  const pieces = Math.max(2, Math.ceil(gap / 1.1));
+  return Array.from({ length: pieces - 1 }, (_, i) => {
+    const t = (i + 1) / pieces;
+    const rest = 1 - t;
+    // a Bezier curve
+    const coordinate = (axis) =>
+      rest * rest * rest * from[axis] +
+      3 * rest * rest * t * leave[axis] +
+      3 * rest * t * t * arrive[axis] +
+      t * t * t * to[axis];
+    return [coordinate(0), coordinate(1)];
+  });
 }
 
-export { curve, beside, fine, within, ease, long, part, nearest, join };
+/**
+ * Joins pieces of road with soft turns. There must be a little room between the end of a piece and
+ * the start of the next one: the turn is laid there. A closed line ends where it starts.
+ */
+function joinLines(lines, isClosed) {
+  const joined = [];
+  lines.forEach((line, i) => {
+    joined.push(...line);
+    if (i < lines.length - 1 || isClosed) {
+      joined.push(...turnBetween(line, lines[(i + 1) % lines.length]));
+    }
+  });
+  if (isClosed) {
+    joined.push(joined[0]);
+  }
+
+  return joined;
+}
+
+export {
+  beside,
+  distancesAlong,
+  howFarAlong,
+  isInside,
+  joinLines,
+  lengthOf,
+  partOf,
+  softCurve,
+  withPointEvery,
+};

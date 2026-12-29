@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import clip from 'polygon-clipping';
-import { beside, fine, within } from '../js/town/curves.js';
+import { beside, isInside, withPointEvery } from '../js/town/curves.js';
 import * as Plan from '../js/town/street-plan.js';
 
 const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -265,12 +265,12 @@ for (const t of Plan.trades) {
 // Sidewalks: along the wall, wherever no other way or square opens.
 const walks = [];
 const inside = (shapes, q) =>
-  shapes.some((m) => (Array.isArray(m[0][0][0]) ? m : [m]).some((p) => within(p[0], ...q)));
+  shapes.some((m) => (Array.isArray(m[0][0][0]) ? m : [m]).some((p) => isInside(p[0], ...q)));
 for (const k in Plan.ways) {
   for (const side of Plan.ways[k].walk || '') {
     const dir = side === 'r' ? 1 : -1;
     const wide = 1.4;
-    const line = fine(beside(Plan.path[k], dir * (Plan.ways[k].wide / 2 - wide)), 1);
+    const line = withPointEvery(beside(Plan.path[k], dir * (Plan.ways[k].wide / 2 - wide)), 1);
     const others = [
       ...Object.entries(strips)
         .filter(([n]) => n !== k)
@@ -326,7 +326,7 @@ const edge = (r, s) => {
   const l = near(a, b) || 1;
   const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   let n = [u[1], -u[0]];
-  if (within(r.p, (a[0] + b[0]) / 2 + n[0] * 0.02, (a[1] + b[1]) / 2 + n[1] * 0.02)) {
+  if (isInside(r.p, (a[0] + b[0]) / 2 + n[0] * 0.02, (a[1] + b[1]) / 2 + n[1] * 0.02)) {
     n = [-n[0], -n[1]];
   }
 
@@ -631,7 +631,7 @@ for (const w of walks) {
     const l = near(q, k);
     const at = (t) => [q[0] + ((q[0] - k[0]) / l) * t, q[1] + ((q[1] - k[1]) / l) * t];
     for (let t = 0; t < 1; t += 0.1) {
-      if (blocks.some((b) => within(b, ...at(t)))) {
+      if (blocks.some((b) => isInside(b, ...at(t)))) {
         return at(t);
       }
     }

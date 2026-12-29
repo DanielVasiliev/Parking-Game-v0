@@ -7,6 +7,7 @@ import * as Crash from '../js/driving/crash.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
 
 const dt = 1 / 300;
@@ -79,7 +80,7 @@ const moved = (a, k) =>
     const car = new Vehicle(spec, city, sc.start.x, sc.start.z, sc.start.heading);
     const pilot = new Pilot(sc);
     const run = { hits: [], time: 0, wait: 0, go: false, green: 5 };
-    const traffic = new Traffic(city, CARS, city.random(seed));
+    const traffic = new Traffic(city, CARS, dice(seed));
     const k = (car.cargo = Cargo.make(spec));
     const a = spots(k);
     let done = false;

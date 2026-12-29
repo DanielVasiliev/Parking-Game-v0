@@ -2,8 +2,9 @@
 // above the roofs is made: walls, windows from the second floor up, balconies, roofs. Which streets
 // have them is "backs" in js/town/town.js.
 
+import { dice } from '../numbers.js';
 import * as Surface from '../picture/surfaces.js';
-import * as Layout from '../town/curves.js';
+import { lengthOf, partOf } from '../town/curves.js';
 import * as Facade from './facade.js';
 
 const T = THREE;
@@ -25,9 +26,8 @@ const FLOOR = 3.05; // height of the ground floor and of the others
 // Where they stand: along every line, on its outer side, with a gap here and there. A second row,
 // further back, shows in the gaps.
 function lots(def, city) {
-  const { long, part } = Layout;
   const out = [];
-  const rnd = city.random(8111);
+  const rnd = dice(8111);
   const corners = (l, m = 0) =>
     [
       [-1, 0],
@@ -58,10 +58,10 @@ function lots(def, city) {
     }); // the station's track and tunnel, and the yards of the big houses
   for (const far of [0, 1]) {
     for (const { line, wide, side, from, to } of def.backs || []) {
-      const L = long(line).at(-1);
+      const L = lengthOf(line);
       for (let s = from * L + rnd() * 4; s < to * L - 3;) {
         const w = 9 + rnd() * 7;
-        const [[x, z], [X, Z]] = part(
+        const [[x, z], [X, Z]] = partOf(
           line,
           Math.min(L - 0.6, s + w / 2),
           Math.min(L - 0.1, s + w / 2 + 0.5),
@@ -115,10 +115,10 @@ function build(k, mats) {
     }
 
     const { wall, roof, trim, pane } = cells.get(id);
-    const rnd = city.random(9001 + index * 173);
+    const rnd = dice(9001 + index * 173);
     rnd();
     rnd();
-    const night = city.random(1207 + index * 91);
+    const night = dice(1207 + index * 91);
     night();
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     const col = (h, what, v = 0.08) => {

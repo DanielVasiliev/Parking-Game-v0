@@ -3,9 +3,11 @@
 // plants. Positions on a front are (s, v, o): metres along the wall, up from the foot of the house,
 // and out towards the street.
 
+import { waves } from '../town/unevenness.js';
+import { dice } from '../numbers.js';
 import * as Surface from '../picture/surfaces.js';
 import * as Fronts from '../town/house-fronts.js';
-import * as Court from '../town/courtyards.js';
+import { HALF_PASSAGE, PASSAGE_HEIGHT } from '../town/courtyards.js';
 import * as CourtView from './courtyards.js';
 import * as Roofs from './roofs.js';
 import * as Shops from './shops.js';
@@ -172,17 +174,17 @@ function builder(k) {
   const chances = (e, s0) => {
     const seed = Fronts.seed(e, s0);
     const start = (s) => {
-      const r = city.random(s);
+      const r = dice(s);
       r();
       r();
       r();
       return r;
     };
 
-    let dice = start(seed);
-    const rnd = () => dice();
+    let throwDie = start(seed);
+    const rnd = () => throwDie();
     const turn = (n) => {
-      dice = start(((seed * 31 + n * 7919) % 2147483000) + 1);
+      throwDie = start(((seed * 31 + n * 7919) % 2147483000) + 1);
     };
 
     const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -250,7 +252,7 @@ function builder(k) {
     }
 
     const { y0, base, site, K, tall, floors, hu, hv, shade, H } = me;
-    const look = city.random(me.seed + 3);
+    const look = dice(me.seed + 3);
     const tone = (c, m) => {
       const d = c.clone().multiplyScalar(m);
       d.what = c.what;
@@ -492,7 +494,7 @@ function builder(k) {
           Math.max(
             ...[-1, 0, 1].flatMap((i) =>
               [0.2, -0.4, -1.2, -2].map((q) => {
-                const [x, z] = gp(o.s + i * Court.HALF);
+                const [x, z] = gp(o.s + i * HALF_PASSAGE);
                 return city.smooth(x + e.n[0] * q, z + e.n[1] * q);
               }),
             ),
@@ -501,10 +503,10 @@ function builder(k) {
           0.02;
         yards.push([o, g]);
         holes.push({
-          a: o.s - Court.HALF,
-          b: o.s + Court.HALF,
+          a: o.s - HALF_PASSAGE,
+          b: o.s + HALF_PASSAGE,
           v0: g - 0.35,
-          v1: g + Court.HIGH,
+          v1: g + PASSAGE_HEIGHT,
         });
       } else {
         const y = Math.max(gy(o.a), gy(o.b)) + 0.05;
@@ -1300,7 +1302,7 @@ function builder(k) {
         for (let x = s0 + w * from; x < s0 + w * to; x += 0.3) {
           const e2 = Math.min(x + 0.3, s0 + w * to);
           const y = base + f * tall;
-          const p = (city.noise(x * 0.8, f * 7 + 3) - 0.5) * 0.9;
+          const p = (waves(x * 0.8, f * 7 + 3) - 0.5) * 0.9;
           let b = y - 0.55 + p * 0.8;
           let t = y + 0.66;
           if (holes.some((h) => x < h.b + 0.06 && e2 > h.a - 0.06 && h.v0 < t && h.v1 > b)) {
@@ -1892,12 +1894,12 @@ function builder(k) {
         return q < 0
           ? 0
           : (0.14 + Math.min(1, q * q * 1.6) * (0.55 + w * 0.27)) *
-              (0.35 + 1.15 * city.noise(v * 0.9, seed)) *
+              (0.35 + 1.15 * waves(v * 0.9, seed)) *
               (q > 0.8 ? Math.sqrt(Math.max(0, 1 - (q - 0.8) * 4.2)) : 1);
       };
 
       const lean = (v) =>
-        x + side * Math.max(0, v - foot - 1) * 0.13 + (city.noise(v * 0.5 + seed, 3) - 0.5) * 0.5;
+        x + side * Math.max(0, v - foot - 1) * 0.13 + (waves(v * 0.5 + seed, 3) - 0.5) * 0.5;
       const clear = (s, v, m) =>
         holes.every((h) => {
           const k = low.includes(h) ? -0.22 : m;

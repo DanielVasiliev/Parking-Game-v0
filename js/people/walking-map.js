@@ -140,7 +140,7 @@ class WalkingMap {
         const z = north + (j + 0.5) * CELL;
         if (city.walkAt(x, z)) {
           this.cost[cell] = COST.sidewalk;
-        } else if (city.zone(x, z) === 'asphalt') {
+        } else if (city.materialAt(x, z) === 'asphalt') {
           this.cost[cell] = COST.asphalt;
           this.road[cell] = 1;
         } else {

@@ -1,51 +1,51 @@
 // Courtyards: where they are, and how large. A carriage passage leads through a house into a yard
-// behind it that is open to the sky. scenery/courtyards.js builds them.
-const HALF = 1.3;
-const SPRING = 2.25;
-const RISE = 0.8;
-const DEEP = 5;
-const WIDE = 4;
-// the opening, how long the passage is, and the yard: half its width and where it ends
-const BACK = 13;
+// behind it that is open to the sky. scenery/courtyards.js builds them. All in metres.
 
-// Is this place in one of the yards? (For the light, which has to know where the sky is open.)
-function open(city, x, z) {
-  return (city.courts || []).some((c) => {
-    const a = x - c.x;
-    const b = z - c.z;
-    const s = Math.abs(a * c.u[0] + b * c.u[1]);
-    const o = -(a * c.n[0] + b * c.n[1]);
-    return s < WIDE - 0.2 && o > DEEP + 0.2 && o < BACK - 0.2;
+import { nearestWall } from './walls.js';
+
+const HALF_PASSAGE = 1.3; // half the width of the passage
+const ARCH_START = 2.25; // how high the straight sides of its opening are
+const ARCH_RISE = 0.8;
+const PASSAGE_HEIGHT = ARCH_START + ARCH_RISE;
+const PASSAGE_LENGTH = 5;
+const HALF_YARD = 4; // half the width of the yard
+const YARD_END = 13; // from the street
+
+/** Is this place in one of the yards? (The light has to know where the sky is open.) */
+function isInCourtyard(city, x, z) {
+  return (city.courts || []).some((court) => {
+    const dx = x - court.x;
+    const dz = z - court.z;
+    const sideways = Math.abs(dx * court.u[0] + dz * court.u[1]);
+    const inwards = -(dx * court.n[0] + dz * court.n[1]);
+    return sideways < HALF_YARD - 0.2 && inwards > PASSAGE_LENGTH + 0.2 && inwards < YARD_END - 0.2;
   });
 }
 
-// The wall each yard lies behind: courts are written down roughly, and moved to the nearest
-// front.
-function find(def, walls) {
-  return (def.courts || []).map((q) => {
-    let best = null;
-    for (const e of walls) {
-      const x = q.x - e.a[0];
-      const z = q.z - e.a[1];
-      const s = Math.min(e.len - 2, Math.max(2, x * e.u[0] + z * e.u[1]));
-      const d = Math.hypot(x - e.u[0] * s, z - e.u[1] * s);
-      if (e.len > 4.4 && (!best || d < best.d)) {
-        best = { d, e, s };
-      }
-    }
-
-    const { e, s } = best;
+/** They are written down roughly in the town, and moved to the nearest front here. */
+function findCourtyards(town, walls) {
+  return (town.courts || []).map((court) => {
+    const { wall, along } = nearestWall(walls, court, 4.4, 2);
     return {
-      ...q,
-      x: e.a[0] + e.u[0] * s,
-      z: e.a[1] + e.u[1] * s,
-      u: e.u,
-      n: e.n,
-      w: HALF * 2 + 0.7,
+      ...court,
+      x: wall.a[0] + wall.u[0] * along,
+      z: wall.a[1] + wall.u[1] * along,
+      u: wall.u,
+      n: wall.n,
+      w: HALF_PASSAGE * 2 + 0.7,
       kind: 'court',
     };
   });
 }
 
-export const HIGH = SPRING + RISE;
-export { find, open, HALF, SPRING, RISE, DEEP, BACK, WIDE };
+export {
+  ARCH_RISE,
+  ARCH_START,
+  HALF_PASSAGE,
+  HALF_YARD,
+  PASSAGE_HEIGHT,
+  PASSAGE_LENGTH,
+  YARD_END,
+  findCourtyards,
+  isInCourtyard,
+};
