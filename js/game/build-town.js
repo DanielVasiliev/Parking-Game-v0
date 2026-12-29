@@ -38,6 +38,7 @@ import { chooseScenario, game } from './state.js';
 const LONGEST_STEP = 28; // milliseconds of building before the loading bar is drawn again
 const LONGEST_SHADER_WAIT = 6000; // milliseconds
 const MATCH_LANES = [129.8, 128]; // x of the two cars at the light in an online match
+const BEAM_GAP = 0.04; // metres between a headlight and where its beam starts
 
 const $ = (id) => document.getElementById(id);
 const environmentMaker = new THREE.PMREMGenerator(renderer);
@@ -275,20 +276,21 @@ function addRival() {
   scene.add(game.rival.root, game.rival.model.damage.flying);
 }
 
+/** They shine from just in front of the glass: further back they would light up the inside of the car. */
 function addHeadlights(model, spec) {
-  const add = (side, brightness, angle, height, front) => {
+  const add = (side, brightness, angle, height) => {
     const light = new THREE.SpotLight('#ffe2a8', brightness, 38, angle, 0.7, 1.5);
-    light.position.set(side * spec.width * 0.32, height, front);
+    light.position.set(side * spec.width * 0.32, height, model.lamps.front - BEAM_GAP);
     light.target.position.set(side * 0.9, -0.5, -14);
     model.body.add(light, light.target);
     model.lamps.addBeam(side, light);
   };
 
   if (spec.threeWheels) {
-    add(0, 95, 0.58, 0.775, -1.75); // one lamp in the middle
+    add(0, 95, 0.58, 0.775); // one lamp in the middle
   } else {
-    add(-1, 60, 0.5, 0.62, -1.1);
-    add(1, 60, 0.5, 0.62, -1.1);
+    add(-1, 60, 0.5, 0.62);
+    add(1, 60, 0.5, 0.62);
   }
 }
 

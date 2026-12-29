@@ -142,7 +142,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **7.5 Dashboard.** In the small car, a painted steel panel with a working speedometer, knobs and a glovebox.
 - **7.6 Turning steering wheel.** The wheel inside the small car follows the player's steering.
 - **7.7 Wipers.** Sweep in rain and, more slowly, in snow.
-- **7.8 Headlights.** Lit at night, in fog and in rain. At night they light up the road.
+- **7.8 Headlights.** Lit at night, in fog and in rain. At night they light up the road, and nothing inside the car. **Test:** `page`
 - **7.9 Tail and brake lights.** Brighter while braking.
 - **7.10 Turn signals.** Blink by themselves before and during a turn into another street, or when the wheel is turned far. A bend does not count. **Test:** `signals`
 - **7.11 Dashboard signal light.** A green light blinks along, with a click. **Test:** `signals`
