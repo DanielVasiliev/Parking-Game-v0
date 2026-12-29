@@ -12,7 +12,7 @@ if [ "$1" = check ]; then
   [ -n "$(notes "$n")" ] || { echo "CHANGELOG.md has no notes for version $n" >&2; exit 1; }
   echo "Version $n: $(title "$n")"; exit 0
 fi
-count=$(git rev-list --count HEAD); made=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+count=$(git rev-list --count HEAD); made=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
 for n in $(awk '/^## [0-9]/{ print $2 }' CHANGELOG.md | sort -n); do
   [ "$n" -le "$count" ] || continue; echo "$made" | grep -qx "v$n" && continue
   latest=false; [ "$n" = "$count" ] && latest=true

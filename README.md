@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Release notes past 100 versions
 - Winery by the market
 - Garage in the upper town
 - Police, fire station, medical center
 - Butcher in the alley
-- Model and tokens in the README
 
 <!-- /latest -->
 
