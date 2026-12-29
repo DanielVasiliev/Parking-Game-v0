@@ -159,7 +159,7 @@ const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
     way.every((left, i) => !i || left <= way[i - 1] + 0.01) && way[0] > 2 && way[4] < 0.6 && isFlat,
     `without the horn, car 10, 7, 5, 3 and 1 m off: ${way.map((left) => left.toFixed(1)).join(', ')} m to the wall, then flat against it`,
   );
-  check(!seen.kinds.size, 'and no fright, because there is room');
+  check(!seen.kinds.size && !seen.traffic.scared.size, 'and no fright, because there is room');
 }
 
 {
@@ -186,11 +186,13 @@ const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
   let fell = 0;
   let touched = 0;
   let wrong = 0;
+  let uncounted = 0;
   const TIMES = 60;
   for (let seed = 1; seed <= TIMES; seed++) {
     const seen = meet({ side: 3.3, face: -1.6, speed: 5, lane: 2.24, from: 7, seconds: 1.4, seed });
     seen.kinds.forEach((kind) => (kinds[kind] = (kinds[kind] ?? 0) + 1));
     fell += seen.fell ? 1 : 0;
+    uncounted += seen.traffic.scared.size === 1 ? 0 : 1;
     touched += seen.person.struck ? 1 : 0;
     wrong += seen.inWall || seen.isBroken || !(seen.kinds.size || seen.fell) ? 1 : 0;
   }
@@ -199,6 +201,7 @@ const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
     kinds.curl > 5 && kinds.grab > 5 && kinds.heart > 5 && !wrong,
     `about to be hit: ${JSON.stringify(kinds)}`,
   );
+  check(!uncounted, 'each of them counts as scared, once');
   check(fell > 1 && fell < 14, `${fell} of ${TIMES} fell over, ${touched} were hit`);
 }
 

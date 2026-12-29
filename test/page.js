@@ -143,6 +143,11 @@ async function testParking(page) {
   const total = Number.parseInt(await page.textContent('#total'), 10);
   check(total >= 40 && total <= 100, `the result card shows a score (${total})`);
   check((await page.locator('#card .row').count()) === 4, 'and four bars');
+  const stat = (id) => page.textContent(`[data-stat="${id}"] dd`);
+  const metres = Number.parseInt(await stat('distance'), 10);
+  check(metres > 0 && metres < 100, `the numbers below them: ${metres} m driven`);
+  check(Number.parseInt(await stat('fps'), 10) > 0, `${await stat('fps')} FPS on average`);
+  check((await stat('city')) === '0 lire', 'and nothing broken in the city');
   const bests = await page.evaluate(
     () => Object.keys(JSON.parse(localStorage.getItem('parking-sim')).bests).length,
   );

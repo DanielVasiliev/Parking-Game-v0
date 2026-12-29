@@ -50,7 +50,7 @@ class Vehicle {
     this.rpm = spec.engine.idle;
 
     this.time = 0;
-    this.hits = []; // everything it ran into: { speed, x, z, normal, kind }
+    this.hits = []; // everything it ran into: { speed, x, z, normal, kind, obstacle }
     this.settle();
   }
 
@@ -499,7 +499,7 @@ class Vehicle {
     this.bounce(body, alongX, alongZ, scrape, arms);
     if (apart < -0.15) {
       const { normal, x, z } = contact;
-      this.hits.push({ speed: -apart, x, z, normal, kind });
+      this.hits.push({ speed: -apart, x, z, normal, kind, obstacle });
     }
   }
 
@@ -513,7 +513,8 @@ class Vehicle {
     // what the car loses, the thing gets, at the place where they met
     const push = [normal[0] * lost * carMass, normal[1] * lost * carMass];
     obstacle.gone = { vx, vz, t: 0, x, z, push };
-    this.hits.push({ speed: firm ? speed : Math.min(speed, 2) * 0.6, x, z, normal, kind });
+    const felt = firm ? speed : Math.min(speed, 2) * 0.6;
+    this.hits.push({ speed: felt, x, z, normal, kind, obstacle });
   }
 
   /** Changes how the car and what it hit move against each other by "change", along an axis. */

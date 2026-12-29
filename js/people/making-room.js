@@ -333,6 +333,10 @@ function feel(traffic, person, dt, player) {
   if (isAfraid && !wary.kind) {
     wary.kind = chooseFright(traffic, person);
     holdStill(person);
+    if (player !== traffic.rival) {
+      traffic.scared.add(person);
+    }
+
     if (chance(traffic, person) < 0.8) {
       const mood = wary.kind === 'faint' || wary.kind === 'heart' ? 'shock' : 'warn';
       traffic.yell(person, person.look, mood, 0.1);

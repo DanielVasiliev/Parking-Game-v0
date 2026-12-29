@@ -59,6 +59,7 @@ for (const name of [
   'result',
   'rival',
   'run',
+  'stats',
   'town',
   'traffic',
 ]) {
@@ -89,6 +90,9 @@ function frame(now) {
   updateReplay(dt);
   easeOffIfSlow(seconds);
   countFrame(now);
+  if (game.mode === 'drive') {
+    game.stats.countFrame(seconds);
+  }
 }
 
 function tick(dt) {

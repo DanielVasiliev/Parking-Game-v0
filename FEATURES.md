@@ -1,12 +1,12 @@
 # Features
 
-Everything the game does today that can be tested: 299 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 300 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (152 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (153 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
-1. [Runs and scoring](#1-runs-and-scoring) (16)
+1. [Runs and scoring](#1-runs-and-scoring) (17)
 2. [Routes and guidance](#2-routes-and-guidance) (7)
 3. [Map](#3-map) (10)
 4. [Controls and display](#4-controls-and-display) (18)
@@ -48,6 +48,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **1.14 Result card.** Total, four bars, a sentence for each mistake, the time, and the buttons "Again" and "Change setup". **Test:** `page`
 - **1.15 Personal bests.** The best run for each car, time of day and weather, kept in the browser. The start screen also shows the best of all and its conditions. **Test:** `bests`, `page`
 - **1.16 Bests reset by route.** When a route changes, old bests are no longer compared with new ones. **Test:** `bests`
+- **1.17 Stats after a drive.** Under the score: distance, top speed, average FPS, pedestrians scared and hit, car damage in percent, and city damage in lire with a list of what broke. They don't change the score. **Test:** `stats`, `page`
 
 ## 2. Routes and guidance
 

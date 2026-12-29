@@ -56,6 +56,7 @@ function step(testDriver) {
   recording?.after(car);
   playback?.after(car);
   game.damage.step(STEP, car);
+  game.stats.step(STEP, car);
   if (game.rival) {
     stepRival(STEP);
   }
@@ -210,6 +211,7 @@ function countHits(first, speedBefore) {
       continue;
     }
 
+    game.stats.bill.addHit(hit);
     traffic.gasp(car.position[0], car.position[2], hit.speed);
     vibrate(40);
     const last = run.hits.at(-1);

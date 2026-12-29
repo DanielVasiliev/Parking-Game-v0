@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 161 · Stats after each drive
+
+- The result card now shows what happened on the drive: distance, top speed, average FPS, pedestrians scared, pedestrians hit, car damage and city damage.
+- City damage is in lire of the 1960s, with a list of what broke. Things that fall over because of something you hit count too.
+- The stats give and cost no points. The top 10, your best runs and all replays stay.
+
 ## 160 · Second evolution video
 
 - `docs/evolution-2.mp4` is a new film of 55 seconds. The camera circles the car while it grows from a flat drawing seen from above to the car of today, dents included.
