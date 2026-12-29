@@ -9,10 +9,10 @@ Latest updates:
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
 - People open and shut doors
+- Red coffee bags
 - Two coffee shops
 - Same town in a match
 - Online match
-- Guide to the code
 
 <!-- /latest -->
 
