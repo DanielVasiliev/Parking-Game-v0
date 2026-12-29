@@ -13,6 +13,7 @@ import {
   selectGear,
   selectPark,
 } from './controls.js';
+import { stopWatching, switchPace } from './replay.js';
 import { endRun, showMenu } from './screens.js';
 import { saveSettings, settings } from './settings.js';
 import { game } from './state.js';
@@ -59,6 +60,7 @@ function park() {
 /** The driver waves an arm or shakes a hand at someone. */
 function makeGesture() {
   if (game.mode === 'drive') {
+    game.recording.note('gesture');
     game.gestures.show(game.car, game.traffic);
   }
 }
@@ -77,6 +79,7 @@ $('gears').addEventListener('click', (event) => {
   }
 });
 $('cam').addEventListener('click', nextView);
+$('pace').addEventListener('click', switchPace);
 $('hand').addEventListener('click', makeGesture);
 $('mute').addEventListener('click', () => {
   settings.mute = !settings.mute;
@@ -84,6 +87,11 @@ $('mute').addEventListener('click', () => {
   applyMute();
 });
 $('menu').addEventListener('click', () => {
+  if (game.mode === 'replay') {
+    stopWatching();
+    return;
+  }
+
   if (game.run.launched) {
     rebuild();
   }
@@ -93,6 +101,7 @@ $('menu').addEventListener('click', () => {
 applyMute();
 
 // ---------- keys
+const REPLAY_KEYS = { c: nextView, Escape: stopWatching };
 const KEYS = {
   c: nextView,
   g: makeGesture,
@@ -103,6 +112,11 @@ const KEYS = {
 };
 
 addEventListener('keydown', (event) => {
+  if (game.mode === 'replay' && !event.repeat && Object.hasOwn(REPLAY_KEYS, event.key)) {
+    REPLAY_KEYS[event.key]();
+    return;
+  }
+
   if (game.mode !== 'drive' || event.ctrlKey || event.metaKey) {
     return;
   }

@@ -8,36 +8,40 @@ import { isHornPressed, keepHonking, useControls } from './controls.js';
 import { toast } from './dashboard.js';
 import { camera } from './graphics.js';
 import { endRun } from './screens.js';
-import { settings } from './settings.js';
 import { drawSkidMarks } from './skid-marks.js';
 import { game } from './state.js';
 
 const STEP = 1 / 300; // seconds
 const SAME_HIT = 0.7; // seconds: hits closer together than this count as one
+const SLOW_MOTION_HIT = 1.5; // metres per second: harder hits are shown slowly in the replay
 const ROUGH = 4.5; // metres per second squared
 
 let timeToDrive = 0; // seconds that have passed but not been driven yet
 let lastCrunch = 0; // when loose things and the cargo were last heard
 let lastRattle = 0;
 
+const isMoving = () => game.mode === 'drive' || game.mode === 'replay';
+
 /** "testDriver" takes the place of the controls: it gets the car, the step and the run. */
 function drive(dt, testDriver) {
   timeToDrive += dt;
-  while (timeToDrive >= STEP && game.mode === 'drive') {
+  while (timeToDrive >= STEP && isMoving()) {
     step(testDriver);
     timeToDrive -= STEP;
   }
 
   bumpWheels();
   drawSkidMarks();
-  if (game.mode === 'drive') {
+  if (isMoving()) {
     updateSounds(dt);
   }
 }
 
 function step(testDriver) {
-  const { car, gestures, run, traffic } = game;
-  if (testDriver) {
+  const { car, gestures, playback, recording, run, traffic } = game;
+  if (playback) {
+    playback.before(car);
+  } else if (testDriver) {
     testDriver(car, STEP, run);
   } else {
     useControls(STEP);
@@ -45,7 +49,10 @@ function step(testDriver) {
 
   const oldHits = car.hits.length;
   const oldSpeed = Math.abs(car.speed);
+  recording?.before(car);
   car.step(STEP);
+  recording?.after(car);
+  playback?.after(car);
   traffic.step(STEP, car, run);
   run.scared = traffic.scared;
   run.struck = traffic.struck;
@@ -59,14 +66,14 @@ function step(testDriver) {
   rattleCargo();
   crunchLooseThings();
   countHits(oldHits, oldSpeed);
-  if (run.go) {
+  if (run.go && !playback?.isOver) {
     run.time += STEP;
   }
 
   countRoughDriving();
   waitForGreen();
   countSidewalk();
-  if (run.time > game.scenario.limit) {
+  if (run.time > game.scenario.limit && !playback) {
     endRun();
   }
 }
@@ -90,7 +97,10 @@ function waitForGreen() {
   if (run.wait > run.green) {
     run.go = true;
     town.signal('green');
-    toast('Green. Off you go');
+    if (game.mode === 'drive') {
+      toast('Green. Off you go');
+    }
+
     return;
   }
 
@@ -126,12 +136,17 @@ function playEvent(event) {
       break;
     case 'struck':
       Sound.knock(event.speed * 0.6);
+      game.recording?.note('hit');
       vibrate(60);
       break;
   }
 }
 
 function vibrate(milliseconds) {
+  if (game.mode === 'replay') {
+    return;
+  }
+
   try {
     navigator.vibrate?.(milliseconds);
   } catch {
@@ -191,6 +206,9 @@ function countHits(first, speedBefore) {
       last.t = clock;
     } else {
       run.hits.push({ ...hit, t: clock });
+      if (hit.speed > SLOW_MOTION_HIT) {
+        game.recording?.note('hit');
+      }
     }
   }
 }
@@ -237,10 +255,10 @@ function bumpWheels() {
 
 function updateSounds(dt) {
   const { car, churchBells, city, town, traffic } = game;
-  const { weather } = settings.pick;
+  const { weather } = game.pick;
   const atTheWheel = game.view === AT_THE_WHEEL;
   const isShut = weather === 'rain' || weather === 'snow'; // the driver's window
-  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open', settings.pick);
+  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open', game.pick);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.rail?.heard());
   Sound.bells(churchBells.step(dt, car.position[0], car.position[2]));

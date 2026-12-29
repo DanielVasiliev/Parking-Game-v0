@@ -11,6 +11,7 @@ import { setView } from './camera.js';
 import { draw } from './draw.js';
 import { drive } from './drive.js';
 import { camera, easeOffIfSlow, renderer, scene } from './graphics.js';
+import { pace, updateReplay } from './replay.js';
 import { endRun, showMenu, startRun } from './screens.js';
 import { settings } from './settings.js';
 import { game, scenarioOf } from './state.js';
@@ -30,6 +31,8 @@ const testAccess = {
   draw,
   end: endRun,
   menu: showMenu,
+  pace,
+  updateReplay,
   change: rebuild,
   setCam: setView,
   save: settings,
@@ -43,7 +46,7 @@ const testAccess = {
     return game.loading;
   },
 };
-for (const name of ['car', 'mode', 'result', 'run', 'traffic']) {
+for (const name of ['car', 'mode', 'playback', 'recording', 'result', 'run', 'traffic']) {
   Object.defineProperty(testAccess, name, { enumerable: true, get: () => game[name] });
 }
 
@@ -61,14 +64,16 @@ function frame(now) {
   }
 
   const dt = Math.min(LONGEST_FRAME, seconds);
-  tick(dt);
-  draw(dt);
+  const slowed = dt * pace();
+  tick(slowed);
+  draw(slowed);
+  updateReplay(dt);
   easeOffIfSlow(seconds);
 }
 
 function tick(dt) {
   game.clock += dt;
-  if (game.mode === 'drive') {
+  if (game.mode === 'drive' || game.mode === 'replay') {
     drive(dt, window.game.hook);
   }
 }

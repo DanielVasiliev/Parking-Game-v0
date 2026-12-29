@@ -1,13 +1,14 @@
 // Where the camera is: beside the car on the start screen, then behind it, at the wheel or above.
 
 import { clamp } from '../numbers.js';
-import { camera } from './graphics.js';
+import { camera, fitToWindow } from './graphics.js';
 import * as Score from './score.js';
 import { game } from './state.js';
 
 const BEHIND = 0;
 const AT_THE_WHEEL = 1;
 const ABOVE = 2;
+const FILM = 3; // only in a replay, see film-cameras.js
 
 const carPlace = new THREE.Vector3();
 const target = new THREE.Vector3();
@@ -31,12 +32,17 @@ function setView(view) {
   applyView();
 }
 
-const nextView = () => setView((game.view + 1) % 3);
+const nextView = () => {
+  fitToWindow(); // the film cameras zoom
+  setView((game.view + 1) % (game.mode === 'replay' ? 4 : 3));
+};
 
 function moveCamera(dt) {
   carPlace.set(...game.car.position);
   if (game.mode === 'menu') {
     lookAtParkedCar();
+  } else if (game.view === FILM) {
+    game.filmCameras?.update(dt, game.playback.seconds, game.car);
   } else if (game.view === AT_THE_WHEEL) {
     lookFromSeat();
   } else {
@@ -136,4 +142,14 @@ function distanceToWall(sin, cos, farthest) {
   return farthest;
 }
 
-export { AT_THE_WHEEL, BEHIND, applyView, carPlace, moveCamera, nextView, restartCamera, setView };
+export {
+  AT_THE_WHEEL,
+  BEHIND,
+  FILM,
+  applyView,
+  carPlace,
+  moveCamera,
+  nextView,
+  restartCamera,
+  setView,
+};

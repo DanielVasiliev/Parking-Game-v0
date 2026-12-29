@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Replays
 - Soft city hum
 - People react to honks
 - City in the background
 - Livelier street voices
-- Hands on the wheel
 
 <!-- /latest -->
 
@@ -107,6 +107,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/recording.js    # a recorded drive can be saved as text and driven again
     node test/ambience.js     # the background of the city: hour, weather, market, fountain
     node test/voices.js       # voices: men and women for every occasion, echo, walls in between
     node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
@@ -117,15 +118,24 @@ All of them at once: `sh test/all.sh`
 or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
 your change disturbed: an extra throw of the dice is enough.
 
-Three more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+Four more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
 
     node test/page.js             # plays a run with keys and buttons, from the start screen to the score
     node test/unsaved-score.js    # asks before a top 10 score is lost
+    node test/replay.js           # watches a replay and compares it with the drive
     node test/compare.js          # after tidying up: is the game still the same as on main?
 
 The last one plays four scenes in both versions and compares every shape in the town, every movement and sound, and
 pictures, which it keeps so that you can look at them. Name another version to compare with that one:
 `node test/compare.js v86`. It takes a few minutes, because it draws without a graphics card.
+
+## Replays
+
+Each drive is recorded (`js/game/recording.js`): the seed of the dice that traffic and people used, and pedals and wheel sixty times
+a second. A replay (`js/game/replay.js`) builds the town with the same dice and gives the car the same controls, so everything
+happens again exactly as it did. The recording also says where the car was, fifteen times a second. In a browser that rounds
+differently, or after a change to how cars drive, this brings the car back to its line, but the people beside it may do something
+else. A minute takes about 10 KB. `js/game/film-cameras.js` looks for places to film from.
 
 ## The shared top 10
 
@@ -161,7 +171,7 @@ know nothing of pictures, so the tests can run them without a browser.
 
 | Folder in `js/` | What is in it |
 |---|---|
-| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the shared top 10 and the map |
+| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the replays, the shared top 10 and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street, turn signals, the railcar |
 | `people/` | how people move and fall (`figure.js`), where they are going (`errands.js`), how they take your horn (`honk-reaction.js`), who goes in and out of houses, the women at the windows, the driver's gestures; `crowd.js` draws everyone |

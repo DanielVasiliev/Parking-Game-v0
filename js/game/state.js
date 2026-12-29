@@ -4,10 +4,12 @@
 import * as City from '../town/city.js';
 
 const game = {
-  mode: 'menu', // 'menu' on the start screen, 'drive', or 'over' on the result card
+  mode: 'menu', // 'menu' on the start screen, 'drive', 'over' on the result card, or 'replay'
   loading: false, // the town is being built
   clock: 0, // seconds this page has been playing, on the start screen too
   view: 0, // which camera, see camera.js
+
+  pick: null, // car, weather and time of day the town was built for
 
   // The job, the way there and the bay. Each car has a scenario of its own.
   scenario: null,
@@ -17,6 +19,12 @@ const game = {
   // How it is going: time, hits and everything else that counts. See newRun in build-town.js.
   run: null,
   result: null, // the last score
+  recording: null, // of this drive, see recording.js
+
+  // While a recorded drive is shown, see replay.js.
+  watching: null, // { recording, pick }
+  playback: null,
+  filmCameras: null,
 
   // The town: city is the ground and walls as the car feels them, town is what you see.
   city: null,

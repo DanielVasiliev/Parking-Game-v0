@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 263 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 267 features in 22 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (111 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (113 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -10,7 +10,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 2. [Routes and guidance](#2-routes-and-guidance) (5)
 3. [Map](#3-map) (10)
 4. [Controls and display](#4-controls-and-display) (17)
-5. [Cameras](#5-cameras) (8)
+5. [Cameras](#5-cameras) (12)
 6. [Driving physics](#6-driving-physics) (21)
 7. [The player's car](#7-the-players-car) (12)
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
@@ -99,6 +99,10 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **5.6 High camera.** Looks down on the car. The room over the arch is hidden when the car is under it.
 - **5.7 Camera button.** Switches between the three. C on a keyboard. **Test:** `page`
 - **5.8 Start screen camera.** A slowly moving view of the chosen car.
+- **5.9 Replay.** "Replay" on the result card shows the drive again, with the same traffic and people. It closes by itself at the end. **Test:** `replay`, `recording`
+- **5.10 Film cameras.** The replay cuts between cameras beside the street, high up, low by a wheel, in front of the car, and above the bay.
+- **5.11 Slow motion.** Crashes run slowly in the replay, and the wait at the red light runs fast.
+- **5.12 Replay buttons.** Camera (or C) switches between film cameras and the usual three, 1× doubles the speed, and the arrow (or Esc) closes it. **Test:** `replay`
 
 ## 6. Driving physics
 

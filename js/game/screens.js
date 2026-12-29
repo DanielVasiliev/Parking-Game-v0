@@ -9,6 +9,8 @@ import { hideToast, toast } from './dashboard.js';
 import { LEVELS, chooseLevel } from './graphics.js';
 import * as Leaderboard from './leaderboard.js';
 import * as Bests from './personal-bests.js';
+import { fromText, toText } from './recording.js';
+import { watch } from './replay.js';
 import * as Score from './score.js';
 import { saveSettings, settings } from './settings.js';
 import { chooseScenario, game } from './state.js';
@@ -17,6 +19,8 @@ const CREDITS = `<p class="credit">Small car: <a href="https://sketchfab.com/3d-
 
 const $ = (id) => document.getElementById(id);
 const card = $('card');
+const SHORTEST_REPLAY = 300; // steps, a second
+let lastDrive = null; // the drive the result card is about
 
 function showCard(isShown) {
   $('sheet').hidden = !isShown;
@@ -122,8 +126,7 @@ function startRun() {
 }
 
 function endRun() {
-  const { car, run, scenario } = game;
-  const { pick } = settings;
+  const { car, pick, recording, run, scenario } = game;
   game.mode = 'over';
   Sound.quiet();
   hideToast();
@@ -134,6 +137,8 @@ function endRun() {
     saveSettings();
   }
 
+  recording.finish(car);
+  lastDrive = { pick, title: `Your drive · ${total}`, text: toText(recording) };
   card.innerHTML = resultHtml(game.result, best);
   Leaderboard.offer(card, scenario.id, {
     total,
@@ -144,6 +149,11 @@ function endRun() {
     light: pick.time,
   });
   showCard(true);
+}
+
+function replayLastDrive() {
+  const { pick, text, title } = lastDrive;
+  watch({ recording: fromText(text), pick, title, keepTown: true });
 }
 
 function resultHtml({ total, parts, notes }, best) {
@@ -167,6 +177,7 @@ function resultHtml({ total, parts, notes }, best) {
     <p class="note">${run.time.toFixed(1)} s from green. Full time points under ${scenario.par} s.</p>
     <div class="acts">
       <button data-do="menu">Change setup</button>
+      ${game.recording.steps > SHORTEST_REPLAY ? '<button data-do="replay">Replay</button>' : ''}
       <button class="go" data-do="drive">Again</button>
     </div>`;
 }
@@ -198,6 +209,8 @@ card.addEventListener('click', (event) => {
       showMenu();
       rebuild();
     });
+  } else if (action === 'replay') {
+    replayLastDrive();
   } else if (action === 'top') {
     Leaderboard.show(card, game.scenario.id, game.scenario.title);
   } else {
