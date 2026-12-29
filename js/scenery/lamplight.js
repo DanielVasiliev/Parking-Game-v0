@@ -88,7 +88,7 @@ class Lamplight {
   }
 
   /** The nearest traffic light in front of the camera on the wet stones. */
-  reflectSignal({ beam, lamps }, player, camera) {
+  reflectSignal(lit, player, camera) {
     if (!this.isWet) {
       return;
     }
@@ -97,17 +97,17 @@ class Lamplight {
     const place = new T.Vector3();
     let nearest = SIGNAL_REACH;
     value.w = 0;
-    for (const lamp of lamps) {
-      lamp.getWorldPosition(place);
+    for (const { beam, facing, glass } of lit) {
+      glass.getWorldPosition(place);
       const distance = Math.hypot(place.x - player.x, place.z - player.z);
-      if (distance < nearest && camera.z > place.z) {
+      const isInFront = (camera.x - place.x) * facing[0] + (camera.z - place.z) * facing[1] > 0;
+      if (distance < nearest && isInFront) {
         const strength = Math.min(1, (SIGNAL_REACH - distance) / 12);
         nearest = distance;
         value.set(place.x, place.y, place.z, (this.isDark ? 0.8 : 0.3) * strength);
+        shaderValues.uTint.value[REFLECTIONS].setRGB(...beam);
       }
     }
-
-    shaderValues.uTint.value[REFLECTIONS].setRGB(...beam);
   }
 }
 

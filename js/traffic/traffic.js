@@ -25,6 +25,9 @@ import { Railway } from './railway.js';
 import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
 
+const YELLOW = 3; // seconds that yellow shows beside green
+const YELLOW_BEFORE = 8; // metres before the player is through the crossing for the first time
+
 class Traffic {
   constructor(city, cars, random = Math.random) {
     const plan = city.def.traffic;
@@ -39,6 +42,8 @@ class Traffic {
     this.rival = null; // see driving/rival-car.js
     this.events = [];
     this.later = []; // what will be said or honked, see horns.js
+    this.ownLight = 'red'; // what the lights show the player: red, green, or yellow beside green
+    this.crossLight = 'green'; // and the main street
 
     this.lines = {};
     for (const name in plan.lines) {
@@ -260,6 +265,21 @@ class Traffic {
     const time = this.takeTurnsSince === undefined ? -1 : (run.time - this.takeTurnsSince) % 21;
     this.crossGreen = run.go ? time > 1.5 && time < 10.5 : run.wait < run.green - 1.7;
     this.ownGreen = run.go && (time < 0 || time > 12.5);
+    this.showYellow(time, player, run);
+  }
+
+  /**
+   * As in Italy at that time, yellow comes on beside green, to say that red is next. It is only
+   * shown: nobody in town minds it, so that old replays and scores still fit.
+   */
+  showYellow(time, player, run) {
+    const isLeaving =
+      run.time > 14 - YELLOW ||
+      (!this.rival && player.position[2] < this.city.def.through + YELLOW_BEFORE);
+    const isOwnEnding = time < 0 ? isLeaving : time > 21 - YELLOW;
+    const isCrossEnding = run.go ? time > 10.5 - YELLOW : run.wait > run.green - 1.7 - YELLOW;
+    this.ownLight = this.ownGreen ? (isOwnEnding ? 'yellow' : 'green') : 'red';
+    this.crossLight = this.crossGreen ? (isCrossEnding ? 'yellow' : 'green') : 'red';
   }
 
   // ---------- for the riders

@@ -240,10 +240,21 @@ export const Town = {
     { x: 321.7, z: 191.6, y: 4.6, kind: 'town' },
   ],
 
-  // The lights: where they stand or hang, the z of the player's crossing, and its middle.
+  // The lights: posts, each with a head for every street it serves. "facing" is the way a head looks;
+  // those with "isCross" are for the main street, the others for the player. Then the z of the
+  // player's crossing, and its middle.
   signals: [
-    { x: 131.6, z: 182.7 },
-    { x: 127, z: 168.4, hang: 3.6 },
+    {
+      x: 131.6,
+      z: 182.7,
+      heads: [{ facing: [-0.12, 1] }, { facing: [-1, -0.35], isCross: true }],
+    },
+    {
+      x: 131.2,
+      z: 170.7,
+      heads: [{ facing: [-0.12, 1] }, { facing: [1, 0.12], isCross: true }],
+      isLater: true,
+    },
   ],
   through: 171,
   cross: [129.6, 176],

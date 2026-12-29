@@ -297,7 +297,6 @@ const newRun = () => ({
   wait: 0, // seconds at the red light
   green: luck.green, // when it turns green
   go: false, // it has turned green
-  isLightGreen: null, // what the light at the start shows after that
   redLight: false, // drove off before that
   launched: false, // has touched the pedal
   struck: 0, // people who were hit
@@ -321,7 +320,7 @@ function startOver() {
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();
-  town.showSignal('red');
+  town.showSignals('red', 'green');
   applyView();
   const route = Object.assign(new Line(scenario.path), { meets: trafficPlan.meets });
   game.turnSignals = new SignalHabit(route);

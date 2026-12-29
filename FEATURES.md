@@ -235,7 +235,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 - **14.1 Cars, scooters and bicycles.** About 25 vehicles on ten loops through the town. **Test:** `drive`
 - **14.2 Keeping distance.** They slow down for bends, cars and people ahead. **Test:** `traffic`
-- **14.3 Traffic lights.** The main street and the player's street take turns. Drivers do not block the crossing.
+- **14.3 Traffic lights.** The main street and the player's street take turns: green, then yellow beside green for about three seconds, then red. Two posts at the crossing have a yellow head for each street, with deep visors and a larger red lamp. Drivers do not block the crossing. `test/lights.js`
 - **14.4 Giving way.** They wait for a player who comes from the side.
 - **14.5 Getting out of a jam.** A stuck driver steers around the obstacle, backing up if needed, then rejoins the route. **Test:** `traffic`
 - **14.6 Impatient drivers.** They honk, then shout, when held up or cut off.

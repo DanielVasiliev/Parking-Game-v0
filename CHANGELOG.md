@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 151 · 1960s traffic lights
+
+- The traffic lights now look like Italian ones of the time: rounded yellow boxes on a plain post, long visors, ribbed glass with the bulb glowing behind it, a large red lamp and a blue-green one.
+- Yellow now lights up. As in Italy back then, it comes on beside green for the last seconds before red.
+- The main street has its own lights. Each of the two posts at the crossing has one head for your street and one for the main street. The light on a wire is gone.
+- Red and green change exactly when they did before, so the top 10, your best runs and all replays stay.
+
 ## 150 · Steady view from inside
 
 - Seen from the driver's seat, the view now stays still while you steer. Before, each tap on the wheel turned the driver's head, by up to 29 degrees at once, and bends and braking swayed it.
