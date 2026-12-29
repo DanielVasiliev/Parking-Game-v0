@@ -71,7 +71,10 @@ function shapeOf({ attributes }, triangles) {
   return shape.setIndex(triangles);
 }
 
-/** Takes triangles, three points each, out of a mesh and returns them as a mesh of their own. */
+/**
+ * Takes triangles, three points each, out of a mesh and returns them as a mesh of their own. Those
+ * that the mesh has lost already are left out.
+ */
 function takeOut(mesh, triangles) {
   // one number for the three points of a triangle, and which points are the first of one
   const nameOf = (list, i) => (list[i] * 2 ** 17 + list[i + 1]) * 2 ** 17 + list[i + 2];
@@ -84,13 +87,13 @@ function takeOut(mesh, triangles) {
 
   const { array } = mesh.geometry.index;
   const rest = [];
+  const found = [];
   for (let i = 0; i < array.length; i += 3) {
-    if (!isFirst[array[i]] || !taken.has(nameOf(array, i))) {
-      rest.push(array[i], array[i + 1], array[i + 2]);
-    }
+    const isTaken = isFirst[array[i]] && taken.has(nameOf(array, i));
+    (isTaken ? found : rest).push(array[i], array[i + 1], array[i + 2]);
   }
 
-  const part = new T.Mesh(shapeOf(mesh.geometry, triangles), mesh.material);
+  const part = new T.Mesh(shapeOf(mesh.geometry, found), mesh.material);
   part.name = mesh.name;
   part.castShadow = mesh.castShadow;
   part.receiveShadow = mesh.receiveShadow;

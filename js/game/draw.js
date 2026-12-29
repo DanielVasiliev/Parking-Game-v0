@@ -46,7 +46,10 @@ function draw(dt) {
 function updateCar(dt) {
   const { car, carModel, damage, gestures, mode, turnSignals } = game;
   carModel.update(car, dt, input.gear, gestures);
-  carModel.damage.follow(damage, car, dt);
+  if (carModel.damage.follow(damage, car, dt)) {
+    Sound.shatter({ x: car.position[0], z: car.position[2] });
+  }
+
   const side = mode === 'drive' || mode === 'replay' ? turnSignals.step(dt, car) : 0;
   const hasClicked = carModel.signal(dt, side);
   if (hasClicked) {

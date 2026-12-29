@@ -212,6 +212,7 @@ class PlayerCar {
   showFromInside(isInside) {
     this.isInside = isInside;
     this.lining.visible = isInside;
+    this.damage.windows.showFromInside(isInside);
     const loose = Object.values(this.damage.hanging).flatMap(
       (hanging) => hanging?.part.children ?? [],
     );
@@ -282,6 +283,7 @@ class PlayerCar {
   /** Frees the shapes: every drive starts with a new car. */
   dispose() {
     this.root.traverse(({ geometry }) => geometry?.dispose());
+    this.damage.shards.dispose();
   }
 
   shineTailLights(isBraking) {

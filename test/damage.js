@@ -99,6 +99,11 @@ for (const id of ['city65', 'saloon66', 'truck64']) {
 }
 
 {
+  const levels = [8, 13, 18, 28].map((kmh) => roll(kmh).levels.windscreen);
+  check(levels.join() === '0,1,2,3', `windscreen at 8, 13, 18 and 28 km/h: ${levels}`);
+}
+
+{
   const damage = new Damage(CARS.city65);
   for (let i = 0; i < 600; i++) {
     damage.time += TIME_STEP;

@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Cracked windows
 - Bent doors
 - Dented front and back
 - People open and shut doors
 - Red coffee bags
-- Two coffee shops
 
 <!-- /latest -->
 

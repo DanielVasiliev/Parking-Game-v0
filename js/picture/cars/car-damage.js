@@ -1,17 +1,21 @@
 // Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, a
-// bumper that comes off at one end, and doors that don't shut any more.
+// bumper that comes off at one end, doors that don't shut any more, and cracked windows.
 
 import { Dent, bend } from './bending.js';
 import { cutAlong, refine } from './cutting.js';
 import { cutOf, doorOf, takeOutDoor } from './doors.js';
 import { HangingPart } from './hanging-part.js';
 import { piecesOf, takeOut } from './pieces.js';
+import { Shards } from './shards.js';
+import { Windows } from './windows.js';
 
 const T = THREE;
 const LONGEST_EDGE = { paint: 0.1, chrome: 0.12, trim: 0.14 }; // metres
 const CLEARANCE = 0.07; // metres between a bumper that hangs and the road
 const DOOR_AJAR = [0, 0, 0.05, 0.3]; // radians, by level
 const DOOR_SAGS = 0.14; // how far its hinge leans
+const GLASS = '#a9bdb4';
+const SHARDS = 45; // from one pane
 const DOOR_PARTS = ['paint', 'glass', 'chrome', 'trim'];
 
 /** Makes the parts of a car, see car-parts.js, fine enough to bend, and cuts out its doors. */
@@ -52,6 +56,8 @@ class CarDamage {
     this.shown = 0; // how many blows
     this.hanging = {}; // parts that have come loose, by name
     this.surfaces = findSurfaces(body);
+    this.windows = new Windows(model);
+    this.shards = new Shards();
     this.glows = body.children.filter((part) => part.isSprite);
     const { paint } = this.meshes();
     // found now, because looking for them at the moment of a crash would hold up the picture
@@ -74,7 +80,7 @@ class CarDamage {
     return Object.fromEntries(parts.map((part) => [part.name, part]));
   }
 
-  /** Once per picture. "damage" is a Damage of the same car. */
+  /** Once per picture. "damage" is a Damage of the same car. Returns whether glass has broken. */
   follow({ blows, levels }, car, dt) {
     for (; this.shown < blows.length; this.shown++) {
       this.dent(blows[this.shown]);
@@ -89,14 +95,36 @@ class CarDamage {
     for (const side of ['left', 'right']) {
       const level = levels[`${side}Door`];
       if (DOOR_AJAR[level]) {
-        this.bendDoor(side, DOOR_AJAR[level]);
+        this.bendDoor(side, DOOR_AJAR[level], blows);
       }
     }
 
+    const broken = this.windows.show(levels, blows);
+    for (const pane of broken) {
+      this.scatterGlass(pane, car);
+    }
+
+    this.shards.update(dt);
     const shake = car.accel[1] * 0.5 + car.accel[0] * 0.15 + car.accel[2] * 0.15;
     for (const part of Object.values(this.hanging)) {
       part?.swing(dt, shake);
     }
+
+    return broken.length > 0;
+  }
+
+  /** "pane" is { mesh, min, max }, the box around it in the space of a mesh of the car. */
+  scatterGlass({ max, mesh, min }, { velocity, world }) {
+    mesh.updateWorldMatrix(true, false);
+    this.shards.scatter(SHARDS, {
+      color: GLASS,
+      velocity,
+      ground: world.ground,
+      place: () => {
+        const point = new T.Vector3(Math.random(), Math.random(), Math.random());
+        return point.multiply(max.clone().sub(min)).add(min).applyMatrix4(mesh.matrixWorld);
+      },
+    });
   }
 
   dent(blow) {
@@ -127,10 +155,11 @@ class CarDamage {
   }
 
   /** The door comes out of its lock and stands ajar. */
-  bendDoor(name, angle) {
+  bendDoor(name, angle, blows) {
     const side = name === 'left' ? -1 : 1;
     if (this.hanging[name] === undefined) {
       this.hanging[name] = this.hangDoor(this.doors[name], side);
+      this.windows.renew(`${name}Windows`, blows);
     }
 
     if (this.hanging[name]) {

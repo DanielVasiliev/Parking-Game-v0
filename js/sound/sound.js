@@ -8,7 +8,7 @@ import { followEngine, hushEngine } from './engine-sound.js';
 import { holdHorn, horn, loadHorns, releaseHorn } from './horns.js';
 import { hushNoises, knock, setEngineTones, setRoadNoise, splash, startNoises } from './noises.js';
 import { railwayHorn, train, whistle } from './railway-sounds.js';
-import { clink, relay } from './small-sounds.js';
+import { clink, relay, shatter } from './small-sounds.js';
 import { bump, loadThumps } from './thumps.js';
 import { Voices } from './voices.js';
 
@@ -91,6 +91,7 @@ export {
   releaseHorn,
   say,
   setOn,
+  shatter,
   splash,
   start,
   strikeBell,

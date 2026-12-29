@@ -1,4 +1,5 @@
-// Short sounds made of a few tones: glasses that touch, and the relay of the turn signals.
+// Short sounds made of a few tones: glasses that touch, a window that breaks, and the relay of the
+// turn signals.
 
 import { audio, placeInStreet, ring } from './audio.js';
 
@@ -9,6 +10,7 @@ const GLASS = [
   [6050, 0.045, 0.15],
   [7900, 0.02, 0.08],
 ];
+const SPLINTERS = 34;
 const RELAY_ON = [
   [1750, 0.05, 0.012],
   [620, 0.035, 0.02],
@@ -41,6 +43,26 @@ function clink(event) {
   }
 }
 
+/** A window breaks at { x, z }: many small pieces, most of them at once, the last ones tinkle. */
+function shatter(at) {
+  if (!audio.context) {
+    return;
+  }
+
+  const out = placeInStreet(at, 0.3);
+  for (let i = 0; i < SPLINTERS; i++) {
+    const late = (i / SPLINTERS) ** 2.5;
+    ring(out, {
+      frequency: 1900 + Math.random() * 4600,
+      loudness: 0.05 * (1 - late * 0.7) * (0.4 + Math.random() * 0.6),
+      start: audio.context.currentTime + 0.01 + late * 0.75 + Math.random() * 0.03,
+      attack: 0.001,
+      length: 0.05 + Math.random() * 0.13,
+      quiet: 0.0003,
+    });
+  }
+}
+
 /** Behind the dashboard: a small dry click, a shade lower when it lets go. */
 function relay(isOn) {
   if (!audio.context) {
@@ -64,4 +86,4 @@ function relay(isOn) {
   }
 }
 
-export { clink, relay };
+export { clink, relay, shatter };
