@@ -499,10 +499,12 @@ function fromModel(s, level) {
 
   g.trim = merged(tub, g.trim).geo();
   if (g.seats) {
-    g.seats.translate(0, 0, place(s).hip + 0.05);
+    // The model's own seats go under the driver, far enough back that a crash or hard
+    // acceleration does not press the driver through the backrest.
+    g.seats.translate(0, 0, place(s).hip + 0.15);
   } else {
     g.seats = seating(new Parts(), s, level > 0).geo();
-  } // the model's own seats go under the driver
+  }
 
   return { ...g, z0: b.min.z, z1: b.max.z, zf, zr };
 }

@@ -131,7 +131,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 ## 7. The player's car
 
 - **7.1 Detailed body.** Chrome, lamps, number plates and hub caps.
-- **7.2 See-through windows.** Seats and driver are visible. The glass is clearest when seen straight on.
+- **7.2 See-through windows.** Seats and driver are visible, the driver's back in front of the backrest. The glass is clearest when seen straight on.
 - **7.3 Window that winds down.** The driver's window slides down and up by itself for gestures in rain and snow. **Test:** `gesture`
 - **7.4 Moving wheels.** They steer, spin and follow the road one by one.
 - **7.5 Dashboard.** In the small car, a painted steel panel with a working speedometer, knobs and a glovebox.

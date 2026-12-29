@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 103 · Driver stays in the seat
+
+- In the small car, the driver's back no longer shows through the back of the seat. Both front seats stand 10 cm further back, so it stays hidden in crashes too.
+
 ## 102 · Bells tell the hour
 
 - The church bell strikes the hour: 12 times at noon, 6 at sunrise and sunset, 10 at night. It is a real church clock.
