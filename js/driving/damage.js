@@ -210,4 +210,4 @@ function turnToCar(heading, x, z) {
   return { x: x * cos + z * sin, z: z * cos - x * sin };
 }
 
-export { Damage, LIMITS };
+export { Damage, LIMITS, MOST_BLOWS };

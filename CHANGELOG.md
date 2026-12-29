@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 134 · Damage in a match
+
+- In an online match you now see the damage to your opponent's car: dents, doors, windows, lamps, mirrors and the exhaust.
+- The top 10, your best runs and all replays stay.
+
 ## 133 · Dragging exhaust
 
 - Driving hard over curbs now knocks the exhaust loose: first it rattles, then it hangs down, and in the end it drags on the road with sparks and a scraping sound.

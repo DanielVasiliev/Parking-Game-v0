@@ -6,6 +6,7 @@
 // things do the same on both. Where something turns out differently after all, the phone whose car is
 // nearest is right (traffic/same-town.js). The service (server/match.js) says when it starts and who has won.
 
+import { reportDamage } from '../driving/damage-report.js';
 import { readReport, report } from '../driving/rival-car.js';
 import { SameTown } from '../traffic/same-town.js';
 import * as Sound from '../sound/sound.js';
@@ -115,7 +116,7 @@ function enter(code) {
     match: load,
     go: begin,
     news: hear,
-    town: (message) => game.match?.sameTown?.hear(message),
+    town: hearTown,
     over: end,
     again: tellAgain,
     refused: takeBack,
@@ -149,6 +150,7 @@ function load({ seat, seed, green, weather, time }) {
     isParked: false,
     sameTown: null,
     rivalGestures: 0,
+    damageTold: null, // the last report about our car, as text
     isRivalHonking: false,
     honkedAt: 0,
   };
@@ -174,6 +176,7 @@ function load({ seat, seed, green, weather, time }) {
 function begin({ startsAt }) {
   const { match, run } = game;
   if (match.startsAt === startsAt) {
+    match.damageTold = null; // the line was down: tell it again
     if (match.isParked) {
       room.send({ type: 'parked', time: run.time });
     }
@@ -205,6 +208,7 @@ function updateMatch() {
   if (match?.startsAt && match.driven - match.reported >= REPORT_EVERY) {
     match.reported = match.driven;
     sendReport(car);
+    sendDamage();
   }
 }
 
@@ -212,6 +216,26 @@ function sendReport(car) {
   const { run } = game;
   const time = run.wait + run.time;
   room.send(report(car, { time, isHonking: isHornPressed(), gestures }));
+}
+
+/** What our car has been through, when there is something new. */
+function sendDamage() {
+  const { damage, match } = game;
+  const news = reportDamage(damage);
+  const text = JSON.stringify(news);
+  if (text !== match.damageTold) {
+    match.damageTold = text;
+    room.send({ type: 'town', damage: news });
+  }
+}
+
+/** About the town, or about the damage to the other car. */
+function hearTown(message) {
+  if (message.damage) {
+    game.rival?.damage.hear(message.damage);
+  } else {
+    game.match?.sameTown?.hear(message);
+  }
 }
 
 /** The other car, from its phone. */

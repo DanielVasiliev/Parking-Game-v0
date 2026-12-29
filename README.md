@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Damage in a match
 - Dragging exhaust
 - Hanging mirrors
 - Broken headlights
 - Cracked windows
-- Bent doors
 
 <!-- /latest -->
 

@@ -1,8 +1,10 @@
 // What you see of the other player's car in an online match. The two cars pass through each other,
 // so where they overlap it fades: otherwise you would look at the inside of its bodywork.
 
+import { ToldDamage } from '../driving/damage-report.js';
 import { Temper } from '../people/driver-gestures.js';
 import { PlayerCar } from '../picture/cars/player-car.js';
+import * as Sound from '../sound/sound.js';
 
 const PAINT = '#6f93a8'; // so that nobody mixes them up
 const FAINT = 0.28;
@@ -15,6 +17,7 @@ class RivalView {
   /** "car" is a RivalCar. */
   constructor(car, { isDry, hasLightsOn }) {
     this.car = car;
+    this.damage = new ToldDamage();
     this.gestures = new Temper(isDry);
     this.model = new PlayerCar(car.spec, { paint: PAINT, look: LOOK, plate: PLATE });
     this.model.hasLightsOn = hasLightsOn;
@@ -41,7 +44,13 @@ class RivalView {
   update(dt, eye) {
     const { car, model } = this;
     model.update(car, dt, car.direction < 0 ? 'R' : 'D', this.gestures);
+    this.damage.step();
+    const splinters = model.damage.follow(this.damage, car, dt);
     const [x, y, z] = car.position;
+    if (splinters) {
+      Sound.shatter({ x, z }, splinters);
+    }
+
     const [ownX, , ownZ] = eye;
     const distance = Math.hypot(x - ownX, z - ownZ, y - eye[1]);
     const part = Math.min(1, Math.max(0, (distance - TOUCHING) / (CLEAR - TOUCHING)));
