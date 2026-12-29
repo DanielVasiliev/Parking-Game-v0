@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 150 · Steady view from inside
+
+- Seen from the driver's seat, the view now stays still while you steer. Before, each tap on the wheel turned the driver's head, by up to 29 degrees at once, and bends and braking swayed it.
+- Only at a sharp corner, when the car itself swings round a lot, the view turns gently into the bend and gently back.
+- A crash still shakes the driver.
+
 ## 149 · Token count updated
 
 - The README now says 819 million tokens, counted again on December 29, 2026.

@@ -1,8 +1,8 @@
 // Where the camera is: beside the car on the start screen, then behind it, at the wheel or above.
 
-import { clamp } from '../numbers.js';
 import { camera, fitToWindow } from './graphics.js';
 import * as Score from './score.js';
+import { SeatLook } from './seat-look.js';
 import { game } from './state.js';
 
 const BEHIND = 0;
@@ -13,6 +13,8 @@ const FILM = 3; // only in a replay, see film-cameras.js
 const carPlace = new THREE.Vector3();
 const target = new THREE.Vector3();
 const lean = new THREE.Vector3();
+const NO_LEAN = new THREE.Vector3();
+const seatLook = new SeatLook();
 // The camera behind the car follows it with some delay.
 let followHeading = 0;
 const followPlace = new THREE.Vector3(); // 0, 0, 0 puts it in place at once
@@ -20,6 +22,7 @@ const followPlace = new THREE.Vector3(); // 0, 0, 0 puts it in place at once
 function restartCamera() {
   followHeading = game.car.heading;
   followPlace.set(0, 0, 0);
+  seatLook.restart();
 }
 
 /** Shows the inside of the car when the camera is in it. */
@@ -29,6 +32,7 @@ function applyView() {
 
 function setView(view) {
   game.view = view;
+  seatLook.restart();
   applyView();
 }
 
@@ -44,7 +48,7 @@ function moveCamera(dt) {
   } else if (game.view === FILM) {
     game.filmCameras?.update(dt, game.playback.seconds, game.car);
   } else if (game.view === AT_THE_WHEEL) {
-    lookFromSeat();
+    lookFromSeat(dt);
   } else {
     followCar(dt);
   }
@@ -62,32 +66,32 @@ function lookAtParkedCar() {
   }
 }
 
-/** From the driver's seat, moving with the springs and with the driver's neck. */
-function lookFromSeat() {
+/** From the driver's seat, at rest in the car, see seat-look.js. */
+function lookFromSeat(dt) {
   const { car, carModel } = game;
   const { spec } = car;
   const { ahead, look, nod, side, tilt } = carModel.jolt;
-  const carTurn = new THREE.Quaternion(...car.rotation);
-  if (carModel.headShift) {
-    lean.copy(carModel.headShift);
-  } else {
-    lean.set(0, 0, 0);
-  }
+  const isReversing = car.direction < 0;
+  seatLook.update(dt, car.heading, isReversing, carModel.jolt.limp);
+  const { angle, shake } = seatLook;
 
+  const carTurn = new THREE.Quaternion(...car.rotation);
+  lean.copy(carModel.headShift ?? NO_LEAN).multiplyScalar(0.8 * shake);
   const eye = new THREE.Vector3(carModel.side, spec.height * 0.83 - spec.cgHeight, carModel.eye)
-    .add(lean.multiplyScalar(0.8))
+    .add(lean)
     .applyQuaternion(carTurn);
   camera.position.copy(carPlace).add(eye);
 
-  const nodding = ahead.x * 0.3 + nod.x * 0.45;
-  if (car.direction < 0) {
-    target.set(0.1 + look.x * 0.6, -0.35 + nodding, 1); // over the shoulder
+  const nodding = (ahead.x * 0.3 + nod.x * 0.45) * shake;
+  const shaken = look.x * 0.6 * shake;
+  if (isReversing) {
+    target.set(0.1 + shaken, -0.35 + nodding, 1); // over the shoulder
   } else {
-    target.set(clamp(car.steer, -1, 1) * 0.55 + look.x * 0.6, -0.13 - nodding, -1);
+    target.set(Math.tan(angle) + shaken, -0.13 - nodding, -1);
   }
 
   target.applyQuaternion(carTurn).add(camera.position);
-  camera.up.set(side.x * 0.3 + tilt.x * 0.4, 1, 0).applyQuaternion(carTurn);
+  camera.up.set((side.x * 0.3 + tilt.x * 0.4) * shake, 1, 0).applyQuaternion(carTurn);
   camera.lookAt(target);
   camera.up.set(0, 1, 0);
 }
