@@ -280,6 +280,7 @@ function addHeadlights(model, spec) {
     light.position.set(side * spec.width * 0.32, height, front);
     light.target.position.set(side * 0.9, -0.5, -14);
     model.body.add(light, light.target);
+    model.lamps.addBeam(side, light);
   };
 
   if (spec.threeWheels) {

@@ -1,5 +1,5 @@
 // Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, a
-// bumper that comes off at one end, doors that don't shut any more, and cracked windows.
+// bumper that comes off at one end, doors that don't shut any more, cracked windows and broken lamps.
 
 import { Dent, bend } from './bending.js';
 import { cutAlong, refine } from './cutting.js';
@@ -80,7 +80,7 @@ class CarDamage {
     return Object.fromEntries(parts.map((part) => [part.name, part]));
   }
 
-  /** Once per picture. "damage" is a Damage of the same car. Returns whether glass has broken. */
+  /** Once per picture. "damage" is a Damage of the same car. Returns how many splinters of glass fall. */
   follow({ blows, levels }, car, dt) {
     for (; this.shown < blows.length; this.shown++) {
       this.dent(blows[this.shown]);
@@ -99,7 +99,7 @@ class CarDamage {
       }
     }
 
-    const broken = this.windows.show(levels, blows);
+    const broken = [...this.windows.show(levels, blows), ...this.model.lamps.show(levels)];
     for (const pane of broken) {
       this.scatterGlass(pane, car);
     }
@@ -110,14 +110,14 @@ class CarDamage {
       part?.swing(dt, shake);
     }
 
-    return broken.length > 0;
+    return broken.reduce((total, { count = SHARDS }) => total + count, 0);
   }
 
   /** "pane" is { mesh, min, max }, the box around it in the space of a mesh of the car. */
-  scatterGlass({ max, mesh, min }, { velocity, world }) {
+  scatterGlass({ color = GLASS, count = SHARDS, max, mesh, min }, { velocity, world }) {
     mesh.updateWorldMatrix(true, false);
-    this.shards.scatter(SHARDS, {
-      color: GLASS,
+    this.shards.scatter(count, {
+      color,
       velocity,
       ground: world.ground,
       place: () => {

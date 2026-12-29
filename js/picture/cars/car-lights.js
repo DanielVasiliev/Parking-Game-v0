@@ -61,15 +61,14 @@ const middleOf = (points, axis) =>
 
 /**
  * Puts a glow in front of each lamp of a pair. The function it returns makes the glow as strong as
- * the lamps burn, or switches it off.
+ * the lamps burn, or switches it off. "lamps" has a { material } for each, from left to right.
  */
-function addLampGlow(parent, shape, kind, material) {
+function addLampGlow(parent, shape, kind) {
   if (!shape) {
     return () => {};
   }
 
   const { color, facing, full, size, strength } = LAMP_GLOW[kind];
-  const glow = glowMaterial('255,255,255', { color });
   const sprites = [];
   shape.computeBoundingBox();
   const { max, min } = shape.boundingBox;
@@ -81,18 +80,19 @@ function addLampGlow(parent, shape, kind, material) {
     }
 
     const end = points.reduce((far, point) => Math.max(far, point[2] * facing), -Infinity);
-    const sprite = new T.Sprite(glow);
+    const sprite = new T.Sprite(glowMaterial('255,255,255', { color }));
     sprite.position.set(middleOf(points, 0), middleOf(points, 1), facing * (end + 0.05));
     sprite.scale.setScalar(size);
     parent.add(sprite);
     sprites.push(sprite);
   }
 
-  return (isOff = false) => {
-    glow.opacity = isOff ? 0 : Math.min(1, material.emissiveIntensity / full) * strength;
-    for (const sprite of sprites) {
-      sprite.visible = glow.opacity > 0.01;
-    }
+  return (isOff, lamps) => {
+    sprites.forEach((sprite, i) => {
+      const brightness = isOff ? 0 : lamps[i % lamps.length].material.emissiveIntensity;
+      sprite.material.opacity = Math.min(1, brightness / full) * strength;
+      sprite.visible = sprite.material.opacity > 0.01;
+    });
   };
 }
 

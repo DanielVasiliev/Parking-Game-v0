@@ -71,6 +71,17 @@ function shapeOf({ attributes }, triangles) {
   return shape.setIndex(triangles);
 }
 
+/** The box around the triangles of a shape; its other points don't count. */
+function boxOf({ attributes: { position }, index }) {
+  const box = new T.Box3();
+  const point = new T.Vector3();
+  for (const i of index.array) {
+    box.expandByPoint(point.fromBufferAttribute(position, i));
+  }
+
+  return box;
+}
+
 /**
  * Takes triangles, three points each, out of a mesh and returns them as a mesh of their own. Those
  * that the mesh has lost already are left out.
@@ -101,4 +112,4 @@ function takeOut(mesh, triangles) {
   return part;
 }
 
-export { piecesOf, shapeOf, takeOut };
+export { boxOf, piecesOf, shapeOf, takeOut };

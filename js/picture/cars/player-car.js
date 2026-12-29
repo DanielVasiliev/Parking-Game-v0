@@ -6,12 +6,13 @@ import { contactShadow } from '../contact-shadows.js';
 import { Shapes } from '../shapes.js';
 import { CarDamage, bendable, readyToBend } from './car-damage.js';
 import { seatOf } from './car-inside.js';
-import { CarSignals, addLampGlow, findLenses } from './car-lights.js';
+import { CarSignals, findLenses } from './car-lights.js';
 import { carMaterials } from './car-materials.js';
 import { PARTS, carParts, wheelShape } from './car-parts.js';
 import { makeDashboard } from './dashboard.js';
 import { DriverInCar } from './driver-in-car.js';
 import { makeHandlebars } from './handlebars.js';
+import { Lamps } from './lamps.js';
 import { makeLettering } from './lettering.js';
 import { numberPlates } from './number-plates.js';
 import { showScratches } from './scratches.js';
@@ -60,9 +61,7 @@ class PlayerCar {
     this.window = this.addSideWindow(parts.glass);
     this.lining = this.addLining(parts.head);
     this.addControls(seat, look);
-    this.lampGlows = ['head', 'tail'].map((kind) =>
-      addLampGlow(this.body, parts[kind], kind, this.materials[kind]),
-    );
+    this.lamps = new Lamps(this);
     this.signals = new CarSignals(this.body, findLenses(parts.trim));
     this.wipers = makeWipers(spec, parts.glass, this.materials.trim);
     this.add(this.wipers?.group);
@@ -222,7 +221,8 @@ class PlayerCar {
       } else if (part.name === 'corner') {
         part.visible = isInside;
       } else if (part.name === 'head') {
-        part.material = isInside ? this.cloth : this.materials.head;
+        const { material } = this.lamps.list.find(({ mesh }) => mesh === part);
+        part.material = isInside ? this.cloth : material;
       }
     }
   }
@@ -266,9 +266,7 @@ class PlayerCar {
       temper: gestures,
     });
     this.shineTailLights(car.brake > 0.05);
-    for (const glow of this.lampGlows) {
-      glow(this.isInside);
-    }
+    this.lamps.shine(dt, this.materials, this.isInside);
   }
 
   turnWheels(car) {
