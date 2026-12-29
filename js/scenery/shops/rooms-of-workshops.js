@@ -128,7 +128,7 @@ function gommista(shapes, width) {
 }
 
 function falegname(shapes, width, random) {
-  // the workbench with a plane
+  // the workbench with a board on it
   shapes.madeOf('wood').box(-width * 0.05, 0.82, -1.35, 1.9, 0.09, 0.62, '#a07c4a');
   for (const x of [-0.8, 0.8]) {
     for (const z of [-0.22, 0.22]) {
@@ -138,8 +138,7 @@ function falegname(shapes, width, random) {
 
   shapes
     .box(-width * 0.05, 0.3, -1.35, 1.6, 0.05, 0.4, '#8a6840')
-    .box(-width * 0.05 - 0.3, 0.9, -1.35, 0.7, 0.05, 0.2, '#c9a468')
-    .box(-width * 0.05 + 0.4, 0.92, -1.3, 0.24, 0.08, 0.07, '#6b4a2e');
+    .box(-width * 0.05 - 0.3, 0.9, -1.35, 0.7, 0.05, 0.2, '#c9a468');
   // planks against the wall
   for (let i = 0; i < 12; i++) {
     shapes.add(

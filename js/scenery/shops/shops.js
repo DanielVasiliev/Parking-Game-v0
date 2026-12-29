@@ -3,9 +3,7 @@
 // to the street, 0 at the wall and the floor.
 
 import { dice } from '../../numbers.js';
-import { frozenShape } from '../../people/figure.js';
-import { peopleMaterial } from '../../people/looks.js';
-import { standing } from '../../people/standing.js';
+import { areLoaded } from '../../people/looks.js';
 import { shaderValues } from '../../picture/shader-values.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
 import { withSurface } from '../../picture/surfaces.js';
@@ -13,6 +11,7 @@ import { BOARD_HEIGHT, addFront, doorShape, doorStart } from './shop-front.js';
 import { SHOPS } from './shop-kinds.js';
 import { makeRoom, roomMaterial } from './shop-room.js';
 import { SIGN_SHAPE, signPicture, signRow } from './shop-signs.js';
+import { ShopWorker, litPeopleMaterial } from './shop-workers.js';
 
 const T = THREE;
 
@@ -22,6 +21,7 @@ class ShopRow {
     this.isDark = isDark;
     this.root = new T.Group();
     this.doors = []; // { x, z, hinge, way } for moving-doors.js
+    this.workers = []; // see shop-workers.js
     this.fronts = new Shapes();
     this.windows = [];
     this.signs = { positions: [], uvs: [] };
@@ -44,7 +44,8 @@ class ShopRow {
   }
 
   /** "shop" is { kind, w, p: [x, floor, z], n: [x, z] }: "w" is its width, "n" points out. */
-  add({ kind, n, p, w: width }) {
+  add(shop) {
+    const { kind, n, p, w: width } = shop;
     const toTown = new T.Matrix4()
       .makeBasis(
         new T.Vector3(n[1], 0, -n[0]),
@@ -69,7 +70,7 @@ class ShopRow {
     }
 
     this.addSign(kind, width, toTown);
-    this.addKeeper(kind, width, toTown);
+    this.addWorker(shop, toTown);
   }
 
   addAt(toTown, mesh) {
@@ -120,25 +121,17 @@ class ShopRow {
     }
   }
 
-  /** Somebody who serves, and does not move. */
-  addKeeper(kind, width, toTown) {
-    const { keeper, keeperAt } = SHOPS[kind];
-    const x = width * keeperAt[0];
-    const person = {
-      x,
-      z: keeperAt[1],
-      face: Math.PI - 0.35,
-      state: 'stay',
-      phase: x,
-      clock: 1,
-    };
-    const shape = frozenShape(keeper, 1, standing(person, { ground: () => 0 }));
-    if (shape) {
-      this.keeperMaterial ??= litPeopleMaterial(this.isDark);
-      const mesh = new T.Mesh(shape, this.keeperMaterial);
-      mesh.userData.shared = 'geometry';
-      this.addAt(toTown, mesh);
+  /** Somebody who serves or works there. */
+  addWorker(shop, toTown) {
+    if (!areLoaded()) {
+      return;
     }
+
+    this.workerMaterial ??= litPeopleMaterial(this.isDark);
+    const options = { material: this.workerMaterial, toolMaterial: this.roomMaterial };
+    const worker = new ShopWorker(shop, toTown, options);
+    this.workers.push(worker);
+    this.root.add(worker.root);
   }
 
   /** Adds what the shops share. */
@@ -187,20 +180,7 @@ class ShopRow {
   }
 }
 
-/** Like that of the people in the street, but they are lit by the lamp of the shop. */
-function litPeopleMaterial(isDark) {
-  const base = peopleMaterial();
-  const material = base.clone();
-  material.onBeforeCompile = base.onBeforeCompile;
-  material.customProgramCacheKey = base.customProgramCacheKey;
-  material.defines = { ...base.defines };
-  material.emissive = new T.Color(isDark ? '#ffdca8' : '#cbbca0');
-  material.emissiveMap = material.map;
-  material.emissiveIntensity = isDark ? 0.62 : 0.3;
-  return material;
-}
-
-/** Gives { root, doors } for shops next to each other. */
+/** Gives { root, doors, workers } for shops next to each other. */
 function makeShops(shops, isDark) {
   const row = new ShopRow(isDark);
   for (const shop of shops) {

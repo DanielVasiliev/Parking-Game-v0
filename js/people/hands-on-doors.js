@@ -113,4 +113,4 @@ function turnUpperBody(pose, face, bend, twist, headTwist) {
   pose.turns[LIMB.head] = combine(head, pose.turns[LIMB.head]);
 }
 
-export { HandsOnDoors };
+export { HandsOnDoors, turnUpperBody };

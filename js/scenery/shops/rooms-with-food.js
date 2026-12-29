@@ -376,7 +376,7 @@ function macelleria(shapes, width, random) {
   counter(shapes, -width * 0.3, width * 0.2, -1.9, '#d8d2c2', '#ecebe4');
   // the chopping block
   shapes.disc(width * 0.34, 0.4, -1.7, 0.28, 0.8, '#a8824e', 'y', 14);
-  shapes.box(width * 0.34, 0.85, -1.7, 0.3, 0.1, 0.02, '#b8bab6');
+  shapes.box(width * 0.34, 0.825, -1.68, 0.2, 0.05, 0.13, '#a8483c');
   // the joints of the tiles
   for (let y = 0.3; y < 2; y += 0.28) {
     shapes.box(0, y, BACK_WALL + 0.02, width, 0.012, 0.02, '#c4baa4');
