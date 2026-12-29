@@ -10,6 +10,7 @@ import { turnVector } from '../js/people/turns.js';
 import { resume } from '../js/people/reactions.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const sc = SCENARIOS[0];
 const dt = 1 / 60;
@@ -23,7 +24,7 @@ const check = (ok, text) => {
 };
 
 const city = makeCity(sc.city, WEATHER.clear);
-const traffic = new Traffic(city, CARS, city.random(5));
+const traffic = new Traffic(city, CARS, dice(5));
 const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, 0);
 const go = () => traffic.step(dt, car, { go: false, wait: 0, green: 5, time: 0 });
 const all = traffic.rally.people;

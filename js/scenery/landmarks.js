@@ -3,6 +3,7 @@
 // in the city data) and use the same materials as those. Positions are (s, v, o): metres along the
 // front from its middle, up from the square, and out towards it.
 
+import { dice } from '../numbers.js';
 import * as Surface from '../picture/surfaces.js';
 import * as Facade from './facade.js';
 import * as Sights from './monastery-and-fountain.js';
@@ -2655,7 +2656,7 @@ function build(k, def) {
     const PX = 80;
     const w = Math.round((b - a) * PX);
     const h = Math.round((v1 - v0) * PX);
-    const rnd = city.random(1934);
+    const rnd = dice(1934);
     const sheet = () => {
       const c = document.createElement('canvas');
       c.width = w;

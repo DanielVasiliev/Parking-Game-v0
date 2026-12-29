@@ -1,7 +1,7 @@
 // Photo surfaces and soft light: loads the texture files, and teaches three.js materials about
 // worn plaster, wet or snowy stone, and how much sky each spot of the street can see.
 
-import * as Court from '../town/courtyards.js';
+import { isInCourtyard } from '../town/courtyards.js';
 
 // How glossy paint, chrome and glass are, everywhere: 0 is matt (version 67), 1 is freshly
 // polished (version 70). "gloss" gives the value in between.
@@ -195,7 +195,7 @@ function survey(city) {
     for (let i = 0; i < w; i++) {
       solid[i + j * w] =
         city.inside(x0 + (i + 0.5) * C, z0 + (j + 0.5) * C) &&
-        !Court.open(city, x0 + (i + 0.5) * C, z0 + (j + 0.5) * C);
+        !isInCourtyard(city, x0 + (i + 0.5) * C, z0 + (j + 0.5) * C);
     }
   }
 

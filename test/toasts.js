@@ -8,6 +8,7 @@ import { standing } from '../js/people/standing.js';
 import { turnVector } from '../js/people/turns.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const sc = SCENARIOS[0];
 const dt = 1 / 60;
@@ -22,7 +23,7 @@ const check = (ok, text) => {
 
 const start = (w) => {
   const city = makeCity(sc.city, WEATHER[w]);
-  const traffic = new Traffic(city, CARS, city.random(5));
+  const traffic = new Traffic(city, CARS, dice(5));
   const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, 0);
   return {
     city,

@@ -2,8 +2,10 @@
 // flags on leaning poles, the doors that open when somebody goes in, and what lies about where
 // nobody sweeps.
 
+import { waves } from '../town/unevenness.js';
+import { dice } from '../numbers.js';
 import * as CarModel from '../picture/car-model.js';
-import * as Signs from '../town/direction-signs.js';
+import { TEXT as SIGN_TEXT } from '../town/direction-signs.js';
 import * as Facade from './facade.js';
 import * as Shops from './shops.js';
 import * as Water from './water.js';
@@ -274,7 +276,7 @@ function trench(city, material, snow) {
     return new T.Color(a[1]).lerp(new T.Color(b[1]), (d - a[0]) / (b[0] - a[0]));
   };
 
-  const n = (x, z) => city.noise(x * 6 + 3, z * 6) - 0.5;
+  const n = (x, z) => waves(x * 6 + 3, z * 6) - 0.5;
   // points across the hole: down one side, along the floor and up the other. Then the two ends.
   const over = 0.1;
   const y = (x, z, d) => city.smooth(x, z) - (d ? d * t.deep : 0.014);
@@ -482,7 +484,7 @@ function faces() {
 
   const W = 1024;
   const H = 204;
-  const texts = Object.values(Signs.TEXT);
+  const texts = Object.values(SIGN_TEXT);
   const arrows = ['left', 'on', 'right'];
   const c = document.createElement('canvas');
   c.width = W;
@@ -941,7 +943,7 @@ function doors(root, trade, homes) {
 // the houses. All flat or small enough to drive over without noticing. One mesh for every bit of
 // town, so that hidden streets cost nothing.
 function litter(city, stuff) {
-  const rnd = city.random(6101);
+  const rnd = dice(6101);
   const cells = new Map();
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const m = new T.Matrix4();

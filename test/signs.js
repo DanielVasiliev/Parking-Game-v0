@@ -3,12 +3,13 @@
 
 import { WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import * as Signs from '../js/town/direction-signs.js';
+import { placeSigns, routeTo } from '../js/town/direction-signs.js';
+import { streetNet } from '../js/town/street-net.js';
 
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);
-const list = Signs.place(city);
-const { nodes } = Signs.streets();
+const list = placeSigns(city);
+const { points } = streetNet();
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {
@@ -19,7 +20,7 @@ const check = (ok, text) => {
 };
 
 check(
-  list.length > 18 && list.every((s) => !s.lost && s.boards.length),
+  list.length > 18 && list.every((s) => !s.isLost && s.boards.length),
   `${list.length} signs, each with a wall and something to say`,
 );
 const count = {};
@@ -40,13 +41,13 @@ check(
 let wrong = [];
 for (const s of list) {
   for (const b of s.boards) {
-    const { far } = Signs.towards(b.goal);
+    const { distance } = routeTo(b.goal);
     const c = s.corner;
-    const round = nodes.filter((n) => {
+    const round = points.filter((n) => {
       const d = Math.hypot(n.x - c.x, n.z - c.z);
       return d > 9 && d < 17;
     });
-    const best = round.reduce((p, q) => (far.get(q) < far.get(p) ? q : p));
+    const best = round.reduce((p, q) => (distance.get(q) < distance.get(p) ? q : p));
     const r = -(best.x - c.x) * s.to[1] + (best.z - c.z) * s.to[0];
     const f = (best.x - c.x) * s.to[0] + (best.z - c.z) * s.to[1];
     const a = Math.atan2(r, f);

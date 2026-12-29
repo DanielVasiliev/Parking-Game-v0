@@ -14,6 +14,7 @@ import { Vehicle } from '../js/driving/vehicle.js';
 import { score } from '../js/game/score.js';
 import { SCENARIOS, makeCity } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
 
 const RECORD_FILE = path.join(import.meta.dirname, 'recorded', 'drives.json');
@@ -41,7 +42,7 @@ function drive(scenarioId, carId, weatherId) {
   const { start } = scenario;
   const city = makeCity(scenario.city, weather);
   const car = new Vehicle(CARS[carId], city, start.x, start.z, start.heading);
-  const traffic = new Traffic(city, CARS, city.random(DICE));
+  const traffic = new Traffic(city, CARS, dice(DICE));
   const pilot = new Pilot(scenario);
   const grip = weather.grip.cobble * CARS[carId].tyreGrip;
   const run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 };

@@ -3,11 +3,20 @@
 // north.
 
 import { platform } from './station-plan.js';
-import * as Layout from './curves.js';
+import {
+  beside,
+  howFarAlong,
+  isInside,
+  joinLines,
+  lengthOf,
+  partOf,
+  softCurve,
+  withPointEvery,
+} from './curves.js';
+import { easeBetween } from '../numbers.js';
 import * as Blocks from './house-blocks.js';
 import * as Plan from './street-plan.js';
 
-const { curve, ease, beside, fine, long, part, nearest, join, within } = Layout;
 const { J, ways, dents, steps, squares, landmarks, path, bow, island, on, bounds } = Plan;
 const { blocks, shops, walks } = Blocks;
 const E = Math.PI / 2;
@@ -17,13 +26,13 @@ const station = landmarks.find((l) => l.kind === 'station');
 // ---------- the lie of the land: the church stands on a hill, the homes in the north-east on a
 // lower one, the tax office on a level square
 function base(x, z) {
-  const hill = 4.7 * (1 - ease(Math.hypot(x - 100, z - 80), 18, 100));
-  const square = ease(x, 42, 57) * ease(-x, -112, -98) * ease(z, 130, 146);
+  const hill = 4.7 * (1 - easeBetween(Math.hypot(x - 100, z - 80), 18, 100));
+  const square = easeBetween(x, 42, 57) * easeBetween(-x, -112, -98) * easeBetween(z, 130, 146);
   return (
     hill +
     (Math.min(hill, 0.8) - hill) * square +
-    3 * (1 - ease(Math.hypot(x - 305, z - 58), 20, 112)) -
-    0.8 * ease(z, 210, 300)
+    3 * (1 - easeBetween(Math.hypot(x - 305, z - 58), 20, 112)) -
+    0.8 * easeBetween(z, 210, 300)
   );
 }
 
@@ -35,10 +44,10 @@ const ONE = new Set(['campana', 'forno', 'monte']);
 function lane(name, from, to, a = 7, b = 7) {
   const w = ways[name];
   const p = path[name];
-  const s0 = nearest(p, from);
-  const s1 = nearest(p, to);
+  const s0 = howFarAlong(p, from);
+  const s1 = howFarAlong(p, to);
   const back = s1 < s0;
-  const piece = back ? part(p, s1 + b, s0 - a).reverse() : part(p, s0 + a, s1 - b);
+  const piece = back ? partOf(p, s1 + b, s0 - a).reverse() : partOf(p, s0 + a, s1 - b);
   const half = (s) => w.wide / 2 - (w.walk?.includes(s) ? 1.4 : 0);
   const l = half('l');
   const r = half('r');
@@ -94,9 +103,12 @@ const ring = (i, j) => {
 // road works: the paving is up, and whoever comes by squeezes past
 const trench = { x0: 177.35, z0: 87.5, x1: 178.35, z1: 92.5, deep: 0.62 };
 const past = (p) =>
-  fine(p, 2).map(([x, z]) => [x + 1.05 * ease(z, 80.5, 86) * ease(-z, -101, -95), z]);
+  withPointEvery(p, 2).map(([x, z]) => [
+    x + 1.05 * easeBetween(z, 80.5, 86) * easeBetween(-z, -101, -95),
+    z,
+  ]);
 const lines = {
-  centro: join(
+  centro: joinLines(
     [
       lane('corso', J.largo, J.books, 11),
       lane('libri', J.books, J.well),
@@ -111,7 +123,7 @@ const lines = {
     ],
     true,
   ),
-  chiesa: join(
+  chiesa: joinLines(
     [
       lane('campana', J.light, west, 6.5, 1),
       [
@@ -127,7 +139,7 @@ const lines = {
     ],
     true,
   ),
-  colle: join(
+  colle: joinLines(
     [
       lane('nord', J.top, church, 5, 1),
       [
@@ -144,10 +156,10 @@ const lines = {
     ],
     true,
   ),
-  mercato: join(
+  mercato: joinLines(
     [
       lane('corso', J.light, market.w, 7, 2),
-      part(beside(bow, 1.75), 2, long(bow).at(-1) - 2),
+      partOf(beside(bow, 1.75), 2, lengthOf(bow) - 2),
       lane('est', market.e, J.line, 1),
       lane('ferrovia', J.line, rail.se, 7, 1),
       [
@@ -160,7 +172,7 @@ const lines = {
     ],
     true,
   ),
-  giro: join(
+  giro: joinLines(
     [
       lane('stazione', rail.n, market.s, 1, 1),
       ring(5, 9),
@@ -176,7 +188,7 @@ const lines = {
     ],
     true,
   ),
-  tintori: join(
+  tintori: joinLines(
     [
       lane('stazione', rail.n, market.s, 1, 1),
       ring(5, 1),
@@ -190,7 +202,7 @@ const lines = {
     ],
     true,
   ),
-  officine: join(
+  officine: joinLines(
     [
       lane('officine', J.south, J.gate, 6.5),
       lane('porta', J.gate, J.largo, 5.5, 12),
@@ -201,7 +213,7 @@ const lines = {
     ],
     true,
   ),
-  ponte: join(
+  ponte: joinLines(
     [
       lane('ponte', J.corner, J.dock, 7),
       lane('scalo', J.dock, J.south, 7, 7.5),
@@ -212,7 +224,7 @@ const lines = {
     ],
     true,
   ),
-  forno: join(
+  forno: joinLines(
     [
       past(lane('forno', [180, 113], J.north, 1)),
       lane('nord', J.north, J.ridge, 7, 7.5),
@@ -225,7 +237,7 @@ const lines = {
     ],
     true,
   ),
-  monte: join(
+  monte: joinLines(
     [
       lane('mura', J.bend, J.largo, 5.5, 7.5),
       round,
@@ -239,7 +251,7 @@ const lines = {
     ],
     true,
   ),
-  patrol: join([
+  patrol: joinLines([
     [
       [310, 169],
       [304.5, 165],
@@ -254,7 +266,7 @@ const lines = {
       [250.4, 75.4],
     ],
   ]),
-  beat: join([
+  beat: joinLines([
     [
       [250.2, 75.4],
       [251.2, 74.4],
@@ -285,9 +297,9 @@ const lights = {};
 for (const k in lines) {
   for (const g of gates) {
     const p = lines[k];
-    const s = nearest(p, [g.x, g.z]);
-    const [[x, z], ,] = part(p, s, s + 1);
-    const [u, w] = part(p, s, s + 1).at(-1);
+    const s = howFarAlong(p, [g.x, g.z]);
+    const [[x, z], ,] = partOf(p, s, s + 1);
+    const [u, w] = partOf(p, s, s + 1).at(-1);
     if (Math.hypot(x - g.x, z - g.z) < 1.6 && Math.cos(Math.atan2(u - x, z - w) - g.a) > 0.7) {
       (lights[k] ??= []).push({ at: [x, z], ...(g.own ? { own: true } : {}) });
     }
@@ -296,7 +308,7 @@ for (const k in lines) {
 
 const along = (k, t) => {
   const p = lines[k];
-  return part(p, long(p).at(-1) * t * 0.999, long(p).at(-1))[0];
+  return partOf(p, lengthOf(p) * t * 0.999, lengthOf(p))[0];
 };
 
 const riders = [
@@ -336,12 +348,12 @@ const riders = [
 // ---------- people
 const stroll = (name, t0, t1, off) => {
   const p = path[name];
-  const L = long(p).at(-1);
-  const q = beside(part(p, Math.min(t0, t1) * L, Math.max(t0, t1) * L), off);
+  const L = lengthOf(p);
+  const q = beside(partOf(p, Math.min(t0, t1) * L, Math.max(t0, t1) * L), off);
   return t1 < t0 ? q.reverse() : q;
 };
 
-const foot = (name) => part(path[name], 3, long(path[name]).at(-1) - 3);
+const foot = (name) => partOf(path[name], 3, lengthOf(path[name]) - 3);
 // Tables with their chairs and, now and then, a guest. Angles go around the table; a guest is
 // given as a "look". At a table with "toast" the guests have a bottle of Prosecco.
 const seats = (x, z, list, table = {}) => {
@@ -643,8 +655,8 @@ const hung = (name, t) => {
 }; // washing across the way
 
 const isle = (t, o) => {
-  const L = long(island).at(-1);
-  const [[x, z], [X, Z]] = part(island, L * t, L * t + 0.5);
+  const L = lengthOf(island);
+  const [[x, z], [X, Z]] = partOf(island, L * t, L * t + 0.5);
   const l = Math.hypot(X - x, Z - z);
   return {
     x: x - ((Z - z) / l) * o,
@@ -1072,7 +1084,7 @@ const props = [
         dents.some(
           (d) =>
             d.kind !== 'back' &&
-            (within(d.shape, ...q) ||
+            (isInside(d.shape, ...q) ||
               Math.hypot(q[0] - d.mid[0], q[1] - d.mid[1]) < (p.type === 'timber' ? 2.8 : 1.6)),
         ),
       )
@@ -1121,8 +1133,8 @@ const front = (kind) => {
   const s = shops.find((s) => s.kind === kind);
   const way = { friggitoria: 'officine', spaccio: 'officine', osteria: 'scalo' }[kind];
   const p = path[way];
-  const q = nearest(p, [s.x, s.z]);
-  const [[x, z], [X, Z]] = part(p, q, q + 0.5);
+  const q = howFarAlong(p, [s.x, s.z]);
+  const [[x, z], [X, Z]] = partOf(p, q, q + 0.5);
   const l = Math.hypot(x - s.x, z - s.z);
   const n = [(x - s.x) / l, (z - s.z) / l];
   return (a, o) => ({
@@ -1161,7 +1173,7 @@ const locals = [
 // its way into town and a car ran into each other. "s" is how far out of town, "o" to the right
 // of the middle on the way out.
 const spot = (name, s, o = 0, turn = 0) => {
-  const p = on(name, s / long(path[name]).at(-1), o);
+  const p = on(name, s / lengthOf(path[name]), o);
   return { x: +p.x.toFixed(2), z: +p.z.toFixed(2), heading: p.heading + turn };
 };
 
@@ -1255,7 +1267,7 @@ const into = (d, left = 0, b = bay) => [
   b.x + Math.sin(b.heading) * d - Math.cos(b.heading) * left,
   b.z - Math.cos(b.heading) * d - Math.sin(b.heading) * left,
 ];
-const home = join([
+const home = joinLines([
   [
     [129.55, 185.2],
     [129.5, 181],
@@ -1278,7 +1290,7 @@ const home = join([
 // shop and down to the market, to the kerb in front of the grocer.
 const shop = { x: 306.2, z: 156.75, heading: E - 0.03, length: 5.6, width: 2.2 };
 const there = (d, left) => into(d, left, shop);
-const delivery = join([
+const delivery = joinLines([
   [
     [129.4, 185.2],
     [129.2, 181.2],
@@ -1339,7 +1351,7 @@ const delivery = join([
         const far = Math.hypot(p.x - x, p.z - z);
         if (!best || far < best.far) {
           let n = [(e - c) / l, -(d - a) / l];
-          if (within(b, a + (d - a) * 0.5 + n[0] * 0.2, c + (e - c) * 0.5 + n[1] * 0.2)) {
+          if (isInside(b, a + (d - a) * 0.5 + n[0] * 0.2, c + (e - c) * 0.5 + n[1] * 0.2)) {
             n = [-n[0], -n[1]];
           }
 
@@ -1348,7 +1360,7 @@ const delivery = join([
       }
     }
 
-    if (best.far < room || blocks.some((b) => within(b, p.x, p.z))) {
+    if (best.far < room || blocks.some((b) => isInside(b, p.x, p.z))) {
       p.x = +(best.x + best.n[0] * room).toFixed(2);
       p.z = +(best.z + best.n[1] * room).toFixed(2);
     }
@@ -1378,8 +1390,8 @@ const delivery = join([
     if (
       LOOSE.has(p.type) &&
       busy.some(([l, gap]) => {
-        const s = nearest(l, [p.x, p.z]);
-        const [x, z] = part(l, s, s + 0.01)[0];
+        const s = howFarAlong(l, [p.x, p.z]);
+        const [x, z] = partOf(l, s, s + 0.01)[0];
         return Math.hypot(x - p.x, z - p.z) < gap + 0.7;
       })
     ) {
@@ -1431,7 +1443,7 @@ const zebras = [
   zebra('stazione', 0.08, 3),
 ];
 const dashes = (name, from, to, off) => {
-  const n = Math.round(((to - from) * long(path[name]).at(-1)) / 4);
+  const n = Math.round(((to - from) * lengthOf(path[name])) / 4);
   return Array.from({ length: n }, (_, i) =>
     mark(name, from + ((to - from) * (i + 0.5)) / n, off, 0.12, 2),
   ).filter(
@@ -1458,10 +1470,10 @@ const cap = (name, t, off = 0) => {
 
 // The main street in one piece, from one end of the map to the other: round the tree on the
 // western square and past the stalls on the market.
-const inner = part(path.corso, 13, long(path.corso).at(-1) - 3);
+const inner = partOf(path.corso, 13, lengthOf(path.corso) - 3);
 const through = [
-  ...part(path.ponente, 14, 999).reverse(),
-  ...curve(
+  ...partOf(path.ponente, 14, 999).reverse(),
+  ...softCurve(
     [
       [-4, 185.9],
       [5, 186.9],
@@ -1470,10 +1482,10 @@ const through = [
     ],
     3,
   ),
-  ...part(path.corso, 16, long(path.corso).at(-1) - 3),
-  ...part(bow, 2, long(bow).at(-1) - 1),
-  ...part(path.est, 2, 999),
-  ...part(path.levante, 1, 999),
+  ...partOf(path.corso, 16, lengthOf(path.corso) - 3),
+  ...partOf(bow, 2, lengthOf(bow) - 1),
+  ...partOf(path.est, 2, 999),
+  ...partOf(path.levante, 1, 999),
 ];
 const tar = [{ type: 'asphalt', path: through, even: inner, wide: ways.corso.wide - 2.8 }];
 const room = on('campana', 0.42);
@@ -1490,9 +1502,9 @@ const edge = (x, z) =>
   x < 283 &&
   RIM.some(([k, from, to]) => {
     const p = path[k];
-    const s = nearest(p, [x, z]);
-    const L = long(p).at(-1);
-    const [a, b] = part(p, s, s + 0.01)[0];
+    const s = howFarAlong(p, [x, z]);
+    const L = lengthOf(p);
+    const [a, b] = partOf(p, s, s + 0.01)[0];
     return (
       s > from * L &&
       s < to * L &&
@@ -1536,8 +1548,8 @@ const bald = [
 // from the town.
 const backs = RIM.map(([k, from, to]) => {
   const line = path[k];
-  const L = long(line).at(-1);
-  const [[x, z], [X, Z]] = part(line, L / 2, L / 2 + 1);
+  const L = lengthOf(line);
+  const [[x, z], [X, Z]] = partOf(line, L / 2, L / 2 + 1);
   return {
     line,
     wide: ways[k].wide,
@@ -1594,7 +1606,7 @@ export const Town = {
   },
   // Which kind of houses stand where, see STYLES in js/town/house-fronts.js.
   // The hill in the north is well off, the south is poor, and the main street lies in between.
-  wealth: (x, z) => 1 - ease(z + 9 * Math.sin(x * 0.05), 88, 282),
+  wealth: (x, z) => 1 - easeBetween(z + 9 * Math.sin(x * 0.05), 88, 282),
   district: (x, z) =>
     edge(x, z)
       ? 'shack'
@@ -1749,7 +1761,7 @@ export const Town = {
     mark('corso', 0.522, -1.95, 3.4, 0.35),
     ...dashes('corso', 0.07, 0.97, 0),
     ...Array.from({ length: 13 }, (_, i) => {
-      const [[x, z], [X, Z]] = part(bow, 2.5 + i * 4, 3 + i * 4);
+      const [[x, z], [X, Z]] = partOf(bow, 2.5 + i * 4, 3 + i * 4);
       return { x, z, a: Math.atan2(X - x, z - Z), w: 0.12, l: 2 };
     }),
     ...dashes('sarti', 0.09, 0.97, -0.8),
@@ -1823,7 +1835,7 @@ export const Town = {
   shut,
   beyond: (x, z) =>
     // behind the two roadblocks: no errands there
-    (x < 2 && z > 160 && nearest(path.ponente, [x, z]) > 16) || (x > 361 && z > 150 && z < 240),
+    (x < 2 && z > 160 && howFarAlong(path.ponente, [x, z]) > 16) || (x > 361 && z > 150 && z < 240),
   straight: { x: 180, z: 284 }, // a level, straight stretch to the north from here, for the tests
   signals: [
     { x: 131.6, z: 182.7 },

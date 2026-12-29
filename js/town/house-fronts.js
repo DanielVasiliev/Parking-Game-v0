@@ -1,6 +1,10 @@
 // Which houses stand along every street, and where people go in: the doors, gates and shop
 // entrances of the whole town, and what may stand near them. No graphics here, so that the tests
 // can look at it too. js/scenery/facade.js builds the houses.
+
+import { between as mix, dice, ease } from '../numbers.js';
+import { HALF_SIZE } from './obstacles.js';
+
 // How people build and live in each part of town. Shares are chances from 0 to 1; "tall" is how
 // likely houses with one, two and three floors above the ground floor are.
 const STYLES = {
@@ -165,12 +169,6 @@ const WORN = {
   plaster: ['#a8957a', '#9f8a70', '#a67f62', '#9c8f7c', '#ad8a66', '#978671', '#a47660'],
   shutter: ['#4d4036', '#59584c', '#4b5148', '#6b5f50'],
 };
-const soft = (t) => {
-  t = Math.min(1, Math.max(0, t));
-  return t * t * (3 - 2 * t);
-};
-
-const mix = (a, b, t) => a + (b - a) * t;
 
 // How far a house stands to either side: { rich, poor } from 0 to 1, and "lot", its own luck.
 function means(city, e, s0, s1) {
@@ -180,8 +178,8 @@ function means(city, e, s0, s1) {
   const lot = k - Math.floor(k);
   return {
     lot,
-    rich: soft((w - 0.56) / 0.36 + (lot - 0.5) * 0.35 * (w > 0.56)),
-    poor: soft((0.46 - w) / 0.36 + (lot - 0.5) * 0.35 * (w < 0.46)),
+    rich: ease((w - 0.56) / 0.36 + (lot - 0.5) * 0.35 * (w > 0.56)),
+    poor: ease((0.46 - w) / 0.36 + (lot - 0.5) * 0.35 * (w < 0.46)),
   };
 }
 
@@ -229,7 +227,7 @@ function plan(city) {
   const fixed = def.rows;
   const list = [];
   let since = 9;
-  let street = city.random(fixed.start);
+  let street = dice(fixed.start);
   const taken = (def.landmarks || []).map((l) => {
     const [a, b] = l.n;
     const on = (x, z) =>
@@ -260,15 +258,15 @@ function plan(city) {
       continue;
     } // a bare bit of wall that closes a corner
 
-    for (const [x, z, dice, lamp] of fixed.again) {
+    for (const [x, z, seed, lamp] of fixed.again) {
       if (Math.hypot(e.a[0] - x, e.a[1] - z) < 0.02) {
-        street = city.random(dice);
+        street = dice(seed);
         since = lamp;
       }
     }
 
     const shacks = def.district?.(...point(e, e.len / 2)) === 'shack';
-    const rnd = shacks ? city.random(seed(e, 0) * 29 + 11) : street;
+    const rnd = shacks ? dice(seed(e, 0) * 29 + 11) : street;
     if (shacks) {
       rnd();
       rnd();
@@ -313,7 +311,7 @@ const NARROW = 1.75; // a wall narrower than a door with its stone frame has no 
 // The ground floor of one house, from left to right: a door, a workshop gate or a barred window.
 // Null where a shop or a yard is.
 function entrances(city, [e, s0, s1, own = []]) {
-  const rnd = city.random(seed(e, s0) * 17 + 5);
+  const rnd = dice(seed(e, s0) * 17 + 5);
   const w = s1 - s0;
   const K = style(city, e, s0, s1, own);
   rnd();
@@ -468,7 +466,7 @@ const LOOSE = new Set([
 ]);
 const cleared = new WeakSet();
 
-function clear(city, SIZE) {
+function clearDoors(city) {
   const { def, inside } = city;
   if (cleared.has(def)) {
     return;
@@ -480,8 +478,8 @@ function clear(city, SIZE) {
   const box = (p, x = p.x, z = p.z) => ({
     x,
     z,
-    hx: SIZE[p.type][0],
-    hz: SIZE[p.type][1],
+    hx: HALF_SIZE[p.type][0],
+    hz: HALF_SIZE[p.type][1],
     a: p.heading || 0,
   });
   const lanes = [...Object.values(def.traffic.lines), def.home, def.delivery];
@@ -512,7 +510,7 @@ function clear(city, SIZE) {
     }
 
     const others = def.props
-      .filter((q) => q !== p && SIZE[q.type] && near(q, p, 9))
+      .filter((q) => q !== p && HALF_SIZE[q.type] && near(q, p, 9))
       .map((q) => box(q))
       .concat(
         def.parked
@@ -584,4 +582,4 @@ function clear(city, SIZE) {
   }
 }
 
-export { NARROW, clear, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors, means };
+export { NARROW, clearDoors, LOOSE, blocks, STYLES, seed, style, plan, entrances, doors, means };

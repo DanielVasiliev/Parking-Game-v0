@@ -10,6 +10,7 @@ import { newPerson } from '../js/people/person.js';
 import { knockDown } from '../js/people/reactions.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
+import { dice } from '../js/numbers.js';
 
 const dt = 1 / 300;
 let bad = 0;
@@ -39,7 +40,7 @@ const check = (ok, text) => {
     let t = performance.now();
     Crash.start(city);
     t = performance.now() - t;
-    const traffic = new Traffic(city, CARS, city.random(9));
+    const traffic = new Traffic(city, CARS, dice(9));
     traffic.riders.length = 0;
     traffic.people.length = 0;
     return { city, traffic, setup: t };
@@ -224,7 +225,7 @@ const check = (ok, text) => {
     for (let k = 1; k < 9; k++) {
       const city = makeCity(sc.city, WEATHER.clear);
       Crash.start(city);
-      const traffic = new Traffic(city, CARS, city.random(k * 31));
+      const traffic = new Traffic(city, CARS, dice(k * 31));
       const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, 0);
       const r = { go: false, wait: 0, green: 5, time: 0 };
       car.hold = false;

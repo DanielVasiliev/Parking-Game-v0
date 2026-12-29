@@ -6,7 +6,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import RAPIER from '../lib/rapier.mjs';
-import { wrapAngle } from '../js/numbers.js';
+import { wrapAngle, dice } from '../js/numbers.js';
 import { newPerson } from '../js/people/person.js';
 import { LIMB, jointPlaces } from '../js/people/skeleton.js';
 import { standing } from '../js/people/standing.js';
@@ -48,7 +48,7 @@ function meet(options) {
     from = 12,
     each,
   } = options;
-  const traffic = new Traffic(city, CARS, city.random(seed));
+  const traffic = new Traffic(city, CARS, dice(seed));
   traffic.riders.length = traffic.people.length = 0;
   traffic.nerves = 1 + seed * 1234567;
   const person = newPerson(

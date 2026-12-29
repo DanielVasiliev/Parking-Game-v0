@@ -2,9 +2,7 @@
 // they are, and the squares they meet on. Whatever is left between them is houses: tools/blocks.js
 // cuts those out and writes js/town/house-blocks.js. Run it after a change here.
 
-import * as Layout from './curves.js';
-
-const { curve, beside, part, long } = Layout;
+import { beside, lengthOf, partOf, softCurve } from './curves.js';
 
 // Corners where ways meet.
 const J = {
@@ -331,12 +329,12 @@ const trades = [
 ];
 const path = {};
 for (const k in ways) {
-  path[k] = curve(ways[k].via);
+  path[k] = softCurve(ways[k].via);
 }
 
 // The main street goes round the market in a bow to the north. Between the two lies a long island
 // with trees.
-const bow = curve([
+const bow = softCurve([
   [268, 174],
   [279, 168.6],
   [292, 166.3],
@@ -344,7 +342,7 @@ const bow = curve([
   [313, 173],
   [319, 181],
 ]);
-const island = part(beside(bow, 6.1), 14.5, long(bow).at(-1) - 13);
+const island = partOf(beside(bow, 6.1), 14.5, lengthOf(bow) - 13);
 
 // A place beside a way: "t" along it from 0 to 1, "off" metres to the right of the middle. Gives
 // x, z and the heading of the way there.
@@ -421,7 +419,7 @@ const dents = [
       [-1.6 * k, 1.9],
     ].map(([s, o], j) => (j === 0 || j === 1 ? [s * k, o] : j === 2 ? [1.6 * k, o] : [s, o]));
   } else {
-    line = curve([
+    line = softCurve([
       [0, -1],
       [0, 2.4],
       [0.5 * a, 4.8],

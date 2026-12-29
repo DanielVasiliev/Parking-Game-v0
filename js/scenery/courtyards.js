@@ -2,7 +2,15 @@
 // behind, open to the sky. Built with the tools of the house it belongs to (see facade.js).
 // Positions are (s, v, o): along the wall, up, and out towards the street.
 
-import { BACK, DEEP, HALF, HIGH, RISE, SPRING, WIDE } from '../town/courtyards.js';
+import {
+  YARD_END,
+  PASSAGE_LENGTH,
+  HALF_PASSAGE,
+  PASSAGE_HEIGHT,
+  ARCH_RISE,
+  ARCH_START,
+  HALF_YARD,
+} from '../town/courtyards.js';
 
 function build(t, q) {
   const {
@@ -38,13 +46,13 @@ function build(t, q) {
   } = t;
   const up = [0, 1, 0];
   const down = [0, -1, 0];
-  const a = c - HALF;
-  const b = c + HALF;
-  const top = g + SPRING + RISE;
+  const a = c - HALF_PASSAGE;
+  const b = c + HALF_PASSAGE;
+  const top = g + ARCH_START + ARCH_RISE;
   const n = 12;
   const arc = (k, r = 0) => {
     const w = (Math.PI * k) / n;
-    return [c + Math.cos(w) * (HALF + r), g + SPRING + Math.sin(w) * (RISE + r)];
+    return [c + Math.cos(w) * (HALF_PASSAGE + r), g + ARCH_START + Math.sin(w) * (ARCH_RISE + r)];
   };
 
   const inner = col(pick(['#c9a266', '#c58d5c', '#cdb58a', '#bf7f62']), 0.05);
@@ -76,19 +84,19 @@ function build(t, q) {
     );
     face(
       wall,
-      at(x1, y1, -DEEP),
-      at(x0, y0, -DEEP),
+      at(x1, y1, -PASSAGE_LENGTH),
+      at(x0, y0, -PASSAGE_LENGTH),
       at(x0, y0, 0.06),
       at(x1, y1, 0.06),
       [m1, m0, m0, m1],
       dirt,
-      [x1 / 6, 0, x0 / 6, DEEP / 6],
+      [x1 / 6, 0, x0 / 6, PASSAGE_LENGTH / 6],
     );
   }
 
   for (const m of [-1, 1]) {
     const x = m < 0 ? a : b;
-    for (let k = 0, h = (SPRING + 0.3) / 7; k < 7; k++) {
+    for (let k = 0, h = (ARCH_START + 0.3) / 7; k < 7; k++) {
       const v = g - 0.3 + k * h;
       const o = k % 2 ? 0.32 : 0.22;
       box(
@@ -104,13 +112,13 @@ function build(t, q) {
 
     face(
       wall,
-      at(x, g - 0.3, m < 0 ? 0.06 : -DEEP),
-      at(x, g - 0.3, m < 0 ? -DEEP : 0.06),
-      at(x, g + SPRING, m < 0 ? -DEEP : 0.06),
-      at(x, g + SPRING, m < 0 ? 0.06 : -DEEP),
+      at(x, g - 0.3, m < 0 ? 0.06 : -PASSAGE_LENGTH),
+      at(x, g - 0.3, m < 0 ? -PASSAGE_LENGTH : 0.06),
+      at(x, g + ARCH_START, m < 0 ? -PASSAGE_LENGTH : 0.06),
+      at(x, g + ARCH_START, m < 0 ? 0.06 : -PASSAGE_LENGTH),
       m < 0 ? U : neg(U),
       dirt,
-      map(0, DEEP, g, g + SPRING),
+      map(0, PASSAGE_LENGTH, g, g + ARCH_START),
     );
     for (let k = 0; k < 9; k++) {
       const w0 = (k / 9) * 6.2832;
@@ -138,8 +146,18 @@ function build(t, q) {
 
   // The floor: two lanes of smooth slabs for the wheels, worn stone between them, large slabs in
   // the yard.
-  box(a, b, g - 0.5, g + 0.004, -DEEP, 0.1, tone(grey, 0.3), trim, 'tf');
-  box(c - WIDE, c + WIDE, g - 0.2, g + 0.004, -BACK, -DEEP, tone(grey, 0.3), trim, 't');
+  box(a, b, g - 0.5, g + 0.004, -PASSAGE_LENGTH, 0.1, tone(grey, 0.3), trim, 'tf');
+  box(
+    c - HALF_YARD,
+    c + HALF_YARD,
+    g - 0.2,
+    g + 0.004,
+    -YARD_END,
+    -PASSAGE_LENGTH,
+    tone(grey, 0.3),
+    trim,
+    't',
+  );
   const slab = (x0, x1, o0, o1, v, m) => box(x0, x1, v - 0.2, v, o0, o1, tone(grey, m), trim, 't');
   for (let k = 0; k < 7; k++) {
     const o1 = 0.1 - k * 0.73;
@@ -156,10 +174,10 @@ function build(t, q) {
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
       slab(
-        c - WIDE + i + 0.008,
-        c - WIDE + i + 0.992,
-        -DEEP - j - 0.992,
-        -DEEP - j - 0.008,
+        c - HALF_YARD + i + 0.008,
+        c - HALF_YARD + i + 0.992,
+        -PASSAGE_LENGTH - j - 0.992,
+        -PASSAGE_LENGTH - j - 0.008,
         g + 0.02,
         0.78 + rnd() * 0.2,
       );
@@ -168,15 +186,15 @@ function build(t, q) {
 
   // The yard's own walls. The far one is what you see from the street.
   const H = 7.4;
-  const F = -BACK;
+  const F = -YARD_END;
   const side = (m) => {
-    const x = c + m * WIDE;
+    const x = c + m * HALF_YARD;
     face(
       wall,
-      at(x, g, m < 0 ? -DEEP : F),
-      at(x, g, m < 0 ? F : -DEEP),
-      at(x, H, m < 0 ? F : -DEEP),
-      at(x, H, m < 0 ? -DEEP : F),
+      at(x, g, m < 0 ? -PASSAGE_LENGTH : F),
+      at(x, g, m < 0 ? F : -PASSAGE_LENGTH),
+      at(x, H, m < 0 ? F : -PASSAGE_LENGTH),
+      at(x, H, m < 0 ? -PASSAGE_LENGTH : F),
       m < 0 ? U : neg(U),
       inner,
       map(0, 8, g, H),
@@ -185,35 +203,35 @@ function build(t, q) {
 
   side(-1);
   side(1);
-  front(wall, c - WIDE, c + WIDE, g, H, F, inner);
+  front(wall, c - HALF_YARD, c + HALF_YARD, g, H, F, inner);
   face(
     wall,
-    at(c + WIDE, top, -DEEP),
-    at(c - WIDE, top, -DEEP),
-    at(c - WIDE, H, -DEEP),
-    at(c + WIDE, H, -DEEP),
+    at(c + HALF_YARD, top, -PASSAGE_LENGTH),
+    at(c - HALF_YARD, top, -PASSAGE_LENGTH),
+    at(c - HALF_YARD, H, -PASSAGE_LENGTH),
+    at(c + HALF_YARD, H, -PASSAGE_LENGTH),
     neg(N),
     inner,
     map(0, 8, top, H),
   );
   for (const [x0, x1] of [
-    [c - WIDE, a],
-    [b, c + WIDE],
+    [c - HALF_YARD, a],
+    [b, c + HALF_YARD],
   ]) {
     face(
       wall,
-      at(x1, g, -DEEP),
-      at(x0, g, -DEEP),
-      at(x0, top, -DEEP),
-      at(x1, top, -DEEP),
+      at(x1, g, -PASSAGE_LENGTH),
+      at(x0, g, -PASSAGE_LENGTH),
+      at(x0, top, -PASSAGE_LENGTH),
+      at(x1, top, -PASSAGE_LENGTH),
       neg(N),
       inner,
       map(x0, x1, g, top),
     );
   }
 
-  box(c - WIDE, c + WIDE, g, g + 0.7, F, F + 0.03, tone(inner, 0.7), wall, 'tf');
-  box(c - WIDE, c + WIDE, g + 3.3, g + 3.42, F, F + 0.07, stone, trim, 'tbf');
+  box(c - HALF_YARD, c + HALF_YARD, g, g + 0.7, F, F + 0.03, tone(inner, 0.7), wall, 'tf');
+  box(c - HALF_YARD, c + HALF_YARD, g + 3.3, g + 3.42, F, F + 0.07, stone, trim, 'tbf');
   const window = (x, v, w, h, bars) => {
     front(trim, x - w - 0.1, x + w + 0.1, v - 0.1, v + h + 0.1, F + 0.02, stone);
     glass(x - w, x + w, v, v + h, F + 0.03, t.dark && rnd() < 0.5, rnd());
@@ -261,7 +279,7 @@ function build(t, q) {
   const turn = rnd() < 0.5 ? 1 : -1;
   const S = 13;
   for (let k = 0; k < S; k++) {
-    const x = c + turn * (-WIDE + 0.25 + k * 0.29);
+    const x = c + turn * (-HALF_YARD + 0.25 + k * 0.29);
     const y = g + 0.19 * (k + 1);
     box(
       Math.min(x, x + turn * 0.3),
@@ -288,8 +306,8 @@ function build(t, q) {
   }
 
   {
-    const x0 = c + turn * (-WIDE + 0.25 + S * 0.29);
-    const x1 = c + turn * (WIDE - 0.05);
+    const x0 = c + turn * (-HALF_YARD + 0.25 + S * 0.29);
+    const x1 = c + turn * (HALF_YARD - 0.05);
     const l = Math.min(x0, x1);
     const r = Math.max(x0, x1);
     const y = g + 0.19 * S;
@@ -299,7 +317,7 @@ function build(t, q) {
     }
 
     box(l, r, y + 0.9, y + 0.935, F + 1.1, F + 1.15, iron, trim, 'tbf');
-    const p = [c + turn * (-WIDE + 0.25), g + 1.05, F + 1.13];
+    const p = [c + turn * (-HALF_YARD + 0.25), g + 1.05, F + 1.13];
     const q = [x0, y + 0.92, F + 1.13];
     tube(p, q, 0.02, iron, 5);
     for (let k = 0; k < S; k += 1) {
@@ -395,11 +413,16 @@ function build(t, q) {
     tube([x - 0.42, g + 1.75, o], [x + 0.42, g + 1.75, o], 0.02, iron, 5);
   }
 
-  q.washing?.push({ s0: c - WIDE + 0.1, s1: c + WIDE - 0.1, v: g + 2.75, o: -DEEP - 2.6 });
+  q.washing?.push({
+    s0: c - HALF_YARD + 0.1,
+    s1: c + HALF_YARD - 0.1,
+    v: g + 2.75,
+    o: -PASSAGE_LENGTH - 2.6,
+  });
   // The gate, set back a little. One half is shut, the other stands open just enough to look in.
   if (q.gate !== 'none') {
     const O = -0.5;
-    const w = HALF - 0.03;
+    const w = HALF_PASSAGE - 0.03;
     const still = rnd() < 0.5 ? -1 : 1;
     const metal = mixed('metal', col(pick(['#2a2b28', '#33413a', '#3a332b']), 0.03));
     const plank = mixed('wood', col(pick(['#5a3f2b', '#4a3a2c', '#46543f', '#6a4c34']), 0.05));
@@ -407,9 +430,15 @@ function build(t, q) {
       const turnBy = m === still ? 0.04 : 1.05 + rnd() * 0.25;
       const cs = Math.cos(turnBy);
       const sn = Math.sin(turnBy);
-      const P = (x, o = 0) => [c + m * (HALF - 0.02) - m * (x * cs - o * sn), O - x * sn - o * cs]; // x along the leaf from its hinge
+      const P = (x, o = 0) => [
+        c + m * (HALF_PASSAGE - 0.02) - m * (x * cs - o * sn),
+        O - x * sn - o * cs,
+      ]; // x along the leaf from its hinge
       const high = (x) =>
-        g + SPRING - 0.12 + RISE * Math.sqrt(Math.max(0, 1 - ((HALF - x) / HALF) ** 2)) * 0.93;
+        g +
+        ARCH_START -
+        0.12 +
+        ARCH_RISE * Math.sqrt(Math.max(0, 1 - ((HALF_PASSAGE - x) / HALF_PASSAGE) ** 2)) * 0.93;
       const bar = (x0, y0, x1, y1, r) => {
         const [i, j] = P(x0);
         const [k, l] = P(x1);
