@@ -14,20 +14,27 @@ const FRAME_DEPTH = 0.045;
 const FAN_GLASS = new T.Color(0, 0.97, 0.4); // for the window shader: dark, without a curtain
 const FULL_TURN = 6.283;
 
-/** Tells the town that this door can swing open, see moving-doors.js. */
-function announceDoor({ foot, front, town, wall }, { along, color, half, height, isArch, street }) {
+/**
+ * Tells the town that this door can swing open, see moving-doors.js. The leaf reaches from the edge
+ * with the handle, "opensAt", to its hinge, both along the wall. "behindWall" is where to show it: in
+ * front of everything on the closed door.
+ */
+function announceDoor({ foot, front, town, wall }, door) {
+  const { along, behindWall, color, half, height, hingeAt, isPlanked, opensAt, street } = door;
+  const toHinge = Math.sign(hingeAt - opensAt);
   const [x, z] = front.pointAt(along + half / 2);
   town.doors?.push({
     x,
     z,
     n: wall.n,
-    u: wall.u,
-    mid: front.pointAt(along + 0.006),
+    u: wall.u.map((value) => value * toHinge),
+    edge: front.pointAt(opensAt),
     y: foot + street + 0.05,
-    w: half,
+    w: Math.abs(hingeAt - opensAt),
     h: height,
-    arch: isArch,
     tint: color,
+    behindWall,
+    isPlanked,
   });
 }
 
@@ -57,7 +64,9 @@ class HouseDoor {
     const { front, house, isArch, opening, street } = this;
     const { chances, greyStone } = house;
     if (!house.isSite) {
-      announceDoor(house, this);
+      const { along, color, half, height, street } = this;
+      const leaf = { opensAt: along + 0.006, hingeAt: along + 0.006 + half, behindWall: 0.085 };
+      announceDoor(house, { along, color, half, height, street, ...leaf });
     }
 
     const straight = { ...opening, isArch, top: isArch ? street + this.height : opening.top };

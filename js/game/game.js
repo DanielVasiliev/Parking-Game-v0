@@ -56,6 +56,7 @@ for (const name of [
   'result',
   'rival',
   'run',
+  'town',
   'traffic',
 ]) {
   Object.defineProperty(testAccess, name, { enumerable: true, get: () => game[name] });

@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People open and shut doors
 - Red coffee bags
 - Two coffee shops
 - Same town in a match
 - Online match
-- Guide to the code
 
 <!-- /latest -->
 
@@ -121,9 +121,10 @@ All of them at once: `sh test/all.sh`
 or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
 your change disturbed: an extra throw of the dice is enough.
 
-Five more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+Six more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
 
     node test/page.js             # plays a run with keys and buttons, from the start screen to the score
+    node test/open-doors.js       # house, hut and shop doors open and shut in the picture
     node test/unsaved-score.js    # asks before a top 10 score is lost
     node test/replay.js           # watches a replay and compares it with the drive
     node test/top-ten-replays.js  # posts a drive and watches it from the top 10

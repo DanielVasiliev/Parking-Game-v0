@@ -172,7 +172,7 @@ function addTrafficAndPeople() {
     game.traffic.people = game.traffic.people.filter((person) => !person.day);
   }
 
-  game.crowd = new Crowd(game.traffic, city, town.isDark);
+  game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);
   scene.add(game.crowd.root);
 }
 
