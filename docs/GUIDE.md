@@ -1,0 +1,85 @@
+# How the game fits together
+
+This page is for whoever wants to change the game. It says what happens when it runs, which rules keep it working, and where to
+go for the change you have in mind. What each folder holds is in the [README](../README.md#where-things-are).
+
+## From opening the page to the score
+
+1. `index.html` loads three.js and `js/game/game.js`. That file loads the textures, the cars, the people and the crash library.
+2. `js/game/build-town.js` puts a town together. `js/town/city.js` works out the ground, the walls and everything a car can hit.
+   `js/scenery/town-view.js` builds what you see of it. The start screen appears.
+3. From then on, `frame` in `game.js` runs about 60 times a second. It calls two things:
+   - `js/game/drive.js` moves the world on in steps of 1/300 second: first the car (`js/driving/vehicle.js`), then everybody else
+     (`js/traffic/traffic.js`).
+   - `js/game/draw.js` moves every picture to where that world says it is, and draws.
+4. Parking, or running out of time, ends the run. `js/game/score.js` counts the points and `js/game/screens.js` shows them.
+
+What is going on at the moment is in one object, `game` in `js/game/state.js`. Its comments say what each part of it is.
+
+## Two halves
+
+**The world** is `js/town`, `js/driving`, `js/traffic` and most of `js/people`. It knows where everything is and what happens. It
+knows nothing of pictures, so the tests can run it without a browser.
+
+**The picture** is `js/scenery` and `js/picture`, together with the files in `js/people` that draw. It reads the world and never
+changes how a drive goes.
+
+`js/game` sits on top and is the only folder that knows both.
+
+## Rules that are easy to break
+
+- **Chance comes from dice with a number.** Replays and the recorded test drives only work because the same seed gives the same
+  drive. In the world, never call `Math.random()`. A new thing that needs chance gets dice of its own: `dice(seed)` in
+  `js/numbers.js`. One extra throw from dice that others use changes everything that follows.
+- **Houses have their own dice too.** Each part of a house starts with fresh dice (`startPart` in
+  `js/scenery/houses/house-dice.js`), so a new flower box does not move a door on the next house.
+- **Units** are metres, seconds, kilograms and radians. North is -z, east is +x, up is +y. A heading of 0 looks north and grows
+  clockwise.
+- **On a wall**, places are `[along, up, out]`: along the wall, up from the street, and out from the wall.
+- **Points are checked twice.** The service in `server/worker.js` knows what score is possible. Change `js/game/score.js` and the
+  service together.
+- **Old scores stay fair.** If the route or the scoring changes, start a new board, see
+  [the README](../README.md#the-shared-top-10).
+
+## Where to change what
+
+| I want to … | Go to |
+|---|---|
+| make a car faster, heavier or grippier | `js/driving/cars.js` |
+| change how slippery rain or snow is, or the light at sunset | `js/driving/cars.js` |
+| change how driving feels | `js/driving/vehicle.js`, `js/driving/engine.js` |
+| move the start, or change the text or the time limit of a job | `SCENARIOS` in `js/town/city.js` |
+| change the route or the parking bay | `js/town/driving-lines.js` |
+| give points for something, or take them away | `js/game/score.js`, and `server/worker.js` |
+| move a bench, a pot or a market stall | `js/town/town-things.js` |
+| add a new kind of thing to the street | a function in `js/scenery/street-furniture.js` with the name of its `type`, then place it in `js/town/town-things.js` |
+| add or move a street | `js/town/street-plan.js`, then `node tools/blocks.js` and `node tools/map.js` |
+| add, move or swap a shop | `trades` in `js/town/street-plan.js`, then the same two tools |
+| make a part of town richer or poorer | `wealth` in `js/town/town.js`; what money does to a house is in `js/town/house-styles.js` |
+| change what houses look like | `js/scenery/houses/`, one file for each part: `upper-windows.js`, `house-door.js`, `eaves.js` … |
+| change what a shop sells or what its sign says | `js/scenery/shops/shop-kinds.js`, and the `rooms-` files beside it |
+| change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
+| add a person, or change where somebody stands | `js/town/town-people.js` |
+| change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
+| change how other drivers behave | `js/traffic/rider.js`; for the horn `js/traffic/horns.js` |
+| make something louder or quieter | the file of that sound in `js/sound/`; for the city in the background `LOUDNESS` in `ambience.js` |
+| make paint and chrome more or less shiny | `GLOSS` in `js/picture/gloss.js` |
+| change the cameras | `js/game/camera.js`; for replays `js/game/film-cameras.js` |
+| change a button or a key | `js/game/buttons.js`, `js/game/controls.js`, and the page itself in `index.html` and `style.css` |
+
+## Before you share a change
+
+1. `npm run format`, then `npm run lint`.
+2. Run the test that belongs to what you changed; the [README](../README.md#test-it) lists them. `sh test/all.sh` runs all that need
+   no browser.
+3. Did you only tidy up? Then `node test/compare.js` has to say that nothing changed: it compares every shape, movement, sound and
+   picture with the version on `main`.
+4. Did you mean to change how drives go? Record them anew: `node test/recorded-drives.js --record`.
+5. Add a section to `CHANGELOG.md`, and update the line in `FEATURES.md` if a feature changed.
+
+## How the code is written
+
+- Names are whole words that say what a thing is: `position`, `isShut`, `heightAt`. Yes-or-no values begin with `is`, `has` or `can`.
+- A function does one thing. Most fit on a screen.
+- A comment says why, or explains what cannot be seen from the code. Each file begins with what it is for.
+- A number with a meaning has a name at the top of the file, with its unit.

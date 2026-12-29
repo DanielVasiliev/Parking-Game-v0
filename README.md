@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Guide to the code
 - Scenery code cleanup, part 5
 - Scenery code cleanup, part 4
 - Scenery code cleanup, part 3
 - Scenery code cleanup, part 2
-- Scenery code cleanup, part 1
 
 <!-- /latest -->
 
@@ -75,6 +75,8 @@ Edit a file and reload the page to see the change. Every update of the `main` br
 | Horn, for as long as it is held (people do not like it) | H | Horn button |
 
 ## Change it
+
+Start with [the guide](docs/GUIDE.md): how the game fits together, which rules keep it working, and where to change what.
 
 Before you commit a change, let the formatter lay the code out (after `npm install` once):
 
@@ -168,6 +170,8 @@ This writes `dist/parking-game.zip` with only what the game needs. Unpack it on 
 Netlify, your own server) with `index.html` at the top. Nothing runs on the server.
 
 ## Where things are
+
+[The guide](docs/GUIDE.md) says where to go for the most common changes.
 
 `js/game/game.js` is where it starts. Each file names the ones it uses at its top. The folders `driving`, `traffic` and `town`
 know nothing of pictures, so the tests can run them without a browser.
