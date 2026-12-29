@@ -7,6 +7,7 @@ import * as City from '../town/city.js';
 import { rebuild } from './build-town.js';
 import { deviceUsed } from './controls.js';
 import { hideToast, toast } from './dashboard.js';
+import * as FrameCounter from './frame-counter.js';
 import { LEVELS, chooseLevel } from './graphics.js';
 import * as Leaderboard from './leaderboard.js';
 import * as Match from './match.js';
@@ -33,7 +34,7 @@ function showCard(isShown) {
 // ---------- start screen
 /** A row of buttons, one per option. "options" holds a name and perhaps a note for each id. */
 function choiceHtml(setting, title, options, ids = Object.keys(options)) {
-  const chosen = setting === 'level' ? settings.level : settings.pick[setting];
+  const chosen = settings.pick[setting] ?? settings[setting];
   const buttons = ids.map((id) => {
     const isChosen = id === chosen;
     return `<button data-set="${setting}" data-v="${id}" class="${isChosen ? 'on' : ''}" aria-pressed="${isChosen}">${options[id].name}</button>`;
@@ -90,6 +91,7 @@ function showMenu() {
     ${choiceHtml('time', 'Time of day', TIMES)}
     ${choiceHtml('weather', 'Weather', WEATHER)}
     ${choiceHtml('level', 'Graphics', LEVELS)}
+    ${choiceHtml('frameCounter', 'FPS counter', FrameCounter.CHOICES)}
     <div class="acts">
       ${Leaderboard.on(scenario.id) ? '<button data-do="top">Top 10</button>' : ''}
       ${Match.isOn() ? '<button data-match="find">Match</button>' : ''}
@@ -100,6 +102,14 @@ function showMenu() {
 }
 
 function choose(setting, value) {
+  if (setting === 'frameCounter') {
+    settings.frameCounter = value;
+    saveSettings();
+    FrameCounter.showFrameCounter();
+    showMenu();
+    return; // the town stays as it is
+  }
+
   if (setting === 'level') {
     chooseLevel(value);
   } else {

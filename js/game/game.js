@@ -10,6 +10,7 @@ import { isMapOpen } from './buttons.js';
 import { setView } from './camera.js';
 import { draw } from './draw.js';
 import { drive } from './drive.js';
+import { countFrame, restartCounting } from './frame-counter.js';
 import { secondsToDrive, showInvitation, updateMatch } from './match.js';
 import { camera, easeOffIfSlow, renderer, scene } from './graphics.js';
 import { pace, updateReplay } from './replay.js';
@@ -73,6 +74,7 @@ function frame(now) {
   lastFrame = now;
   const isStill = isMapOpen() && !game.match; // time goes on for the other player
   if (window.game.paused || game.loading || isStill) {
+    restartCounting();
     return; // the old picture stays
   }
 
@@ -84,6 +86,7 @@ function frame(now) {
   draw(slowed);
   updateReplay(dt);
   easeOffIfSlow(seconds);
+  countFrame(now);
 }
 
 function tick(dt) {

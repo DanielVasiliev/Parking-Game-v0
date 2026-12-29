@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 145 · FPS counter
+
+- New on the start screen: "FPS counter", Off or On. Switched on, a small number at the top left shows how many pictures a second your device draws, also in replays and online matches. It is off at first, and the choice is remembered.
+- The top 10, your best runs and all replays stay.
+
 ## 144 · Brass door knobs
 
 - Fixed: the brass knobs and bell pushes on house doors never showed. Now they do.

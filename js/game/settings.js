@@ -10,6 +10,7 @@ const settings = {
   bests: {}, // see personal-bests.js
   mute: false,
   level: 'auto', // see LEVELS in graphics.js
+  frameCounter: 'off', // or 'on', see frame-counter.js
   ...readSaved(),
 };
 settings.pick = { car, weather, time, ...settings.pick };

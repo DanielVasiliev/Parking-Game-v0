@@ -1,15 +1,15 @@
 # Features
 
-Everything the game does today that can be tested: 294 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 295 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (142 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (143 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
 1. [Runs and scoring](#1-runs-and-scoring) (16)
 2. [Routes and guidance](#2-routes-and-guidance) (5)
 3. [Map](#3-map) (10)
-4. [Controls and display](#4-controls-and-display) (17)
+4. [Controls and display](#4-controls-and-display) (18)
 5. [Cameras](#5-cameras) (12)
 6. [Driving physics](#6-driving-physics) (21)
 7. [The player's car](#7-the-players-car) (12)
@@ -89,6 +89,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **4.15 Back button.** Returns to the start screen during a run.
 - **4.16 Portrait and landscape.** The camera and controls fit phones both ways round, and large screens.
 - **4.17 Labels for screen readers.** Buttons, steering wheel, messages and progress have names that screen readers can say.
+- **4.18 FPS counter.** Pictures drawn per second, at the top left under the bar, renewed twice a second. Off until switched on on the start screen. The choice is remembered. **Test:** `page`
 
 ## 5. Cameras
 
