@@ -130,6 +130,7 @@ async function testMatch(a, b) {
     `people and traffic are the same (${strays.length} of ${one.others.length} elsewhere)`,
   );
   await testCorrection(a, b);
+  await testDamage(a, b);
   const gap = await a.textContent('#turn');
   check(/Opponent \d+ m (ahead|behind)|Side by side/.test(gap), `the bar tells the gap (${gap})`);
   await Promise.all([picture(a, 'driving-behind'), picture(b, 'driving-ahead')]);
@@ -163,6 +164,22 @@ async function testCorrection(a, b) {
     index >= 0 && off < 1.5 && count > 0,
     `somebody in the wrong place is put right (${off.toFixed(2)} m)`,
   );
+}
+
+/** One car is dented on its own phone: the other phone has to show it. */
+async function testDamage(a, b) {
+  const levels = await b.evaluate(async () => {
+    const { game } = await import('/js/game/state.js');
+    game.damage.strike('front', { x: -0.4, z: -1.5, speed: 5, isLow: false });
+    return JSON.stringify(game.damage.levels);
+  });
+  await a.waitForTimeout(3000);
+  const seen = await a.evaluate(async () => {
+    const { game } = await import('/js/game/state.js');
+    const { damage, model } = game.rival;
+    return { levels: JSON.stringify(damage.levels), dents: model.damage.shown };
+  });
+  check(seen.levels === levels && seen.dents > 0, 'the damage to a car shows on both phones');
 }
 
 async function testAgain(a, b) {

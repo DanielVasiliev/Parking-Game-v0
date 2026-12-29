@@ -255,7 +255,7 @@ function addCar() {
 function addRival() {
   const { car, city, match, pick, rival, scenario, town, traffic } = game;
   if (rival) {
-    scene.remove(rival.root);
+    scene.remove(rival.root, rival.model.damage.flying);
     rival.model.dispose();
     game.rival = null;
   }
@@ -271,7 +271,7 @@ function addRival() {
     isDry: pick.weather !== 'rain' && pick.weather !== 'snow',
     hasLightsOn: town.isDark || pick.weather === 'fog' || pick.weather === 'rain',
   });
-  scene.add(game.rival.root);
+  scene.add(game.rival.root, game.rival.model.damage.flying);
 }
 
 function addHeadlights(model, spec) {

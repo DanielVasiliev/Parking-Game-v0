@@ -2,6 +2,7 @@
 // scrape is one hit, and nothing of it changes how the car drives.
 
 import { CARS } from '../js/driving/cars.js';
+import { ToldDamage, reportDamage } from '../js/driving/damage-report.js';
 import { Damage } from '../js/driving/damage.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 
@@ -165,6 +166,30 @@ function overKerb(kmh) {
 {
   const levels = [7, 13, 20, 30].map(overKerb);
   check(levels.join() === '0,1,2,3', `exhaust over a sidewalk at 7, 13, 20, 30 km/h: ${levels}`);
+}
+
+{
+  const { blows, levels } = roll(25);
+  const told = new ToldDamage();
+  const news = JSON.parse(JSON.stringify(reportDamage({ blows, levels })));
+  told.hear(news);
+  told.hear(news); // telling it twice changes nothing
+  told.step();
+  const isSame = JSON.stringify(told.levels) === JSON.stringify(levels);
+  check(isSame && told.blows.length === blows.length, 'the other phone in a match shows the same');
+  for (const nonsense of [
+    null,
+    {},
+    { levels: 3, blows: [] },
+    { levels: [9, -1, 'x'], blows: [] },
+  ]) {
+    told.hear(nonsense ?? undefined);
+  }
+
+  told.hear({ levels: [], blows: [[0, 1e9, 0, 5], ['a']] });
+  told.step();
+  const isStill = JSON.stringify(told.levels) === JSON.stringify(levels);
+  check(isStill && told.blows.length === blows.length, 'and leaves nonsense out');
 }
 
 console.log(failures ? `${failures} FAILED` : 'all passed');
