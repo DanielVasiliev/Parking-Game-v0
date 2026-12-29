@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Second evolution video
 - Worn road markings
 - Five minute limit
 - Changelog in the game
 - Match is now Multiplayer
-- New start screen
 
 <!-- /latest -->
 
