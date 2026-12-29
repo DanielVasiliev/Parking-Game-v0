@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Sound code cleanup
 - Arms lower on the wall
 - Traffic and people code cleanup
 - New cries, no spoken warnings
 - Chats only close by
-- People back away from the car
 
 <!-- /latest -->
 
@@ -180,7 +180,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js`), and the ground and walls as the car feels them (`city.js`) |
 | `scenery/` | builds the town you see. `world.js` calls the others: house fronts, roofs, shops, landmarks, the station, the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |
-| `sound/` | road, horns and voices, the echo of the street, the city in the background, the engine, the church bells |
+| `sound/` | `sound.js` is what the game calls; `audio.js` has what all sounds share. One file for each kind: the engine, noises (tyres, road, rain, knocks), thumps, horns, voices, the railway, the church bell, the city in the background. `hearing.js` is what the street does to a sound |
 
 | Other folders | |
 |---|---|

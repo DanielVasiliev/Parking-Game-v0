@@ -66,6 +66,16 @@ async function finishDrive(page) {
   }, START_TIME);
 }
 
+/**
+ * The same, and waits for the top 10. The game asks for it to know whether the score belongs there,
+ * and goes on without a question when the answer takes longer than 2 seconds.
+ */
+async function finishDriveAndWait(page) {
+  const answer = page.waitForResponse((response) => response.url().includes('/top'));
+  await finishDrive(page);
+  await (await answer).finished();
+}
+
 const isDriving = () => window.game.mode === 'drive';
 const question = 'dialog[open]';
 
@@ -82,7 +92,7 @@ async function testHighScore(browser, url, picture) {
   const { page } = game;
 
   await page.click('.go');
-  await finishDrive(page);
+  await finishDriveAndWait(page);
   await page.click('#card .go');
   await page.waitForSelector(question);
   const text = await page.innerText(question);
@@ -127,7 +137,7 @@ async function testGivingUp(browser, url) {
   const game = await openGame(browser, url, { prepare, online });
   const { page } = game;
   await page.click('.go');
-  await finishDrive(page);
+  await finishDriveAndWait(page);
   await page.click('#card .go');
   await page.click(`${question} >> text=Leave without saving`);
   await page.waitForFunction(isDriving);
@@ -141,7 +151,7 @@ async function testLowScore(browser, url) {
   const game = await openGame(browser, url, { prepare, online });
   const { page } = game;
   await page.click('.go');
-  await finishDrive(page);
+  await finishDriveAndWait(page);
   await page.click('#card .go');
   await page.waitForFunction(isDriving);
   check(!(await page.$('dialog')), 'no question for a score below the top 10');
