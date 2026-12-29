@@ -1,6 +1,6 @@
 // The shape of a bicycle, facing -z, with its wheels on the ground at 0.
 
-import { Parts } from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 
 const T = THREE;
 const at = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
@@ -28,7 +28,7 @@ function addTube(parts, [y0, z0], [y1, z1], colour) {
 }
 
 function bicycleShape(colour) {
-  const parts = new Parts();
+  const parts = new Shapes();
   addWheel(parts, FRONT_HUB[1]);
   addWheel(parts, REAR_HUB[1]);
   addTube(parts, REAR_HUB, SADDLE, colour);
@@ -40,7 +40,7 @@ function bicycleShape(colour) {
   return parts
     .box(0, 0.87, 0.2, 0.13, 0.05, 0.24, '#3a2a20')
     .box(0, 1, -0.36, 0.52, 0.025, 0.025, '#c9ccd0')
-    .geo();
+    .geometry();
 }
 
 export { bicycleShape };

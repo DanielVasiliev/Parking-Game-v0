@@ -1,7 +1,7 @@
 // Draws one picture: moves everything you see to where the simulation says it is, then renders.
 
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { moveWipers } from '../picture/cars/wipers.js';
+import { shaderValues } from '../picture/shader-values.js';
 import * as Sound from '../sound/sound.js';
 import { updateAirAndWater } from './air-and-water.js';
 import { camera, renderer, scene, addFilmFinish, closeHoles } from './graphics.js';
@@ -18,7 +18,7 @@ function draw(dt) {
   const { car, city, clock, traffic, town } = game;
   const isDriving = game.mode === 'drive';
   const isMoving = isDriving || game.mode === 'replay';
-  CarModel.tick(dt, game.pick.weather);
+  moveWipers(dt, game.pick.weather);
   updateAirAndWater(dt);
   updateCar(dt);
   game.parkedCars.follow(city);
@@ -57,7 +57,7 @@ function updateCar(dt) {
 function shineTailLight() {
   const { car, carModel, town } = game;
   const { quaternion, position } = carModel.root;
-  const { uLamps, uTint } = Surface.uniforms;
+  const { uLamps, uTint } = shaderValues;
   const isWetNight = town.dark && game.pick.weather === 'rain';
   let strength = 0;
   if (isWetNight) {
@@ -66,7 +66,7 @@ function shineTailLight() {
       back.x * (camera.position.x - car.position[0]) +
       back.z * (camera.position.z - car.position[2]);
     strength =
-      Math.min(0.6, carModel.mats.tail.emissiveIntensity * 0.35) *
+      Math.min(0.6, carModel.materials.tail.emissiveIntensity * 0.35) *
       Math.max(0, Math.min(1, behind / 2));
   }
 

@@ -2,7 +2,7 @@
 // shutters that can move, a watering can. scenery/facade.js builds the windows themselves; "place"
 // is one of them. The origin is the middle of the sill, x along the wall and z out of it.
 
-import { Parts } from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 
 const T = THREE;
 const turnedAt = (x, y, z, turnX) => new T.Matrix4().makeRotationX(turnX).setPosition(x, y, z);
@@ -69,9 +69,9 @@ function paneMeshes(place, side, material) {
   const height = place.h;
   const middle = (-side * width) / 2;
   const colour = `#${place.frame.getHexString()}`;
-  const parts = new Parts();
+  const parts = new Shapes();
   parts
-    .of('wood')
+    .madeOf('wood')
     .box((-side * FRAME) / 2, height / 2, 0, FRAME, height, THICK, colour)
     .box(-side * (width - FRAME / 2), height / 2, 0, FRAME, height, THICK, colour);
   for (const y of [FRAME / 2 + 0.01, height - FRAME / 2]) {
@@ -82,7 +82,7 @@ function paneMeshes(place, side, material) {
     parts.box(middle, (height * i) / place.bars, 0, width, 0.026, THICK * 0.7, colour);
   }
 
-  const frame = new T.Mesh(parts.of().geo(), material);
+  const frame = new T.Mesh(parts.madeOf().geometry(), material);
   frame.castShadow = true;
   frame.receiveShadow = true;
   const sheet = new T.PlaneGeometry(width, height).translate(middle, height / 2, 0);
@@ -132,9 +132,9 @@ function shutterShape(place, side) {
   const middle = (-side * width) / 2;
   const colour = `#${place.tint.getHexString()}`;
   const dark = `#${place.tint.clone().multiplyScalar(0.7).getHexString()}`;
-  const parts = new Parts();
+  const parts = new Shapes();
   parts
-    .of('wood')
+    .madeOf('wood')
     .box(middle, height / 2 + 0.015, 0.0175, width - 0.02, height - 0.02, 0.012, dark);
   for (let y = 0.115; y < height - 0.075; y += 0.048) {
     const isAtRail = Math.abs(y - height / 2) <= 0.045;
@@ -152,21 +152,21 @@ function shutterShape(place, side) {
     parts.box(x, height / 2 + 0.015, 0.02, 0.05, height, 0.042, colour);
   }
 
-  return parts.of().geo();
+  return parts.madeOf().geometry();
 }
 
 /** Made of tin. The origin is where the hand holds it, the spout points along x. */
 function makeWateringCan(material) {
   const TIN = '#7f8a86';
   const at = (x, y) => new T.Matrix4().makeTranslation(x, y, 0);
-  const parts = new Parts()
-    .of('metal')
+  const parts = new Shapes()
+    .madeOf('metal')
     .add(new T.CylinderGeometry(0.062, 0.072, 0.15, 16), TIN, at(0, -0.14))
     .add(new T.TorusGeometry(0.055, 0.008, 6, 16, Math.PI), TIN, at(0, -0.055))
     .add(new T.CylinderGeometry(0.009, 0.016, 0.25, 8).rotateZ(-0.95), TIN, at(0.155, -0.105))
     .add(new T.CylinderGeometry(0.03, 0.012, 0.035, 12).rotateZ(-0.95), TIN, at(0.262, -0.03))
-    .of();
-  const can = new T.Mesh(parts.geo(), material);
+    .madeOf();
+  const can = new T.Mesh(parts.geometry(), material);
   can.castShadow = true;
   return can;
 }

@@ -6,7 +6,7 @@ globalThis.THREE = createRequire(import.meta.url)('three');
 const { wheelBar } = await import('../js/people/driver-arms.js');
 const { elbowOnSill, holdBar } = await import('../js/people/wheel-grip.js');
 
-const EDGE = [-0.575, 0.905]; // of the open window, as in seatOf in picture/car-model.js
+const EDGE = [-0.575, 0.905]; // of the open window, as in seatOf in picture/cars/car-inside.js
 const SEAT = { side: 0.264, wheelHeight: 0.8, wheel: -0.2 };
 const BONES = { upper: 0.253, lower: 0.2615 };
 const DEGREE = Math.PI / 180;

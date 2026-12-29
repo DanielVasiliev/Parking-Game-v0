@@ -24,7 +24,7 @@ function restartCamera() {
 
 /** Shows the inside of the car when the camera is in it. */
 function applyView() {
-  game.carModel.cockpit(game.view === AT_THE_WHEEL);
+  game.carModel.showFromInside(game.view === AT_THE_WHEEL);
 }
 
 function setView(view) {

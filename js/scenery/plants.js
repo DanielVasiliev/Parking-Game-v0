@@ -1,7 +1,7 @@
 // Plants: small cards with drawn leaves instead of solid shapes. Lit as one soft ball, so they read
 // as foliage.
 
-import * as Surface from '../picture/surfaces.js';
+import { withSurface } from '../picture/surfaces.js';
 
 const T = THREE;
 let sheet = null;
@@ -398,7 +398,7 @@ function blown(m) {
 }
 
 const stuff = () => {
-  const m = Surface.shade(
+  const m = withSurface(
     new T.MeshStandardMaterial({
       map: draw(),
       vertexColors: true,

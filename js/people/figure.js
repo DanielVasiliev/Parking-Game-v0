@@ -1,7 +1,7 @@
 // Draws one person: a skin over the limbs of skeleton.js. How the limbs are turned comes from a
 // pose, see standing.js and falling.js.
 
-import * as Surface from '../picture/surfaces.js';
+import { contactShadow, contactShadows } from '../picture/contact-shadows.js';
 import { areLoaded, peopleMaterial, lookOf } from './looks.js';
 import { LIMB, jointPlaces } from './skeleton.js';
 import { standing } from './standing.js';
@@ -72,11 +72,11 @@ class Figure {
       root.add(skin);
       return skin;
     });
-    const under = Surface.under(0.95, 0.8, 0.03, 0.42);
+    const under = contactShadow(0.95, 0.8, 0.03, 0.42);
     this.under = new T.Mesh(under.geo, under.mat);
     root.add(this.under);
     const sole = [0, 0, 0, 0.19, 0.36];
-    this.soles = Surface.touches([sole, sole], 0.85);
+    this.soles = contactShadows([sole, sole], 0.85);
     this.soles.frustumCulled = false;
     root.add(this.soles);
   }

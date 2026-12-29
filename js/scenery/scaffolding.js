@@ -2,7 +2,7 @@
 // the dust, a pulley, and what the masons need.
 
 import { dice } from '../numbers.js';
-import * as CarModel from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 import * as Shops from './shops.js';
 import * as Water from './water.js';
 import { DEPTH, DECK_HEIGHT } from '../town/scaffolding.js';
@@ -11,10 +11,9 @@ const LIFTS = 4; // how many decks
 
 function build({ city, dark, snow, wet, stuff, noise }, q) {
   const T = THREE;
-  const { Parts } = CarModel;
   const M = Shops.M;
   const g = new T.Group();
-  const k = new Parts();
+  const k = new Shapes();
   const rnd = dice(4127);
   const W = q.w;
   const bays = Math.round(W / 2);
@@ -49,7 +48,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   const xs = Array.from({ length: bays + 1 }, (_, i) => -W / 2 + (W * i) / bays);
   const Z = [0.28, DEPTH];
   const TOP = DECK_HEIGHT * LIFTS + 0.35;
-  k.of('metal');
+  k.madeOf('metal');
   for (const x of xs) {
     for (const z of Z) {
       const f = low(x, z);
@@ -98,7 +97,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   }
 
   // Decks: loose planks, no two alike, with a gap for the ladder, and a board along the edge.
-  k.of('wood');
+  k.madeOf('wood');
   const gap = (l) => (l % 2 ? W / 2 - 1.05 : -W / 2 + 1.05);
   for (let l = 1; l <= LIFTS; l++) {
     for (let j = 0; j < 4; j++) {
@@ -160,7 +159,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   {
     const x = W / 2 - 0.35;
     const y = TOP + 0.1;
-    k.of('metal');
+    k.madeOf('metal');
     pipe(V(x, y, 0.1), V(x, y, DEPTH + 0.85), 0.028);
     k.disc(x, y - 0.13, DEPTH + 0.7, 0.1, 0.035, '#4d4a45', 'x', 14);
     for (const [s, foot] of [
@@ -180,7 +179,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   // On the decks: bricks, buckets, a sack; on the ground: a tub for the mortar, sacks of lime,
   // bricks, spare planks.
   const brick = (x, y, z, n, m) => {
-    k.of('stone');
+    k.madeOf('stone');
     for (let l = 0; l < m; l++) {
       for (let i = 0; i < n; i++) {
         k.box(
@@ -198,13 +197,13 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
   };
 
   const bucket = (x, y, z) => {
-    k.of('metal')
+    k.madeOf('metal')
       .add(new T.CylinderGeometry(0.14, 0.11, 0.24, 12), '#62645f', M(x, y + 0.12, z))
       .disc(x, y + 0.238, z, 0.125, 0.01, '#b9b2a2', 'y', 12);
   };
 
   const sack = (x, y, z, r) => {
-    k.of('cloth').add(
+    k.madeOf('cloth').add(
       new T.SphereGeometry(0.26, 9, 6).scale(1.25, 0.42, 0.85),
       '#c9bda2',
       M(x, y + 0.1, z, 0, r),
@@ -220,7 +219,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     const f = low(-W / 2 + 1.2, 2);
     const x = -W / 2 + 1.1;
     const z = 2.15;
-    k.of('wood');
+    k.madeOf('wood');
     for (const [a, b, w, d] of [
       [x, z - 0.36, 1.25, 0.035],
       [x, z + 0.36, 1.25, 0.035],
@@ -230,7 +229,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
       k.box(a, f + 0.13, b, w, 0.26, d, '#8a7150');
     }
 
-    k.of('stone').box(x, f + 0.15, z, 1.2, 0.02, 0.68, '#b0a897');
+    k.madeOf('stone').box(x, f + 0.15, z, 1.2, 0.02, 0.68, '#b0a897');
     k.add(
       new T.SphereGeometry(0.3, 10, 6, 0, 7, 0, 1.4).scale(1.4, 0.5, 0.9),
       '#b8b09e',
@@ -246,7 +245,7 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     }
 
     brick(-0.4, low(0, 1.8), 1.75, 6, 5);
-    k.of('wood');
+    k.madeOf('wood');
     for (let i = 0; i < 4; i++) {
       k.box(
         0.2 + rnd() * 0.15,
@@ -261,8 +260,8 @@ function build({ city, dark, snow, wet, stuff, noise }, q) {
     }
   }
 
-  k.of();
-  const m = new T.Mesh(k.geo(), stuff);
+  k.madeOf();
+  const m = new T.Mesh(k.geometry(), stuff);
   m.castShadow = m.receiveShadow = true;
   g.add(m);
   // Canvas tied to the rails on the upper floors, against the dust.

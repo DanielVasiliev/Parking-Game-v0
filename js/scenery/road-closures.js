@@ -3,13 +3,14 @@
 // here is built around its own middle, with the front to the north (-z).
 
 import { CARS } from '../driving/cars.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { TrafficCar } from '../picture/cars/traffic-car.js';
+import { Shapes } from '../picture/shapes.js';
+import { contactShadow } from '../picture/contact-shadows.js';
+import { withSurface } from '../picture/surfaces.js';
 import * as Shops from './shops.js';
 import * as Street from './street-things.js';
 
 const T = THREE;
-const { Parts } = CarModel;
 const M = Shops.M;
 const tube = (r0, r1, l) =>
   new T.LatheGeometry(
@@ -35,7 +36,7 @@ function roller(k) {
   const iron = '#4b4844';
   const roll = '#7b766d';
   const dark = '#26231f';
-  k.of('metal');
+  k.madeOf('metal');
   const drum = (x, z, r, w) => {
     k.add(new T.CylinderGeometry(r, r, w, 36, 1, true).rotateZ(Math.PI / 2), roll, M(x, r, z));
     for (const q of [-1, 1]) {
@@ -139,13 +140,13 @@ function roller(k) {
     );
   }
 
-  k.box(0, 0.3, 1.9, 0.3, 0.16, 0.12, iron).of();
+  k.box(0, 0.3, 1.9, 0.3, 0.16, 0.12, iron).madeOf();
 }
 
 function pipes(k) {
   // drains of cement, two on the ground and one on top, held by wedges
   const g = '#a29b8d';
-  k.of('stone');
+  k.madeOf('stone');
   for (const [z, y, c, x] of [
     [-0.52, 0.5, g, 0],
     [0.52, 0.5, '#979082', 0.06],
@@ -155,19 +156,19 @@ function pipes(k) {
     k.add(tube(0.5, 0.565, 0.22).rotateZ(Math.PI / 2), c, M(x + 1.14, y, z));
   }
 
-  k.of('wood');
+  k.madeOf('wood');
   for (const x of [-0.8, 0.8]) {
     for (const q of [-1, 1]) {
       k.box(x, 0.07, q * 1.08, 0.16, 0.14, 0.22, '#7a5a36');
     }
   }
 
-  k.of();
+  k.madeOf();
 }
 
 function tools(k) {
   // a shovel and a pick against the pile, a brazier for the tar
-  k.of('metal')
+  k.madeOf('metal')
     .add(new T.CylinderGeometry(0.26, 0.2, 0.5, 14, 1, true), '#3a332c', M(0, 0.5, 0))
     .disc(0, 0.3, 0, 0.2, 0.04, '#241d18', 'y', 14)
     .disc(0, 0.72, 0, 0.23, 0.03, '#17130f', 'y', 14);
@@ -176,7 +177,7 @@ function tools(k) {
     k.box(Math.cos(a) * 0.17, 0.15, Math.sin(a) * 0.17, 0.03, 0.32, 0.03, '#3a332c');
   }
 
-  k.of();
+  k.madeOf();
 }
 
 // ---------- the bus. A town bus with a round face: dark green below, pale green above.
@@ -188,7 +189,7 @@ const WAIST = 1.34;
 
 function bus(dark, crumple, dents) {
   const g = new T.Group();
-  const body = new Parts();
+  const body = new Shapes();
   const ring = (z, inset, drop) => {
     // the outline of the body, cut across
     const w = W / 2 - inset;
@@ -302,7 +303,7 @@ function bus(dark, crumple, dents) {
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   smooth(geo);
-  const paint = Surface.shade(
+  const paint = withSurface(
     new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.38,
@@ -344,7 +345,7 @@ function bus(dark, crumple, dents) {
     }
   };
 
-  k.of('metal');
+  k.madeOf('metal');
   const doors = [
     [-3.42, -2.62],
     [0.35, 1.35],
@@ -513,10 +514,10 @@ function bus(dark, crumple, dents) {
     k.disc(-0.95, 0.36, L / 2 - 0.05, 0.035, 0.3, '#3a3733', 'z', 10);
   }
 
-  k.of();
+  k.madeOf();
   const rest = new T.Mesh(
-    k.geo(),
-    Surface.shade(
+    k.geometry(),
+    withSurface(
       new T.MeshStandardMaterial({
         vertexColors: true,
         roughness: 0.5,
@@ -628,7 +629,7 @@ function smooth(g) {
 // The car that hit it: nobody inside, its nose pushed in.
 function wreck(q, dark, crumple) {
   const s = CARS[q.car];
-  const { g } = CarModel.mover(s, q.paint, false, null);
+  const { group: g } = new TrafficCar(s, q.paint, false, null);
   const z = -s.length / 2;
   const D = [
     [-0.45, 0.55, 0.5],
@@ -661,7 +662,7 @@ function wreck(q, dark, crumple) {
 
 // Splinters of glass, a bent bumper and what ran out of the radiator.
 function mess(k, q, rnd) {
-  k.of('metal');
+  k.madeOf('metal');
   for (let i = 0; i < 70; i++) {
     const a = rnd() * 6.283;
     const r = Math.sqrt(rnd()) * 1.5;
@@ -683,7 +684,7 @@ function mess(k, q, rnd) {
       '#a3a29a',
       M(-1.1, 0.02, 0.5),
     )
-    .of();
+    .madeOf();
 }
 
 // Puts it all in place: a list of objects.
@@ -704,9 +705,9 @@ function build(city, { dark, stuff, crumple, rnd, noise }) {
   };
 
   const solid = (f) => {
-    const k = new Parts();
+    const k = new Shapes();
     f(k);
-    const m = new T.Mesh(k.geo(), stuff);
+    const m = new T.Mesh(k.geometry(), stuff);
     m.castShadow = m.receiveShadow = true;
     return m;
   };
@@ -730,7 +731,7 @@ function build(city, { dark, stuff, crumple, rnd, noise }) {
 
     if (['bus', 'roller'].includes(q.type)) {
       const [w, l] = q.type === 'bus' ? [3.3, 9.6] : [2.6, 5];
-      const u = Surface.under(w, l);
+      const u = contactShadow(w, l);
       const m = new T.Mesh(u.geo, u.mat);
       out.at(-1).add(m);
     }

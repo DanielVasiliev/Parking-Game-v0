@@ -1,6 +1,6 @@
 // What the cars stir up: exhaust smoke, water from puddles, and wind that moves the newspapers.
 
-import * as CarModel from '../picture/car-model.js';
+import { exhaustPipe } from '../picture/cars/car-parts.js';
 import { camera, renderer } from './graphics.js';
 import * as Sound from '../sound/sound.js';
 import { game } from './state.js';
@@ -25,17 +25,17 @@ function updateSmoke(dt) {
   const { car, city, exhaust, traffic } = game;
   const sources = [];
   const addSource = (spec, place, heading, velocity, work, keep) => {
-    const [pipeX, pipeY, pipeZ] = CarModel.pipe(spec);
+    const [pipeX, pipeY, pipeZ] = exhaustPipe(spec);
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
     sources.push({
-      p: [
+      pipe: [
         place.x + pipeX * cos - pipeZ * sin,
         city.ground(place.x, place.z) + pipeY,
         place.z + pipeX * sin + pipeZ * cos,
       ],
-      back: [-sin, cos],
-      v: [velocity.x, velocity.z],
+      direction: [-sin, cos],
+      velocity: [velocity.x, velocity.z],
       work,
       keep,
     });

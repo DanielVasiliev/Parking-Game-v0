@@ -4,14 +4,13 @@
 
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
-import * as CarModel from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 import { TEXT as SIGN_TEXT } from '../town/direction-signs.js';
 import * as Facade from './facade.js';
 import * as Shops from './shops.js';
 import * as Water from './water.js';
 
 const T = THREE;
-const { Parts } = CarModel;
 const M = Shops.M;
 const RED = '#a63a2e';
 const PALE = '#ddd5c2';
@@ -24,7 +23,7 @@ const make = {
     // a striped board on two trestles
     const L = 1.24;
     const n = 8;
-    k.of('wood');
+    k.madeOf('wood');
     for (const z of [-0.02, 0.02]) {
       for (let i = 0; i < n; i++) {
         k.add(
@@ -42,7 +41,7 @@ const make = {
       }
     }
 
-    k.of();
+    k.madeOf();
   },
   sand(k, p, leaves, noise) {
     // tipped off a cart: steep on one side, spread at the foot
@@ -84,11 +83,11 @@ const make = {
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     g.setIndex(ix);
     g.computeVertexNormals();
-    k.of('stone').add(g, '#b8986a').of();
+    k.madeOf('stone').add(g, '#b8986a').madeOf();
   },
   stones(k, p, leaves, noise, rnd) {
     // the cobbles that came out, waiting to go back in
-    k.of('stone');
+    k.madeOf('stone');
     for (let i = 0; i < 74; i++) {
       const u = i / 74;
       const a = rnd() * 6.283;
@@ -111,12 +110,12 @@ const make = {
       );
     }
 
-    k.of();
+    k.madeOf();
   },
   barrow(k) {
     // one iron wheel in front, a dented tray, two handles
     const iron = '#6a6d66';
-    k.of('metal');
+    k.madeOf('metal');
     k.add(
       new T.TorusGeometry(0.17, 0.022, 6, 20).rotateY(Math.PI / 2),
       '#2b2926',
@@ -165,7 +164,7 @@ const make = {
       '#a98b60',
       M(0, 0.5, -0.05),
     );
-    k.of('wood');
+    k.madeOf('wood');
     for (const s of [-1, 1]) {
       k.add(
         new T.CylinderGeometry(0.017, 0.02, 1.42, 7),
@@ -175,7 +174,7 @@ const make = {
       k.add(new T.BoxGeometry(0.03, 0.36, 0.03), '#4a4844', M(s * 0.22, 0.18, 0.34, -0.1));
     }
 
-    k.of();
+    k.madeOf();
   },
   warning(k) {
     // men at work: a red-edged triangle on a stand
@@ -185,7 +184,7 @@ const make = {
         c,
         M(0, 0.92, z),
       );
-    k.of('metal');
+    k.madeOf('metal');
     tri(0.36, 0, '#a5382c');
     tri(0.235, 0.009, '#e5ddc8');
     tri(0.33, -0.009, '#77736a');
@@ -210,13 +209,13 @@ const make = {
       k.add(new T.BoxGeometry(0.028, 0.92, 0.028), '#55524b', M(x, 0.45, z, a, 0, c));
     }
 
-    k.of();
+    k.madeOf();
   },
 };
 
 // A lantern with red glass hangs on the trestles at the corners. It is lit in the dark.
 function lantern(dark) {
-  const k = new Parts();
+  const k = new Shapes();
   k.disc(0, 0.72, 0.07, 0.05, 0.02, '#2f2c28', 'y', 10).disc(
     0,
     0.87,
@@ -233,7 +232,9 @@ function lantern(dark) {
   }
 
   const g = new T.Group();
-  g.add(new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
+  g.add(
+    new T.Mesh(k.geometry(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })),
+  );
   const glass = new T.Mesh(
     new T.CylinderGeometry(0.036, 0.036, 0.125, 10).translate(0, 0.795, 0.07),
     new T.MeshStandardMaterial({
@@ -373,7 +374,7 @@ function trench(city, material, snow) {
   const m = sk.mesh(material);
   m.castShadow = false;
   g.add(m);
-  const k = new Parts();
+  const k = new Shapes();
   const mid = (t.x0 + t.x1) / 2;
   const pipe = (x, d, r, c, z0, z1) => {
     const S = 6;
@@ -384,7 +385,7 @@ function trench(city, material, snow) {
     k.add(new T.TubeGeometry(curve, S * 2, r, 10), c);
   };
 
-  k.of('metal');
+  k.madeOf('metal');
   pipe(mid + 0.12, t.deep * 0.78, 0.085, '#7a5a44', t.z0 + 0.06, t.z1 - 0.06);
   for (const z of [t.z0 + 1.3, t.z0 + 3.4]) {
     k.add(
@@ -395,7 +396,7 @@ function trench(city, material, snow) {
   }
 
   pipe(mid - 0.2, t.deep * 0.9, 0.03, '#4f5a58', t.z0 + 0.06, t.z1 - 0.06);
-  k.of('wood');
+  k.madeOf('wood');
   for (const z of [t.z0 + 1.05, t.z1 - 1.5]) {
     k.add(
       new T.BoxGeometry(t.x1 - t.x0 + 0.02, 0.07, 0.09),
@@ -404,7 +405,7 @@ function trench(city, material, snow) {
     );
   }
 
-  k.of(); // props that keep the sides apart
+  k.madeOf(); // props that keep the sides apart
   {
     const heap = [];
     const ix = [];
@@ -441,7 +442,7 @@ function trench(city, material, snow) {
     g.setAttribute('position', new T.Float32BufferAttribute(heap, 3));
     g.setIndex(ix);
     g.computeVertexNormals();
-    k.of('stone').add(g, '#6b5438'); // the earth that came out, thrown up along the side
+    k.madeOf('stone').add(g, '#6b5438'); // the earth that came out, thrown up along the side
     for (let i = 0; i < 120; i++) {
       const z = t.z0 + 0.1 + ((i * 0.618) % 1) * (t.z1 - t.z0 - 0.2);
       const X = t.x0 - 0.05 - ((i * 7) % 13) * 0.032;
@@ -462,10 +463,13 @@ function trench(city, material, snow) {
       );
     }
 
-    k.of();
+    k.madeOf();
   }
 
-  const x = new T.Mesh(k.geo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const x = new T.Mesh(
+    k.geometry(),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+  );
   x.receiveShadow = true;
   g.add(x);
   return g;
@@ -586,9 +590,9 @@ function signs(list, city, stuff) {
   const { wide, high, tip, step, low } = BOARD;
   const E = faces();
   const front = { p: [], n: [], t: [], c: [] };
-  const iron = new Parts();
+  const iron = new Shapes();
   const M4 = new T.Matrix4();
-  iron.of('metal');
+  iron.madeOf('metal');
   let any = false;
   for (const s of list) {
     if (!s.boards.length) {
@@ -684,7 +688,7 @@ function signs(list, city, stuff) {
   m.material.userData.keep = true;
   m.userData.shared = true;
   m.castShadow = true;
-  const q = new T.Mesh(iron.geo(), stuff);
+  const q = new T.Mesh(iron.geometry(), stuff);
   q.castShadow = true;
   return [m, q];
 }
@@ -719,20 +723,20 @@ function flag(city, f, material, rnd) {
   const L = 2.15;
   const dx = Math.sin(lean);
   const dy = Math.cos(lean);
-  const k = new Parts();
-  k.of('metal').box(0.02, 0, 0, 0.04, 0.3, 0.12, '#3a3733');
+  const k = new Shapes();
+  k.madeOf('metal').box(0.02, 0, 0, 0.04, 0.3, 0.12, '#3a3733');
   k.add(
     new T.CylinderGeometry(0.032, 0.032, 0.2, 10),
     '#3a3733',
     M(dx * 0.1, dy * 0.1, 0, 0, 0, -lean),
-  ).of('wood');
+  ).madeOf('wood');
   k.add(
     new T.CylinderGeometry(0.017, 0.024, L, 9),
     '#7d6242',
     M((dx * L) / 2, (dy * L) / 2, 0, 0, 0, -lean),
-  ).of();
+  ).madeOf();
   k.add(new T.SphereGeometry(0.038, 12, 9), '#b8954a', M(dx * L, dy * L, 0));
-  const pole = new T.Mesh(k.geo(), material);
+  const pole = new T.Mesh(k.geometry(), material);
   pole.castShadow = true;
   g.add(pole);
   const hoist = 1.12;
@@ -954,12 +958,12 @@ function litter(city, stuff) {
   const put = (what, geo, color, x, z, up, a = 0, b = 0) => {
     const id = Math.floor(x / 36) + ',' + Math.floor(z / 36);
     if (!cells.has(id)) {
-      cells.set(id, new Parts());
+      cells.set(id, new Shapes());
     }
 
     cells
       .get(id)
-      .of(what)
+      .madeOf(what)
       .add(
         geo,
         new T.Color(color).multiplyScalar(0.8 + rnd() * 0.35),
@@ -1056,7 +1060,7 @@ function litter(city, stuff) {
   }
 
   return [...cells.values()].map((k) => {
-    const g = new T.Mesh(k.geo(), stuff);
+    const g = new T.Mesh(k.geometry(), stuff);
     g.receiveShadow = true;
     return g;
   });

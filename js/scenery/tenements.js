@@ -3,7 +3,7 @@
 // have them is "backs" in js/town/town.js.
 
 import { dice } from '../numbers.js';
-import * as Surface from '../picture/surfaces.js';
+import { MATERIAL } from '../picture/materials.js';
 import { lengthOf, partOf } from '../town/curves.js';
 import * as Facade from './facade.js';
 
@@ -127,7 +127,7 @@ function build(k, mats) {
         (rnd() - 0.5) * 0.06,
         (rnd() - 0.5) * v,
       );
-      c.what = Surface.WHAT[what] || 0;
+      c.what = MATERIAL[what] || 0;
       return c;
     };
 

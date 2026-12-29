@@ -1,112 +1,143 @@
 // What can be seen from a place in the streets. Houses hide most of the town, so whatever stands
 // behind them is not drawn.
+
 const T = THREE;
-const C = 8;
-const RAYS = 480;
-const PAST = 44;
-// cell size, directions looked in, metres a view runs on over the first roof, and the circle that
-// is always drawn
-const NEAR = 50;
+const CELL = 8; // metres; the town is divided into squares of this size
+const MARGIN = 3; // cells around the town
+const DIRECTIONS = 480;
+const FARTHEST = 260; // metres
+const OVER_ROOF = 44; // metres that a view runs on over the first roof
+const NEAR = 50; // everything in this circle is always drawn
+const STEP = 1.5; // metres to go before looking again
+const BIG = 60; // metres; bigger things, spread over the town, are always drawn
 
-function make(city) {
-  const [x0, z0, x1, z1] = city.def.bounds;
-  const W = Math.ceil(x1 - x0);
-  const H = Math.ceil(z1 - z0);
-  const solid = new Uint8Array(W * H);
-  const w = Math.ceil(W / C) + 6;
-  const h = Math.ceil(H / C) + 6;
-  const seen = new Uint8Array(w * h);
-  const things = [];
-  let lx = 1e9;
-  let lz = 1e9;
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      solid[i + j * W] = city.inside(x0 + i + 0.5, z0 + j + 0.5) ? 1 : 0;
-    }
+class Visibility {
+  constructor(city) {
+    const [left, top, right, bottom] = city.def.bounds;
+    this.left = left;
+    this.top = top;
+    this.width = Math.ceil(right - left);
+    this.height = Math.ceil(bottom - top);
+    this.houses = this.findHouses(city);
+    this.columns = Math.ceil(this.width / CELL) + 2 * MARGIN;
+    this.rows = Math.ceil(this.height / CELL) + 2 * MARGIN;
+    this.seen = new Uint8Array(this.columns * this.rows);
+    this.things = [];
+    this.lastX = Infinity;
+    this.lastZ = Infinity;
+    this.sees = (x, z) => !!this.seen[this.cellAt(x, z)];
   }
 
-  const cell = (x, z) =>
-    Math.min(w - 1, Math.max(0, Math.floor((x - x0) / C) + 3)) +
-    Math.min(h - 1, Math.max(0, Math.floor((z - z0) / C) + 3)) * w;
+  /** One number for each square metre: whether a house stands there. */
+  findHouses(city) {
+    const houses = new Uint8Array(this.width * this.height);
+    for (let z = 0; z < this.height; z++) {
+      for (let x = 0; x < this.width; x++) {
+        const isHouse = city.inside(this.left + x + 0.5, this.top + z + 0.5);
+        houses[x + z * this.width] = isHouse ? 1 : 0;
+      }
+    }
 
-  // Take charge of things that never move far. Big ones, spread over the town, stay as they are.
-  function add(list) {
+    return houses;
+  }
+
+  cellAt(x, z) {
+    const column = Math.floor((x - this.left) / CELL) + MARGIN;
+    const row = Math.floor((z - this.top) / CELL) + MARGIN;
+    return (
+      Math.min(this.columns - 1, Math.max(0, column)) +
+      Math.min(this.rows - 1, Math.max(0, row)) * this.columns
+    );
+  }
+
+  /** Takes charge of things that never move far: they are shown only when they are in view. */
+  add(things) {
     const box = new T.Box3();
-    for (const o of list) {
-      if (
-        o.isLight ||
-        box.setFromObject(o).isEmpty() ||
-        Math.max(box.max.x - box.min.x, box.max.z - box.min.z) > 60
-      ) {
-        continue;
+    for (const thing of things) {
+      if (!thing.isLight && !box.setFromObject(thing).isEmpty() && !isBig(box)) {
+        this.things.push({ thing, cells: this.cellsOf(box) });
       }
-
-      const cells = new Set();
-      for (let x = box.min.x; ; x = Math.min(box.max.x, x + C)) {
-        for (let z = box.min.z; ; z = Math.min(box.max.z, z + C)) {
-          cells.add(cell(x, z));
-          if (z >= box.max.z) {
-            break;
-          }
-        }
-
-        if (x >= box.max.x) {
-          break;
-        }
-      }
-
-      things.push({ o, cells: [...cells] });
     }
   }
 
-  function look(x, z) {
-    if (Math.hypot(x - lx, z - lz) < 1.5) {
+  cellsOf({ max, min }) {
+    const cells = new Set();
+    for (const x of stepsBetween(min.x, max.x)) {
+      for (const z of stepsBetween(min.z, max.z)) {
+        cells.add(this.cellAt(x, z));
+      }
+    }
+
+    return [...cells];
+  }
+
+  /** Looks around from a place and shows or hides everything. */
+  look(x, z) {
+    if (Math.hypot(x - this.lastX, z - this.lastZ) < STEP) {
       return;
     }
 
-    lx = x;
-    lz = z;
-    seen.fill(0);
-    for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) {
-        if (
-          Math.hypot(
-            Math.max(0, Math.abs((i - 2.5) * C + x0 - x) - C / 2),
-            Math.max(0, Math.abs((j - 2.5) * C + z0 - z) - C / 2),
-          ) < NEAR
-        ) {
-          seen[i + j * w] = 1;
-        }
-      }
+    this.lastX = x;
+    this.lastZ = z;
+    this.seen.fill(0);
+    this.seeNear(x, z);
+    for (let i = 0; i < DIRECTIONS; i++) {
+      this.lookAlong(x, z, (i / DIRECTIONS) * Math.PI * 2);
     }
 
-    for (let r = 0; r < RAYS; r++) {
-      const a = (r / RAYS) * Math.PI * 2;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      let left = 1e9;
-      for (let d = 1; d < 260 && left > 0; d++, left--) {
-        const X = x + c * d;
-        const Z = z + s * d;
-        const i = Math.floor(X - x0);
-        const j = Math.floor(Z - z0);
-        const out = i < 0 || j < 0 || i >= W || j >= H;
-        if (!out || left < 1e8) {
-          seen[cell(X, Z)] = 1;
-        }
-
-        if (left > 1e8 && (out || solid[i + j * W])) {
-          left = PAST;
-        }
-      }
-    }
-
-    for (const t of things) {
-      t.o.visible = t.cells.some((c) => seen[c]);
+    for (const { cells, thing } of this.things) {
+      thing.visible = cells.some((cell) => this.seen[cell]);
     }
   }
 
-  return { add, look, sees: (x, z) => !!seen[cell(x, z)] };
+  seeNear(x, z) {
+    const distance = (cell, start, place) => {
+      const middle = (cell - MARGIN + 0.5) * CELL + start;
+      return Math.max(0, Math.abs(middle - place) - CELL / 2);
+    };
+
+    for (let row = 0; row < this.rows; row++) {
+      for (let column = 0; column < this.columns; column++) {
+        if (Math.hypot(distance(column, this.left, x), distance(row, this.top, z)) < NEAR) {
+          this.seen[column + row * this.columns] = 1;
+        }
+      }
+    }
+  }
+
+  lookAlong(x, z, angle) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    let end = FARTHEST;
+    let isOverRoofs = false;
+    for (let distance = 1; distance < end; distance++) {
+      const placeX = x + cos * distance;
+      const placeZ = z + sin * distance;
+      const column = Math.floor(placeX - this.left);
+      const row = Math.floor(placeZ - this.top);
+      const isOutside = column < 0 || row < 0 || column >= this.width || row >= this.height;
+      if (!isOutside || isOverRoofs) {
+        this.seen[this.cellAt(placeX, placeZ)] = 1;
+      }
+
+      if (!isOverRoofs && (isOutside || this.houses[column + row * this.width])) {
+        isOverRoofs = true;
+        end = Math.min(FARTHEST, distance + OVER_ROOF);
+      }
+    }
+  }
 }
 
-export { make };
+const isBig = ({ max, min }) => Math.max(max.x - min.x, max.z - min.z) > BIG;
+
+/** From start to end in steps of a cell, always with the end itself. */
+function stepsBetween(start, end) {
+  const steps = [];
+  for (let place = start; place < end; place += CELL) {
+    steps.push(place);
+  }
+
+  return [...steps, end];
+}
+
+export { Visibility };

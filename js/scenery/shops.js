@@ -5,12 +5,14 @@
 import { frozenShape } from '../people/figure.js';
 import { peopleMaterial } from '../people/looks.js';
 import { standing } from '../people/standing.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { Shapes } from '../picture/shapes.js';
+import { textures } from '../picture/photo-textures.js';
+import { DETAIL } from '../picture/shader-code.js';
+import { shaderValues } from '../picture/shader-values.js';
+import { withSurface } from '../picture/surfaces.js';
 import { Leaves } from './plants.js';
 
 const T = THREE;
-const Parts = CarModel.Parts;
 const DEEP = 2.7;
 const HIGH = 2.72;
 const KIND = {
@@ -109,10 +111,10 @@ function laid(k, x, z, n = 2) {
 // Prosecco on ice, olives and bread.
 function bubbly(k) {
   const [x, z] = [0.2, 0.2];
-  k.of('metal')
+  k.madeOf('metal')
     .add(new T.CylinderGeometry(0.088, 0.066, 0.17, 16, 1, true), '#b9bcbd', M(x, 0.845, z))
     .add(new T.TorusGeometry(0.088, 0.006, 6, 18).rotateX(Math.PI / 2), '#c9cccd', M(x, 0.93, z))
-    .of();
+    .madeOf();
   k.disc(x, 0.9, z, 0.08, 0.02, '#dfe8ea', 'y', 12);
   k.disc(x + 0.01, 0.93, z, 0.037, 0.1, '#2f4a30', 'y', 10)
     .disc(x + 0.01, 1.0, z, 0.024, 0.06, '#2f4a30', 'y', 10)
@@ -251,15 +253,15 @@ const ROOM = {
       ['#d8b064', 0.03, 16, 1.5],
     ].entries()) {
       const x = -w * 0.39 + i * w * 0.135;
-      k.of('metal')
+      k.madeOf('metal')
         .box(x, 1.06, -0.62, w * 0.12, 0.02, 0.42, '#b4b4ac')
-        .of();
+        .madeOf();
       heap(x, 1.07, -0.62, c, R, n, l);
     }
 
-    k.of('stone')
+    k.madeOf('stone')
       .box(-w * 0.12, 0.42, -DEEP + 0.42, w * 0.6, 0.84, 0.7, '#a0947c')
-      .of('metal');
+      .madeOf('metal');
     for (const x of [-w * 0.28, w * 0.04]) {
       k.disc(x, 0.94, -DEEP + 0.42, 0.3, 0.15, '#3a3835', 'y', 20).disc(
         x,
@@ -288,7 +290,7 @@ const ROOM = {
       }
     }
 
-    k.box(-w * 0.12, 2.05, -DEEP + 0.4, w * 0.62, 0.4, 0.7, '#4a4640').of();
+    k.box(-w * 0.12, 2.05, -DEEP + 0.4, w * 0.62, 0.4, 0.7, '#4a4640').madeOf();
     for (let i = 0; i < 5; i++) {
       k.disc(w * 0.02 + i * 0.13, 1.45, -DEEP + 0.05, 0.012, 0.4, '#8a8a84', 'y', 6).disc(
         w * 0.02 + i * 0.13,
@@ -406,18 +408,18 @@ const ROOM = {
     // half-empty shelves, sacks with the tops rolled down, loose pasta in drawers, a lamp-oil can
     for (let i = 0; i < 4; i++) {
       const x = -w * 0.38 + i * w * 0.145;
-      k.of('cloth')
+      k.madeOf('cloth')
         .disc(x, 0.3, -0.55, 0.2, 0.6, '#b8a680', 'y', 12)
         .disc(x, 0.61, -0.55, 0.215, 0.07, '#a8966e', 'y', 12)
-        .of();
+        .madeOf();
       ball(k, x, 0.62, -0.55, 0.17, ['#e2d2a0', '#b8864a', '#8a5a34', '#efe8d8'][i], 1, 0.35, 1, 1);
     }
 
     counter(k, -w * 0.46, w * 0.12, -1.6, '#75634a', '#a08a68');
-    k.of('metal')
+    k.madeOf('metal')
       .disc(-w * 0.02, 1.12, -1.6, 0.09, 0.14, '#5d605c', 'y', 10)
       .disc(-w * 0.02, 1.21, -1.6, 0.16, 0.025, '#c4bfae', 'y', 14)
-      .of();
+      .madeOf();
     for (let i = 0; i < 4; i++) {
       ball(k, -w * 0.4 + i * 0.24, 1.1, -1.6, 0.1, '#a8743a', 1.6, 0.75, 1, 1);
     }
@@ -1050,7 +1052,7 @@ const ROOM = {
       );
     };
 
-    k.of('stone');
+    k.madeOf('stone');
     for (const [y, z] of [
       [0.62, -0.5],
       [0.86, -0.95],
@@ -1067,7 +1069,7 @@ const ROOM = {
       }
     }
 
-    k.box(-w * 0.13, 0.3, -0.75, w * 0.62, 0.55, 0.8, '#b8c0ba').of();
+    k.box(-w * 0.13, 0.3, -0.75, w * 0.62, 0.55, 0.8, '#b8c0ba').madeOf();
     counter(k, w * 0.02, w * 0.44, -1.9, '#9fb0b0', '#e2e4dc');
     k.disc(w * 0.12, 1.2, -1.9, 0.1, 0.3, '#5d605c', 'y', 8).disc(
       w * 0.12,
@@ -1102,10 +1104,10 @@ const ROOM = {
       }
     }
 
-    k.of('stone')
+    k.madeOf('stone')
       .box(-w * 0.13, 0.55, -0.7, w * 0.6, 0.05, 0.55, '#dcdcd2')
       .box(-w * 0.13, 0.27, -0.7, w * 0.58, 0.52, 0.5, '#c9c0ae')
-      .of();
+      .madeOf();
     for (let i = 0; i < 8; i++) {
       k.box(
         -w * 0.39 + i * w * 0.074,
@@ -1128,12 +1130,12 @@ const ROOM = {
   },
   officina(k, w, r) {
     // an engine on a stand, a bench under a board of tools, a jack, spare parts
-    k.of('wood').box(-w * 0.12, 0.84, -DEEP + 0.34, w * 0.66, 0.07, 0.6, '#6b4a2e');
+    k.madeOf('wood').box(-w * 0.12, 0.84, -DEEP + 0.34, w * 0.66, 0.07, 0.6, '#6b4a2e');
     for (const x of [-w * 0.43, -w * 0.12, w * 0.19]) {
       k.box(x, 0.42, -DEEP + 0.34, 0.08, 0.82, 0.5, '#5a3f28');
     }
 
-    k.box(-w * 0.12, 1.62, -DEEP + 0.03, w * 0.64, 0.95, 0.03, '#7a6a50').of('metal');
+    k.box(-w * 0.12, 1.62, -DEEP + 0.03, w * 0.64, 0.95, 0.03, '#7a6a50').madeOf('metal');
     for (let i = 0; i < 16; i++) {
       const x = -w * 0.42 + i * w * 0.04;
       const h = 0.18 + ((i * 7) % 5) * 0.05;
@@ -1181,7 +1183,7 @@ const ROOM = {
       k.disc(w * 0.2 + 0.22, 0.84, -1.26 + i * 0.11, 0.025, 0.14, '#4a4a46', 'x', 6);
     }
 
-    k.of();
+    k.madeOf();
     for (const [x, z, n] of [
       [-w * 0.38, -1.1, 3],
       [w * 0.4, -2.1, 4],
@@ -1210,9 +1212,9 @@ const ROOM = {
     for (let q = 0; q < 2; q++) {
       const z = -DEEP + 0.3 + q * 0.0;
       const y = 0.62 + q * 0.85;
-      k.of('metal')
+      k.madeOf('metal')
         .box(-w * 0.1, y - 0.3, z, w * 0.74, 0.04, 0.06, '#5a5a52')
-        .of();
+        .madeOf();
       for (let i = 0; i < 9; i++) {
         k.add(
           new T.TorusGeometry(0.25, 0.075, 7, 18).rotateY(Math.PI / 2),
@@ -1236,16 +1238,16 @@ const ROOM = {
       }
     }
 
-    k.of('metal')
+    k.madeOf('metal')
       .disc(w * 0.12, 0.3, -1.5, 0.17, 0.6, '#7a4434', 'y', 14)
       .disc(w * 0.12, 0.62, -1.5, 0.1, 0.06, '#4a4a46', 'y', 10)
       .disc(w * 0.12, 0.8, -1.5, 0.07, 0.02, '#e4dcc4', 'z', 12)
       .box(w * 0.36, 0.45, -2.1, 0.7, 0.9, 0.5, '#4a5a60')
       .box(w * 0.36, 0.92, -2.1, 0.76, 0.05, 0.56, '#3a3a38')
-      .of();
+      .madeOf();
   },
   falegname(k, w, r) {
-    k.of('wood').box(-w * 0.05, 0.82, -1.35, 1.9, 0.09, 0.62, '#a07c4a');
+    k.madeOf('wood').box(-w * 0.05, 0.82, -1.35, 1.9, 0.09, 0.62, '#a07c4a');
     for (const x of [-0.8, 0.8]) {
       for (const z of [-0.22, 0.22]) {
         k.box(-w * 0.05 + x, 0.4, -1.35 + z, 0.09, 0.78, 0.09, '#8a6840');
@@ -1292,21 +1294,21 @@ const ROOM = {
       );
     }
 
-    k.of();
+    k.madeOf();
   },
   fabbro(k, w, r) {
-    k.of('stone')
+    k.madeOf('stone')
       .box(-w * 0.3, 0.5, -2.1, 1.1, 1, 0.9, '#6f5a4a')
-      .of();
+      .madeOf();
     ball(k, -w * 0.3, 1.02, -2.1, 0.26, '#e0662a', 1.3, 0.35, 1, 1);
     k.add(
       new T.CylinderGeometry(0.18, 0.5, 0.8, 4).rotateY(Math.PI / 4),
       '#4a4038',
       M(-w * 0.3, 2.1, -2.1),
     );
-    k.of('wood')
+    k.madeOf('wood')
       .disc(w * 0.02, 0.28, -1.2, 0.22, 0.56, '#6b4a2e', 'y', 12)
-      .of('metal')
+      .madeOf('metal')
       .box(w * 0.02, 0.66, -1.2, 0.16, 0.2, 0.36, '#4a4a48')
       .box(w * 0.02, 0.76, -1.2, 0.18, 0.07, 0.52, '#5d5f5e');
     k.add(
@@ -1331,7 +1333,7 @@ const ROOM = {
       );
     }
 
-    k.of();
+    k.madeOf();
   },
   vino(k, w, r) {
     for (let i = 0; i < 3; i++) {
@@ -1398,21 +1400,21 @@ function front(k, w, kind) {
   if (GATE[kind]) {
     const [, , board, wood] = KIND[kind];
     for (const x of [-w / 2 + 0.09, w / 2 - 0.09]) {
-      k.of('stone').box(x, HIGH / 2 - 0.35, 0.01, 0.18, HIGH + 0.7, 0.2, '#a2967e');
+      k.madeOf('stone').box(x, HIGH / 2 - 0.35, 0.01, 0.18, HIGH + 0.7, 0.2, '#a2967e');
     }
 
-    k.of()
+    k.madeOf()
       .box(0, 2.54, 0.02, w, 0.38, 0.16, board)
       .box(0, 2.75, 0.05, w + 0.12, 0.05, 0.26, wood);
-    k.of('metal').disc(0, 2.24, -0.12, 0.16, w - 0.4, '#6f6f66', 'x', 14);
+    k.madeOf('metal').disc(0, 2.24, -0.12, 0.16, w - 0.4, '#6f6f66', 'x', 14);
     for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) {
       k.box(x, 1.1, -0.08, 0.05, 2.2, 0.07, '#5a5a52');
     }
 
     k.box(0, 2.06, -0.1, w - 0.4, 0.07, 0.03, '#5d5d55');
-    k.of('stone')
+    k.madeOf('stone')
       .box(0, -0.33, 0.02, w - 0.3, 0.66, 0.3, '#8f8776')
-      .of();
+      .madeOf();
     return;
   }
 
@@ -1425,7 +1427,7 @@ function front(k, w, kind) {
     k.box(x, HIGH / 2 - 0.35, 0.0, 0.12, HIGH + 0.7, 0.17, c);
   }
 
-  k.of('wood');
+  k.madeOf('wood');
   k.box(0, 2.54, 0.02, w, 0.38, 0.16, board)
     .box(0, 2.75, 0.05, w + 0.12, 0.05, 0.26, c)
     .box(0, 2.34, 0.03, w, 0.04, 0.2, c);
@@ -1449,12 +1451,12 @@ function front(k, w, kind) {
 
   k.box((a + door) / 2, 1.98, 0, door - a, 0.045, 0.09, c);
   const m = (door + w / 2) / 2;
-  k.of('stone')
+  k.madeOf('stone')
     .box(m, -0.3, 0.1, 1.1, 0.64, 0.42, '#a99c84')
     .box(m, -0.5, 0.3, 1.2, 0.64, 0.56, '#9f927b')
-    .of();
+    .madeOf();
   if (AWNING[kind]) {
-    k.of('cloth');
+    k.madeOf('cloth');
     const s = 12;
     const l = 0.82;
     const tilt = 0.42;
@@ -1480,9 +1482,9 @@ function front(k, w, kind) {
 function leaf(kind) {
   const c = new T.Color(KIND[kind][3]);
   const pale = c.clone().multiplyScalar(1.35);
-  const k = new Parts();
+  const k = new Shapes();
   const m = -0.43;
-  k.of('wood').box(m, 0.24, 0, 0.86, 0.44, 0.06, c).box(m, 0.25, 0.035, 0.62, 0.26, 0.02, pale);
+  k.madeOf('wood').box(m, 0.24, 0, 0.86, 0.44, 0.06, c).box(m, 0.25, 0.035, 0.62, 0.26, 0.02, pale);
   for (const x of [m - 0.39, m + 0.39]) {
     k.box(x, 1.2, 0, 0.09, 2.3, 0.06, c);
   }
@@ -1492,7 +1494,7 @@ function leaf(kind) {
     k.box(m - 0.34, 1.08, z, 0.03, 0.2, 0.05, '#c2a35c');
   }
 
-  return k.geo();
+  return k.geometry();
 }
 
 function shell(k, w, kind) {
@@ -1500,7 +1502,7 @@ function shell(k, w, kind) {
   const g = (W, H, n, m) => new T.PlaneGeometry(W, H, ...n);
   const put = (geo, c, m) => k.add(geo, c, m);
   const h = HIGH;
-  k.of('stone');
+  k.madeOf('stone');
   put(g(w, h, [8, 5]), wall, M(0, h / 2, -DEEP));
   put(g(DEEP, h, [5, 5]), wall, M(-w / 2, h / 2, -DEEP / 2, 0, Math.PI / 2));
   put(g(DEEP, h, [5, 5]), wall, M(w / 2, h / 2, -DEEP / 2, 0, -Math.PI / 2));
@@ -1516,7 +1518,7 @@ function shell(k, w, kind) {
     }
   }
 
-  k.of();
+  k.madeOf();
   k.box(0, h - 0.28, -1.25, 0.012, 0.56, 0.012, '#2f2a26').add(
     new T.ConeGeometry(0.19, 0.15, 14, 1, true),
     '#e9dfc4',
@@ -1528,8 +1530,8 @@ function shell(k, w, kind) {
 // Wood grain and stone on what stands in the rooms, although they are lit in advance.
 function grained(m) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uDetailA = { value: Surface.maps.detailA };
-    s.uniforms.uDetailB = { value: Surface.maps.detailB };
+    s.uniforms.uDetailA = { value: textures.detailA };
+    s.uniforms.uDetailB = { value: textures.detailB };
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -1552,7 +1554,7 @@ function grained(m) {
         `,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>' + Surface.DETAIL)
+      .replace('#include <common>', '#include <common>' + DETAIL)
       .replace(
         '#include <color_fragment>',
         '#include <color_fragment>\ndiffuseColor.rgb *= mix(1., detailOf(detailAt())*2., vStuff > .5 ? .75 : 0.);',
@@ -1663,7 +1665,7 @@ function signs() {
 // "list" has { kind, w, p: [x, floor, z], n: [x, z] } for each shop. Returns one group.
 function build(list, dark, random) {
   const root = new T.Group();
-  const out = new Parts();
+  const out = new Shapes();
   const S = signs();
   const glass = [];
   const lit = grained(
@@ -1672,15 +1674,15 @@ function build(list, dark, random) {
       color: new T.Color(dark ? '#ffe2b0' : '#c4b8a2').multiplyScalar(dark ? 1.15 : 0.95),
     }),
   );
-  const outside = Surface.shade(
+  const outside = withSurface(
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
     'plain',
-    { snow: Surface.uniforms.uSnowy.value > 0 },
+    { snow: shaderValues.uSnowy.value > 0 },
   );
   const signPos = [];
   const signUv = [];
   const leaves = (root.userData.leaves = []);
-  const glazing = Surface.shade(
+  const glazing = withSurface(
     new T.MeshStandardMaterial({
       color: '#33403d',
       roughness: 0.05,
@@ -1713,8 +1715,8 @@ function build(list, dark, random) {
       )
       .setPosition(...s.p);
     const w = s.w;
-    const k = new Parts();
-    const f = new Parts();
+    const k = new Shapes();
+    const f = new Shapes();
     const r = random(Math.round(Math.abs(s.p[0] * 31 + s.p[2] * 17)) + 3);
     shell(k, w, s.kind);
     const plants = ROOM[s.kind](k, w, r);
@@ -1725,32 +1727,12 @@ function build(list, dark, random) {
       root.add(q);
     }
 
-    const inner = new T.Mesh(lamp(k.geo(), w, dark), lit);
+    const inner = new T.Mesh(lamp(k.geometry(), w, dark), lit);
     inner.applyMatrix4(m);
     root.add(inner);
     front(f, w, s.kind);
-    const g = f.geo().applyMatrix4(m);
-    const col = [...g.attributes.color.array];
-    const o = out.p.length / 3;
-    for (const v of g.attributes.position.array) {
-      out.p.push(v);
-    }
-
-    for (const v of g.attributes.normal.array) {
-      out.n.push(v);
-    }
-
-    for (const v of col) {
-      out.c.push(v);
-    }
-
-    for (const v of g.attributes.stuff.array) {
-      out.s.push(v);
-    }
-
-    for (const v of g.index.array) {
-      out.i.push(v + o);
-    }
+    const g = f.geometry().applyMatrix4(m);
+    out.join(g);
 
     const door = w / 2 - 1.14;
     if (!GATE[s.kind]) {
@@ -1843,7 +1825,7 @@ function build(list, dark, random) {
     }
   }
 
-  const o = new T.Mesh(out.geo(), outside);
+  const o = new T.Mesh(out.geometry(), outside);
   o.castShadow = o.receiveShadow = true;
   root.add(o);
   const sg = new T.BufferGeometry();

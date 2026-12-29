@@ -1,7 +1,7 @@
 // The canvas everything is drawn on, how sharp it is, and the faded film look over it all.
 
-import * as Film from '../picture/film-finish.js';
-import * as Surface from '../picture/surfaces.js';
+import { finishFilm } from '../picture/film-finish.js';
+import { quality } from '../picture/photo-textures.js';
 import { saveSettings, settings } from './settings.js';
 import { game } from './state.js';
 
@@ -79,7 +79,7 @@ function applyLevel() {
   const level = LEVELS[settings.level === 'auto' && isTooSlow ? 'low' : settings.level];
   hasFilmFinish = level.film;
   pixelRatio = Math.min(devicePixelRatio || 1, level.ratio);
-  Object.assign(Surface.quality, {
+  Object.assign(quality, {
     relief: level.relief,
     sharp: Math.min(level.sharp, renderer.capabilities.getMaxAnisotropy()),
     shadow: Math.min(level.shadow, renderer.capabilities.maxTextureSize),
@@ -154,11 +154,11 @@ function addFilmFinish() {
   }
 
   if (game.town.dark) {
-    Film.finish(renderer, 0.3, 0.3, 0.76);
+    finishFilm(renderer, { glow: 0.3, wideGlow: 0.3, from: 0.76 });
   } else if (game.pick.weather === 'snow') {
-    Film.finish(renderer, 0.05, 0.03, 0.8);
+    finishFilm(renderer, { glow: 0.05, wideGlow: 0.03, from: 0.8 });
   } else {
-    Film.finish(renderer, 0.16, 0.1, 0.76);
+    finishFilm(renderer, { glow: 0.16, wideGlow: 0.1, from: 0.76 });
   }
 }
 
