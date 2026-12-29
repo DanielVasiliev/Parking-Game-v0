@@ -155,7 +155,7 @@ function addFilmFinish() {
 
   if (game.town.dark) {
     Film.finish(renderer, 0.3, 0.3, 0.76);
-  } else if (settings.pick.weather === 'snow') {
+  } else if (game.pick.weather === 'snow') {
     Film.finish(renderer, 0.05, 0.03, 0.8);
   } else {
     Film.finish(renderer, 0.16, 0.1, 0.76);

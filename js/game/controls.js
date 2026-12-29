@@ -5,7 +5,6 @@ import { clamp } from '../numbers.js';
 import * as Sound from '../sound/sound.js';
 import { toast } from './dashboard.js';
 import * as Score from './score.js';
-import { settings } from './settings.js';
 import { game } from './state.js';
 
 const LETTING_GO = ['pointerup', 'pointercancel', 'lostpointercapture'];
@@ -105,20 +104,22 @@ let isHonking = false;
 let honkTime = 0; // seconds since the street last heard it
 
 function pressHorn() {
-  if (game.mode !== 'drive' || isHonking) {
+  if (!(game.mode === 'drive' || game.mode === 'replay') || isHonking) {
     return;
   }
 
+  game.recording?.note('horn');
   isHonking = true;
   honkTime = 0;
   $('horn').classList.add('on');
   game.traffic.honk(game.car);
-  Sound.hoot(game.car.spec.id || settings.pick.car);
+  Sound.hoot(game.car.spec.id || game.pick.car);
 }
 
 function letGoOfHorn() {
   if (isHonking) {
     isHonking = false;
+    game.recording?.note('quiet');
     $('horn').classList.remove('on');
     Sound.hoot();
   }

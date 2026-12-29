@@ -347,7 +347,9 @@ legend {
   gap: 8px;
 }
 .acts button {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 10px;
+  white-space: nowrap;
   background: #fbf1dc17;
 }
 .go {
@@ -662,4 +664,44 @@ legend {
   background: var(--gold);
   color: #2b211a;
   font-weight: 600;
+}
+/* a replay: the bar at the top says whose drive it is */
+#film,
+#pace,
+.replay #turn,
+.replay #map,
+.replay #controls,
+.replay #toast {
+  display: none !important;
+}
+.replay #film {
+  display: block !important;
+  flex: 1;
+  min-width: 0;
+  text-shadow: 0 1px 4px #000a;
+}
+.replay #pace {
+  display: grid !important;
+}
+#film b {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#film u {
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #fbf1dc44;
+}
+#film i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: 0 0;
+  transform: scaleX(0);
 }

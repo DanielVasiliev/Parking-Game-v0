@@ -23,6 +23,7 @@ import { updateDashboard } from './dashboard.js';
 import { draw } from './draw.js';
 import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
 import * as GuideLine from './guide-line.js';
+import { Recording } from './recording.js';
 import { settings } from './settings.js';
 import { clearSkidMarks } from './skid-marks.js';
 import { chooseScenario, game } from './state.js';
@@ -36,16 +37,25 @@ let environment; // what shiny things mirror: sky, houses, stones
 let streetPicture; // the same in more detail, for the cars
 let builtFor = ''; // the conditions the town that stands there was built for
 let leftovers = []; // functions that free the materials of towns that are gone
+let dice; // what is left to chance in this drive
+
+/** The seed for traffic and people, and when the light turns green. A replay uses the same again. */
+const throwDice = () => ({
+  seed: 1 + Math.floor(Math.random() * 2147483645),
+  green: Math.round(4200 + Math.random() * 1400) / 1000, // seconds
+});
 
 /**
  * Everything from the ground up, in pieces: it stops between two steps, and then says how far it
  * has come (0 to 1). The houses are only built again when the conditions have changed.
  */
 function* build() {
-  const { pick } = settings;
+  const pick = game.watching?.pick ?? { ...settings.pick };
+  game.pick = pick;
   const conditions = pick.weather + pick.time + levelKey();
   chooseScenario(pick.car);
   const { scenario } = game;
+  dice = game.watching?.recording ?? throwDice();
   game.city?.loose?.free();
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
   if (conditions !== builtFor || game.town?.used) {
@@ -64,7 +74,7 @@ function* build() {
 }
 
 function* buildScenery(conditions) {
-  const { pick } = settings;
+  const { pick } = game;
   const { city, scenario } = game;
   if (game.town) {
     scene.remove(game.town.root);
@@ -149,7 +159,7 @@ function addTrafficAndPeople() {
     game.crowd.dispose();
   }
 
-  game.traffic = new Traffic.Traffic(city, CARS);
+  game.traffic = new Traffic.Traffic(city, CARS, city.random(dice.seed));
   if (town.dark) {
     game.traffic.people = game.traffic.people.filter((person) => !person.day);
   }
@@ -160,7 +170,7 @@ function addTrafficAndPeople() {
 
 function addEffects() {
   const { city, scenario, town } = game;
-  const { weather } = settings.pick;
+  const { weather } = game.pick;
   const replace = (name, part, meshOf) => {
     if (game[name]) {
       scene.remove(meshOf(game[name]));
@@ -206,7 +216,7 @@ function addEffects() {
 
 function addCar() {
   const { city, scenario, town } = game;
-  const { pick } = settings;
+  const { pick } = game;
   const spec = CARS[pick.car];
   if (game.carModel) {
     scene.remove(game.carModel.root);
@@ -249,7 +259,7 @@ function addHeadlights(model, spec) {
 const newRun = () => ({
   time: 0, // seconds since green
   wait: 0, // seconds at the red light
-  green: 4.2 + Math.random() * 1.4, // when it turns green
+  green: dice.green, // when it turns green
   go: false, // it has turned green
   isLightGreen: null, // what the light at the start shows after that
   redLight: false, // drove off before that
@@ -267,11 +277,12 @@ const newRun = () => ({
 function startOver() {
   const { car, scenario, town } = game;
   const { traffic: trafficPlan } = scenario.city;
-  const { weather } = settings.pick;
+  const { weather } = game.pick;
   clearSkidMarks();
   game.churchBells = new Bells.Peal(scenario.city);
   town.bell?.quaternion.identity();
   game.run = newRun();
+  game.recording = game.watching ? null : new Recording(dice);
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();

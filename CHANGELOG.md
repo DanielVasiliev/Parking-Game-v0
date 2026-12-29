@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 99 · Replays
+
+- After a drive, tap "Replay" on the result card to watch it like a film: from beside the street, from above, low by the wheels, and from over the parking spot.
+- Traffic and people do the same as they did in your drive.
+- Crashes play in slow motion. The wait at the red light is sped up.
+- The camera button switches to the usual cameras, and "1×" doubles the speed.
+
 ## 98 · Soft city hum
 
 - The background of the city is now only an even hum, like a highway far away, and soft rain when it rains. It is 70% quieter than before.

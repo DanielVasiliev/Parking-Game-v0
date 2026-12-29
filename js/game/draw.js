@@ -9,7 +9,6 @@ import { carPlace, moveCamera } from './camera.js';
 import { input } from './controls.js';
 import { updateDashboard } from './dashboard.js';
 import { distanceAlongRoute } from './route.js';
-import { settings } from './settings.js';
 import { game } from './state.js';
 
 const TAIL_LAMP = 7; // its place in the list of lamps that shine on wet stones
@@ -18,14 +17,15 @@ const tailLight = new THREE.Vector3();
 function draw(dt) {
   const { car, city, clock, traffic, town } = game;
   const isDriving = game.mode === 'drive';
-  CarModel.tick(dt, settings.pick.weather);
+  const isMoving = isDriving || game.mode === 'replay';
+  CarModel.tick(dt, game.pick.weather);
   updateAirAndWater(dt);
   updateCar(dt);
   game.parkedCars.follow(city);
   game.parkedCars.show(town.sees, camera.position);
   game.crowd.update(dt, camera.position, town.sees);
   town.entries.update(traffic.errands.places);
-  game.windowLife.update(dt, car, isDriving);
+  game.windowLife.update(dt, car, isMoving);
   moveCamera(dt);
   shineTailLight();
   town.update(clock, dt, carPlace, camera.position);
@@ -45,7 +45,7 @@ function draw(dt) {
 function updateCar(dt) {
   const { car, carModel, gestures, mode, turnSignals } = game;
   carModel.update(car, dt, input.gear, gestures);
-  const side = mode === 'drive' ? turnSignals.step(dt, car) : 0;
+  const side = mode === 'drive' || mode === 'replay' ? turnSignals.step(dt, car) : 0;
   const hasClicked = carModel.signal(dt, side);
   if (hasClicked) {
     carModel.lamp = !carModel.lamp;
@@ -58,7 +58,7 @@ function shineTailLight() {
   const { car, carModel, town } = game;
   const { quaternion, position } = carModel.root;
   const { uLamps, uTint } = Surface.uniforms;
-  const isWetNight = town.dark && settings.pick.weather === 'rain';
+  const isWetNight = town.dark && game.pick.weather === 'rain';
   let strength = 0;
   if (isWetNight) {
     const back = tailLight.set(0, 0, 1).applyQuaternion(quaternion);
