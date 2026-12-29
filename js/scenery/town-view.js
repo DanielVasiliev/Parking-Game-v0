@@ -28,7 +28,8 @@ import { Paving } from './paving.js';
 import { Grove } from './plants.js';
 import { Potholes, cutTrench, earthMaterial } from './potholes.js';
 import { makeRoadClosures } from './road-closures.js';
-import { RoadPaint, sewerCaps } from './road-marks.js';
+import { makeRoadPaint } from './road-paint.js';
+import { sewerCaps } from './sewer-caps.js';
 import { makeRoundSigns } from './round-sign-boards.js';
 import { makeScaffolding } from './scaffolding.js';
 import { makeShops } from './shops/shops.js';
@@ -44,6 +45,7 @@ const T = THREE;
 const WIND = { clear: 1, fog: 0.45, rain: 1.5, snow: 1.15 };
 const SIGNAL_GLOW = { clear: 0.16, fog: 0.3, rain: 0.3, snow: 0.3 }; // by day
 const SHOP_PIECE = 50; // metres; shops in the same piece of town share their meshes
+const FORMER_THROWS = 254;
 const BIRDS_EYE = 6; // metres above the ground: from here one looks down on the roofs
 
 /** The same color, a little lighter or darker and warmer or colder. */
@@ -128,14 +130,15 @@ class TownView {
     sidewalks.addStairEdges(paving.stairEdges);
     root.add(...sidewalks.meshes(conditions));
 
-    const paint = new RoadPaint(city, conditions.isSnowy ? '#aeb4ba' : '#d9d5c8', (color) =>
-      uneven(color, random),
-    );
-    paint.addAll();
+    // Throws that nobody needs any more: they keep the rest of the town looking the same.
+    for (let i = 0; i < FORMER_THROWS; i++) {
+      random();
+    }
+
     root.add(sewerCaps(city, conditions));
     this.potholes = new Potholes(city, conditions, random);
     this.earth = earthMaterial(conditions);
-    root.add(...this.potholes.meshes(this.earth), paint.mesh(conditions.isWet));
+    root.add(...this.potholes.meshes(this.earth), ...makeRoadPaint(city, conditions));
     yield 0.17;
   }
 

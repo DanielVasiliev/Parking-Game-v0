@@ -10,7 +10,8 @@ import * as Driving from './driving-lines.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
-import { islandWalks, marks, surfaces, zebras } from './road-surface.js';
+import { markings } from './road-markings.js';
+import { islandWalks, surfaces, zebras } from './road-surface.js';
 import { backs, edgePeople, edgeThings, isAtEdge } from './southern-edge.js';
 import { platform } from './station-plan.js';
 import {
@@ -96,7 +97,7 @@ export const Town = {
   props,
   surfaces,
   zebras,
-  marks,
+  markings,
   backs,
   walks: [platform(station), ...islandWalks, ...walks],
   stairs: [steps],

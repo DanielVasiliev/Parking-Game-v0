@@ -228,6 +228,49 @@ const COLOR = {
     }
     #endif
   `,
+  // Paint on the road. vColor: metres to the nearest side and to the nearest end, and how worn it
+  // is there. vStuff: which coat (COATS in road-paint.js), and 8 more for yellow.
+  paint: `
+    vec3 patches = texture2D(uNoise, vPlace.xz * .043).rgb;
+    float fine = texture2D(uNoise, vPlace.xz * .31).g;
+    vec3 wide = texture2D(uNoise, vPlace.zx * .29).rgb, near = texture2D(uNoise, vPlace.xz * 1.9).rgb;
+    vec3 flakes = texture2D(uPaintWear, vPlace.xz * .9).rgb,
+        stones = texture2D(uPaintWear, vPlace.zx * 2.3 + .4).rgb, rock = texture2D(map, vMapUv).rgb;
+  #if defined(RELIEF) && defined(USE_NORMALMAP)
+    float top = texture2D(normalMap, vNormalMapUv).b;
+  #else
+    float top = clamp(dot(rock, vec3(1.4)), 0., 1.);
+  #endif
+    float isYellow = step(7.5, vStuff), coat = vStuff - 8. * isYellow, worn = clamp(vColor.b, 0., 1.);
+    if (abs(coat - 1.) < .5 || coat > 4.5) worn = worn * 1.2 + .1; // these show the wheel tracks best
+    // how much is left: where wheels run the high stones are bare first
+    float grain = stones.b * .5 + near.g * .3 + (1. - top) * .45;
+    float left = clamp(smoothstep(worn - .16, worn + .16, grain * .62 + wide.g * .5), 0., 1.);
+    float dirt = .12 + .2 * near.b;
+    if (coat < .5) { // fresh
+      left = max(left, .8) * (.9 + .1 * near.r);
+    } else if (coat < 1.5) { // worn by tyres
+      left *= .74 + .3 * smoothstep(.2, .6, stones.b + near.g * .3);
+      dirt += .1 + .12 * worn;
+    } else if (coat < 2.5) { // flaked: whole chips are gone, cracks between the others
+      float gone = worn * .75 + (wide.r - .5) * .9;
+      left *= smoothstep(gone - .03, gone + .03, flakes.g)
+          * mix(.35, 1., smoothstep(.04, .13, flakes.r));
+    } else if (coat < 3.5) { // faded thin by sun and rain
+      left = (.3 + .34 * wide.b) * (.55 + .45 * left) * (.7 + .3 * stones.b);
+    } else if (coat < 4.5) { // a ghost of it
+      left *= .34 * smoothstep(.3, .75, wide.r * .7 + near.g * .3 + stones.b * .15);
+    } else { // black with rubber and oil
+      dirt = .38 + .42 * smoothstep(.35, .7, wide.g * .6 + near.r * .4) + .2 * worn;
+    }
+    // ragged edges
+    float rim = min(vColor.r, vColor.g) - (.004 + .022 * stones.b * (.5 + worn));
+    left *= smoothstep(-.004, .008 + fwidth(rim), rim);
+    vec3 tone = mix(vec3(.68, .655, .59), vec3(.6, .37, .085), isYellow);
+    diffuseColor.rgb = mix(tone, vec3(.09, .082, .07), clamp(dirt, 0., .8))
+        * (.72 + rock * .95) * (.74 + patches.r * .4 + fine * .12);
+    diffuseColor.a = left;
+  `,
   plain: `
     vec3 patches = texture2D(uNoise, (vPlace.xz + vPlace.yy * vec2(.7, .3)) * .21).rgb;
     float fine = texture2D(uNoise, (vPlace.xz + vPlace.yy) * 1.3).g;
@@ -345,6 +388,19 @@ const WEATHERED = `
   #endif
   #ifdef WET
   diffuseColor.rgb *= mix(1., mix(.52, .34, pool), .35 + .65 * level);
+  #endif
+`;
+
+/** What the shader of paint on the road needs besides. */
+const PAINT_VALUES = `
+  varying float vStuff;
+  uniform sampler2D uPaintWear; // see paint-wear.js
+`;
+
+/** Snow that lies on the paint hides it. */
+const UNDER_SNOW = `
+  #ifdef SNOW
+  diffuseColor.a *= 1. - cover;
   #endif
 `;
 
@@ -552,10 +608,12 @@ export {
   GLASS_MIRROR,
   GLASS_VALUES,
   HEAD,
+  PAINT_VALUES,
   PANE_MIRROR,
   PANE_VALUES,
   RELIEF,
   ROOM,
+  UNDER_SNOW,
   VERTEX_PLACE,
   VERTEX_VALUES,
   WEATHERED,

@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Worn road markings
 - Five minute limit
 - Changelog in the game
 - Match is now Multiplayer
 - New start screen
-- Up to 5 agents at once
 
 <!-- /latest -->
 
@@ -103,6 +103,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/bests.js        # which of your runs are kept as your best
     node test/lights.js       # yellow beside green before red, and never green for both streets
+    node test/road-markings.js  # stop lines are where cars stop, crossings lead somewhere, lines end before side streets
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
     node test/making-room.js  # people back off to the walls as the car comes closer, and take fright when it nearly hits them

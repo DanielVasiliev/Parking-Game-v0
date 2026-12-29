@@ -304,4 +304,4 @@ function gravelRings({ ragged, r, x, z }, sides) {
   );
 }
 
-export { Paving, slopeNormal };
+export { Paving, TEXTURE_SIZE, slopeNormal };
