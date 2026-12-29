@@ -8,7 +8,9 @@ import { Vehicle } from '../js/driving/vehicle.js';
 import RAPIER from '../lib/rapier.mjs';
 import { wrapAngle } from '../js/numbers.js';
 import { newPerson } from '../js/people/person.js';
+import { LIMB, jointPlaces } from '../js/people/skeleton.js';
 import { standing } from '../js/people/standing.js';
+import { turnVector } from '../js/people/turns.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -207,6 +209,28 @@ const degrees = (angle) => ((angle * 180) / Math.PI).toFixed(0);
   check(
     !person.wary && off < 0.2 && Math.abs(wrapAngle(person.face - 2)) < 0.1,
     `afterwards they go back to their place (${off.toFixed(2)} m off) and look where they looked`,
+  );
+}
+
+{
+  // Arms spread along the wall: the hands at half past four and half past seven on a clock face.
+  const person = newPerson({ x: 0, z: 0, face: 0, size: 1, state: 'stay' }, () => 0.5);
+  person.wary = { fear: 1, flat: 1, lean: 1, kind: 'grab', away: [0, 1], time: 9 };
+  const { root, turns } = standing(person, { ground: () => 0 });
+  const joints = jointPlaces(root, turns, 1);
+  const angleOf = (shoulder, elbow) => {
+    const forearm = turnVector(turns[elbow], [0, -0.3, 0]);
+    const [x, y] = [0, 1].map((i) => joints[elbow][i] + forearm[i] - joints[shoulder][i]);
+    return (Math.atan2(-y, Math.abs(x)) * 180) / Math.PI;
+  };
+
+  const angles = [
+    angleOf(LIMB.leftArm, LIMB.leftForearm),
+    angleOf(LIMB.rightArm, LIMB.rightForearm),
+  ];
+  check(
+    angles.every((angle) => Math.abs(angle - 45) < 5),
+    `arms along the wall point down at ${angles.map(Math.round).join(' and ')} degrees`,
   );
 }
 
