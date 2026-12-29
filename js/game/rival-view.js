@@ -32,7 +32,9 @@ class RivalView {
     });
     const own = new Set(this.bodywork.map(({ material }) => material));
     // Everything else is shared with the player's car, so it can only be hidden.
-    this.others = this.model.body.children.filter((part) => !own.has(part.material));
+    const rest = this.model.body.children.filter((part) => !own.has(part.material));
+    this.others = rest.filter((part) => !part.isSprite);
+    this.glows = rest.filter((part) => part.isSprite); // around the lamps
     this.strength = 1;
     this.lastHidden = null;
   }
@@ -66,6 +68,10 @@ class RivalView {
     }
 
     const isHidden = strength < 0.75;
+    for (const glow of this.glows) {
+      glow.visible &&= !isHidden; // the lamps switch it on again for each picture
+    }
+
     if (isHidden !== this.lastHidden) {
       this.lastHidden = isHidden;
       for (const part of this.others) {

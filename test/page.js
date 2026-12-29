@@ -188,9 +188,27 @@ async function testChoices(page) {
     'the pickup can be chosen, with rain and night',
   );
   check((await page.textContent('#card h1')) !== title, 'and brings its own job');
+  await testHeadlights(page);
   await page.click('[data-do="settings"]');
   await page.click('[data-set="fpsCounter"][data-v="off"]');
   check(await becomes(page, isHidden, 'fps'), 'the FPS counter can be switched off');
+}
+
+/** From inside the nose they would light up the inside of the car. */
+async function testHeadlights(page) {
+  const areInFront = async () => {
+    const { game } = await import('/js/game/state.js');
+    return game.carModel.lamps.of('head').every(({ beam, mesh }) => {
+      mesh.geometry.computeBoundingBox();
+      return beam.position.z < mesh.geometry.boundingBox.min.z;
+    });
+  };
+
+  for (const id of ['truck64', 'city65']) {
+    await page.click(`[data-v="${id}"]`);
+    await becomes(page, (car) => !window.game.busy && window.game.save.pick.car === car, id);
+    check(await page.evaluate(areInFront), `${id}: the headlights shine from in front of the car`);
+  }
 }
 
 async function main() {

@@ -99,6 +99,11 @@ class Lamps {
     return Math.max(...this.of(kind).map(({ material }) => material.emissiveIntensity));
   }
 
+  /** How far forward the glass of the headlights reaches; forwards is minus. */
+  get front() {
+    return Math.min(...this.of('head').map(({ mesh }) => boxOf(mesh.geometry).min.z));
+  }
+
   /** "light" is what the headlight of that side throws on the street. */
   addBeam(side, light) {
     const lamp = this.of('head').find((one) => !one.side || one.side === side);

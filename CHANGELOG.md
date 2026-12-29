@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 162 · No lights inside the car
+
+- At night the two headlights of the small car also lit up the inside of its nose, which showed as two bright spots behind the dashboard. Now they only light up the road.
+- In Multiplayer, the lamps of the other car no longer glow while it is see-through.
+
 ## 161 · Stats after each drive
 
 - The result card now shows what happened on the drive: distance, top speed, average FPS, pedestrians scared, pedestrians hit, car damage and city damage.
