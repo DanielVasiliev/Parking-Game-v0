@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 271 features in 22 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 281 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (118 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, and `server` means `cd server && npm test`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (127 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -28,6 +28,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 20. [Start screen and loading](#20-start-screen-and-loading) (7)
 21. [Shared top 10](#21-shared-top-10) (13)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
+23. [Online match](#23-online-match) (10)
 
 ## 1. Runs and scoring
 
@@ -365,3 +366,16 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **22.5 Map picture.** `tools/map.js` draws the README map from the game's data.
 - **22.6 Zip package.** `tools/package.sh` packs the game for any web host.
 - **22.7 Model, texture and sound tools.** Scripts in `tools/` that made the cars, people, surfaces, engines, horns, bells and voices.
+
+## 23. Online match
+
+- **23.1 Match button.** Waits for another real person who taps it, then both drive at the same time. **Test:** `match`, `two-phones`
+- **23.2 Invite a friend.** A link that opens the match for whoever gets it. The one who sent it may switch to another app meanwhile. **Test:** `match`, `two-phones`
+- **23.3 Same round for both.** The same small car, street, weather, time of day and green light. Weather and time of day are left to chance. Nobody can leave before green. **Test:** `match`, `two-phones`
+- **23.4 The other car.** Blue, beside yours at the light, with its steering, brake lights, horn and hand gestures. It fades where the two overlap, because they pass through each other. **Test:** `rival`
+- **23.5 One town on two phones.** People, drivers and loose things react to both cars and do nearly the same on both phones. **Test:** `rival`, `two-phones`
+- **23.6 Distance to the opponent.** In the bar at the top, and a second arrow on the map. The match goes on while the map is open. **Test:** `two-phones`
+- **23.7 First in the bay wins.** The whole car has to be inside the lines before P counts. In a photo finish the shorter time wins. **Test:** `match`, `two-phones`
+- **23.8 Lost connections.** A phone can come back within about eight seconds; after that the other player wins. Leaving gives up the match. **Test:** `match`
+- **23.9 Play again.** Another round in another town, if both want to. **Test:** `match`, `two-phones`
+- **23.10 Hidden without the service.** Copies of the game on other addresses do not show the button.

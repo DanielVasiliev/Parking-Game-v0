@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Online match
 - Guide to the code
 - Scenery code cleanup, part 5
 - Scenery code cleanup, part 4
 - Scenery code cleanup, part 3
-- Scenery code cleanup, part 2
 
 <!-- /latest -->
 
@@ -154,6 +154,21 @@ top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Clou
 **When the route or the scoring changes**, add a new board in `server/worker.js` (with its `par`, `limit` and `fastest` time), put
 the worker online again, then name the new board in `js/game/score-service.js`. Old and new scores then stay apart.
 
+## The online match
+
+`js/game/match.js` is the match as the player sees it and `js/game/match-service.js` its connection. Each phone runs the whole game.
+Both throw the same dice and count the same seconds, and ten times a second each tells the other where its car is.
+`js/driving/rival-car.js` drives that car in the other town, so people, traffic and loose things react to both. The two towns can
+still drift apart a little when somebody drives wildly, because news of the other car comes about a tenth of a second late.
+
+`server/match.js` is a second Cloudflare Worker, apart from the scores. It has a waiting room and one room for each pair, passes the
+messages on and says who has won. It keeps no names, and nothing of a match after it is over. **When the parking bay of the small
+car moves**, change `BAY` there and put the worker online again (`server/match.wrangler.jsonc` has its settings); the test notices.
+
+    cd server && node test/match.js             # the service: pairs, invitations, photo finish, broken lines
+    node test/rival.js calm                     # two towns side by side: do they stay alike? Also "wild"
+    node server/test/two-phones.js match        # a whole match between two real pages. Also "invitation"
+
 ## Version number
 
 The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
@@ -178,7 +193,7 @@ know nothing of pictures, so the tests can run them without a browser.
 
 | Folder in `js/` | What is in it |
 |---|---|
-| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the replays, the shared top 10 and the map |
+| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the replays, the shared top 10, the online match and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street: `traffic.js` runs all of it, `rider.js` is one driver, `detour.js` gets round what is in the way, `horns.js`, `turn-signals.js`, the parking officer, the railcar |
 | `people/` | `person.js` says what is known of somebody; `reactions.js` and `making-room.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
@@ -189,7 +204,7 @@ know nothing of pictures, so the tests can run them without a browser.
 
 | Other folders | |
 |---|---|
-| `server/` | the small online service that keeps the shared top 10 |
+| `server/` | the two small online services: `worker.js` keeps the shared top 10, `match.js` runs the online matches |
 | `test/` | the tests; `test/support/` has what several of them use |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 

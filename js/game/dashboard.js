@@ -1,6 +1,7 @@
 // The instruments and the short messages over the picture.
 
 import { clamp } from '../numbers.js';
+import { gapText } from './match.js';
 import * as Score from './score.js';
 import { game } from './state.js';
 
@@ -20,7 +21,8 @@ function hideToast() {
 
 function updateDashboard() {
   const { car, clock, run } = game;
-  $('turn').classList.toggle('off', run.go);
+  $('turn').classList.toggle('off', run.go && !game.rival);
+  $('turn').firstChild.textContent = run.go && game.rival ? gapText() : 'Wait for green';
   updateBay();
   $('clock').textContent = run.time.toFixed(1);
   $('kmh').textContent = Math.round(Math.abs(car.speed) * 3.6);

@@ -754,3 +754,25 @@ legend {
   transform-origin: 0 0;
   transform: scaleX(0);
 }
+/* an online match */
+.link {
+  display: block;
+  margin-top: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.times {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: 4px 0 18px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.times b {
+  font-weight: 600;
+  text-align: right;
+}

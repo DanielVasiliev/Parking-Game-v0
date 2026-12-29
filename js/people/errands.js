@@ -183,7 +183,7 @@ class Errands {
 
   /** The officer moves on once a ticket is given and the player is close enough to see it. */
   isTimeToRide(person) {
-    const { player } = this;
+    const player = this.player && this.traffic.carNear(person);
     if (person.stop !== 0 || person.ride.gone || !player) {
       return false;
     }
@@ -328,13 +328,18 @@ class Errands {
     }
 
     const { player } = this;
-    if (player && Math.abs(player.speed) < 0.4) {
-      const { length, width } = player.spec;
-      const [x, , z] = player.position;
+    const { rival } = this.traffic;
+    for (const car of [player, rival]) {
+      if (!car || Math.abs(car.speed) >= 0.4) {
+        continue;
+      }
+
+      const { length, width } = car.spec;
+      const [x, , z] = car.position;
       const reach = length / 2 - width / 2;
       for (const along of [-reach, -reach / 3, reach / 3, reach]) {
-        const circleX = x + Math.sin(player.heading) * along;
-        const circleZ = z - Math.cos(player.heading) * along;
+        const circleX = x + Math.sin(car.heading) * along;
+        const circleZ = z - Math.cos(car.heading) * along;
         circles.push([circleX, circleZ, width / 2 + 0.3]);
       }
     }

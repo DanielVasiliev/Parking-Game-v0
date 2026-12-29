@@ -10,6 +10,7 @@ import { isMapOpen } from './buttons.js';
 import { setView } from './camera.js';
 import { draw } from './draw.js';
 import { drive } from './drive.js';
+import { secondsToDrive, showInvitation, updateMatch } from './match.js';
 import { camera, easeOffIfSlow, renderer, scene } from './graphics.js';
 import { pace, updateReplay } from './replay.js';
 import { endRun, showMenu, startRun } from './screens.js';
@@ -46,7 +47,17 @@ const testAccess = {
     return game.loading;
   },
 };
-for (const name of ['car', 'mode', 'playback', 'recording', 'result', 'run', 'traffic']) {
+for (const name of [
+  'car',
+  'match',
+  'mode',
+  'playback',
+  'recording',
+  'result',
+  'rival',
+  'run',
+  'traffic',
+]) {
   Object.defineProperty(testAccess, name, { enumerable: true, get: () => game[name] });
 }
 
@@ -59,13 +70,16 @@ function frame(now) {
   requestAnimationFrame(frame);
   const seconds = (now - lastFrame) / 1000;
   lastFrame = now;
-  if (window.game.paused || game.loading || isMapOpen()) {
+  const isStill = isMapOpen() && !game.match; // time goes on for the other player
+  if (window.game.paused || game.loading || isStill) {
     return; // the old picture stays
   }
 
   const dt = Math.min(LONGEST_FRAME, seconds);
   const slowed = dt * pace();
-  tick(slowed);
+  const isMatch = game.match && game.mode === 'drive';
+  tick(isMatch ? secondsToDrive() : slowed);
+  updateMatch();
   draw(slowed);
   updateReplay(dt);
   easeOffIfSlow(seconds);
@@ -111,6 +125,7 @@ function start(saved) {
   showLoading('Building the street');
   rebuild(() => {
     showMenu();
+    showInvitation();
     requestAnimationFrame((now) => {
       lastFrame = now;
       frame(now);

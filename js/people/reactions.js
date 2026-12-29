@@ -28,7 +28,7 @@ const PERSON_MASS = 70;
 const AT_THE_EDGE = -0.12; // of their view, compare "facing" below
 
 /** One step of time for everybody on foot. */
-function stepPeople(traffic, dt, player, run) {
+function stepPeople(traffic, dt, run) {
   const { city, errands } = traffic;
   const rollingCars = city.loose ? city.obstacles.filter((obstacle) => obstacle.body?.awake) : [];
   for (const person of traffic.people) {
@@ -37,6 +37,7 @@ function stepPeople(traffic, dt, player, run) {
     }
 
     person.clock += dt;
+    const player = traffic.carNear(person);
     if (person.floor != null) {
       // indoors, or up on a scaffold
       person.glance = 0;
@@ -121,7 +122,7 @@ function hitByPlayer(traffic, person, player, at) {
   }
 
   const loss = (PERSON_MASS / (player.spec.mass + PERSON_MASS)) * 0.8;
-  knockDown(traffic, person, [velocity[0], velocity[2]]);
+  knockDown(traffic, person, [velocity[0], velocity[2]], undefined, player === traffic.rival);
   velocity[0] *= 1 - loss;
   velocity[2] *= 1 - loss;
   angularVelocity[0] += at.cos * speed * 0.02 * at.direction;
@@ -156,13 +157,16 @@ function hitByRollingCars(traffic, person, rollingCars) {
   }
 }
 
-/** Hit by something that moves at "push" [x, z]. "pose" is how they were, if not standing. */
-function knockDown(traffic, person, push, pose) {
+/**
+ * Hit by something that moves at "push" [x, z]. "pose" is how they were, if not standing. What the
+ * other player does in a match ("isByRival") is not counted here.
+ */
+function knockDown(traffic, person, push, pose, isByRival = false) {
   const { loose } = traffic.city;
   forget(person);
   if (!person.struck) {
     person.struck = true;
-    traffic.struck++;
+    traffic.struck += isByRival ? 0 : 1;
   }
 
   if (person.doll) {
@@ -180,7 +184,8 @@ function knockDown(traffic, person, push, pose) {
     traffic.yell(witness, witness.look, 'shock', 0.5 + traffic.random() * 0.4);
   }
 
-  traffic.events.push({ type: 'struck', speed: Math.hypot(...push) });
+  const { x, z } = person;
+  traffic.events.push({ type: 'struck', speed: Math.hypot(...push), isByRival, x, z });
 }
 
 function tumble(traffic, person, dt, player) {

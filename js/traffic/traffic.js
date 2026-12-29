@@ -5,7 +5,10 @@
 // What the game reads:
 //   riders, people    see rider.js and person.js
 //   events            what happened since the last look, mostly to be heard: { type, x, z, ... }
-//   struck            how many people were hit
+//   struck            how many people the player has hit
+//
+// In an online match "rival" is the other player's car. Everybody then minds whichever of the two
+// cars is nearer.
 
 import { dice } from '../numbers.js';
 import { Errands } from '../people/errands.js';
@@ -32,6 +35,8 @@ class Traffic {
     this.time = 0;
     this.steps = 0;
     this.struck = 0;
+    this.player = null;
+    this.rival = null; // see driving/rival-car.js
     this.events = [];
     this.later = []; // what will be said or honked, see horns.js
 
@@ -180,27 +185,48 @@ class Traffic {
   step(dt, player, run) {
     this.someonePlans = false;
     this.time += dt;
+    this.player = player;
     this.switchLights(player, run);
     const looks = this.steps++ % LOOK_EVERY === 0;
     for (const rider of this.riders) {
-      stepRider(this, rider, dt, player, run, looks);
+      stepRider(this, rider, dt, this.carNear(rider.obstacle), run, looks);
     }
 
     this.errands.tick(player);
     stepParties(this, dt);
     this.rally?.step(dt);
-    this.railway?.step(dt, player);
-    this.houseVisits?.step(dt, player);
-    stepPeople(this, dt, player, run);
+    this.railway?.step(dt, this.rival ? this.carNear(this.city.def.station) : player);
+    if (!this.rival) {
+      // Who comes out of which door depends on where the player looks, so in a match it would be
+      // somebody else on each phone.
+      this.houseVisits?.step(dt, player);
+    }
+
+    stepPeople(this, dt, run);
     sendWhatIsDue(this);
+  }
+
+  /** The player's car, or the other player's if that is nearer to a place { x, z }. */
+  carNear({ x, z }) {
+    const { player, rival } = this;
+    if (!rival) {
+      return player;
+    }
+
+    const distance = ({ position }) => Math.hypot(position[0] - x, position[2] - z);
+    return distance(rival) < distance(player) ? rival : player;
+  }
+
+  isPlayersCar(who) {
+    return !!who && (who === this.player || who === this.rival);
   }
 
   /**
    * Once the player is through the crossing, or has dawdled, the crossing street and the player's
-   * street take turns: 21 seconds for both.
+   * street take turns: 21 seconds for both. In a match only the clock counts, which is the same on both phones.
    */
   switchLights(player, run) {
-    const isThrough = player.position[2] < this.city.def.through || run.time > 14;
+    const isThrough = run.time > 14 || (!this.rival && player.position[2] < this.city.def.through);
     if (run.go && this.takeTurnsSince === undefined && isThrough) {
       this.takeTurnsSince = run.time;
     }

@@ -3,6 +3,7 @@
 import * as Cargo from '../driving/cargo.js';
 import { CARS, TIMES, WEATHER } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
+import { RivalCar } from '../driving/rival-car.js';
 import { Vehicle } from '../driving/vehicle.js';
 import { Crowd } from '../people/crowd.js';
 import { Temper } from '../people/driver-gestures.js';
@@ -27,12 +28,14 @@ import { draw } from './draw.js';
 import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
 import * as GuideLine from './guide-line.js';
 import { Recording } from './recording.js';
+import { RivalView } from './rival-view.js';
 import { settings } from './settings.js';
 import { clearSkidMarks } from './skid-marks.js';
 import { chooseScenario, game } from './state.js';
 
 const LONGEST_STEP = 28; // milliseconds of building before the loading bar is drawn again
 const LONGEST_SHADER_WAIT = 6000; // milliseconds
+const MATCH_LANES = [129.8, 128]; // x of the two cars at the light in an online match
 
 const $ = (id) => document.getElementById(id);
 const environmentMaker = new THREE.PMREMGenerator(renderer);
@@ -53,12 +56,12 @@ const throwDice = () => ({
  * has come (0 to 1). The houses are only built again when the conditions have changed.
  */
 function* build() {
-  const pick = game.watching?.pick ?? { ...settings.pick };
+  const pick = game.watching?.pick ?? game.match?.pick ?? { ...settings.pick };
   game.pick = pick;
   const conditions = pick.weather + pick.time + levelKey();
   chooseScenario(pick.car);
   const { scenario } = game;
-  luck = game.watching?.recording ?? throwDice();
+  luck = game.watching?.recording ?? game.match?.luck ?? throwDice();
   game.city?.loose?.free();
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
   if (conditions !== builtFor || game.town?.used) {
@@ -73,6 +76,7 @@ function* build() {
   addTrafficAndPeople();
   addEffects();
   addCar();
+  addRival();
   startOver();
 }
 
@@ -226,7 +230,8 @@ function addCar() {
     scene.remove(game.carModel.root);
   }
 
-  const { x, z, heading } = scenario.start;
+  const { z, heading } = scenario.start;
+  const x = game.match ? MATCH_LANES[game.match.seat] : scenario.start.x;
   game.car = new Vehicle(spec, city, x, z, heading);
   game.car.cargo = Cargo.make(spec);
   const model = new PlayerCar(spec);
@@ -241,6 +246,28 @@ function addCar() {
 
   game.carModel = model;
   scene.add(model.root);
+}
+
+/** In an online match: the other player's car, beside ours at the light. */
+function addRival() {
+  const { car, city, match, pick, rival, scenario, town, traffic } = game;
+  if (rival) {
+    scene.remove(rival.root);
+    game.rival = null;
+  }
+
+  if (!match || game.watching) {
+    return;
+  }
+
+  const { z, heading } = scenario.start;
+  const rivalCar = new RivalCar(car.spec, city, MATCH_LANES[1 - match.seat], z, heading);
+  traffic.rival = rivalCar;
+  game.rival = new RivalView(rivalCar, {
+    isDry: pick.weather !== 'rain' && pick.weather !== 'snow',
+    hasLightsOn: town.isDark || pick.weather === 'fog' || pick.weather === 'rain',
+  });
+  scene.add(game.rival.root);
 }
 
 function addHeadlights(model, spec) {

@@ -13,6 +13,7 @@ import {
   selectGear,
   selectPark,
 } from './controls.js';
+import * as Match from './match.js';
 import { stopWatching, switchPace } from './replay.js';
 import { endRun, showMenu } from './screens.js';
 import { saveSettings, settings } from './settings.js';
@@ -21,10 +22,10 @@ import { TownMap } from './town-map.js';
 
 const $ = (id) => document.getElementById(id);
 
-// ---------- the map: time stands still while it is open
+// ---------- the map: time stands still while it is open, except in an online match
 const townMap = new TownMap($('chart').querySelector('canvas'));
 const isMapOpen = () => !$('chart').hidden;
-const drawMap = () => townMap.show(game.city, game.scenario, game.car);
+const drawMap = () => townMap.show(game.city, game.scenario, game.car, game.rival?.car);
 
 function openMap() {
   if (game.mode !== 'drive' || game.loading) {
@@ -52,7 +53,13 @@ addEventListener('resize', () => {
 
 // ---------- the other buttons
 function park() {
-  if (selectPark()) {
+  if (!selectPark()) {
+    return;
+  }
+
+  if (game.match) {
+    Match.park();
+  } else {
     endRun();
   }
 }
@@ -61,6 +68,7 @@ function park() {
 function makeGesture() {
   if (game.mode === 'drive') {
     game.recording.note('gesture');
+    Match.noteGesture();
     game.gestures.show(game.car, game.traffic);
   }
 }
@@ -89,6 +97,11 @@ $('mute').addEventListener('click', () => {
 $('menu').addEventListener('click', () => {
   if (game.mode === 'replay') {
     stopWatching();
+    return;
+  }
+
+  if (game.match) {
+    Match.stop();
     return;
   }
 

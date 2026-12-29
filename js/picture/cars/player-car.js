@@ -34,12 +34,13 @@ const SALOON_CORNER = [
 ];
 
 class PlayerCar {
-  constructor(spec) {
+  /** "paint", number "plate" and who drives ("look", see people/looks.js) are other ones for an opponent. */
+  constructor(spec, { paint = spec.look.paint, look = PLAYER, plate = PLATE } = {}) {
     const parts = carParts(spec);
     const seat = seatOf(spec);
     this.spec = spec;
     this.materials = carMaterials();
-    this.materials.paint.color.set(spec.look.paint);
+    this.materials.paint.color.set(paint);
     this.cloth = new T.MeshStandardMaterial({
       color: '#1a1511',
       roughness: 1,
@@ -55,14 +56,14 @@ class PlayerCar {
     this.addBodywork(parts);
     this.window = this.addSideWindow(parts.glass);
     this.lining = this.addLining(parts.head);
-    this.addControls(seat);
+    this.addControls(seat, look);
     this.lampGlows = ['head', 'tail'].map((kind) =>
       addLampGlow(this.body, parts[kind], kind, this.materials[kind]),
     );
     this.signals = new CarSignals(this.body, findLenses(parts.trim));
     this.wipers = makeWipers(spec, parts.glass, this.materials.trim);
     this.add(this.wipers?.group);
-    this.add(numberPlates(spec, PLATE));
+    this.add(numberPlates(spec, plate));
     this.add(makeLettering(spec));
     this.wheels = this.addWheels();
     this.boxes = showBoxes(spec);
@@ -146,7 +147,7 @@ class PlayerCar {
   }
 
   /** Dashboard, gear stick, the driver and the steering wheel or handlebars. */
-  addControls(seat) {
+  addControls(seat, look) {
     const { materials, spec } = this;
     const hasHandlebars = spec.look.bars;
     const front = hasHandlebars ? makeHandlebars(spec, materials) : makeDashboard(spec, materials);
@@ -161,7 +162,7 @@ class PlayerCar {
     }
 
     this.body.add(stick);
-    this.driver = new DriverInCar(PLAYER, seat, stick);
+    this.driver = new DriverInCar(look, seat, stick);
     this.add(this.driver.group);
     if (!hasHandlebars) {
       const { group, rim } = makeSteeringWheel(spec, seat, materials);

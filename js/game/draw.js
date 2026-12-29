@@ -21,6 +21,7 @@ function draw(dt) {
   moveWipers(dt, game.pick.weather);
   updateAirAndWater(dt);
   updateCar(dt);
+  game.rival?.update(dt, car.position);
   game.parkedCars.follow(city);
   game.parkedCars.show(town.visibility.sees, camera.position);
   game.crowd.update(dt, camera.position, town.visibility.sees);

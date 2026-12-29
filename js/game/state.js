@@ -31,6 +31,10 @@ const game = {
   town: null,
   traffic: null,
 
+  // An online match, see match.js, and the other player's car in it, see rival-view.js.
+  match: null,
+  rival: null,
+
   car: null, // how it moves
   carModel: null, // what you see of it
   gestures: null, // of the player's driver
