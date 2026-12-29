@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- City in the background
 - Livelier street voices
 - Hands on the wheel
 - Driving
 - Main game files
-- Folders by subject
 
 <!-- /latest -->
 
@@ -106,6 +106,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/ambience.js     # the background of the city: hour, weather, market, fountain
     node test/voices.js       # voices: men and women for every occasion, echo, walls in between
     node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
 
@@ -166,7 +167,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js`), and the ground and walls as the car feels them (`city.js`) |
 | `scenery/` | builds the town you see. `world.js` calls the others: house fronts, roofs, shops, landmarks, the station, the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |
-| `sound/` | road, horns and voices, the engine, the church bells |
+| `sound/` | road, horns and voices, the echo of the street, the city in the background, the engine, the church bells |
 
 | Other folders | |
 |---|---|

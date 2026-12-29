@@ -240,7 +240,7 @@ function updateSounds(dt) {
   const { weather } = settings.pick;
   const atTheWheel = game.view === AT_THE_WHEEL;
   const isShut = weather === 'rain' || weather === 'snow'; // the driver's window
-  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open');
+  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open', settings.pick);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.rail?.heard());
   Sound.bells(churchBells.step(dt, car.position[0], car.position[2]));

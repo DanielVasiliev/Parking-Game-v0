@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 96 · City in the background
+
+- The city is never silent any more. By day you hear birds, far traffic and people, when the sun is low the swifts, and at night crickets and a dog somewhere.
+- The market, the bars and trattorias, the workshops and the fountain are heard from where they are, softer round a corner. The market and the workshops are quiet at night.
+- Rain patters on the street and sends the birds away. Snow and fog make everything quieter.
+- From the driver's seat it all comes through the window, which is shut in rain and snow.
+
 ## 95 · Livelier street voices
 
 - People sound like Italians in a street, not like somebody reading words in a studio. Chats are whole sentences, said with surprise, joy or annoyance. Drivers shout with real anger.

@@ -24,7 +24,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 16. [The town](#16-the-town) (29)
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
-19. [Sound](#19-sound) (14)
+19. [Sound](#19-sound) (16)
 20. [Start screen and loading](#20-start-screen-and-loading) (7)
 21. [Shared top 10](#21-shared-top-10) (11)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
@@ -319,6 +319,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.
 - **19.13 Echo of the street.** Voices bounce off the houses: more in an alley than on a square, more from far away. A house in between muffles them. **Test:** `voices`
 - **19.14 Voices from inside the car.** Softer through the open window, dull when it is shut in rain and snow.
+- **19.15 City in the background.** Birds, swifts, crickets, distant dogs or rain, depending on the hour and the weather. **Test:** `ambience`
+- **19.16 Sounds of places.** The market, bars and trattorias, workshops and the fountain are heard where they are. **Test:** `ambience`
 
 ## 20. Start screen and loading
 

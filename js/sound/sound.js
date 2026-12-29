@@ -1,6 +1,7 @@
 // Sound: tyre squeal, stones and rain are generated; the engine (engine-sound.js), voices, horns and
 // thumps are recordings.
 
+import { Ambience } from './ambience.js';
 import * as Motor from './engine-sound.js';
 import { Voices } from './voices.js';
 
@@ -103,6 +104,7 @@ function start() {
     wet.gain.value = 0.8;
     e.echo.connect(wet).connect(out);
     voices = new Voices(ac, out);
+    ambience = new Ambience(ac, voices.cabin);
   } catch {
     ac = null;
   }
@@ -267,12 +269,13 @@ function splash(power) {
 const ear = { x: 0, z: 0, a: 0 };
 
 /** Once per frame. "cabin": 'outside', or in the car with the window 'open' or 'shut'. */
-function listen(camera, city, cabin) {
+function listen(camera, city, cabin, { time, weather }) {
   const m = camera.matrixWorld.elements;
   ear.x = m[12];
   ear.z = m[14];
   ear.a = Math.atan2(-m[8], m[10]);
   voices?.listen(ear, city, cabin);
+  ambience?.listen(ear, city, time, weather);
 }
 
 function spot(at, loud) {
@@ -730,6 +733,7 @@ function hoot(kind) {
 
 // The voices have a file of their own, voices.js.
 let voices = null;
+let ambience = null; // birds, market and so on, see ambience.js
 const say = (mood, sex, event) => voices?.say(mood, sex, event);
 const chant = (event, sex) => voices?.chant(event, sex);
 const learn = (language) => voices?.learn(language);
@@ -739,6 +743,7 @@ function quiet() {
   train();
   bells();
   motor?.hush();
+  ambience?.hush();
   if (e) {
     for (const g of [e.eng.gain, e.squeal.g.gain, e.road.g.gain]) {
       set(g, 0);

@@ -1,0 +1,189 @@
+// The city in the background: birds and far traffic by day, swifts when the sun is low, crickets
+// and distant dogs at night. Closer by, the market, the trattorias, the workshops and the fountain
+// can be heard from where they are. Recordings: sounds/street-*, see tools/ambience.py.
+
+import { clamp } from '../numbers.js';
+import { hearing, openness } from './hearing.js';
+
+const MARGIN = 0.25; // seconds at both ends of a file that are not part of the loop
+const EVERY = 0.12; // seconds between two looks at where you are
+const FADE = 0.7;
+
+// What sounds everywhere, by time of day. 1 is as loud as the background gets.
+const BACKGROUND = {
+  sunrise: { day: 0.6, swifts: 0.8 },
+  noon: { day: 1, swifts: 0.4 },
+  sunset: { day: 0.8, swifts: 1 },
+  night: { night: 0.8, dogs: 0.35 },
+};
+// What the weather leaves of it. Birds and crickets sit out the rain, snow swallows sound.
+const WEATHER = {
+  clear: { day: 1, swifts: 1, night: 1, dogs: 1, rain: 0, places: 1 },
+  fog: { day: 0.7, swifts: 0.3, night: 0.5, dogs: 1, rain: 0, places: 0.8 },
+  rain: { day: 0.5, swifts: 0, night: 0, dogs: 0.3, rain: 1, places: 0.5 },
+  snow: { day: 0.35, swifts: 0, night: 0, dogs: 0.6, rain: 0, places: 0.45 },
+};
+const BACKGROUND_LOUDNESS = 0.19;
+
+// Sounds with a place: loudness, and how busy it is there at each time of day.
+const PLACES = {
+  market: { loudness: 0.85, sunrise: 0.8, noon: 1, sunset: 0.6, night: 0 },
+  tavern: { loudness: 0.42, sunrise: 0.25, noon: 0.9, sunset: 1, night: 0.8 },
+  workshop: { loudness: 0.75, sunrise: 0.7, noon: 1, sunset: 0.4, night: 0 },
+  fountain: { loudness: 0.5, sunrise: 1, noon: 1, sunset: 1, night: 1 },
+};
+const SHOPS = {
+  trattoria: 'tavern',
+  osteria: 'tavern',
+  bar: 'tavern',
+  officina: 'workshop',
+  fabbro: 'workshop',
+};
+const REACH = 70; // metres; nothing is heard from further away
+
+/** Where in this town each kind of sound comes from: { market: [{ x, z }], ... } */
+function findPlaces(def) {
+  const places = { market: [], tavern: [], workshop: [], fountain: [] };
+  for (const { kind, x, z } of def.shops || []) {
+    places[SHOPS[kind]]?.push({ x, z });
+  }
+
+  const stalls = (def.props || []).filter((prop) => prop.type === 'stall');
+  if (stalls.length) {
+    const middle = (axis) => stalls.reduce((sum, stall) => sum + stall[axis], 0) / stalls.length;
+    places.market.push({ x: middle('x'), z: middle('z') });
+  }
+
+  for (const { type, x, z } of def.props || []) {
+    if (type === 'fountain') {
+      places.fountain.push({ x, z });
+    }
+  }
+
+  return places;
+}
+
+/** How loud each background recording is, 0 to 1. "open" is 0 in an alley, 1 on a square. */
+function backgroundLevels(time, weather, open) {
+  const left = WEATHER[weather];
+  const levels = { ...BACKGROUND[time], rain: 1 };
+  for (const name in levels) {
+    levels[name] *= left[name] * (0.75 + 0.25 * open); // between high walls the city is further off
+  }
+
+  return levels;
+}
+
+/** The nearest place of a kind and what arrives from it, or null when it is too far away. */
+function nearestSound(name, places, ear, time, weather, city) {
+  const { loudness, [time]: busy } = PLACES[name];
+  const distanceTo = (place) => Math.hypot(place.x - ear.x, place.z - ear.z);
+  const [nearest] = [...places].sort((a, b) => distanceTo(a) - distanceTo(b));
+  if (!nearest || !busy || distanceTo(nearest) > REACH) {
+    return null;
+  }
+
+  const heard = hearing(ear, nearest, city);
+  const edge = clamp((REACH - distanceTo(nearest)) / 15, 0, 1); // no sudden start
+  // Many voices or a whole workshop fill the street, so their echo is part of the recording.
+  const level = (heard.direct + heard.echo) * loudness * busy * WEATHER[weather].places * edge;
+  return { level, treble: heard.treble, side: heard.side };
+}
+
+class Ambience {
+  constructor(context, output) {
+    this.context = context;
+    this.output = output;
+    this.loops = {}; // by name
+    this.next = 0;
+  }
+
+  /** Every frame while driving. "time" and "weather" are the choices of the start screen. */
+  listen(ear, city, time, weather) {
+    const now = this.context.currentTime;
+    if (now < this.next) {
+      return;
+    }
+
+    this.next = now + EVERY;
+    if (this.city !== city) {
+      this.city = city;
+      this.places = findPlaces(city.def);
+    }
+
+    const levels = backgroundLevels(time, weather, openness(city, ear.x, ear.z));
+    for (const name in levels) {
+      this.set(name, levels[name] * BACKGROUND_LOUDNESS, 14000, 0);
+    }
+
+    for (const name in PLACES) {
+      const sound = nearestSound(name, this.places[name], ear, time, weather, city);
+      this.set(name, sound?.level || 0, sound?.treble || 2000, sound?.side || 0);
+    }
+
+    for (const name in this.loops) {
+      if (!(name in levels) && !(name in PLACES)) {
+        this.set(name, 0, 14000, 0); // the time of day was changed
+      }
+    }
+  }
+
+  set(name, level, treble, side) {
+    const now = this.context.currentTime;
+    let loop = this.loops[name];
+    if (!loop) {
+      if (level < 0.002) {
+        return; // not worth loading yet
+      }
+
+      loop = this.loops[name] = this.start(name);
+    }
+
+    loop.gain.gain.setTargetAtTime(level, now, FADE);
+    loop.treble.frequency.setTargetAtTime(treble, now, FADE / 2);
+    loop.side.pan.setTargetAtTime(side, now, FADE / 2);
+  }
+
+  start(name) {
+    const { context } = this;
+    const loop = {
+      treble: context.createBiquadFilter(),
+      gain: context.createGain(),
+      side: context.createStereoPanner(),
+    };
+    loop.treble.type = 'lowpass';
+    loop.treble.Q.value = 0.3;
+    loop.gain.gain.value = 0;
+    loop.treble.connect(loop.gain).connect(loop.side).connect(this.output);
+    this.fill(loop, name);
+    return loop;
+  }
+
+  async fill(loop, name) {
+    try {
+      const file = await fetch(window.fresh(`sounds/street-${name}.mp3`));
+      const sound = await this.context.decodeAudioData(await file.arrayBuffer());
+      const source = this.context.createBufferSource();
+      source.buffer = sound;
+      source.loop = true;
+      source.loopStart = MARGIN;
+      const seconds = Math.floor(sound.duration - 2 * MARGIN); // loops last whole seconds
+      source.loopEnd = MARGIN + seconds;
+      source.connect(loop.treble);
+      source.start(0, MARGIN + Math.random() * seconds);
+    } catch (x) {
+      console.warn('No street sound:', x);
+    }
+  }
+
+  /** Not while the map or the start screen is open. */
+  hush() {
+    const now = this.context.currentTime;
+    this.next = 0;
+    for (const { gain } of Object.values(this.loops)) {
+      gain.gain.setTargetAtTime(0, now, 0.2);
+    }
+  }
+}
+
+export { Ambience, backgroundLevels, findPlaces, nearestSound };
