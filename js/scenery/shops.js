@@ -5,11 +5,12 @@
 import { frozenShape } from '../people/figure.js';
 import { peopleMaterial } from '../people/looks.js';
 import { standing } from '../people/standing.js';
-import { Shapes } from '../picture/shapes.js';
+import { Shapes, placeAt } from '../picture/shapes.js';
 import { textures } from '../picture/photo-textures.js';
 import { DETAIL } from '../picture/shader-code.js';
 import { shaderValues } from '../picture/shader-values.js';
 import { withSurface } from '../picture/surfaces.js';
+import { bottle, chair, layTable, table } from './furniture.js';
 import { Leaves } from './plants.js';
 
 const T = THREE;
@@ -49,106 +50,6 @@ const AWNING = {
 };
 // the sign was painted by a neighbour
 const BRUSH = new Set(['friggitoria', 'osteria', 'spaccio']);
-const M = (x, y, z, rx = 0, ry = 0, rz = 0) =>
-  new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z);
-const ball = (k, x, y, z, r, c, sx = 1, sy = 1, sz = 1, n = 0) =>
-  k.add(new T.IcosahedronGeometry(r, n).scale(sx, sy, sz), c, M(x, y, z));
-const bottle = (k, x, y, z, c, h = 0.3) => {
-  k.disc(x, y + h * 0.33, z, h * 0.13, h * 0.66, c, 'y', 7);
-  k.disc(x, y + h * 0.83, z, h * 0.045, h * 0.34, c, 'y', 5);
-};
-
-// ---------- things to put in a room
-function chair(k, x, z, a, wood = '#7a5232') {
-  // faces a, like a person: 0 looks to -z
-  const s = Math.sin(a);
-  const c = Math.cos(a);
-  const at = (u, y, f, w, h, d) =>
-    k.box(x + u * c + f * s, y, z + u * s - f * c, w, h, d, wood, -a);
-  at(0, 0.45, 0, 0.38, 0.035, 0.38);
-  for (const u of [-0.16, 0.16]) {
-    at(u, 0.22, 0.16, 0.035, 0.44, 0.035);
-    at(u, 0.46, -0.17, 0.035, 0.92, 0.035);
-  }
-
-  at(0, 0.84, -0.18, 0.34, 0.1, 0.02);
-  at(0, 0.68, -0.18, 0.34, 0.05, 0.02);
-}
-
-function table(k, x, z, cloth, w = 0.72) {
-  k.box(x, 0.72, z, w, 0.035, w, '#7d5736');
-  for (const i of [-1, 1]) {
-    for (const j of [-1, 1]) {
-      k.box(x + i * w * 0.42, 0.36, z + j * w * 0.42, 0.045, 0.7, 0.045, '#6b4a2e');
-    }
-  }
-
-  if (cloth) {
-    k.box(x, 0.745, z, w + 0.03, 0.012, w + 0.03, '#efe6d2');
-    for (let i = 0; i < 4; i++) {
-      k.box(x - w / 2 + (w * (i + 0.5)) / 4, 0.753, z, w / 9, 0.003, w + 0.034, cloth);
-      k.box(x, 0.7535, z - w / 2 + (w * (i + 0.5)) / 4, w + 0.034, 0.003, w / 9, cloth);
-    }
-
-    for (const j of [-1, 1]) {
-      k.box(x + j * (w / 2 + 0.014), 0.66, z, 0.008, 0.18, w + 0.03, '#e6dcc6');
-      k.box(x, 0.66, z + j * (w / 2 + 0.014), w + 0.03, 0.18, 0.008, '#e6dcc6');
-    }
-  }
-}
-
-function laid(k, x, z, n = 2) {
-  for (let i = 0; i < n; i++) {
-    const s = i ? 1 : -1;
-    k.disc(x + s * 0.2, 0.765, z + s * 0.05, 0.105, 0.012, '#f4efe2', 'y', 12);
-    k.disc(x + s * 0.13, 0.8, z - s * 0.17, 0.028, 0.09, '#cfd8d2', 'y', 7);
-  }
-
-  bottle(k, x, 0.76, z, i2(x) ? '#5a1d22' : '#3b5a34');
-  k.disc(x + 0.1, 0.8, z + 0.2, 0.05, 0.08, '#a8794a', 'y', 8);
-}
-
-// Prosecco on ice, olives and bread.
-function bubbly(k) {
-  const [x, z] = [0.2, 0.2];
-  k.madeOf('metal')
-    .add(new T.CylinderGeometry(0.088, 0.066, 0.17, 16, 1, true), '#b9bcbd', M(x, 0.845, z))
-    .add(new T.TorusGeometry(0.088, 0.006, 6, 18).rotateX(Math.PI / 2), '#c9cccd', M(x, 0.93, z))
-    .madeOf();
-  k.disc(x, 0.9, z, 0.08, 0.02, '#dfe8ea', 'y', 12);
-  k.disc(x + 0.01, 0.93, z, 0.037, 0.1, '#2f4a30', 'y', 10)
-    .disc(x + 0.01, 1.0, z, 0.024, 0.06, '#2f4a30', 'y', 10)
-    .disc(x + 0.01, 1.06, z, 0.017, 0.08, '#c9a544', 'y', 10)
-    .disc(x + 0.01, 1.105, z, 0.019, 0.02, '#d8b654', 'y', 10);
-  k.disc(-0.2, 0.775, 0.18, 0.06, 0.035, '#f0eadb', 'y', 14);
-  for (let i = 0; i < 7; i++) {
-    ball(
-      k,
-      -0.2 + Math.cos(i * 2.4) * 0.035 * Math.sqrt(i / 6),
-      0.797,
-      0.18 + Math.sin(i * 2.4) * 0.035 * Math.sqrt(i / 6),
-      0.013,
-      '#5f6b33',
-      1,
-      1,
-      1,
-      0,
-    );
-  }
-
-  k.disc(-0.22, 0.772, -0.18, 0.085, 0.012, '#f4efe2', 'y', 14).box(
-    -0.22,
-    0.795,
-    -0.18,
-    0.11,
-    0.03,
-    0.05,
-    '#b9803f',
-    0.5,
-  );
-}
-
-const i2 = (x) => Math.abs(Math.round(x * 7)) % 2;
 
 function counter(k, x0, x1, z, front, top) {
   k.box((x0 + x1) / 2, 0.5, z, x1 - x0, 1, 0.5, front).box(
@@ -203,12 +104,12 @@ const dummy = (k, x, z, coat, shirt) => {
     'y',
     6,
   );
-  k.add(new T.CylinderGeometry(0.19, 0.15, 0.34, 10).scale(1, 1, 0.62), coat, M(x, 1.32, z));
-  k.add(new T.CylinderGeometry(0.15, 0.21, 0.42, 10).scale(1, 1, 0.66), coat, M(x, 0.98, z));
+  k.add(new T.CylinderGeometry(0.19, 0.15, 0.34, 10).scale(1, 1, 0.62), coat, placeAt(x, 1.32, z));
+  k.add(new T.CylinderGeometry(0.15, 0.21, 0.42, 10).scale(1, 1, 0.66), coat, placeAt(x, 0.98, z));
   k.add(
     new T.SphereGeometry(0.19, 10, 5, 0, 6.29, 0, 1.57).scale(1, 0.5, 0.62),
     coat,
-    M(x, 1.49, z),
+    placeAt(x, 1.49, z),
   );
   k.box(x, 1.38, z + 0.115, 0.07, 0.22, 0.02, shirt).box(
     x,
@@ -231,17 +132,13 @@ const ROOM = {
       for (let i = 0; i < n; i++) {
         const a = i * 2.4;
         const q = 0.15 * Math.sqrt(i / n);
-        ball(
-          k,
+        k.ball(
           x + Math.cos(a) * q,
           y + R * 0.7 + (1 - i / n) * 0.06,
           z + Math.sin(a) * q * 0.8,
           R,
           c,
-          long,
-          0.8,
-          0.9,
-          1,
+          [long, 0.8, 0.9],
         );
       }
     };
@@ -275,17 +172,13 @@ const ROOM = {
       );
       k.box(x + 0.4, 1.02, -DEEP + 0.5, 0.26, 0.02, 0.03, '#3a3835');
       for (let i = 0; i < 6; i++) {
-        ball(
-          k,
+        k.ball(
           x + Math.cos(i * 2.4) * 0.15,
           1.025,
           -DEEP + 0.42 + Math.sin(i * 2.4) * 0.15,
           0.036,
           '#c08a3c',
-          1.3,
-          0.7,
-          1,
-          1,
+          [1.3, 0.7, 1],
         );
       }
     }
@@ -412,7 +305,7 @@ const ROOM = {
         .disc(x, 0.3, -0.55, 0.2, 0.6, '#b8a680', 'y', 12)
         .disc(x, 0.61, -0.55, 0.215, 0.07, '#a8966e', 'y', 12)
         .madeOf();
-      ball(k, x, 0.62, -0.55, 0.17, ['#e2d2a0', '#b8864a', '#8a5a34', '#efe8d8'][i], 1, 0.35, 1, 1);
+      k.ball(x, 0.62, -0.55, 0.17, ['#e2d2a0', '#b8864a', '#8a5a34', '#efe8d8'][i], [1, 0.35, 1]);
     }
 
     counter(k, -w * 0.46, w * 0.12, -1.6, '#75634a', '#a08a68');
@@ -421,7 +314,7 @@ const ROOM = {
       .disc(-w * 0.02, 1.21, -1.6, 0.16, 0.025, '#c4bfae', 'y', 14)
       .madeOf();
     for (let i = 0; i < 4; i++) {
-      ball(k, -w * 0.4 + i * 0.24, 1.1, -1.6, 0.1, '#a8743a', 1.6, 0.75, 1, 1);
+      k.ball(-w * 0.4 + i * 0.24, 1.1, -1.6, 0.1, '#a8743a', [1.6, 0.75, 1]);
     }
 
     shelves(
@@ -454,7 +347,7 @@ const ROOM = {
       k.add(
         new T.CylinderGeometry(0.012, 0.012, 1.3, 5),
         '#a8865a',
-        M(w * 0.42 + i * 0.05, 0.65, -0.9, 0, 0, 0.06),
+        placeAt(w * 0.42 + i * 0.05, 0.65, -0.9, 0, 0, 0.06),
       ).box(w * 0.42 + i * 0.05, 0.1, -0.9, 0.05, 0.2, 0.22, '#b89a5a');
     }
   },
@@ -466,7 +359,7 @@ const ROOM = {
       [w * 0.17, -2.05, '#b8483c'],
     ]) {
       table(k, x, z, c);
-      laid(k, x, z);
+      layTable(k, x, z);
       chair(k, x - 0.62, z, Math.PI / 2);
       chair(k, x + 0.62, z, -Math.PI / 2);
     }
@@ -569,18 +462,11 @@ const ROOM = {
   },
   forno(k, w, r) {
     const loaf = (x, y, z, big) =>
-      ball(
-        k,
-        x,
-        y + 0.06,
-        z,
-        0.1,
-        ['#b5793c', '#c48a48', '#a86a32'][Math.floor(r() * 3)],
+      k.ball(x, y + 0.06, z, 0.1, ['#b5793c', '#c48a48', '#a86a32'][Math.floor(r() * 3)], [
         big ? 1.7 : 1.1,
         0.7,
         1.05,
-        1,
-      );
+      ]);
     counter(k, -w * 0.46, w * 0.16, -1.5, '#a98a5e', '#e2dac6');
     for (let i = 0; i < 6; i++) {
       loaf(-w * 0.42 + i * w * 0.095, 1.05, -1.5, false);
@@ -622,7 +508,11 @@ const ROOM = {
     }
 
     for (const x of [w * 0.24, w * 0.4]) {
-      k.add(new T.CylinderGeometry(0.2, 0.16, 0.46, 12, 1, true), '#a5824e', M(x, 0.24, -1.9));
+      k.add(
+        new T.CylinderGeometry(0.2, 0.16, 0.46, 12, 1, true),
+        '#a5824e',
+        placeAt(x, 0.24, -1.9),
+      );
       k.disc(x, 0.3, -1.9, 0.18, 0.02, '#7a5a34', 'y', 10);
       for (let i = 0; i < 5; i++) {
         k.disc(x - 0.08 + i * 0.04, 0.56, -1.92 + (i % 2) * 0.08, 0.03, 0.62, '#c08a4c', 'y', 6);
@@ -637,7 +527,7 @@ const ROOM = {
       const ham = i % 3 === 1;
       k.box(x, 2.24, -0.55, 0.006, 0.16, 0.006, '#d8cba8');
       if (ham) {
-        ball(k, x, 1.98, -0.55, 0.15, '#9c5a3c', 0.75, 1.45, 0.55, 1);
+        k.ball(x, 1.98, -0.55, 0.15, '#9c5a3c', [0.75, 1.45, 0.55]);
       } else {
         k.disc(x, 2.16 - h / 2, -0.55, 0.042, h, ['#7d3a30', '#8f4a3a', '#c9a878'][i % 3], 'y', 8);
       }
@@ -723,11 +613,11 @@ const ROOM = {
   },
   frutta(k, w, r) {
     const crate = (x, y, z, c, n = 14) => {
-      k.add(new T.BoxGeometry(0.5, 0.16, 0.36), '#a8834f', M(x, y, z, 0.35));
+      k.add(new T.BoxGeometry(0.5, 0.16, 0.36), '#a8834f', placeAt(x, y, z, 0.35));
       for (let i = 0; i < n; i++) {
         const u = ((i % 5) - 2) * 0.095;
         const v = (Math.floor(i / 5) - 1) * 0.11;
-        ball(k, x + u, y + 0.1 - v * 0.36, z + v, 0.058, c, 1, 1, 1, 1);
+        k.ball(x + u, y + 0.1 - v * 0.36, z + v, 0.058, c);
       }
     };
 
@@ -761,40 +651,37 @@ const ROOM = {
       const x = -w * 0.38 + i * 0.42;
       k.box(x, 2.45, -1.5, 0.01, 0.3, 0.01, '#c9b88e');
       for (let j = 0; j < 5; j++) {
-        ball(
-          k,
+        k.ball(
           x + ((j % 2) - 0.5) * 0.06,
           2.3 - j * 0.07,
           -1.5 + ((j % 3) - 1) * 0.03,
           0.045,
           i % 2 ? '#efe6d2' : '#b03a28',
+          [1, 1, 1],
+          0,
         );
       }
     }
 
     for (let i = 0; i < 4; i++) {
       k.box(-w * 0.36 + i * 0.62, 0.16, -2.4, 0.52, 0.3, 0.38, '#a07c4a');
-      ball(
-        k,
+      k.ball(
         -w * 0.36 + i * 0.62,
         0.34,
         -2.4,
         0.2,
         ['#c9b88a', '#6f8f4c', '#b7793c', '#d8cfae'][i],
-        1.1,
-        0.5,
-        0.8,
-        1,
+        [1.1, 0.5, 0.8],
       );
     }
   },
   fiori(k, w, r) {
-    const green = Object.assign(new Leaves(r, false), { calm: true });
+    const green = Object.assign(new Leaves(r, false), { isSheltered: true });
     const bunch = (x, y, z, c, h = 0.34) => {
       k.add(
         new T.CylinderGeometry(0.13, 0.1, 0.28, 14),
         ['#8b8f8a', '#a0583c', '#6f7f78'][Math.floor(r() * 3)],
-        M(x, y + 0.14, z),
+        placeAt(x, y + 0.14, z),
       );
       green.add(x, y + 0.34, z, 0.16, '#6d8a52', 'broad', 3);
       for (let i = 0; i < 5; i++) {
@@ -842,10 +729,10 @@ const ROOM = {
       0.6,
       '#c9bb98',
     );
-    k.add(new T.ConeGeometry(0.12, 0.4, 8), '#e6dcc4', M(w * 0.05, 1, -2.1, 0, 0, 1.4));
+    k.add(new T.ConeGeometry(0.12, 0.4, 8), '#e6dcc4', placeAt(w * 0.05, 1, -2.1, 0, 0, 1.4));
     for (let i = 0; i < 5; i++) {
       const x = -w * 0.42 + i * w * 0.2;
-      k.add(new T.CylinderGeometry(0.13, 0.09, 0.2, 9), '#a8603c', M(x, 1.92, -DEEP + 0.18));
+      k.add(new T.CylinderGeometry(0.13, 0.09, 0.2, 9), '#a8603c', placeAt(x, 1.92, -DEEP + 0.18));
       for (let j = 0; j < 5; j++) {
         green.add(
           x + (r() - 0.5) * 0.2,
@@ -979,7 +866,7 @@ const ROOM = {
         k.add(
           new T.BoxGeometry(0.17, 0.24, 0.025),
           C[(i * 4 + (y > 0.7) * 3) % 9],
-          M(-w * 0.4 + i * w * 0.067, y + 0.13, z, -0.28),
+          placeAt(-w * 0.4 + i * w * 0.067, y + 0.13, z, -0.28),
         );
       }
     }
@@ -1044,11 +931,11 @@ const ROOM = {
   },
   pesce(k, w, r) {
     const fish = (x, y, z, c, a = 0) => {
-      k.add(new T.IcosahedronGeometry(0.055, 1).scale(2.9, 0.7, 1), c, M(x, y, z, 0, a));
+      k.add(new T.IcosahedronGeometry(0.055, 1).scale(2.9, 0.7, 1), c, placeAt(x, y, z, 0, a));
       k.add(
         new T.ConeGeometry(0.045, 0.08, 4).rotateZ(Math.PI / 2),
         c,
-        M(x + Math.cos(a) * 0.18, y, z - Math.sin(a) * 0.18, 0, a),
+        placeAt(x + Math.cos(a) * 0.18, y, z - Math.sin(a) * 0.18, 0, a),
       );
     };
 
@@ -1057,7 +944,7 @@ const ROOM = {
       [0.62, -0.5],
       [0.86, -0.95],
     ]) {
-      k.add(new T.BoxGeometry(w * 0.62, 0.06, 0.5), '#d8dcd6', M(-w * 0.13, y, z, 0.16));
+      k.add(new T.BoxGeometry(w * 0.62, 0.06, 0.5), '#d8dcd6', placeAt(-w * 0.13, y, z, 0.16));
       for (let i = 0; i < 14; i++) {
         fish(
           -w * 0.41 + i * w * 0.043,
@@ -1094,12 +981,12 @@ const ROOM = {
       const z = -1;
       k.box(x, 2.24, z, 0.008, 0.14, 0.008, '#c9c9c4');
       if (i % 3 === 0) {
-        ball(k, x, 1.92, z, 0.15, '#a8685a', 0.75, 1.6, 0.5, 1);
+        k.ball(x, 1.92, z, 0.15, '#a8685a', [0.75, 1.6, 0.5]);
       } else if (i % 3 === 1) {
         k.disc(x, 1.98, z, 0.05, 0.42, '#8f4a3a', 'y', 8);
       } else {
         for (let j = 0; j < 4; j++) {
-          ball(k, x, 2.1 - j * 0.09, z, 0.05, '#9c4a3c', 1, 1, 1, 1);
+          k.ball(x, 2.1 - j * 0.09, z, 0.05, '#9c4a3c');
         }
       }
     }
@@ -1192,7 +1079,7 @@ const ROOM = {
         k.add(
           new T.TorusGeometry(0.2, 0.065, 6, 16).rotateX(Math.PI / 2),
           '#242220',
-          M(x, 0.07 + i * 0.13, z),
+          placeAt(x, 0.07 + i * 0.13, z),
         );
       }
     }
@@ -1219,7 +1106,7 @@ const ROOM = {
         k.add(
           new T.TorusGeometry(0.25, 0.075, 7, 18).rotateY(Math.PI / 2),
           i % 3 ? '#26241f' : '#32302b',
-          M(-w * 0.44 + i * w * 0.082, y, z),
+          placeAt(-w * 0.44 + i * w * 0.082, y, z),
         );
       }
     }
@@ -1233,7 +1120,7 @@ const ROOM = {
         k.add(
           new T.TorusGeometry(0.22, 0.07, 7, 16).rotateX(Math.PI / 2),
           '#262421',
-          M(x + Math.sin(i * 2) * 0.02, 0.07 + i * 0.135, z),
+          placeAt(x + Math.sin(i * 2) * 0.02, 0.07 + i * 0.135, z),
         );
       }
     }
@@ -1261,7 +1148,7 @@ const ROOM = {
       k.add(
         new T.BoxGeometry(0.16, 1.9 + r() * 0.5, 0.035),
         ['#a8834f', '#b8935c', '#98744a', '#8a6840'][i % 4],
-        M(-w * 0.44 + i * 0.17, 1.05, -DEEP + 0.16 + (i % 3) * 0.04, -0.06),
+        placeAt(-w * 0.44 + i * 0.17, 1.05, -DEEP + 0.16 + (i % 3) * 0.04, -0.06),
       );
     }
 
@@ -1300,11 +1187,11 @@ const ROOM = {
     k.madeOf('stone')
       .box(-w * 0.3, 0.5, -2.1, 1.1, 1, 0.9, '#6f5a4a')
       .madeOf();
-    ball(k, -w * 0.3, 1.02, -2.1, 0.26, '#e0662a', 1.3, 0.35, 1, 1);
+    k.ball(-w * 0.3, 1.02, -2.1, 0.26, '#e0662a', [1.3, 0.35, 1]);
     k.add(
       new T.CylinderGeometry(0.18, 0.5, 0.8, 4).rotateY(Math.PI / 4),
       '#4a4038',
-      M(-w * 0.3, 2.1, -2.1),
+      placeAt(-w * 0.3, 2.1, -2.1),
     );
     k.madeOf('wood')
       .disc(w * 0.02, 0.28, -1.2, 0.22, 0.56, '#6b4a2e', 'y', 12)
@@ -1314,14 +1201,14 @@ const ROOM = {
     k.add(
       new T.ConeGeometry(0.07, 0.24, 8).rotateX(-Math.PI / 2),
       '#5d5f5e',
-      M(w * 0.02, 0.76, -1.56),
+      placeAt(w * 0.02, 0.76, -1.56),
     );
     k.box(w * 0.02 + 0.04, 0.82, -1.12, 0.07, 0.06, 0.16, '#77797a');
     for (let i = 0; i < 12; i++) {
       const x = w * 0.12 + i * 0.13;
       k.box(x, 1.5, -DEEP + 0.05, 0.02, 1.0 + (i % 3) * 0.2, 0.02, '#3a3a38');
       if (i % 4 === 1) {
-        k.add(new T.TorusGeometry(0.1, 0.012, 5, 14), '#3a3a38', M(x, 1.7, -DEEP + 0.07));
+        k.add(new T.TorusGeometry(0.1, 0.012, 5, 14), '#3a3a38', placeAt(x, 1.7, -DEEP + 0.07));
       }
     }
 
@@ -1329,7 +1216,7 @@ const ROOM = {
       k.add(
         new T.CylinderGeometry(0.015, 0.015, 2.2, 5),
         '#55524c',
-        M(w * 0.4 + i * 0.03, 1.1, -1.5 + i * 0.04, 0.08, 0, -0.06),
+        placeAt(w * 0.4 + i * 0.03, 1.1, -1.5 + i * 0.04, 0.08, 0, -0.06),
       );
     }
 
@@ -1373,7 +1260,7 @@ const ROOM = {
       for (let i = 0; i < 8; i++) {
         const x = -w * 0.4 + i * w * 0.077;
         if (i % 4 === 2) {
-          ball(k, x, y + 0.14, z, 0.14, '#5f7a4a', 1, 1, 1, 1);
+          k.ball(x, y + 0.14, z, 0.14, '#5f7a4a');
           k.disc(x, y + 0.1, z, 0.145, 0.2, '#b8955a', 'y', 10).disc(
             x,
             y + 0.32,
@@ -1467,13 +1354,13 @@ function front(k, w, kind) {
       k.add(
         new T.BoxGeometry(f, 0.015, l),
         q,
-        M(x, 2.33 - (Math.sin(tilt) * l) / 2, 0.1 + (Math.cos(tilt) * l) / 2, tilt),
+        placeAt(x, 2.33 - (Math.sin(tilt) * l) / 2, 0.1 + (Math.cos(tilt) * l) / 2, tilt),
       );
       k.box(x, 2.33 - Math.sin(tilt) * l - 0.07, 0.1 + Math.cos(tilt) * l, f, 0.14, 0.012, q);
     }
 
     for (const x of [a + 0.05, w / 2 - 0.05]) {
-      k.add(new T.BoxGeometry(0.02, 0.02, l), '#4a4640', M(x, 2.0, 0.1 + l * 0.46, 0.05));
+      k.add(new T.BoxGeometry(0.02, 0.02, l), '#4a4640', placeAt(x, 2.0, 0.1 + l * 0.46, 0.05));
     }
   }
 }
@@ -1503,17 +1390,17 @@ function shell(k, w, kind) {
   const put = (geo, c, m) => k.add(geo, c, m);
   const h = HIGH;
   k.madeOf('stone');
-  put(g(w, h, [8, 5]), wall, M(0, h / 2, -DEEP));
-  put(g(DEEP, h, [5, 5]), wall, M(-w / 2, h / 2, -DEEP / 2, 0, Math.PI / 2));
-  put(g(DEEP, h, [5, 5]), wall, M(w / 2, h / 2, -DEEP / 2, 0, -Math.PI / 2));
-  put(g(w, DEEP, [8, 5]), '#d8cdb2', M(0, h, -DEEP / 2, Math.PI / 2));
+  put(g(w, h, [8, 5]), wall, placeAt(0, h / 2, -DEEP));
+  put(g(DEEP, h, [5, 5]), wall, placeAt(-w / 2, h / 2, -DEEP / 2, 0, Math.PI / 2));
+  put(g(DEEP, h, [5, 5]), wall, placeAt(w / 2, h / 2, -DEEP / 2, 0, -Math.PI / 2));
+  put(g(w, DEEP, [8, 5]), '#d8cdb2', placeAt(0, h, -DEEP / 2, Math.PI / 2));
   const n = Math.round(w / 0.45);
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < 6; j++) {
       put(
         g(w / n, DEEP / 6, [1, 1]),
         new T.Color(floor).multiplyScalar((i + j) % 2 ? 1.12 : 0.82),
-        M(-w / 2 + (w * (i + 0.5)) / n, 0.004, (-DEEP * (j + 0.5)) / 6, -Math.PI / 2),
+        placeAt(-w / 2 + (w * (i + 0.5)) / n, 0.004, (-DEEP * (j + 0.5)) / 6, -Math.PI / 2),
       );
     }
   }
@@ -1522,9 +1409,9 @@ function shell(k, w, kind) {
   k.box(0, h - 0.28, -1.25, 0.012, 0.56, 0.012, '#2f2a26').add(
     new T.ConeGeometry(0.19, 0.15, 14, 1, true),
     '#e9dfc4',
-    M(0, h - 0.56, -1.25),
+    placeAt(0, h - 0.56, -1.25),
   );
-  ball(k, 0, h - 0.62, -1.25, 0.06, '#fff6d8', 1, 1, 1, 1);
+  k.ball(0, h - 0.62, -1.25, 0.06, '#fff6d8');
 }
 
 // Wood grain and stone on what stands in the rooms, although they are lit in advance.
@@ -1738,7 +1625,7 @@ function build(list, dark, random) {
     if (!GATE[s.kind]) {
       glass.push(
         new T.PlaneGeometry(door + w / 2 - 0.1, 1.86).applyMatrix4(
-          m.clone().multiply(M((door - w / 2) / 2, 1.42, 0.01)),
+          m.clone().multiply(placeAt((door - w / 2) / 2, 1.42, 0.01)),
         ),
       );
     }
@@ -1747,7 +1634,7 @@ function build(list, dark, random) {
       const hinge = new T.Group();
       const turnTo = new T.Group();
       turnTo.matrixAutoUpdate = false;
-      turnTo.matrix.copy(m).multiply(M(w / 2 - 0.14, 0, -0.03));
+      turnTo.matrix.copy(m).multiply(placeAt(w / 2 - 0.14, 0, -0.03));
       const a = new T.Mesh(leaf(s.kind), outside);
       const b = new T.Mesh(new T.PlaneGeometry(0.72, 1.8).translate(-0.43, 1.36, 0), glazing);
       a.castShadow = a.receiveShadow = true;
@@ -1862,4 +1749,4 @@ function build(list, dark, random) {
   return root;
 }
 
-export { build, chair, table, laid, bubbly, ball, bottle, M, HIGH };
+export { build, HIGH };

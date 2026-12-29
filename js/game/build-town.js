@@ -12,7 +12,7 @@ import { PlayerCar } from '../picture/cars/player-car.js';
 import { Exhaust } from '../picture/exhaust.js';
 import { drawStreetPicture, reflectStreet } from '../picture/reflections.js';
 import { Splashes } from '../picture/splashes.js';
-import * as Newspapers from '../scenery/newspapers.js';
+import { Newspapers } from '../scenery/newspapers.js';
 import * as World from '../scenery/world.js';
 import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
@@ -151,7 +151,7 @@ function resetScenery() {
   town.renew(city);
   parkedCars.follow(city, true);
   parkedCars.removeTickets();
-  town.entries.close();
+  town.entries.closeAll();
   city.doors = town.doors;
 }
 
@@ -196,7 +196,7 @@ function addEffects() {
   );
   replace(
     'newspapers',
-    () => Newspapers.make(city, scenario.path, Object.values(scenario.city.traffic.lines), weather),
+    () => new Newspapers(city, scenario.path, Object.values(scenario.city.traffic.lines), weather),
     (newspapers) => newspapers.mesh,
   );
   replace(

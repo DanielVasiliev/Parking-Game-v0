@@ -5,7 +5,7 @@
 
 import { dice } from '../numbers.js';
 import { MATERIAL } from '../picture/materials.js';
-import * as Facade from './facade.js';
+import { Skin } from './skin.js';
 import * as Sights from './monastery-and-fountain.js';
 import * as Station from './station.js';
 
@@ -33,7 +33,7 @@ function build(k, def) {
   const W = def.w / 2;
   const sk = {};
   for (const m of ['wall', 'roof', 'trim', 'pane', 'glow']) {
-    sk[m] = new Facade.Skin();
+    sk[m] = new Skin();
   }
 
   const level = def.level || [def.x, def.z];
@@ -71,14 +71,14 @@ function build(k, def) {
       const up = Math.abs(g[1]) > 0.7;
       const along = Math.abs(g[0] * u[0] + g[2] * u[1]) > 0.6;
       for (let i = 0; i < 4; i++) {
-        const P = S.p.length / 3 - 4 + i;
-        const X = S.p[P * 3] - def.x;
-        const Y = S.p[P * 3 + 1] - y0;
-        const Z = S.p[P * 3 + 2] - def.z;
+        const P = S.positions.length / 3 - 4 + i;
+        const X = S.positions[P * 3] - def.x;
+        const Y = S.positions[P * 3 + 1] - y0;
+        const Z = S.positions[P * 3 + 2] - def.z;
         const s = X * u[0] + Z * u[1];
         const o = X * nx + Z * nz;
-        S.t[P * 2] = (along ? o : s) / 6;
-        S.t[P * 2 + 1] = (up ? o : Y) / 6;
+        S.uvs[P * 2] = (along ? o : s) / 6;
+        S.uvs[P * 2 + 1] = (up ? o : Y) / 6;
       }
     }
   }; // plaster runs on over every shape
@@ -1185,7 +1185,7 @@ function build(k, def) {
     box('trim', X - 1.6, X + 1.6, H1 - 1, H1 - 0.8, O - 0.1, O + 0.1, what('wood', '#4a3626'));
     {
       const main = sk.trim;
-      const own = (sk.trim = new Facade.Skin());
+      const own = (sk.trim = new Skin());
       own.foot = main.foot;
       own.top = main.top;
       const bronze = what('metal', '#6d5a34');
@@ -2927,7 +2927,7 @@ function build(k, def) {
   }
 
   for (const m in sk) {
-    if (sk[m].i.length) {
+    if (sk[m].triangles.length) {
       G.add(sk[m].mesh(k.materials[m], m !== 'pane' && m !== 'glow'));
     }
   }

@@ -5,7 +5,7 @@
 
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
-import { MATERIAL, guessMaterial } from '../picture/materials.js';
+import { MATERIAL } from '../picture/materials.js';
 import { blocksDoor, listDoors } from '../town/doors.js';
 import { groundFloor, NARROW, seedOf } from '../town/house-fronts.js';
 import { styleOf, wealthOf } from '../town/house-styles.js';
@@ -13,121 +13,10 @@ import { HALF_PASSAGE, PASSAGE_HEIGHT } from '../town/courtyards.js';
 import * as CourtView from './courtyards.js';
 import * as Roofs from './roofs.js';
 import * as Shops from './shops.js';
+import { Skin } from './skin.js';
 
 const T = THREE;
 const CELL = 36;
-
-class Skin {
-  // quads with colour, texture coordinates and a soft shade by height
-  constructor() {
-    this.p = [];
-    this.n = [];
-    this.c = [];
-    this.t = [];
-    this.i = [];
-    this.s = [];
-    this.w = [];
-  }
-
-  // Dark where a wall meets the street and under the eaves. foot and top are set by house().
-  dim(y) {
-    if (this.foot === undefined) {
-      return [1, 0];
-    }
-
-    const v = y - this.foot;
-    const soft = (t) => {
-      t = Math.min(1, Math.max(0, t));
-      return t * t * (3 - 2 * t);
-    };
-
-    return [
-      (0.5 + 0.5 * soft(v / 1.5)) * (0.45 + 0.55 * soft((this.top - v) / 1.3)),
-      Math.max(0, v),
-    ];
-  }
-
-  guess(c) {
-    if (c !== this.lately || c.r !== this.red) {
-      this.lately = c;
-      this.red = c.r;
-      this.kind = guessMaterial(c) || 3;
-    }
-
-    return this.kind;
-  } // most faces have the colour of the one before
-
-  // n is one normal for the face, or four for a round shape.
-  quad(a, b, c, d, n, col, uv = [0, 0, 1, 1]) {
-    const o = this.p.length / 3;
-    const w = this.wear ?? col.what ?? this.guess(col);
-    const many = Array.isArray(n[0]);
-    this.w.push(w, w, w, w);
-    for (let i = 0; i < 4; i++) {
-      const q = i === 0 ? a : i === 1 ? b : i === 2 ? c : d;
-      const m = many ? n[i] : n;
-      const s = this.dim(q[1]);
-      this.p.push(q[0], q[1], q[2]);
-      this.n.push(m[0], m[1], m[2]);
-      this.c.push(col.r, col.g, col.b);
-      this.s.push(s[0], s[1]);
-    }
-
-    this.t.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]);
-    this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
-  }
-
-  // A flat shape with any number of corners.
-  fan(pts, n, col, uv) {
-    const o = this.p.length / 3;
-    const w = this.wear ?? col.what ?? this.guess(col);
-    pts.forEach((q, i) => {
-      const s = this.dim(q[1]);
-      this.w.push(w);
-      this.p.push(...q);
-      this.n.push(...n);
-      this.c.push(col.r, col.g, col.b);
-      this.s.push(s[0], s[1]);
-      this.t.push(...uv[i]);
-      if (i > 1) {
-        this.i.push(o, o + i - 1, o + i);
-      }
-    });
-  }
-
-  mesh(mat, shadow = true) {
-    const g = new T.BufferGeometry();
-    const half = (a) => {
-      const o = new Uint16Array(a.length);
-      for (let i = 0; i < o.length; i++) {
-        o[i] = T.DataUtils.toHalfFloat(a[i]);
-      }
-
-      return o;
-    };
-
-    const small = new Int8Array(this.n.length);
-    for (let i = 0; i < small.length; i++) {
-      small[i] = Math.round(this.n[i] * 127);
-      // a whole town of this is a lot of memory, so only places and texture coordinates are kept
-      // in full
-    }
-
-    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new T.BufferAttribute(small, 3, true));
-    g.setAttribute('color', new T.Float16BufferAttribute(half(this.c), 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(this.t, 2));
-    g.setAttribute('shade', new T.Float16BufferAttribute(half(this.s), 2));
-    if (this.w.length * 3 === this.p.length) {
-      g.setAttribute('stuff', new T.Uint8BufferAttribute(this.w, 1));
-    }
-
-    g.setIndex(this.i);
-    const m = (this.made = new T.Mesh(g, mat));
-    m.castShadow = m.receiveShadow = shadow;
-    return m;
-  }
-}
 
 const PLASTER = [
   '#c79a62',
@@ -785,7 +674,7 @@ function builder(k) {
         }
 
         reveal(h, 0.2, wall, tone(shade, 0.92));
-        const mark = [trim, pane].map((skin) => ({ skin, part: [skin.i.length] }));
+        const mark = [trim, pane].map((skin) => ({ skin, part: [skin.triangles.length] }));
         if (shut) {
           front(trim, h.a, h.b, h.v0, h.v1, -0.1, new T.Color('#0c0a08'));
         } else {
@@ -793,7 +682,7 @@ function builder(k) {
         }
 
         for (const b of mark) {
-          b.part[1] = b.skin.i.length;
+          b.part[1] = b.skin.triangles.length;
         }
 
         if (framed) {
@@ -842,7 +731,7 @@ function builder(k) {
         if (((barred || bare) && !shut) || (last && rnd() < 0.3 && !shut)) {
           /* small attic windows and those behind bars have none */
         } else {
-          const part = [trim.i.length];
+          const part = [trim.triangles.length];
           angles = [-1, 1].map((q) => {
             const open = shut ? (still ? 0 : rnd() < 0.3 ? 0.12 + rnd() * 0.3 : 0) : fold(q);
             shutter(
@@ -855,7 +744,7 @@ function builder(k) {
             );
             return open;
           });
-          part[1] = trim.i.length;
+          part[1] = trim.triangles.length;
           built = [{ skin: trim, part }];
         }
 
@@ -2161,10 +2050,10 @@ function builder(k) {
   const meshes = (mats) =>
     [...cells.values()].flatMap((c) =>
       Object.entries(c)
-        .filter(([, sk]) => sk.i.length)
+        .filter(([, sk]) => sk.triangles.length)
         .map(([n, sk]) => sk.mesh(mats[n], n !== 'pane' && n !== 'glow')),
     );
   return { all };
 }
 
-export { builder, Skin };
+export { builder };
