@@ -35,12 +35,15 @@ Everything else is generated while you play, see `js/sound.js`.
 `street-*.mp3` is the background of the city, cut into endless loops by `tools/ambience.py`. All are field recordings from freesound.org,
 all public domain (CC0), no credit needed:
 
-- `day`: [Rome, by the Colosseum](https://freesound.org/people/alesonica/sounds/341684/) by alesonica
-- `swifts`: [a summer evening with swifts](https://freesound.org/people/Kinoton/sounds/611708/) by Kinoton
-- `night`: [crickets at night](https://freesound.org/people/Defelozedd94/sounds/522298/) by Defelozedd94
+- `hum`: [a distant highway](https://freesound.org/people/monotraum/sounds/208502/) by monotraum
 - `rain`: [light rain in a city street](https://freesound.org/people/BonnyOrbit/sounds/380651/) by BonnyOrbit
+
+These are switched off at the moment (`SWITCHED_ON` in `js/sound/ambience.js`):
+
+- `swifts`: [a summer evening with swifts](https://freesound.org/people/Kinoton/sounds/611708/) by Kinoton
+- `crickets`: [crickets at night](https://freesound.org/people/Defelozedd94/sounds/522298/) by Defelozedd94
+- `dogs`: [dogs barking far away in a village at night](https://freesound.org/people/felix.blume/sounds/705299/) by felix.blume
 - `market`: [the market on Campo de' Fiori in Rome, 1999](https://freesound.org/people/lollosound/sounds/159614/) by lollosound
 - `tavern`: [an old restaurant in Naples](https://freesound.org/people/extrafonia/sounds/321626/) by extrafonia
-- `fountain`: [a small fountain](https://freesound.org/people/martats/sounds/156969/) by martats
 - `workshop`: [a blacksmith](https://freesound.org/people/Emmaproductions/sounds/254371/) by Emmaproductions
-- `dogs`: [dogs barking far away in a village at night](https://freesound.org/people/felix.blume/sounds/705299/) by felix.blume
+- `fountain`: [a small fountain](https://freesound.org/people/martats/sounds/156969/) by martats

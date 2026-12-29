@@ -321,8 +321,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.
 - **19.13 Echo of the street.** Voices bounce off the houses: more in an alley than on a square, more from far away. A house in between muffles them. **Test:** `voices`
 - **19.14 Voices from inside the car.** Softer through the open window, dull when it is shut in rain and snow.
-- **19.15 City in the background.** Birds, swifts, crickets, distant dogs or rain, depending on the hour and the weather. **Test:** `ambience`
-- **19.16 Sounds of places.** The market, bars and trattorias, workshops and the fountain are heard where they are. **Test:** `ambience`
+- **19.15 City in the background.** A soft, even hum like a distant highway, and light rain when it rains. **Test:** `ambience`
+- **19.16 More background sounds, switched off.** Swifts, crickets, dogs, market, bars, workshops and fountain can be added one by one with `SWITCHED_ON` in `js/sound/ambience.js`. **Test:** `ambience`
 
 ## 20. Start screen and loading
 
