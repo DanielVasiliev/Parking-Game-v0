@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 165 · License added
+
+- The game now has a license, the PolyForm Noncommercial License 1.0.0: anyone may play, copy, change and share it, but not make money with it. Whoever passes it on has to keep the credit line with it.
+- Models, sounds, textures and libraries made by others keep their own licenses. The README lists them.
+- Nothing in the game itself changes. The top 10, your best runs and all replays stay.
+
 ## 164 · Shops close at night
 
 - At night the shops and workshops are shut: nobody inside, the light off, shutters down, the winery's gate closed and a small "CHIUSO" plate on the doors. Before, all 59 were lit and staffed around the clock.
