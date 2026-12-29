@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 130 · Cracked windows
+
+- A hard crash now cracks the windows: first a small star, then a web, and in the end the whole windscreen. You see the cracks from the driver's seat too, faint enough to go on driving.
+- Side and rear windows fall out after a very hard hit, with splinters on the street and the sound of glass.
+- The top 10, your best runs and all replays stay.
+
 ## 129 · Bent doors
 
 - Sliding into something sideways now scratches and dents the sides of your car, truck bed included.

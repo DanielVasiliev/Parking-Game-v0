@@ -15,7 +15,19 @@ const LIMITS = {
   right: [0.3, 1.5, 3.5],
   leftDoor: [0.5, 1.5, 3],
   rightDoor: [0.5, 1.5, 3],
+  windscreen: [3, 4.5, 6.5],
+  rearWindow: [3, 4.5, 6],
+  leftWindows: [2, 3, 4.5],
+  rightWindows: [2, 3, 4.5],
 };
+// The glass that each side of the car shakes.
+const GLASS = {
+  front: 'windscreen',
+  back: 'rearWindow',
+  left: 'leftWindows',
+  right: 'rightWindows',
+};
+const LOW_SHAKES = 0.75; // how much of a hit below the windows reaches them
 const SAME_HIT = 0.5; // seconds: a car that grinds along a wall takes one hit, not a hundred
 const NEXT_MARK = 0.35; // metres further along, it leaves another mark
 const MOST_BLOWS = 60;
@@ -78,7 +90,7 @@ class Damage {
     const place = isSide ? this.placeOnSide(z, isLow) : clamp(x, -width / 2, width / 2);
     let contact = this.contacts[part];
     if (!contact || this.time - contact.time > SAME_HIT) {
-      contact = { before: this.powers[part], speed: 0, depth: 0, place: null };
+      contact = { before: { ...this.powers }, speed: 0, depth: 0, place: null };
       this.contacts[part] = contact;
     }
 
@@ -90,9 +102,10 @@ class Damage {
     }
 
     contact.speed = Math.max(contact.speed, speed);
-    this.wear(part, Math.hypot(contact.before, contact.speed));
+    this.wear(part, contact.speed, contact);
+    this.wear(GLASS[part], contact.speed * (isLow ? LOW_SHAKES : 1), contact);
     if (isSide) {
-      this.wearDoor(part, place, contact);
+      this.wear(`${part}Door`, contact.speed * this.shareOfDoor(place), contact);
     }
 
     const depth = depthOf(speed, isSide);
@@ -117,17 +130,16 @@ class Damage {
       : clamp(z * WALL_TO_MIDDLE, front + 0.15, back);
   }
 
-  wearDoor(side, place, contact) {
+  /** How much of a hit on that side the door feels. */
+  shareOfDoor(place) {
     const [front, back] = this.door;
     const away = Math.max(0, front - place, place - back);
-    const door = `${side}Door`;
-    contact.doorBefore ??= this.powers[door];
-    const felt = contact.speed * Math.max(0, 1 - away / DOOR_FEELS);
-    this.wear(door, Math.hypot(contact.doorBefore, felt));
+    return Math.max(0, 1 - away / DOOR_FEELS);
   }
 
-  wear(part, power) {
-    this.powers[part] = Math.max(power, this.powers[part]);
+  /** Adds a hit to what a part had been through before it. */
+  wear(part, speed, { before }) {
+    this.powers[part] = Math.max(this.powers[part], Math.hypot(before[part], speed));
     this.levels[part] = LIMITS[part].filter((limit) => this.powers[part] >= limit).length;
   }
 }
