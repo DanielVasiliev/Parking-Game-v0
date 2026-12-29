@@ -14,6 +14,7 @@ const LEAF_EDGE = '#5c6b3e';
 const ROUTE = '#a8402f';
 const ROUTE_EDGE = '#fff6df';
 const CAR = '#2f5f8a';
+const RIVAL = '#5a5148';
 const AWNINGS = ['#5d7a52', '#a8503c', '#b98a4e', '#5f7480'];
 
 // The part of the town on the sheet, in metres.
@@ -317,8 +318,8 @@ class TownMap {
     this.smallestScale = Math.min(width / WIDTH, height / HEIGHT);
   }
 
-  /** Opens the map around the car. */
-  show(city, scenario, car) {
+  /** Opens the map around the car. "rival" is the other one in an online match. */
+  show(city, scenario, car, rival) {
     if (this.town !== city.def) {
       this.town = city.def;
       this.sheet = drawTown(city.def, city.walks);
@@ -326,6 +327,7 @@ class TownMap {
 
     this.scenario = scenario;
     this.car = car;
+    this.rival = rival;
     this.fitToParent();
     this.fingers.clear();
     this.scale = clamp(Math.max(this.width, this.height) / 210, this.smallestScale, 5);
@@ -360,7 +362,11 @@ class TownMap {
     this.drawRoute();
     this.drawBay();
     this.drawNames();
-    this.drawCar();
+    if (this.rival) {
+      this.drawCar(this.rival, RIVAL);
+    }
+
+    this.drawCar(this.car, CAR);
   }
 
   drawRoute() {
@@ -423,13 +429,13 @@ class TownMap {
     write('Mercato', middleX, 206);
   }
 
-  drawCar() {
-    const { car, context } = this;
+  drawCar(car, color) {
+    const { context } = this;
     context.save();
     context.translate(...this.toScreen(car.position[0], car.position[2]));
     context.beginPath();
     context.arc(0, 0, 19, 0, 2 * Math.PI);
-    context.fillStyle = `${CAR}33`;
+    context.fillStyle = `${color}33`;
     context.fill();
     context.rotate(car.heading);
     const arrow = [
@@ -442,7 +448,7 @@ class TownMap {
     context.lineWidth = 4;
     context.strokeStyle = '#fffaf0';
     context.stroke();
-    context.fillStyle = CAR;
+    context.fillStyle = color;
     context.fill();
     context.restore();
   }

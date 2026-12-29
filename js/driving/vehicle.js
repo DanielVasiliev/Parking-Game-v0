@@ -421,13 +421,26 @@ class Vehicle {
 
   /** Seen from above: trades momentum with whatever the body touches. */
   collide() {
+    const { world } = this;
+    this.touchObstacles();
+    if (world.loose) {
+      world.loose.step(this.dt, this);
+    } else {
+      slideParkedCars(world, this.dt);
+      slideLightThings(world, this.dt, this);
+    }
+  }
+
+  /** "counts" may leave some obstacles out. */
+  touchObstacles(counts = () => true) {
     const { position, world } = this;
     for (const obstacle of world.obstacles) {
       const reach = Math.hypot(obstacle.hx, obstacle.hz) + 3;
       if (
         obstacle.gone ||
         Math.abs(obstacle.x - position[0]) > reach ||
-        Math.abs(obstacle.z - position[2]) > reach
+        Math.abs(obstacle.z - position[2]) > reach ||
+        !counts(obstacle)
       ) {
         continue;
       }
@@ -436,13 +449,6 @@ class Vehicle {
       if (contact) {
         this.hit(obstacle, contact);
       }
-    }
-
-    if (world.loose) {
-      world.loose.step(this.dt, this);
-    } else {
-      slideParkedCars(world, this.dt);
-      slideLightThings(world, this.dt, this);
     }
   }
 

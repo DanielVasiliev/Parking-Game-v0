@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 123 · Online match
+
+- **Match** on the start screen pairs you with another player who taps it too, or with a friend who opens your invite link.
+- Both drive home in the small car through the same town, with the same weather, light and start. Whoever is first inside the lines of the bay wins. Your opponent's car is blue.
+- People, drivers and loose things react to both cars, and do the same on both phones. The two cars pass through each other for now.
+- If a connection breaks for about eight seconds, the other player wins. Matches do not count for the top 10 or your best runs.
+
 ## 122 · Guide to the code
 
 - Nothing in the game changes. `docs/GUIDE.md` says how the game fits together, which rules keep replays and scores working, and where to go for the most common changes.

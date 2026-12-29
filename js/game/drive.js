@@ -7,6 +7,7 @@ import { AT_THE_WHEEL } from './camera.js';
 import { isHornPressed, keepHonking, useControls } from './controls.js';
 import { toast } from './dashboard.js';
 import { camera } from './graphics.js';
+import { stepRival } from './match.js';
 import { endRun } from './screens.js';
 import { drawSkidMarks } from './skid-marks.js';
 import { game } from './state.js';
@@ -53,6 +54,10 @@ function step(testDriver) {
   car.step(STEP);
   recording?.after(car);
   playback?.after(car);
+  if (game.rival) {
+    stepRival(STEP);
+  }
+
   traffic.step(STEP, car, run);
   run.struck = traffic.struck;
   changeLight();
@@ -72,7 +77,7 @@ function step(testDriver) {
   countRoughDriving();
   waitForGreen();
   countSidewalk();
-  if (run.time > game.scenario.limit && !playback) {
+  if (run.time > game.scenario.limit && !playback && !game.match) {
     endRun();
   }
 }
@@ -134,6 +139,10 @@ function playEvent(event) {
       game.parkedCars.addTicket(event.car);
       break;
     case 'struck':
+      if (event.isByRival) {
+        break; // that sound is for the car you sit in
+      }
+
       Sound.knock(event.speed * 0.6);
       game.recording?.note('hit');
       vibrate(60);

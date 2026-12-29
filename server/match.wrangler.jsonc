@@ -1,0 +1,17 @@
+{
+  "name": "parking-match",
+  "main": "match.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "ORIGINS": "https://danielvasiliev.github.io" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "WAITING", "class_name": "WaitingRoom" },
+      { "name": "ROOMS", "class_name": "MatchRoom" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WaitingRoom", "MatchRoom"] }],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
+  ],
+}

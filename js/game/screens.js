@@ -9,6 +9,7 @@ import { deviceUsed } from './controls.js';
 import { hideToast, toast } from './dashboard.js';
 import { LEVELS, chooseLevel } from './graphics.js';
 import * as Leaderboard from './leaderboard.js';
+import * as Match from './match.js';
 import * as Bests from './personal-bests.js';
 import { fromText, toText } from './recording.js';
 import { watch } from './replay.js';
@@ -91,6 +92,7 @@ function showMenu() {
     ${choiceHtml('level', 'Graphics', LEVELS)}
     <div class="acts">
       ${Leaderboard.on(scenario.id) ? '<button data-do="top">Top 10</button>' : ''}
+      ${Match.isOn() ? '<button data-match="find">Match</button>' : ''}
       <button class="go" data-do="drive">Drive</button>
     </div>
     ${bestRunsHtml()}
@@ -200,8 +202,8 @@ function bestText({ fresh, before, overall }) {
 // ---------- the buttons on the card
 card.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button) {
-    return;
+  if (!button || button.dataset.match) {
+    return; // the second kind is for match.js
   }
 
   const { set: setting, v: value, do: action } = button.dataset;
@@ -222,4 +224,4 @@ card.addEventListener('click', (event) => {
   }
 });
 
-export { endRun, showMenu, startRun };
+export { endRun, showCard, showMenu, startRun };

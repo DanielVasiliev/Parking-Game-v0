@@ -10,7 +10,7 @@ const circlesReach = (halfWidth, halfLength) => halfLength - halfWidth * 0.9;
 /**
  * Everything that stands or moves near a spot.
  *   self     the obstacle that looks, which is left out
- *   player   the player's car, or nothing
+ *   player   the player's car, or nothing; in a match the other player's is added to it
  *   props    also chairs, pots and so on
  *   planner  a rider: adds where moving things will be soon, except those on its own line
  */
@@ -58,17 +58,18 @@ function circlesNear(traffic, [middleX, middleZ], reach, { self, player, props, 
     }
   }
 
-  if (player) {
-    const corners = player.corners();
-    const { width, length } = player.spec;
+  const cars = player && traffic.rival ? [traffic.player, traffic.rival] : [player];
+  for (const car of player ? cars : []) {
+    const corners = car.corners();
+    const { width, length } = car.spec;
     const x = (corners[0][0] + corners[2][0]) / 2;
     const z = (corners[0][1] + corners[2][1]) / 2;
-    const times = planner && Math.abs(player.speed) > 0.5 ? [0, 0.6, 1.2, 1.8] : [0];
+    const times = planner && Math.abs(car.speed) > 0.5 ? [0, 0.6, 1.2, 1.8] : [0];
     for (const time of times) {
-      const soonX = x + player.velocity[0] * time;
-      const soonZ = z + player.velocity[2] * time;
+      const soonX = x + car.velocity[0] * time;
+      const soonZ = z + car.velocity[2] * time;
       if (isNear(soonX, soonZ)) {
-        addVehicle(soonX, soonZ, player.heading, width / 2, length / 2, player, time > 0);
+        addVehicle(soonX, soonZ, car.heading, width / 2, length / 2, car, time > 0);
       }
     }
   }

@@ -258,7 +258,9 @@ function useControls(dt) {
   car.throttle = input.gas;
   car.brake = input.brake;
   car.steer = input.steer;
-  if (input.gas > 0.05 && car.hold) {
+  // In a match nobody can leave before green, and whoever has parked stays there.
+  const isHeld = game.match && (!game.run.go || game.match.isParked);
+  if (input.gas > 0.05 && car.hold && !isHeld) {
     car.hold = false; // the handbrake
     game.run.launched = true;
   }

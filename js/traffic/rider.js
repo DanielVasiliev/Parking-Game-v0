@@ -214,6 +214,10 @@ function lookAhead(traffic, rider, dt, player, run) {
   traffic.findNextLight(rider);
   const front = rider.along + obstacle.hz;
   const { distance, who } = gapAhead(traffic, rider.line, front, obstacle.hx, obstacle, player);
+  if (traffic.isPlayersCar(who)) {
+    player = who; // in a match it may be the one that is farther away
+  }
+
   rider.gap = Math.min(distance, distanceToCrossingPlayer(rider, player));
   waitForLight(traffic, rider, dt, player);
 
