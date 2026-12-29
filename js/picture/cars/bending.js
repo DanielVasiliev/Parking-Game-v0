@@ -3,96 +3,18 @@
 
 import { clamp, ease } from '../../numbers.js';
 
-const T = THREE;
-const ROUNDS = 6; // of cutting long edges in half
+const LOADED = 0.05; // metres that the side of a full truck bed gives way
 const BELT = 0.8; // metres above the road: below are doors, above windows
-
-/**
- * Cuts long edges in half until none is longer than "longest" metres: a large flat triangle can't
- * bend. Two triangles that meet cut their edge in the same place, so no holes appear.
- */
-function refine(shape, longest) {
-  const names = Object.keys(shape.attributes);
-  const lists = names.map((name) => Array.from(shape.attributes[name].array));
-  const sizes = names.map((name) => shape.attributes[name].itemSize);
-  const positions = lists[names.indexOf('position')];
-  let triangles = Array.from(shape.index.array);
-  let middles;
-  const isLong = (a, b) => {
-    const x = positions[a * 3] - positions[b * 3];
-    const y = positions[a * 3 + 1] - positions[b * 3 + 1];
-    const z = positions[a * 3 + 2] - positions[b * 3 + 2];
-    return x * x + y * y + z * z > longest * longest;
-  };
-
-  const middleOf = (a, b) => {
-    const key = Math.min(a, b) * 1e7 + Math.max(a, b);
-    let middle = middles.get(key);
-    if (middle === undefined) {
-      middle = positions.length / 3;
-      middles.set(key, middle);
-      lists.forEach((list, i) => {
-        const size = sizes[i];
-        for (let k = 0; k < size; k++) {
-          list.push((list[a * size + k] + list[b * size + k]) / 2);
-        }
-      });
-    }
-
-    return middle;
-  };
-
-  for (let round = 0; round < ROUNDS; round++) {
-    const next = [];
-    middles = new Map();
-    for (let i = 0; i < triangles.length; i += 3) {
-      cutTriangle(next, triangles.slice(i, i + 3), isLong, middleOf);
-    }
-
-    triangles = next;
-    if (!middles.size) {
-      break;
-    }
-  }
-
-  const refined = new T.BufferGeometry();
-  names.forEach((name, i) => {
-    refined.setAttribute(name, new T.Float32BufferAttribute(lists[i], sizes[i]));
-  });
-  return refined.setIndex(triangles);
-}
-
-function cutTriangle(triangles, [a, b, c], isLong, middleOf) {
-  const cuts = [isLong(a, b), isLong(b, c), isLong(c, a)];
-  const count = cuts.filter(Boolean).length;
-  if (!count) {
-    triangles.push(a, b, c);
-  } else if (count === 3) {
-    const [ab, bc, ca] = [middleOf(a, b), middleOf(b, c), middleOf(c, a)];
-    triangles.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
-  } else {
-    // turned so that the first edge is cut, and with two cuts the second one too
-    const first = count === 1 ? cuts.indexOf(true) : (cuts.indexOf(false) + 1) % 3;
-    const [p, q, r] = [a, b, c, a, b].slice(first, first + 3);
-    const pq = middleOf(p, q);
-    if (count === 1) {
-      triangles.push(p, pq, r, pq, q, r);
-    } else {
-      const qr = middleOf(q, r);
-      triangles.push(pq, q, qr, p, pq, qr, p, qr, r);
-    }
-  }
-}
 
 /** One blow, see driving/damage.js, ready to push points of a car. */
 class Dent {
-  /** "bounds" is { start, end, halfWidth } of the bodywork. */
-  constructor({ depth, isLow, part, x, z }, bounds) {
+  /** "bounds" is { start, end, halfWidth } of the bodywork, and "bed", where that of a truck begins. */
+  constructor({ depth, isLow, part, place }, bounds) {
     this.bounds = bounds;
     this.part = part;
     this.isSide = part === 'left' || part === 'right';
     this.sign = part === 'front' || part === 'left' ? 1 : -1; // which way the metal goes
-    this.place = this.isSide ? z : x;
+    this.place = place;
     this.width = 0.34 + depth * 1.6; // metres
     this.isLow = isLow;
     this.depth = depth;
@@ -152,7 +74,8 @@ class Dent {
     const along = this.isSide ? z : x;
     const folds = Math.sin(along * 19 + y * 6 + this.place * 9) * Math.sin(y * 21 - along * 8);
     const part = clamp(1 - under / this.reach, 0, 1);
-    const pushed = this.depth * strength * part * part * (1 + 0.34 * folds);
+    const most = z > this.bounds.bed ? LOADED : 1;
+    const pushed = Math.min(most, this.depth * strength * part * part * (1 + 0.34 * folds));
     point[this.isSide ? 0 : 2] += this.sign * pushed;
     if (!this.isSide && y > 0.5) {
       // the bonnet buckles upwards
@@ -272,4 +195,4 @@ function turnNormal(normals, before, after, k) {
   });
 }
 
-export { Dent, bend, refine };
+export { Dent, bend };

@@ -8,12 +8,17 @@ const LONGEST_STEP = 1 / 60; // seconds
 const FARTHEST_SWING = 0.12; // radians from where it hangs
 
 class HangingPart {
-  /** "pivot" is the end that holds and "axis" what it turns round, in the car's own space. */
-  constructor(mesh, pivot, axis) {
+  /**
+   * "meshes" are in the car's own space, and so are "pivot", the end that holds, and "axis", what it
+   * turns round.
+   */
+  constructor(meshes, pivot, axis) {
     this.group = new T.Group();
     this.group.position.set(...pivot);
-    mesh.position.set(-pivot[0], -pivot[1], -pivot[2]);
-    this.group.add(mesh);
+    this.part = new T.Group();
+    this.part.position.set(-pivot[0], -pivot[1], -pivot[2]);
+    this.part.add(...meshes);
+    this.group.add(this.part);
     this.axis = new T.Vector3(...axis).normalize();
     this.angle = 0;
     this.goal = 0; // radians
