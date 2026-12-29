@@ -83,10 +83,14 @@ function doorOf(pieces, paint, { look, width }, side) {
   );
 }
 
+/** Whether something at that place, such as a mirror, is fixed to the door. */
+const isOnDoor = ({ look }, [, y, z]) =>
+  !!OUTLINES[look.model] && isInside(OUTLINES[look.model].outline, z, y, MARGIN);
+
 /** Takes the door out of the car. Returns its meshes. */
 const takeOutDoor = (meshes, door) =>
   Object.entries(door)
     .filter(([, triangles]) => triangles.length)
     .map(([name, triangles]) => takeOut(meshes[name], triangles));
 
-export { cutOf, doorOf, takeOutDoor };
+export { cutOf, doorOf, isOnDoor, takeOutDoor };

@@ -10,9 +10,11 @@ const FARTHEST_SWING = 0.12; // radians from where it hangs
 class HangingPart {
   /**
    * "meshes" are in the car's own space, and so are "pivot", the end that holds, and "axis", what it
-   * turns round.
+   * turns round. Something on a cable swings farther than metal that is bent.
    */
-  constructor(meshes, pivot, axis) {
+  constructor(meshes, pivot, axis, { farthest = FARTHEST_SWING, stiffness = STIFFNESS } = {}) {
+    this.farthest = farthest;
+    this.stiffness = stiffness;
     this.group = new T.Group();
     this.group.position.set(...pivot);
     this.part = new T.Group();
@@ -29,18 +31,18 @@ class HangingPart {
   swing(dt, push) {
     for (let left = Math.min(dt, 0.1); left > 0; left -= LONGEST_STEP) {
       const step = Math.min(left, LONGEST_STEP);
-      const pull = STIFFNESS * (this.goal - this.angle) - DAMPING * this.speed + push;
+      const pull = this.stiffness * (this.goal - this.angle) - DAMPING * this.speed + push;
       this.speed += pull * step;
       this.angle += this.speed * step;
     }
 
     const swung = this.angle - this.goal;
-    if (Math.abs(swung) > FARTHEST_SWING && this.isSettled) {
-      this.angle = this.goal + Math.sign(swung) * FARTHEST_SWING;
+    if (Math.abs(swung) > this.farthest && this.isSettled) {
+      this.angle = this.goal + Math.sign(swung) * this.farthest;
       this.speed *= -0.3;
     }
 
-    this.isSettled ||= Math.abs(swung) < FARTHEST_SWING;
+    this.isSettled ||= Math.abs(swung) < this.farthest;
     this.group.quaternion.setFromAxisAngle(this.axis, this.angle);
   }
 }

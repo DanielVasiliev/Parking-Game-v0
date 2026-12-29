@@ -71,12 +71,12 @@ function shapeOf({ attributes }, triangles) {
   return shape.setIndex(triangles);
 }
 
-/** The box around the triangles of a shape; its other points don't count. */
-function boxOf({ attributes: { position }, index }) {
+/** The box around the triangles of a shape, moved by a matrix; its other points don't count. */
+function boxOf({ attributes: { position }, index }, matrix = new T.Matrix4()) {
   const box = new T.Box3();
   const point = new T.Vector3();
   for (const i of index.array) {
-    box.expandByPoint(point.fromBufferAttribute(position, i));
+    box.expandByPoint(point.fromBufferAttribute(position, i).applyMatrix4(matrix));
   }
 
   return box;

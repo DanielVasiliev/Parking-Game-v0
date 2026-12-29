@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 132 · Hanging mirrors
+
+- Side mirrors get caught on walls: first they are knocked out of place, then they hang on their cable and swing, and in the end the glass breaks too.
+- The family saloon now has side mirrors.
+- The top 10, your best runs and all replays stay.
+
 ## 131 · Broken headlights
 
 - Headlights and tail lights break one by one: first the lens cracks, then it loses pieces and the lamp flickers, and in the end it stays dark. At night the street in front of a broken headlight is dark too.

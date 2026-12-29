@@ -87,6 +87,14 @@ for (const id of ['city65', 'saloon66', 'truck64']) {
 }
 
 {
+  const mirrors = [3, 7, 15].map((kmh) => {
+    const { levels } = roll(kmh, { heading: -Math.PI / 2, isSliding: true });
+    return [levels.leftMirror, levels.rightMirror].join('/');
+  });
+  check(mirrors.join() === '0/1,0/2,0/3', `mirrors, left/right, at 3, 7 and 15 km/h: ${mirrors}`);
+}
+
+{
   const { spec } = roll(5);
   const damage = new Damage(spec);
   const hit = { x: 0, z: -1.5, speed: 3 };
