@@ -52,6 +52,7 @@ changes how a drive goes.
 | change how driving feels | `js/driving/vehicle.js`, `js/driving/engine.js` |
 | move the start, or change the text or the time limit of a job | `SCENARIOS` in `js/town/city.js` |
 | change the route or the parking bay | `js/town/driving-lines.js` |
+| change the line on the road: when a new way is looked for, how faint it is | `js/game/guide.js`; how the way is found is in `js/town/way-back.js` |
 | give points for something, or take them away | `js/game/score.js`, and `server/worker.js` |
 | move a bench, a pot or a market stall | `js/town/town-things.js` |
 | add a new kind of thing to the street | a function in `js/scenery/street-furniture.js` with the name of its `type`, then place it in `js/town/town-things.js` |

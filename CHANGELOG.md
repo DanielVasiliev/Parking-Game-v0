@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 147 · Route follows you off course
+
+- Leave the marked route and the yellow line now finds a new way to the parking spot from where you are. It is fainter, so you can look around town in peace.
+- Take another turn and it looks again. Back on the marked route, the line is as bright as before.
+- The marked routes, the top 10, your best runs and all replays stay.
+
 ## 146 · FPS counter on by default
 
 - The FPS counter now shows from the start, at the top left while driving, also for everyone who has played before. "FPS counter" on the start screen switches it off.

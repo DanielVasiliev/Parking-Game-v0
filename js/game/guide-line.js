@@ -1,21 +1,28 @@
-// A soft line on the road from the car to the parking spot: the only hint about where to go.
+// A soft line on the road from the car to the parking spot. Which way it takes is in guide.js.
 
 const SPACING = 0.4; // metres between two points of the line
 const HALF_WIDTH = 0.2;
 const ABOVE_ROAD = 0.035;
 const STOPS_BEFORE_BAY = 2.6;
 
-/** "distances" are the metres driven at each corner of the scenario's path. */
-function make(city, scenario, distances, tint = '#ffe3a0') {
-  const { path } = scenario;
+/** Along "path", a line of [x, z]; "distances" are the metres driven at each of its corners. */
+function make(city, path, distances, tint = '#ffe3a0') {
   const fullLength = distances.at(-1);
   const end = fullLength - STOPS_BEFORE_BAY;
 
+  let lastCorner = 1;
   const pointAt = (distance) => {
-    let i = 1;
+    // the corners are asked for one after the other, so begin where the last answer was
+    let i = lastCorner;
+    while (i > 1 && distances[i - 1] >= distance) {
+      i--;
+    }
+
     while (i < path.length - 1 && distances[i] < distance) {
       i++;
     }
+
+    lastCorner = i;
 
     const [x, z] = path[i - 1];
     const part = (distance - distances[i - 1]) / (distances[i] - distances[i - 1]);
@@ -43,15 +50,16 @@ function make(city, scenario, distances, tint = '#ffe3a0') {
   const { uniforms } = material;
   return {
     mesh,
+    isGone: () => uniforms.show.value <= 0.01,
     /** "distance" is how far along the way the car is, "place" where it is. */
-    update(dt, distance, place, isShown, brightness) {
+    update(dt, distance, place, brightness) {
       const [x, z] = softPointAt(distance);
       const { car, shift, show, time } = uniforms;
       car.value = distance;
       shift.value.set(place[0] - x, 0, place[2] - z).clampLength(0, 2.2);
       time.value += dt;
-      show.value += ((isShown ? brightness : 0) - show.value) * Math.min(1, dt * 3);
-      mesh.visible = show.value > 0.01;
+      show.value += (brightness - show.value) * Math.min(1, dt * 3);
+      mesh.visible = !this.isGone();
     },
     dispose() {
       geometry.dispose();

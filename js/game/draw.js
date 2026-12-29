@@ -8,7 +8,6 @@ import { camera, renderer, scene, addFilmFinish, closeHoles } from './graphics.j
 import { carPlace, moveCamera } from './camera.js';
 import { input } from './controls.js';
 import { updateDashboard } from './dashboard.js';
-import { distanceAlongRoute } from './route.js';
 import { game } from './state.js';
 
 const TAIL_LAMP = 7; // its place in the list of lamps that shine on wet stones
@@ -31,9 +30,8 @@ function draw(dt) {
   shineTailLight();
   town.update(clock, carPlace, camera.position);
   town.railway?.update(traffic.railway, dt, camera.position);
-  const [x, , z] = car.position;
   const brightness = town.isDark ? 0.52 : 0.72;
-  game.guideLine.update(dt, distanceAlongRoute(x, z), car.position, isDriving, brightness);
+  game.guide.update(dt, car, isDriving, brightness);
   if (isDriving) {
     updateDashboard();
   }

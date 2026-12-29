@@ -7,7 +7,7 @@ Where an entry ends with **Test:**, an automatic test covers it, at least in par
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
 1. [Runs and scoring](#1-runs-and-scoring) (16)
-2. [Routes and guidance](#2-routes-and-guidance) (5)
+2. [Routes and guidance](#2-routes-and-guidance) (6)
 3. [Map](#3-map) (10)
 4. [Controls and display](#4-controls-and-display) (18)
 5. [Cameras](#5-cameras) (12)
@@ -56,6 +56,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **2.3 Guide line.** One soft moving line on the road from the car to the bay. It bends to wherever the car is and fades out in the distance.
 - **2.4 Free driving.** The whole town can be driven during a run, off the marked route too.
 - **2.5 Direction signs.** Enamel signs at 21 corners point to the church, the bank and the station. The arrows are worked out from the street plan. **Test:** `signs`
+- **2.6 Way back.** Off the marked route the guide line starts anew from the car, fainter, and again whenever you leave that one. Back on the route it is as bright as before. **Test:** `way-back`
 
 ## 3. Map
 

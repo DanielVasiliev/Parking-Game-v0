@@ -27,7 +27,7 @@ import { resetControls } from './controls.js';
 import { updateDashboard } from './dashboard.js';
 import { draw } from './draw.js';
 import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
-import * as GuideLine from './guide-line.js';
+import { Guide } from './guide.js';
 import { Recording } from './recording.js';
 import { RivalView } from './rival-view.js';
 import { settings } from './settings.js';
@@ -69,7 +69,7 @@ function* build() {
     yield* buildScenery(conditions);
   }
 
-  if (game.guideLine) {
+  if (game.guide) {
     yield 0.98;
   }
 
@@ -211,15 +211,15 @@ function addEffects() {
     (splashes) => splashes.points,
   );
   replace(
-    'guideLine',
+    'guide',
     () =>
-      GuideLine.make(
+      new Guide(
         city,
-        scenario,
+        scenario.path,
         game.pathDistances,
         weather === 'snow' ? '#c9771e' : undefined,
       ),
-    (guideLine) => guideLine.mesh,
+    (guide) => guide.root,
   );
 }
 
