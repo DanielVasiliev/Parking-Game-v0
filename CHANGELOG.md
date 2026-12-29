@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 159 · Worn road markings
+
+- Every marking on the roads was checked. The two stop lines on the main street are now where cars really stop: one was in the middle of the junction, the other 11 metres too early. Middle lines end before side streets, turn solid before the lights, and also run along the eastern part of the main street. One zebra crossing moved, because it ended in a side street.
+- The paint now looks its age: worn by tyres, flaked, faded, black with rubber, painted over a little beside the old coat, or almost gone. It is worn most where the wheels of the traffic really run, and the cobbles show through.
+- New, as in Italy around 1960: a broken yellow line where the main street passes an open square, a crossing at the theatre that has almost worn away, and painted parking spaces beside the bank and at the station.
+- Rain darkens the paint and snow covers it.
+- The top 10, your best runs and all replays stay.
+
 ## 158 · Five minute limit
 
 - A drive now lasts 5 minutes at most, counted from green. If you have not parked by then, you lose: "Time is up" and 0 points. Before, it went on for 10 minutes.

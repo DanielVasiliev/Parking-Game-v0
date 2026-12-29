@@ -1,6 +1,7 @@
 // Teaches the materials of three.js about worn plaster, wet or snowy stone, dusty paint, old
 // glass, and how much sky each spot of the street can see. The shader texts are in shader-code.js.
 
+import { paintWear } from './paint-wear.js';
 import { quality, textures } from './photo-textures.js';
 import * as Code from './shader-code.js';
 import { shaderValues } from './shader-values.js';
@@ -21,6 +22,8 @@ function valuesFor(kind, options) {
   switch (kind) {
     case 'plain':
       return Code.DETAIL;
+    case 'paint':
+      return Code.PAINT_VALUES;
     case 'pane':
       return Code.PANE_VALUES;
     default:
@@ -49,6 +52,14 @@ const ground = (shader) =>
     normal_fragment_maps: Code.RELIEF,
   });
 
+const paint = (shader) =>
+  change(shader, {
+    map_fragment: Code.COLOR.paint + Code.WEATHERED + Code.UNDER_SNOW,
+    color_fragment: '',
+    roughnessmap_fragment: Code.WET_ROUGHNESS,
+    normal_fragment_maps: Code.RELIEF,
+  });
+
 const plain = (shader) =>
   change(shader, {
     map_fragment: Code.COLOR.plain + Code.WEATHERED,
@@ -59,7 +70,7 @@ const plain = (shader) =>
 
 const car = (shader) => shader;
 
-const KINDS = { car, glass, ground, pane, plain, wall };
+const KINDS = { car, glass, ground, paint, pane, plain, wall };
 
 function fragmentShader(original, kind, options) {
   let shader = change(original, {
@@ -89,6 +100,10 @@ const changeShader = (kind, options) => (shader) => {
     });
   }
 
+  if (kind === 'paint') {
+    shader.uniforms.uPaintWear = { value: paintWear() };
+  }
+
   shader.vertexShader = change(shader.vertexShader, {
     common: Code.VERTEX_VALUES,
     project_vertex: Code.VERTEX_PLACE,
@@ -100,7 +115,7 @@ const changeShader = (kind, options) => (shader) => {
 const SWITCHES = ['skin', 'floor', 'snow', 'wet', 'dust', 'loose', 'pond', 'ice'];
 
 /**
- * Changes a material and gives it back. "kind" is wall, ground, plain (only the colours of the
+ * Changes a material and gives it back. "kind" is wall, ground, paint (on the road, see js/scenery/road-paint.js), plain (only the colours of the
  * points), pane (old window glass), glass (shop windows) or car. Options:
  *   skin     the shape was made by Skin in js/scenery/skin.js
  *   floor    it lies on the ground: potholes, dirt along the walls

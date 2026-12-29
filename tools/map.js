@@ -129,12 +129,9 @@ for (const b of c.blocks) {
 }
 
 out.push('</g>');
-for (const z of c.zebras) {
-  const n = Math.floor(z.hx * 2);
-  const u = [Math.cos(z.a || 0), Math.sin(z.a || 0)];
-  for (let i = 0; i < n; i++) {
-    const d = -z.hx + 0.5 + i;
-    out.push(box(z.x + u[0] * d, z.z + u[1] * d, z.a || 0, 0.5, z.hz * 2, 'fill="#fffaf0"'));
+for (const { coat, heading, kind, length, width, x, z } of c.markings) {
+  if (kind === 'zebra' && coat !== 'ghost') {
+    out.push(box(x, z, heading, width, length, 'fill="#fffaf0"'));
   }
 }
 

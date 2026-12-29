@@ -1,76 +1,12 @@
-// What is painted on the road and the iron caps of the sewers. Both follow the slope.
+// The iron caps of the sewers. They follow the slope of the street.
 
 import { canvasTexture } from './drawn-textures.js';
 import { slopeNormal } from './paving.js';
 import { Skin } from './skin.js';
 
 const T = THREE;
-const PAINT_HEIGHT = 0.02; // metres above the ground
-const CAP_HEIGHT = 0.03;
+const CAP_HEIGHT = 0.03; // metres above the ground
 const CAP_RADIUS = 0.42;
-
-/** A town's paint: stop lines and zebra crossings. "colorOf" makes a color a little uneven. */
-class RoadPaint {
-  constructor(city, color, colorOf) {
-    this.city = city;
-    this.color = color;
-    this.colorOf = colorOf;
-    this.skin = new Skin();
-  }
-
-  addAll() {
-    const { marks = [], zebras } = this.city.def;
-    for (const { a, l, w, x, z } of marks) {
-      this.addStripe(x, z, w, l, a);
-    }
-
-    for (const { a, hx, hz, x, z } of zebras) {
-      for (let across = 0.5 - hx; across < hx; across += 1) {
-        this.addStripe(x + across * Math.cos(a), z + across * Math.sin(a), 0.5, hz * 1.8, a);
-      }
-    }
-  }
-
-  addStripe(middleX, middleZ, width, length, heading) {
-    const { city } = this;
-    const cos = Math.cos(heading);
-    const sin = Math.sin(heading);
-    const color = this.colorOf(this.color);
-    const normal = slopeNormal(city, middleX, middleZ);
-    const pieces = Math.max(1, Math.ceil(length));
-    const pointAt = (right, forward) => {
-      const x = middleX + right * cos + forward * sin;
-      const z = middleZ + right * sin - forward * cos;
-      return [x, city.smooth(x, z) + PAINT_HEIGHT, z];
-    };
-
-    for (let i = 0; i < pieces; i++) {
-      const from = -length / 2 + (length * i) / pieces;
-      const to = from + length / pieces;
-      this.skin.quad(
-        pointAt(-width / 2, from),
-        pointAt(width / 2, from),
-        pointAt(width / 2, to),
-        pointAt(-width / 2, to),
-        normal,
-        color,
-      );
-    }
-  }
-
-  mesh(isWet) {
-    const paint = new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: isWet ? 0.35 : 0.85,
-      side: T.DoubleSide,
-    });
-    const mesh = this.skin.mesh(paint);
-    mesh.castShadow = false;
-    return mesh;
-  }
-}
-
-// ---------- the caps of the sewers
 
 function drawCap(context, isSnowy) {
   context.translate(128, 128);
@@ -169,4 +105,4 @@ function sewerCaps(city, { isSnowy, isWet }) {
   return mesh;
 }
 
-export { RoadPaint, sewerCaps };
+export { sewerCaps };

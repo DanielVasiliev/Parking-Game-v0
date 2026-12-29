@@ -285,7 +285,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.17 Street furniture.** Benches, bins, pots, bicycles, carts, trees, flower beds, cats and workshop goods.
 - **16.18 Washing lines.** Cloth hung across alleys and at windows, moving in the wind.
 - **16.19 Flags.** Eight flags on wall poles that move in the wind.
-- **16.20 Road markings.** Stop lines, lane lines and zebra crossings.
+- **16.20 Road markings.** Zebra crossings, stop lines, middle lines, a broken yellow line where the main street passes a square, and parking spaces. The paint is worn by tyres, flaked, faded, grimy, painted over or almost gone, most where the traffic really drives. Rain darkens it and snow covers it. **Test:** `road-markings`
 - **16.21 Clear doorways.** Nothing stands in front of a door, gate, shop entrance or courtyard, and climbing plants stay off them. Every house has the same doors in every weather. **Test:** `doors`
 - **16.22 Newspapers in the wind.** Sixteen lie in the streets. From about 14 km/h a passing car stirs them, and a fast one lifts them. They stay put in rain and are gone in snow. **Test:** `props`
 - **16.23 Rich and poor quarters.** Up the hill in the north: fresh plaster, stone door frames, green shutters, flowers. In the south: crumbling plaster, bare brick, boarded windows, tangled wires, more washing. It changes house by house in between.

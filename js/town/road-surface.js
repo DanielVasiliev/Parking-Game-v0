@@ -1,8 +1,8 @@
-// What covers the streets: tar, gravel, painted lines, and the long island at the market.
+// What covers the streets: tar, gravel, and the long island at the market.
 
 import { beside, lengthOf, partOf, softCurve } from './curves.js';
 import { EAST } from './directions.js';
-import { bow, island, junctions, path, placeOn, ways } from './street-plan.js';
+import { bow, island, path, placeOn, ways } from './street-plan.js';
 
 // The main street in one piece, from one end of the map to the other: round the tree on the
 // western square and past the stalls on the market.
@@ -103,7 +103,10 @@ const crossing = (way, part, hx) => {
   return { x, z, a: heading, hx, hz: 1.2 };
 };
 
-/** Zebra crossings. */
+/**
+ * Where people like to cross. What is painted there is in road-markings.js. Moving one sends people
+ * other ways, and replays in the top 10 would no longer fit.
+ */
 const zebras = [
   { x: 127, z: 180.9, a: 0, hx: 3.9, hz: 0.8 },
   crossing('corso', 0.235, 3.6),
@@ -112,35 +115,4 @@ const zebras = [
   crossing('stazione', 0.08, 3),
 ];
 
-const painted = (way, part, offset, w, l) => {
-  const { x, z, heading } = placeOn(way, part, offset);
-  return { x, z, a: heading, w, l };
-};
-
-// A broken line along a street, with gaps at the crossings and at the lights.
-function brokenLine(way, from, to, offset) {
-  const count = Math.round(((to - from) * lengthOf(path[way])) / 4);
-  const isFree = ({ x, z }) =>
-    !zebras.some((zebra) => Math.hypot(x - zebra.x, z - zebra.z) < 3) &&
-    Math.hypot(x - junctions.light[0], z - junctions.light[1]) > 9;
-  return Array.from({ length: count }, (_, i) =>
-    painted(way, from + ((to - from) * (i + 0.5)) / count, offset, 0.12, 2),
-  ).filter(isFree);
-}
-
-const alongTheBow = Array.from({ length: 13 }, (_, i) => {
-  const [[x, z], [nextX, nextZ]] = partOf(bow, 2.5 + i * 4, 3 + i * 4);
-  return { x, z, a: Math.atan2(nextX - x, z - nextZ), w: 0.12, l: 2 };
-});
-
-/** Painted lines: the player's stop line first. a is the heading, w the width, l the length. */
-const marks = [
-  { ...painted('sarti', 0.06, 2.05, 3.6, 0.35), x: 129, z: 182.4, a: 0 },
-  painted('corso', 0.463, 1.95, 3.4, 0.35),
-  painted('corso', 0.522, -1.95, 3.4, 0.35),
-  ...brokenLine('corso', 0.07, 0.97, 0),
-  ...alongTheBow,
-  ...brokenLine('sarti', 0.09, 0.97, -0.8),
-];
-
-export { islandWalks, marks, surfaces, tar, zebras };
+export { islandWalks, surfaces, tar, zebras };
