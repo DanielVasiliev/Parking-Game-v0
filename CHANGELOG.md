@@ -1,7 +1,14 @@
 # Release notes
 
-One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
+One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
+
+## 155 · New start screen
+
+- The start screen is no longer a card over half the picture. The chosen car waits in the street, seen from the front, with the choices as plain words below it, or beside it on a computer.
+- Everything fits on a phone without scrolling, and Drive is always in view.
+- Graphics, the FPS counter, the credits and the version moved to Settings, at the top right.
+- Your choices, the top 10, your best runs and all replays stay.
 
 ## 154 · Up to 5 agents at once
 

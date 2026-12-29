@@ -75,6 +75,7 @@ changes how a drive goes.
 | change the cameras | `js/game/camera.js`; for replays `js/game/film-cameras.js`; when the view from the driver's seat turns, `js/game/seat-look.js` |
 | change the online match | `js/game/match.js`; how the other car moves is in `js/driving/rival-car.js`, how the two towns stay the same in `js/traffic/same-town.js`, who wins in `server/match.js` |
 | change what a crash does to the car | `js/driving/damage.js` for how hard a hit has to be, `js/picture/cars/car-damage.js` for what you see |
+| change the start screen or Settings | `js/game/start-menu.js`, and the end of `style.css` |
 | change the FPS counter | `js/game/frame-counter.js` |
 | change a button or a key | `js/game/buttons.js`, `js/game/controls.js`, and the page itself in `index.html` and `style.css` |
 

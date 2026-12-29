@@ -63,4 +63,6 @@ function add(settings, scenario, pick, run) {
   return { fresh, before, overall: fresh && beats(run, topBefore) };
 }
 
-export { get, top, add };
+const runText = (run) => `${run.score} in ${run.time.toFixed(1)} s`;
+
+export { get, top, add, runText };

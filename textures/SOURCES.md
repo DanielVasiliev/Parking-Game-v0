@@ -19,5 +19,8 @@ Every texture here is made from a surface published by [Poly Haven](https://poly
 The two detail files hold brightness only, one surface per color channel (`python3 -I tools/textures.py <folder> textures detail`).
 The leaves are drawn by the game itself in `js/leaves.js`.
 
+The two `menu-` pictures show the game's own cars, for the start screen: the small car and the pickup in `models/`
+([credits](../models/SOURCES.md)).
+
 The 1K originals were downloaded on 2026-12-26 from the copies at https://github.com/zuujis-cc0
 (repositories `polyhaven-textures-*`), then converted with `tools/textures.py`.

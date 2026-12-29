@@ -1,4 +1,4 @@
-// Where the camera is: beside the car on the start screen, then behind it, at the wheel or above.
+// Where the camera is: in front of the car on the start screen, then behind it, at the wheel or above.
 
 import { camera, fitToWindow } from './graphics.js';
 import * as Score from './score.js';
@@ -54,15 +54,18 @@ function moveCamera(dt) {
   }
 }
 
+/** From the crossing, with the car above the words of the start screen, or to the right of them. */
 function lookAtParkedCar() {
   const isUpright = innerWidth < innerHeight;
   const { x, y, z } = carPlace;
   const drift = Math.sin(game.clock * 0.15) * 0.25;
-  camera.position.set(x - 1.9 + drift, y + 0.55, z + 5.3);
   if (isUpright) {
-    camera.lookAt(x + 0.1, y - 0.35, z - 6);
+    camera.position.set(x - 2.85 + drift, y + 0.65, z - 6.6);
+    camera.lookAt(x + 0.15, y - 1.15, z);
   } else {
-    camera.lookAt(x - 1.6, y + 0.75, z - 6);
+    camera.position.set(x - 3.2 + drift, y + 0.5, z - 5.6);
+    const isNarrow = innerWidth < 1100; // the words take up half of it
+    camera.lookAt(x + (isNarrow ? 2.4 : 1.55), y + 0.35, z);
   }
 }
 

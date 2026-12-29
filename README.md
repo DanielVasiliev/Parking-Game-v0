@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- New start screen
 - Up to 5 agents at once
 - How the game was built
 - Round traffic signs
 - 1960s traffic lights
-- Steady view from inside
 
 <!-- /latest -->
 
@@ -181,7 +181,7 @@ car moves**, change `BAY` there and put the worker online again (`server/match.w
 
 ## Version number
 
-The start screen shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
+Settings, on the start screen, shows how many commits the game has had. GitHub Pages counts them at each update. Before a commit, run
 `sh tools/version.sh next` so that a copy run from the files shows the same number.
 
 Each version has a section in `CHANGELOG.md`, and `sh tools/release.sh check` says whether the one you are about to commit has it.
@@ -206,7 +206,7 @@ know nothing of pictures, so the tests can run them without a browser.
 
 | Folder in `js/` | What is in it |
 |---|---|
-| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, menu and result card, the score, the replays, the shared top 10, the online match and the map |
+| `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, start screen and result card, the score, the replays, the shared top 10, the online match and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street: `traffic.js` runs all of it, `rider.js` is one driver, `detour.js` gets round what is in the way, `horns.js`, `turn-signals.js`, the parking officer, the railcar |
 | `people/` | `person.js` says what is known of somebody; `reactions.js` and `making-room.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
@@ -221,5 +221,5 @@ know nothing of pictures, so the tests can run them without a browser.
 | `test/` | the tests; `test/support/` has what several of them use |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 
-Models, textures and recordings come from others under free licenses. Keep the credits on the start screen. Details:
+Models, textures and recordings come from others under free licenses. Keep the credits in Settings, on the start screen. Details:
 [models](models/SOURCES.md), [textures](textures/SOURCES.md), [sounds](sounds/SOURCES.md).

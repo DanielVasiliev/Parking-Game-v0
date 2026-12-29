@@ -16,7 +16,8 @@ import { hideToast, toast } from './dashboard.js';
 import { Room, invitation, isOn, linkTo, newCode, secondsSince, wait } from './match-service.js';
 import { distanceAlongRoute } from './route.js';
 import { bayError } from './score.js';
-import { showCard, showMenu } from './screens.js';
+import { showCard } from './screens.js';
+import { showMenu } from './start-menu.js';
 import { game } from './state.js';
 
 const CAR = 'city65'; // the same for both, so that it is fair

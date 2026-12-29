@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 295 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 298 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (143 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (150 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -25,7 +25,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 17. [Weather and time of day](#17-weather-and-time-of-day) (9)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
-20. [Start screen and loading](#20-start-screen-and-loading) (7)
+20. [Start screen and loading](#20-start-screen-and-loading) (8)
 21. [Shared top 10](#21-shared-top-10) (13)
 22. [Behind the scenes](#22-behind-the-scenes) (7)
 23. [Online match](#23-online-match) (10)
@@ -91,7 +91,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **4.15 Back button.** Returns to the start screen during a run.
 - **4.16 Portrait and landscape.** The camera and controls fit phones both ways round, and large screens.
 - **4.17 Labels for screen readers.** Buttons, steering wheel, messages and progress have names that screen readers can say.
-- **4.18 FPS counter.** Pictures drawn per second, at the top left under the bar, renewed twice a second. On until switched off on the start screen. The choice is remembered. **Test:** `page`
+- **4.18 FPS counter.** Pictures drawn per second, at the top left under the bar, renewed twice a second. On until switched off in Settings. The choice is remembered. **Test:** `page`
 
 ## 5. Cameras
 
@@ -102,7 +102,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **5.5 Looking back.** In reverse, the driver's seat camera looks out of the back.
 - **5.6 High camera.** Looks down on the car. The room over the arch is hidden when the car is under it.
 - **5.7 Camera button.** Switches between the three. C on a keyboard. **Test:** `page`
-- **5.8 Start screen camera.** A slowly moving view of the chosen car.
+- **5.8 Start screen camera.** A slowly moving view of the chosen car from the front, above the choices on a phone and to the right of them on a computer.
 - **5.9 Replay.** "Replay" on the result card shows the drive again, with the same traffic and people. It closes by itself at the end. **Test:** `replay`, `recording`
 - **5.10 Film cameras.** The replay cuts between cameras beside the street, high up, low by a wheel, in front of the car, and above the bay.
 - **5.11 Slow motion.** Crashes run slowly in the replay, and the wait at the red light runs fast.
@@ -186,7 +186,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **11.6 Driving over a scooter.** With the foot down, the wheels climb over it and flatten it. **Test:** `scooter`
 - **11.7 Traffic crashes.** Moving cars that are hit become loose. Their drivers recover and find their way back to the route. **Test:** `traffic`
 - **11.8 Riders fall off.** A cyclist or scooter rider who is hit falls separately from the machine.
-- **11.9 Play without the crash library.** If it does not load, simpler physics tips things over, pushes them along and stops them at walls. The start screen says "simple crashes". **Test:** `props`
+- **11.9 Play without the crash library.** If it does not load, simpler physics tips things over, pushes them along and stops them at walls. Settings then says "simple crashes". **Test:** `props`
 - **11.10 Market stalls.** A stall holds against a nudge, slows the car and tips over in a hard hit. Its trays slide off and the produce scatters. **Test:** `market`
 - **11.11 Everything back in place.** On the next run, whatever was knocked over stands where it was and can be hit again.
 - **11.12 Nothing goes through the car.** Whatever is hit gives way, and what is caught against a wall stops the car. **Test:** `props`
@@ -349,13 +349,14 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 20. Start screen and loading
 
-- **20.1 Setup choices.** Car, time of day, weather and graphics, with short notes. All are remembered.
+- **20.1 Setup choices.** Car, time of day and weather on the start screen, graphics in Settings, with short notes. All are remembered. **Test:** `page`
 - **20.2 First loading screen.** Shows how much has loaded, in percent.
 - **20.3 Loading bar.** A bar while the street is rebuilt. The page keeps responding.
 - **20.4 Changing your mind.** Another choice, or Drive, can be pressed while it loads.
-- **20.5 Version number.** Shown on the start screen.
+- **20.5 Version number.** At the end of Settings.
 - **20.6 Always the newest version.** The website checks for a newer version on the start screen and reloads by itself.
-- **20.7 Credits.** Names and licenses for the car model and voices.
+- **20.7 Credits.** Names and licenses for the car model and voices, in Settings. **Test:** `page`
+- **20.8 Settings.** A button on the start screen opens graphics, the FPS counter, the credits and the version. **Test:** `page`
 
 ## 21. Shared top 10
 

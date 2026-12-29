@@ -15,8 +15,9 @@ import {
 } from './controls.js';
 import * as Match from './match.js';
 import { stopWatching, switchPace } from './replay.js';
-import { endRun, showMenu } from './screens.js';
+import { endRun } from './screens.js';
 import { saveSettings, settings } from './settings.js';
+import { showMenu } from './start-menu.js';
 import { game } from './state.js';
 import { TownMap } from './town-map.js';
 
