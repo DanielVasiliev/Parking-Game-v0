@@ -2,12 +2,11 @@
 // drums, timber, a hand cart, a petrol pump. Each function builds one thing around its own middle;
 // world.js puts it in place. The front of a stall looks to -z.
 
-import * as CarModel from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 import { Leaves } from './plants.js';
 import * as Shops from './shops.js';
 
 const T = THREE;
-const { Parts } = CarModel;
 const { M, ball, bottle } = Shops;
 const CLOTH = [
   ['#e6dcc0', '#5d7a52'],
@@ -143,7 +142,7 @@ const heap = {
     }
   },
   panni(k, x, y, z, i) {
-    k.of('cloth');
+    k.madeOf('cloth');
     for (let j = 0; j < 4; j++) {
       k.box(
         x,
@@ -156,10 +155,10 @@ const heap = {
       );
     }
 
-    k.of();
+    k.madeOf();
   },
   vasi(k, x, y, z, i) {
-    k.of('stone');
+    k.madeOf('stone');
     for (let j = 0; j < 2; j++) {
       const s = x + (j - 0.5) * 0.22;
       const h = 0.2 + ((i + j) % 3) * 0.05;
@@ -171,17 +170,17 @@ const heap = {
       k.disc(s, y + h, z, 0.1, 0.025, ['#b86a46', '#d6c49c', '#8c9c92'][(i + j) % 3], 'y', 10);
     }
 
-    k.of();
+    k.madeOf();
   },
 };
 
 // One tray, (x, y, z) being the middle of it. back: it stands in the row behind, on a step.
 function tray(k, goods, x, y, z, back, n, leaves, r, less) {
   if (goods !== 'panni' && goods !== 'fiori') {
-    k.of('wood').box(x, y - 0.01, z, 0.55, back ? 0.16 : 0.05, 0.42, '#a8834f');
+    k.madeOf('wood').box(x, y - 0.01, z, 0.55, back ? 0.16 : 0.05, 0.42, '#a8834f');
   }
 
-  k.of('wood');
+  k.madeOf('wood');
   (heap[goods] || heap.frutta)(k, x, y + (back ? 0.06 : 0.015), z, n, leaves, r, less);
 }
 
@@ -191,7 +190,7 @@ const make = {
     const [A, B] = CLOTH[p.cloth || 0];
     const w = 2.5;
     const d = 1.2;
-    k.of('wood');
+    k.madeOf('wood');
     k.box(0, 0.74, 0, w, 0.04, d - 0.1, WOOD);
     for (const x of [-1.05, 1.05]) {
       for (const z of [-0.42, 0.42]) {
@@ -216,7 +215,7 @@ const make = {
       k.box(0, y, z, w + 0.1, 0.035, 0.035, '#7d6242');
     }
 
-    k.of('cloth');
+    k.madeOf('cloth');
     {
       const n = 10;
       const tilt = Math.atan2(0.38, 1.32);
@@ -230,7 +229,7 @@ const make = {
     }
 
     k.box(0, 0.52, -d / 2 + 0.02, w, 0.46, 0.012, new T.Color(A).multiplyScalar(0.82));
-    k.of('wood');
+    k.madeOf('wood');
     if (!bare) {
       for (let j = 0; j < 2; j++) {
         for (let i = 0; i < 4; i++) {
@@ -249,7 +248,7 @@ const make = {
       }
     }
 
-    k.of();
+    k.madeOf();
     k.disc(1.02, 1.1, 0.42, 0.1, 0.025, '#d8d4c4', 'y', 12).box(
       1.02,
       0.98,
@@ -266,7 +265,7 @@ const make = {
     }
 
     if (p.goods === 'panni') {
-      k.of('cloth');
+      k.madeOf('cloth');
       for (let i = 0; i < 4; i++) {
         k.box(
           -0.9 + i * 0.6,
@@ -279,13 +278,13 @@ const make = {
         );
       }
 
-      k.of();
+      k.madeOf();
     }
 
     for (let i = 0; i < 2; i++) {
-      k.of('wood')
+      k.madeOf('wood')
         .box(-0.7 + i * 0.75, 0.13, -0.86, 0.52, 0.22, 0.36, '#a07c4a')
-        .of();
+        .madeOf();
     }
 
     if (p.goods === 'frutta' || p.goods === 'verdura') {
@@ -320,15 +319,15 @@ const make = {
   },
   drum(k, p) {
     const c = p.paint || '#5a6a5c';
-    k.of('metal').disc(0, 0.43, 0, 0.28, 0.86, c, 'y', 18);
+    k.madeOf('metal').disc(0, 0.43, 0, 0.28, 0.86, c, 'y', 18);
     for (const y of [0.02, 0.3, 0.57, 0.85]) {
       k.disc(0, y, 0, 0.295, 0.03, new T.Color(c).multiplyScalar(0.8), 'y', 18);
     }
 
-    k.disc(0.12, 0.875, 0.05, 0.035, 0.02, '#2a2826', 'y', 8).of();
+    k.disc(0.12, 0.875, 0.05, 0.035, 0.02, '#2a2826', 'y', 8).madeOf();
   },
   timber(k, p) {
-    k.of('wood');
+    k.madeOf('wood');
     for (const z of [-0.9, 0, 0.9]) {
       k.box(0, 0.05, z, 0.8, 0.1, 0.09, '#6b4a2e');
     }
@@ -347,11 +346,11 @@ const make = {
       }
     }
 
-    k.of();
+    k.madeOf();
   },
   cart(k) {
     // two spoked wheels and a flat bed, resting on its legs
-    k.of('wood');
+    k.madeOf('wood');
     k.box(0, 0.62, 0.1, 0.86, 0.05, 1.3, WOOD);
     for (const x of [-0.43, 0.43]) {
       k.box(x, 0.72, 0.1, 0.04, 0.16, 1.3, '#7a5a3c');
@@ -375,11 +374,11 @@ const make = {
       k.disc(x, 0.42, 0.2, 0.06, 0.12, '#4a4038', 'x', 8);
     }
 
-    k.disc(0, 0.42, 0.2, 0.025, 1.04, '#3a332c', 'x', 6).of();
+    k.disc(0, 0.42, 0.2, 0.025, 1.04, '#3a332c', 'x', 6).madeOf();
   },
   pump(k) {
     // for petrol, with a round glass on top
-    k.of('metal')
+    k.madeOf('metal')
       .box(0, 0.06, 0, 0.56, 0.12, 0.46, '#8d8a80')
       .box(0, 0.78, 0, 0.46, 1.32, 0.36, '#a8402f')
       .box(0, 1.48, 0, 0.5, 0.08, 0.4, '#e2d8bc')
@@ -399,7 +398,7 @@ const make = {
       '#1f1d1b',
       M(0.27, 0.72, 0.02, 0, Math.PI / 2, 0),
     );
-    k.box(0.27, 1.0, -0.02, 0.06, 0.2, 0.07, '#77736a').of();
+    k.box(0.27, 1.0, -0.02, 0.06, 0.2, 0.07, '#77736a').madeOf();
     k.disc(0, 1.56, 0, 0.06, 0.1, '#c9c2ae', 'y', 10).add(
       new T.SphereGeometry(0.17, 14, 10),
       '#f0ead6',
@@ -498,7 +497,7 @@ class Spilt {
       if (k.kind === 'tray') {
         let m = this.trays[i];
         if (!m) {
-          const parts = new Parts();
+          const parts = new Shapes();
           const leaves = new Leaves(this.random, this.snow);
           const y =
             k.goods === 'panni' || k.goods === 'fiori'
@@ -509,7 +508,7 @@ class Spilt {
                 ? 0.09
                 : 0.035;
           tray(parts, k.goods, 0, y, 0, k.back, k.variety, leaves, this.random, true);
-          m = this.trays[i] = new T.Mesh(parts.geo(), this.stuff);
+          m = this.trays[i] = new T.Mesh(parts.geometry(), this.stuff);
           const l = leaves.mesh();
           if (l) {
             m.add(l);

@@ -131,7 +131,7 @@ function playEvent(event) {
       Sound.chant(event, event.many ? null : sexOf(event.look));
       break;
     case 'ticket':
-      game.parkedCars.ticket(event.car);
+      game.parkedCars.addTicket(event.car);
       break;
     case 'struck':
       Sound.knock(event.speed * 0.6);

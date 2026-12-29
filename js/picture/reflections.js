@@ -2,10 +2,10 @@
 // for each time of day and weather. It is not the real street around the car. It only needs a
 // skyline, windows, lamps and stones to look like one.
 
-import * as Surface from './surfaces.js';
+import { glossText } from './gloss.js';
 
 const T = THREE;
-const paint = `
+const STREET = `
   varying vec3 d;
   uniform vec3 top, low, sun, tint, ground;
   uniform float clear, dark, wet, white;
@@ -53,60 +53,71 @@ const paint = `
   }
 `;
 
-function picture(pmrem, w) {
-  const u = {
-    top: w.dome.material.uniforms.top,
-    low: w.dome.material.uniforms.low,
-    sun: w.dome.material.uniforms.sun,
-    tint: w.dome.material.uniforms.tint,
-    clear: { value: w.clear },
-    dark: { value: w.dark ? 1 : 0 },
-    wet: { value: w.wet ? 1 : 0 },
-    white: { value: w.snow ? 1 : 0 },
-    ground: {
-      value: w.snow
-        ? new T.Color(0.6, 0.64, 0.7).multiplyScalar(w.dark ? 0.12 : 1)
-        : new T.Color(0.12, 0.108, 0.092).multiplyScalar(w.dark ? 0.2 : 1),
-    },
-  };
+const SPHERE = `
+  varying vec3 d;
+  void main() {
+    d = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  }
+`;
+
+const onOff = (is) => ({ value: is ? 1 : 0 });
+
+/** Stones, or snow, at the foot of the picture. */
+function groundColor(isSnowy, isDark) {
+  return isSnowy
+    ? new T.Color(0.6, 0.64, 0.7).multiplyScalar(isDark ? 0.12 : 1)
+    : new T.Color(0.12, 0.108, 0.092).multiplyScalar(isDark ? 0.2 : 1);
+}
+
+/**
+ * Draws the street with a PMREMGenerator. "dome" is the sky of the town, "clear" how much sun gets
+ * through (0 to 1).
+ */
+function drawStreetPicture(generator, { clear, dark, dome, snow, wet }) {
+  const { low, sun, tint, top } = dome.material.uniforms;
   const scene = new T.Scene();
-  const m = new T.ShaderMaterial({
+  const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
     toneMapped: false,
-    uniforms: u,
-    vertexShader: `
-      varying vec3 d;
-      void main() {
-        d = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }
-    `,
-    fragmentShader:
-      '#define MID(a, b) mix(a, b, ' +
-      Surface.gloss(0, 1).toFixed(3) +
-      ')\n' +
-      paint /* between the matt and the polished look, see GLOSS in surfaces.js */,
+    uniforms: {
+      top,
+      low,
+      sun,
+      tint,
+      clear: { value: clear },
+      dark: onOff(dark),
+      wet: onOff(wet),
+      white: onOff(snow),
+      ground: { value: groundColor(snow, dark) },
+    },
+    vertexShader: SPHERE,
+    // MID lies between the matt and the polished look, see gloss.js
+    fragmentShader: `#define MID(a, b) mix(a, b, ${glossText(0, 1)})\n${STREET}`,
   });
-  const g = new T.SphereGeometry(20, 32, 20);
-  scene.add(new T.Mesh(g, m));
-  const out = pmrem.fromScene(scene, 0, 1, 100);
-  g.dispose();
-  m.dispose();
-  return out;
+  const shape = new T.SphereGeometry(20, 32, 20);
+  scene.add(new T.Mesh(shape, material));
+  const picture = generator.fromScene(scene, 0, 1, 100);
+  shape.dispose();
+  material.dispose();
+  return picture;
 }
 
-// Everything of a car that shines looks into it.
-const reflect = (root, map) =>
-  root.traverse((o) => {
-    if (o.isMesh) {
-      for (const m of [].concat(o.material)) {
-        if (m.userData.shiny && m.envMap !== map) {
-          m.envMap = map;
-          m.needsUpdate = true;
-        }
+/** Everything of a car that shines looks into the picture. */
+function reflectStreet(root, picture) {
+  root.traverse((thing) => {
+    if (!thing.isMesh) {
+      return;
+    }
+
+    for (const material of [thing.material].flat()) {
+      if (material.userData.shiny && material.envMap !== picture) {
+        material.envMap = picture;
+        material.needsUpdate = true;
       }
     }
   });
+}
 
-export { picture, reflect };
+export { drawStreetPicture, reflectStreet };

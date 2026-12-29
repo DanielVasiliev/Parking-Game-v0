@@ -42,13 +42,18 @@ function serve(folder) {
   });
 }
 
-function threeFile() {
+/**
+ * The text of three.js. It draws from Math.random() to number everything it makes; here it uses
+ * other dice, so that compare.js still agrees when the game makes one material more or less.
+ */
+function threeLibrary() {
   const file = path.join(REPOSITORY, 'node_modules/three/build/three.min.js');
   if (!fs.existsSync(file)) {
     throw new Error('three.js is missing. Run: npm install');
   }
 
-  return file;
+  const ownDice = '(crypto.getRandomValues(new Uint32Array(1))[0]/2**32)';
+  return fs.readFileSync(file, 'utf8').replaceAll('*Math.random()|0', `*${ownDice}|0`);
 }
 
 function launch() {
@@ -85,7 +90,7 @@ async function openGame(browser, url, options = {}) {
     }
 
     if (address.includes('three.min.js')) {
-      return route.fulfill({ contentType: 'text/javascript', path: threeFile() });
+      return route.fulfill({ contentType: 'text/javascript', body: threeLibrary() });
     }
 
     return route.fulfill({ status: 200, body: '' });

@@ -2,8 +2,11 @@
 // ride. figure.js draws one person; standing.js, in-vehicles.js and falling.js say how they stand,
 // sit and fall.
 
-import { mover, Parts } from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { TrafficCar } from '../picture/cars/traffic-car.js';
+import { Shapes } from '../picture/shapes.js';
+import { contactShadows } from '../picture/contact-shadows.js';
+import { gloss } from '../picture/gloss.js';
+import { withSurface } from '../picture/surfaces.js';
 import { scooter } from '../scenery/world.js';
 import { signalAt } from '../traffic/turn-signals.js';
 import { belongingsOf, makeGlass, makeShovel, thing } from './belongings.js';
@@ -37,7 +40,7 @@ class Crowd {
     this.city = city;
     this.root = new T.Group();
     this.ground = (x, z) => city.ground(x, z);
-    this.material = Surface.shade(
+    this.material = withSurface(
       new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
       'plain',
     );
@@ -52,8 +55,8 @@ class Crowd {
   }
 
   addCar(rider, isDark) {
-    const car = mover(rider.spec, rider.paint, isDark, rider.driver);
-    this.root.add(car.g);
+    const car = new TrafficCar(rider.spec, rider.paint, isDark, rider.driver);
+    this.root.add(car.group);
     return { rider, car };
   }
 
@@ -64,12 +67,12 @@ class Crowd {
       : new T.Mesh(bicycleShape(rider.paint), this.material);
     const group = new T.Group();
     mesh.castShadow = true;
-    group.add(mesh, Surface.touches(WHEEL_SHADOWS, 0.6));
+    group.add(mesh, contactShadows(WHEEL_SHADOWS, 0.6));
     this.root.add(group);
     return { rider, group };
   }
 
-  /** "sees(x, z)" tells whether a place is in view, see scenery/visibility.js. */
+  /** "sees(x, z)" tells whether a place is in view, see picture/visibility.js. */
   update(dt, eye, sees = () => true) {
     const { city, rallyThings, traffic } = this;
     this.eye = eye;
@@ -202,7 +205,7 @@ class Crowd {
     const { along, gone, line, obstacle, rolled, steer, wait } = rider;
     const { hz, x, z } = obstacle;
     const isSeen = this.sees(x, z);
-    car.g.visible = isSeen;
+    car.group.visible = isSeen;
     car.update(
       this.city,
       obstacle,
@@ -257,18 +260,18 @@ const isOffTheirFeet = ({ mount, pose, sit, state }) =>
   (pose === 'sit' && (state === 'stay' || sit > 0.4)) || mount > 0.5;
 
 function scooterShape(rider) {
-  const parts = new Parts();
+  const parts = new Shapes();
   scooter(parts, rider, 1);
-  return parts.geo();
+  return parts.geometry();
 }
 
 function makeEnamel() {
-  const enamel = Surface.shade(
+  const enamel = withSurface(
     new T.MeshStandardMaterial({
       vertexColors: true,
-      roughness: Surface.gloss(0.34, 0.12),
+      roughness: gloss(0.34, 0.12),
       metalness: 0.13,
-      envMapIntensity: Surface.gloss(1, 1.5),
+      envMapIntensity: gloss(1, 1.5),
     }),
     'car',
     { settle: true },

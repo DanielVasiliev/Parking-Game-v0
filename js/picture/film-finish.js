@@ -1,9 +1,12 @@
 // Film finish on the finished picture: bright spots glow softly, the edges darken a little, and
 // there is light grain. The scene is drawn to the screen as before, then its picture is copied,
 // blurred small, and laid over once.
+
+const T = THREE;
+
 // Every surface goes through this curve: soft highlights, faded blacks, cool shade and creamy
 // sun, like an old colour slide.
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace(
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   `
     vec3 CustomToneMapping( vec3 color) {
@@ -16,9 +19,10 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
     }
   `,
 );
+
 // Fog is normally laid over the finished colour. Give it the same curve, so that far houses melt
 // into the sky behind them.
-THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
+T.ShaderChunk.fog_fragment = T.ShaderChunk.fog_fragment.replace(
   'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
   `
     #ifdef TONE_MAPPING
@@ -29,13 +33,16 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace(
     gl_FragColor.rgb = mix(gl_FragColor.rgb, far_, fogFactor);
   `,
 );
-const T = THREE;
+
+// ---------- the three passes, each drawn on one sheet that fills the screen
+
 const scene = new T.Scene();
 const camera = new T.Camera();
-const quad = new T.Mesh(new T.PlaneGeometry(2, 2));
-quad.frustumCulled = false;
-scene.add(quad);
-const pass = (fragmentShader, uniforms, o) =>
+const sheet = new T.Mesh(new T.PlaneGeometry(2, 2));
+sheet.frustumCulled = false;
+scene.add(sheet);
+
+const makePass = (fragmentShader, uniforms, options) =>
   new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
@@ -49,9 +56,11 @@ const pass = (fragmentShader, uniforms, o) =>
         gl_Position = vec4(position.xy, 0., 1.);
       }
     `,
-    ...o,
+    ...options,
   });
-const bright = pass(
+
+/** Keeps only what is bright, at a quarter of the size. */
+const bright = makePass(
   `
     uniform sampler2D map;
     uniform vec2 px;
@@ -66,7 +75,9 @@ const bright = pass(
   `,
   { map: { value: null }, px: { value: new T.Vector2() }, from: { value: 0.72 } },
 );
-const blur = pass(
+
+/** Blurs along one direction. */
+const blur = makePass(
   `
     uniform sampler2D map;
     uniform vec2 px;
@@ -79,8 +90,9 @@ const blur = pass(
   `,
   { map: { value: null }, px: { value: new T.Vector2() } },
 );
-// Laid over the picture as: glow and grain added, the picture multiplied by alpha.
-const film = pass(
+
+/** Laid over the picture as: glow and grain added, the picture multiplied by alpha. */
+const film = makePass(
   `
     uniform sampler2D map;
     uniform vec2 px;
@@ -116,83 +128,89 @@ const film = pass(
     blendDstAlpha: T.OneFactor,
   },
 );
-let shot = null;
-let a;
-let b;
-let c;
-let d; // the bright spots, small, and much smaller for the wide glow
+
+// ---------- the pictures in between
+
 const size = new T.Vector2();
 const corner = new T.Vector2();
+let screen = null; // a copy of what is on the screen
+let near = null; // the bright spots, small, for the glow right around a light
+let far = null; // and much smaller, for the wide glow. Both are pairs: [picture, scratch]
 
-function fit() {
-  if (shot && shot.image.width === size.x && shot.image.height === size.y) {
+function makePair(width, height) {
+  const options = { depthBuffer: false };
+  const picture = new T.WebGLRenderTarget(Math.max(1, width), Math.max(1, height), options);
+  return [picture, picture.clone()];
+}
+
+function fitToScreen() {
+  if (screen && screen.image.width === size.x && screen.image.height === size.y) {
     return;
   }
 
-  if (shot) {
-    shot.dispose();
-    for (const t of [a, b, c, d]) {
-      t.dispose();
+  if (screen) {
+    for (const picture of [screen, ...near, ...far]) {
+      picture.dispose();
     }
   }
 
-  shot = new T.FramebufferTexture(size.x, size.y);
-  shot.format = T.RGBAFormat;
-  shot.minFilter = shot.magFilter = T.LinearFilter;
-  const w = Math.max(1, size.x >> 2);
-  const h = Math.max(1, size.y >> 2);
-  a = new T.WebGLRenderTarget(w, h, { depthBuffer: false });
-  b = a.clone();
-  c = new T.WebGLRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), { depthBuffer: false });
-  d = c.clone();
+  screen = new T.FramebufferTexture(size.x, size.y);
+  screen.format = T.RGBAFormat;
+  screen.minFilter = screen.magFilter = T.LinearFilter;
+  near = makePair(size.x >> 2, size.y >> 2);
+  far = makePair(size.x >> 4, size.y >> 4);
 }
 
-function draw(gl, target, material) {
-  quad.material = material;
-  gl.setRenderTarget(target);
-  gl.render(scene, camera);
+function draw(renderer, target, material) {
+  sheet.material = material;
+  renderer.setRenderTarget(target);
+  renderer.render(scene, camera);
 }
 
-// glow: how strong right around a light, wide: how strong far around it, from: how bright
-// something must be to glow.
-function finish(gl, glow, wide = 0, from = 0.72) {
-  gl.getDrawingBufferSize(size);
+/** Blurs a picture into the first of a pair, first sideways and then upwards. */
+function soften(renderer, from, [target, scratch], radius) {
+  const { map, px } = blur.uniforms;
+  map.value = from.texture;
+  px.value.set(radius / target.width, 0);
+  draw(renderer, scratch, blur);
+  map.value = scratch.texture;
+  px.value.set(0, radius / target.height);
+  draw(renderer, target, blur);
+}
+
+/**
+ * "glow": how strong right around a light, "wideGlow": how strong far around it, "from": how bright
+ * something must be to glow, 0 to 1.
+ */
+function finishFilm(renderer, { from, glow, wideGlow }) {
+  renderer.getDrawingBufferSize(size);
   if (size.x < 8 || size.y < 8) {
     return;
   }
 
-  fit();
-  const auto = gl.autoClear;
-  const shadows = gl.shadowMap.autoUpdate;
-  gl.autoClear = false;
-  gl.shadowMap.autoUpdate = false;
-  gl.copyFramebufferToTexture(corner, shot);
-  bright.uniforms.map.value = shot;
+  fitToScreen();
+  const { autoClear } = renderer;
+  const { autoUpdate } = renderer.shadowMap;
+  renderer.autoClear = false;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.copyFramebufferToTexture(corner, screen);
+  bright.uniforms.map.value = screen;
   bright.uniforms.px.value.set(1 / size.x, 1 / size.y);
   bright.uniforms.from.value = from;
-  draw(gl, a, bright);
-  const soften = (a, b, from, r) => {
-    blur.uniforms.map.value = from.texture;
-    blur.uniforms.px.value.set(r / a.width, 0);
-    draw(gl, b, blur);
-    blur.uniforms.map.value = b.texture;
-    blur.uniforms.px.value.set(0, r / a.height);
-    draw(gl, a, blur);
-  };
-
-  soften(a, b, a, 1);
-  soften(a, b, a, 2.2);
-  soften(c, d, a, 1);
-  soften(c, d, c, 2);
-  film.uniforms.map.value = a.texture;
-  film.uniforms.px.value.setScalar(Math.max(1, Math.round(gl.getPixelRatio())));
+  draw(renderer, near[0], bright);
+  soften(renderer, near[0], near, 1);
+  soften(renderer, near[0], near, 2.2);
+  soften(renderer, near[0], far, 1);
+  soften(renderer, far[0], far, 2);
+  film.uniforms.map.value = near[0].texture;
+  film.uniforms.far.value = far[0].texture;
+  film.uniforms.px.value.setScalar(Math.max(1, Math.round(renderer.getPixelRatio())));
   film.uniforms.seed.value = (Math.floor(performance.now() / 42) % 97) * 7.3;
   film.uniforms.glow.value = glow;
-  film.uniforms.far.value = c.texture;
-  film.uniforms.wide.value = wide;
-  draw(gl, null, film);
-  gl.autoClear = auto;
-  gl.shadowMap.autoUpdate = shadows;
+  film.uniforms.wide.value = wideGlow;
+  draw(renderer, null, film);
+  renderer.autoClear = autoClear;
+  renderer.shadowMap.autoUpdate = autoUpdate;
 }
 
-export { finish };
+export { finishFilm };

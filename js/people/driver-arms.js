@@ -1,7 +1,7 @@
 // The arms of whoever is at the wheel: where the hands hold it, how shoulder, elbow and hand
 // follow, the elbow on the window sill, and the arm of a gesture. Everything is in the space of the
 // car (x right, y up, -z ahead); "seat" is the driver's place, see seatOf in
-// picture/car-model.js.
+// picture/cars/car-inside.js.
 
 import { ease } from '../numbers.js';
 import { LIMB } from './skeleton.js';

@@ -5,7 +5,7 @@
 
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
-import * as Surface from '../picture/surfaces.js';
+import { MATERIAL, guessMaterial } from '../picture/materials.js';
 import { blocksDoor, listDoors } from '../town/doors.js';
 import { groundFloor, NARROW, seedOf } from '../town/house-fronts.js';
 import { styleOf, wealthOf } from '../town/house-styles.js';
@@ -51,7 +51,7 @@ class Skin {
     if (c !== this.lately || c.r !== this.red) {
       this.lately = c;
       this.red = c.r;
-      this.kind = Surface.guess(c) || 3;
+      this.kind = guessMaterial(c) || 3;
     }
 
     return this.kind;
@@ -146,7 +146,7 @@ const PLASTER = [
 const SHUTTER = ['#4d3427', '#5d4030', '#42302a', '#66503c', '#4a5746', '#3e4a42', '#6b5a48'];
 const DOOR = ['#4a3222', '#38473c', '#573828', '#2f3b44', '#3d2c22', '#5b4632'];
 const mixed = (what, c) => {
-  c.what = Surface.WHAT[what];
+  c.what = MATERIAL[what];
   return c;
 };
 
@@ -629,7 +629,7 @@ function builder(k) {
       const back = neg(nf);
       const uv = [0, 0, 1, 1];
       const edge = tone(wood, 0.8);
-      edge.what = Surface.WHAT.wood;
+      edge.what = MATERIAL.wood;
       const side = (i, j, m, k2) => {
         const A = put(i, v0);
         const B = put(j, v0);

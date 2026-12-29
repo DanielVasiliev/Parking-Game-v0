@@ -1,7 +1,7 @@
 // What people have in their hands and on their heads. Everything is built in the space of its
 // limb: a forearm hangs down along -y with the hand at HAND, a head has its joint at the neck.
 
-import { Parts } from '../picture/car-model.js';
+import { Shapes } from '../picture/shapes.js';
 import { HAND } from './figure.js';
 import { LIMB } from './skeleton.js';
 
@@ -21,11 +21,11 @@ const FRUIT = ['#c8732c', '#7f9a4a', '#b5483a'];
 const PETALS = ['#c9474f', '#e2b83f', '#e9e0d2', '#d8808c'];
 const LEAF = '#5f7d45';
 
-// Each adds its parts to a CarModel.Parts.
+// Each adds its parts to a Shapes.
 const THINGS = {
   bag(parts) {
     const sack = new T.CylinderGeometry(0.115, 0.135, 0.25, 12, 1).scale(1.15, 1, 0.62);
-    parts.of('cloth').add(sack, '#a8895c', at(0, HAND - 0.31, 0));
+    parts.madeOf('cloth').add(sack, '#a8895c', at(0, HAND - 0.31, 0));
     for (let i = 0; i < 5; i++) {
       const place = at((i - 2) * 0.045, HAND - 0.17 + (i % 2) * 0.012, ((i % 3) - 1) * 0.03);
       parts.add(new T.IcosahedronGeometry(0.045, 1), FRUIT[i % 3], place);
@@ -33,7 +33,7 @@ const THINGS = {
 
     const handle = () => new T.TorusGeometry(0.075, 0.006, 5, 14, Math.PI);
     parts
-      .of()
+      .madeOf()
       .add(handle().rotateY(0.1), '#7a5c38', at(0, HAND - 0.19, 0.03))
       .add(handle(), '#7a5c38', at(0, HAND - 0.19, -0.03));
   },
@@ -49,16 +49,16 @@ const THINGS = {
 
   suitcase(parts) {
     parts
-      .of('cloth')
+      .madeOf('cloth')
       .box(0, HAND - 0.27, 0, 0.15, 0.36, 0.52, '#7a5236')
       .box(0, HAND - 0.27, 0, 0.156, 0.03, 0.526, '#5a3a26')
-      .of('metal');
+      .madeOf('metal');
     for (const z of [-0.13, 0.13]) {
       parts.box(0, HAND - 0.27, z, 0.158, 0.366, 0.028, '#4a3222');
     }
 
     const handle = new T.TorusGeometry(0.055, 0.009, 5, 12, Math.PI).rotateY(HALF);
-    parts.add(handle, '#4a3222', at(0, HAND - 0.09, 0)).of();
+    parts.add(handle, '#4a3222', at(0, HAND - 0.09, 0)).madeOf();
   },
 
   bread(parts) {
@@ -118,11 +118,11 @@ const THINGS = {
     const band = new T.CylinderGeometry(0.1185, 0.1195, 0.02, 28, 1, true).scale(0.93, 1, 1.1);
     const badge = new T.CylinderGeometry(0.016, 0.016, 0.006, 10).rotateX(HALF);
     parts
-      .of('plain')
+      .madeOf('plain')
       .add(turnedShape(outline, 28).scale(0.93, 0.95, 1.1), '#e9e6dc', at(0, 0.178, -0.018, 0.07))
       .add(band, '#2b3550', at(0, 0.206, -0.018, 0.07))
       .add(badge, '#c9a24a', at(0, 0.245, -0.142))
-      .of();
+      .madeOf();
   },
 
   // a board with mortar on it
@@ -163,9 +163,9 @@ const thing = (name, material) => ({
   limb: LIMB_FOR[name] ?? LIMB.rightForearm,
   make() {
     if (!shapes[name]) {
-      const parts = new Parts();
+      const parts = new Shapes();
       THINGS[name](parts);
-      shapes[name] = parts.geo();
+      shapes[name] = parts.geometry();
     }
 
     const mesh = new T.Mesh(shapes[name], material);
@@ -226,15 +226,15 @@ function shovelShape() {
   }
 
   blade.computeVertexNormals();
-  return new Parts()
-    .of('wood')
+  return new Shapes()
+    .madeOf('wood')
     .add(new T.CylinderGeometry(0.015, 0.017, 1.12, 8), wood, at(0, -0.56, 0))
     .add(new T.CylinderGeometry(0.014, 0.014, 0.13, 8).rotateZ(HALF), wood, at(0, 0, 0))
-    .of('metal')
+    .madeOf('metal')
     .add(blade, '#6f6c66', at(0, -1.24, -0.1))
     .add(insideOut(blade), '#57544f')
-    .of()
-    .geo();
+    .madeOf()
+    .geometry();
 }
 
 /** The other side of a thin sheet. */

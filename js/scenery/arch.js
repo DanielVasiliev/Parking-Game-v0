@@ -1,7 +1,7 @@
 // A room built across the street between two houses, with a vault to drive under. It leans on the
 // house walls at both ends.
 
-import * as Surface from '../picture/surfaces.js';
+import { MATERIAL } from '../picture/materials.js';
 import * as Facade from './facade.js';
 
 const T = THREE;
@@ -11,7 +11,7 @@ function build(k, def) {
   const { city, rnd, dark, lit } = k;
   const what = (n, c) => {
     c = new T.Color(c);
-    c.what = Surface.WHAT[n];
+    c.what = MATERIAL[n];
     return c;
   };
 

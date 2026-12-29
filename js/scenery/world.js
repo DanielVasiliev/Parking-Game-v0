@@ -2,9 +2,16 @@
 
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
-import * as Sight from '../picture/visibility.js';
+import { modelParts } from '../picture/cars/car-files.js';
+import { Shapes } from '../picture/shapes.js';
+import { contactShadows } from '../picture/contact-shadows.js';
+import { gloss } from '../picture/gloss.js';
+import { MATERIAL } from '../picture/materials.js';
+import { quality, sharpenTextures, textures } from '../picture/photo-textures.js';
+import { raggedEdge, shaderValues } from '../picture/shader-values.js';
+import { surveySky } from '../picture/sky-view.js';
+import { withSurface } from '../picture/surfaces.js';
+import { Visibility } from '../picture/visibility.js';
 import { drawBrokenKerb, spilledEarth } from './broken-kerbs.js';
 import { placeSigns } from '../town/direction-signs.js';
 import { listHouses } from '../town/house-fronts.js';
@@ -22,7 +29,6 @@ import * as Behind from './tenements.js';
 import * as Water from './water.js';
 
 const T = THREE;
-const Parts = CarModel.Parts;
 const canvas = (n, draw) => {
   const c = document.createElement('canvas');
   c.width = c.height = n;
@@ -58,7 +64,7 @@ const aura = () =>
 const { Skin } = Facade;
 
 function scooter(k, p, level = 0) {
-  const m = CarModel.scooter(level);
+  const m = modelParts('scooter', level);
   if (m) {
     return void k.join(m.paint, p.paint).join(m.rest);
   }
@@ -168,7 +174,7 @@ function* steps(city, weather, time, wkey) {
   const wet = wkey === 'rain';
   const dark = !!time.dark;
   const made = (what, c) => {
-    c.what = Surface.WHAT[what];
+    c.what = MATERIAL[what];
     return c;
   };
 
@@ -186,13 +192,13 @@ function* steps(city, weather, time, wkey) {
   const shops = [];
 
   // ---------- ground
-  Surface.survey(city);
-  Surface.sharpen();
-  Surface.uniforms.uSnowy.value = snow ? 1 : 0;
-  const M = Surface.maps;
-  const relief = Surface.quality.relief;
+  surveySky(city);
+  sharpenTextures();
+  shaderValues.uSnowy.value = snow ? 1 : 0;
+  const M = textures;
+  const relief = quality.relief;
   const surface = (name, kind, o, tilt = 1, flags = {}) =>
-    Surface.shade(
+    withSurface(
       new T.MeshStandardMaterial({
         vertexColors: true,
         map: M[name],
@@ -543,7 +549,7 @@ function* steps(city, weather, time, wkey) {
     ],
     [
       kerb,
-      Surface.shade(
+      withSurface(
         new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: T.DoubleSide }),
         'plain',
         { skin: true, floor: true, snow, wet },
@@ -695,15 +701,15 @@ function* steps(city, weather, time, wkey) {
   let earth;
   {
     const t = def.trench;
-    Surface.uniforms.uTrench.value.set(...(t ? [t.x0, t.z0, t.x1, t.z1] : [0, 0, -1, -1]));
+    shaderValues.uTrench.value.set(...(t ? [t.x0, t.z0, t.x1, t.z1] : [0, 0, -1, -1]));
   }
 
   {
     const bowl = new Skin();
     const pond = new Skin();
     const n = 36;
-    const k = new Parts();
-    earth = Surface.shade(
+    const k = new Shapes();
+    earth = withSurface(
       new T.MeshStandardMaterial({
         vertexColors: true,
         map: M.gravel,
@@ -725,7 +731,7 @@ function* steps(city, weather, time, wkey) {
         );
       const at = (f, i) => {
         const a = (i / n) * Math.PI * 2;
-        const R = r * 1.3 * Surface.ragged(a, x) * f;
+        const R = r * 1.3 * raggedEdge(a, x) * f;
         const X = x + Math.cos(a) * R;
         const Z = z + Math.sin(a) * R;
         return [
@@ -790,8 +796,7 @@ function* steps(city, weather, time, wkey) {
 
       for (let i = 0; i < 16; i++) {
         const a = rnd() * 6.3;
-        const R =
-          r * Surface.ragged(a, x) * (i < 6 ? 0.3 + rnd() * 0.5 : 1.08 + rnd() * rnd() * 0.8);
+        const R = r * raggedEdge(a, x) * (i < 6 ? 0.3 + rnd() * 0.5 : 1.08 + rnd() * rnd() * 0.8);
         const X = x + Math.cos(a) * R;
         const Z = z + Math.sin(a) * R;
         const w = (i < 6 ? 0.025 : 0.018) + rnd() * 0.04;
@@ -820,7 +825,7 @@ function* steps(city, weather, time, wkey) {
       const near = def.holes
         .map((h) => [Math.hypot(h[0] - x, h[1] - z), h])
         .sort((a, b) => a[0] - b[0]);
-      Surface.uniforms.uHoles.value.forEach((v, i) => {
+      shaderValues.uHoles.value.forEach((v, i) => {
         const h = near[i]?.[1];
         h ? v.set(h[0], h[1], h[2], h[4] && !snow ? 1 : 0) : v.set(0, 0, -1, 0);
       });
@@ -831,7 +836,7 @@ function* steps(city, weather, time, wkey) {
     root.add(b);
     if (pond.i.length) {
       const q = pond.mesh(
-        Surface.shade(
+        withSurface(
           new T.MeshStandardMaterial({
             vertexColors: true,
             map: M.gravel,
@@ -846,12 +851,12 @@ function* steps(city, weather, time, wkey) {
       );
       q.castShadow = false;
       q.renderOrder = -1;
-      Surface.uniforms.uRain.value = wet ? 1 : 0;
+      shaderValues.uRain.value = wet ? 1 : 0;
       root.add(q);
     }
 
     const m = new T.Mesh(
-      k.geo(),
+      k.geometry(),
       new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
     );
     m.castShadow = m.receiveShadow = true;
@@ -896,8 +901,8 @@ function* steps(city, weather, time, wkey) {
       { color: new T.Color(0.86, 0.8, 0.74), roughness: 0.85, side: T.DoubleSide },
       1,
     ),
-    trim: Surface.shade(std({ roughness: 0.8 }), 'plain', { skin: true, snow, wet }),
-    pane: Surface.shade(std({ roughness: 0.07 }), 'pane', { skin: true }),
+    trim: withSurface(std({ roughness: 0.8 }), 'plain', { skin: true, snow, wet }),
+    pane: withSurface(std({ roughness: 0.07 }), 'pane', { skin: true }),
     glow: new T.MeshBasicMaterial({ vertexColors: true, color: dark ? '#ffffff' : '#9a8a78' }),
   };
   for (const m of row.all(plan, skins)) {
@@ -953,7 +958,7 @@ function* steps(city, weather, time, wkey) {
   yield 0.84;
 
   // ---------- loose things: scooters, pots, tables. They can be knocked over.
-  const stuff = Surface.shade(
+  const stuff = withSurface(
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
     'plain',
     { snow, wet },
@@ -972,9 +977,9 @@ function* steps(city, weather, time, wkey) {
       g.position.set(...from);
       g.rotation.y = -Math.atan2(flip ? -u[1] : u[1], flip ? -u[0] : u[0]);
       if (cord) {
-        const k = new Parts();
+        const k = new Shapes();
         k.box(L / 2, 0, 0, L, 0.012, 0.012, '#cfc8b8');
-        g.add(new T.Mesh(k.geo(), stuff));
+        g.add(new T.Mesh(k.geometry(), stuff));
       }
 
       for (let s = cord ? 0.9 : 0.06 + own() * 0.15; s < L - 0.3;) {
@@ -1022,12 +1027,12 @@ function* steps(city, weather, time, wkey) {
     }
   }
 
-  const enamel = Surface.shade(
+  const enamel = withSurface(
     new T.MeshStandardMaterial({
       vertexColors: true,
-      roughness: Surface.gloss(0.34, 0.12),
+      roughness: gloss(0.34, 0.12),
       metalness: 0.13,
-      envMapIntensity: Surface.gloss(1, 1.5),
+      envMapIntensity: gloss(1, 1.5),
     }),
     'car',
     { settle: true },
@@ -1036,7 +1041,7 @@ function* steps(city, weather, time, wkey) {
   const make = {
     scooter: (k, p) => scooter(k, p),
     pot(k, p, leaves) {
-      k.of('stone')
+      k.madeOf('stone')
         .add(
           new T.CylinderGeometry(0.24, 0.17, 0.42, 14),
           '#b0623f',
@@ -1047,7 +1052,7 @@ function* steps(city, weather, time, wkey) {
           '#b86a46',
           new T.Matrix4().setPosition(0, 0.4, 0),
         )
-        .of();
+        .madeOf();
       const flower = rnd() < 0.4;
       for (let i = 0; i < 15; i++) {
         leaves.add(
@@ -1091,7 +1096,7 @@ function* steps(city, weather, time, wkey) {
         return;
       } // glasses meet where the pole would be
 
-      k.disc(0, 1.35, 0, 0.024, 2.5, '#8a6a48', 'y', 8).of('cloth');
+      k.disc(0, 1.35, 0, 0.024, 2.5, '#8a6a48', 'y', 8).madeOf('cloth');
       const c = snow ? '#eef0ee' : '#e9dcbb';
       const R = 1.18;
       const y = 2.2;
@@ -1139,7 +1144,7 @@ function* steps(city, weather, time, wkey) {
         );
       }
 
-      k.of();
+      k.madeOf();
       k.disc(0, 2.66, 0, 0.035, 0.09, '#8a6a48', 'y', 8);
     },
     chair(k) {
@@ -1320,7 +1325,7 @@ function* steps(city, weather, time, wkey) {
           ),
           '#b8ad97',
         );
-      k.of('stone');
+      k.madeOf('stone');
       turn([
         [0, 0.13],
         [1.78, 0.13],
@@ -1396,10 +1401,10 @@ function* steps(city, weather, time, wkey) {
       );
       // time on the stone: slime where the water stands and runs, soot under the rims, dirt near
       // the ground, joints between the blocks
-      for (let i = 0; i < k.p.length; i += 3) {
-        const x = k.p[i];
-        const y = k.p[i + 1];
-        const z = k.p[i + 2];
+      for (let i = 0; i < k.positions.length; i += 3) {
+        const x = k.positions[i];
+        const y = k.positions[i + 1];
+        const z = k.positions[i + 2];
         const r = Math.hypot(x, z);
         const a = Math.atan2(z, x);
         const nz = waves(a * 3 + 20, y * 5);
@@ -1415,11 +1420,11 @@ function* steps(city, weather, time, wkey) {
                 : r > 1 && r < 1.27 && y < 0.72
                   ? 0.15 + 0.55 * jets * nz
                   : 0;
-        const soil = (y < 0.3 ? 0.32 * nz : 0) + (k.n[i + 1] < -0.2 ? 0.3 : 0) + 0.12 * nz;
+        const soil = (y < 0.3 ? 0.32 * nz : 0) + (k.normals[i + 1] < -0.2 ? 0.3 : 0) + 0.12 * nz;
         const f = 1 - Math.min(0.6, soil + wet_ * 0.45);
-        k.c[i] *= f * (1 - 0.28 * wet_);
-        k.c[i + 1] *= f * (1 - 0.1 * wet_);
-        k.c[i + 2] *= f * (1 - 0.3 * wet_);
+        k.colors[i] *= f * (1 - 0.28 * wet_);
+        k.colors[i + 1] *= f * (1 - 0.1 * wet_);
+        k.colors[i + 2] *= f * (1 - 0.3 * wet_);
       }
 
       for (const [r, y, n] of [
@@ -1441,7 +1446,7 @@ function* steps(city, weather, time, wkey) {
         }
       }
 
-      k.of();
+      k.madeOf();
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 2 + 0.4;
         k.add(
@@ -1452,13 +1457,13 @@ function* steps(city, weather, time, wkey) {
       }
     },
     bollard(k) {
-      k.of('stone')
+      k.madeOf('stone')
         .disc(0, 0.4, 0, 0.13, 0.8, '#b7ab93', 'y', 12)
         .add(new T.SphereGeometry(0.14, 12, 8), '#b7ab93', new T.Matrix4().setPosition(0, 0.82, 0));
     },
     bed(k, p, leaves) {
       // a round stone bed with a tree and flowers, in the middle of a small square
-      k.of('stone')
+      k.madeOf('stone')
         .add(
           new T.LatheGeometry(
             [
@@ -1477,7 +1482,7 @@ function* steps(city, weather, time, wkey) {
           ),
           '#b3a88f',
         )
-        .of();
+        .madeOf();
       k.disc(0, 0.33, 0, 1.64, 0.1, '#5a4a36', 'y', 30);
       make.tree(k, p, leaves);
       for (let i = 0; i < 90; i++) {
@@ -1512,7 +1517,7 @@ function* steps(city, weather, time, wkey) {
     },
     tree(k, p, leaves) {
       // a leaning trunk that forks into boughs, each carrying its own cloud of leaves
-      k.of('bark');
+      k.madeOf('bark');
       const limb = (a, b, r0, r1) => {
         const d = new T.Vector3().subVectors(b, a);
         const m = new T.Matrix4().compose(
@@ -1620,7 +1625,7 @@ function* steps(city, weather, time, wkey) {
         }
       }
 
-      k.of();
+      k.madeOf();
     },
   };
   for (const q of city.sites) {
@@ -1680,7 +1685,7 @@ function* steps(city, weather, time, wkey) {
       g.position.set(p.a[0], y, p.a[1]);
       g.rotation.y = -Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const sag = (x) => -0.16 * (1 - ((2 * x) / L - 1) ** 2);
-      const k = new Parts();
+      const k = new Shapes();
       const S = 14;
       for (let i = 0; i < S; i++) {
         const a = (L * i) / S;
@@ -1697,13 +1702,13 @@ function* steps(city, weather, time, wkey) {
 
       p.posts?.forEach((post, i) => {
         if (post) {
-          k.of('wood')
+          k.madeOf('wood')
             .add(
               new T.CylinderGeometry(0.045, 0.06, up + 0.5, 7),
               '#5e4c3a',
               new T.Matrix4().makeTranslation(i ? L : 0, -up / 2 - 0.15, 0),
             )
-            .of();
+            .madeOf();
         }
       });
       if (!wet && !snow) {
@@ -1747,7 +1752,7 @@ function* steps(city, weather, time, wkey) {
         }
       }
 
-      g.add(new T.Mesh(k.geo(), stuff));
+      g.add(new T.Mesh(k.geometry(), stuff));
       anim.push(Water.breeze);
       root.add(g);
       continue;
@@ -1757,10 +1762,10 @@ function* steps(city, weather, time, wkey) {
       continue;
     }
 
-    const k = new Parts();
+    const k = new Shapes();
     const leaves = new Leaves(rnd, snow);
     make[p.type](k, p, leaves, waves, rnd2);
-    const m = new T.Mesh(k.geo(), p.type === 'scooter' ? enamel : stuff);
+    const m = new T.Mesh(k.geometry(), p.type === 'scooter' ? enamel : stuff);
     {
       const l = leaves.mesh();
       if (l) {
@@ -1891,7 +1896,7 @@ function* steps(city, weather, time, wkey) {
       q.dots[1] = list.length;
     }
 
-    const m = Surface.touches(list, 0.62);
+    const m = contactShadows(list, 0.62);
     const P = m.geometry.attributes.position;
     root.add(m);
     clearDots = (q) => {
@@ -1934,7 +1939,7 @@ function* steps(city, weather, time, wkey) {
   };
   for (const s of def.signals) {
     const g = new T.Group();
-    const k = new Parts();
+    const k = new Shapes();
     const y = city.ground(s.x, s.z);
     if (s.hang) {
       k.box(0, 3.24, 0, 11, 0.02, 0.02, '#2a2826');
@@ -1943,7 +1948,7 @@ function* steps(city, weather, time, wkey) {
     }
 
     k.box(0, 2.75, 0, 0.3, 0.88, 0.24, '#33403a');
-    g.add(new T.Mesh(k.geo(), stuff));
+    g.add(new T.Mesh(k.geometry(), stuff));
     ['red', 'amber', 'green'].forEach((n, i) => {
       const m = new T.Mesh(
         new T.CircleGeometry(0.105, 18),
@@ -2139,23 +2144,21 @@ function* steps(city, weather, time, wkey) {
     time.ambient * (dark ? 1.7 : 1.35),
   );
   root.add(hemi);
-  Surface.uniforms.uBounce.value
+  shaderValues.uBounce.value
     .set(dark ? '#7d7a80' : '#bdb3a4')
     // light the walls hand on
     .lerp(new T.Color(grey ? '#a8a196' : '#c4b09a'), dark ? 0.1 : 0.45);
-  Surface.uniforms.uMirrorSky.value
+  shaderValues.uMirrorSky.value
     .copy(low)
     .lerp(top, 0.35)
     .multiplyScalar(dark ? 0.5 : 0.95);
-  Surface.uniforms.uMirrorWall.value
-    .set(dark ? '#17161c' : '#8f7350')
-    .multiplyScalar(dark ? 1 : 0.8);
+  shaderValues.uMirrorWall.value.set(dark ? '#17161c' : '#8f7350').multiplyScalar(dark ? 1 : 0.8);
   const sun = new T.DirectionalLight(
     new T.Color(time.light).lerp(new T.Color('#eef2f6'), grey * 0.8),
     time.power * (1 - grey * 0.9),
   );
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(Surface.quality.shadow);
+  sun.shadow.mapSize.setScalar(quality.shadow);
   Object.assign(sun.shadow.camera, {
     left: -34,
     right: 34,
@@ -2332,25 +2335,25 @@ function* steps(city, weather, time, wkey) {
   Leaves.wind.uWind.value = { clear: 1, fog: 0.45, rain: 1.5, snow: 1.15 }[wkey];
   signal('red');
   yield 0.95;
-  const sight = Sight.make(city);
+  const sight = new Visibility(city);
   yield 0.96;
   sight.add([
     ...root.children.filter((o) => o !== trade && !arches.some((a) => a.root === o)),
     ...trade.children,
   ]);
-  Surface.uniforms.uLamps.value.forEach((v) => v.set(0, 0, 0, 0));
-  Surface.uniforms.uSun.value.set(...sunDir, dark ? 0 : (1 - grey) ** 2);
+  shaderValues.uLamps.value.forEach((v) => v.set(0, 0, 0, 0));
+  shaderValues.uSun.value.set(...sunDir, dark ? 0 : (1 - grey) ** 2);
   const from = new T.Vector3();
   const entries = Street.doors(root, trade, homes);
   const spilt = new Goods.Spilt(root, stuff, rnd2, snow);
   // A stall or crate that lost what was in it is drawn anew, without it.
   const empty = (q) => {
-    const k = new Parts();
+    const k = new Shapes();
     const leaves = new Leaves(rnd, snow);
     make[q.p.type](k, q.p, leaves, waves, rnd2, true);
     keep(q);
     q.m.geometry.dispose();
-    q.m.geometry = k.geo();
+    q.m.geometry = k.geometry();
     for (const c of q.m.children) {
       c.visible = false;
     }
@@ -2390,7 +2393,7 @@ function* steps(city, weather, time, wkey) {
         a.root.visible = !(cam.y - city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11);
       } // seen from high above, the car must not vanish under the roof
 
-      Surface.uniforms.uClock.value = Leaves.wind.uAir.value = t;
+      shaderValues.uClock.value = Leaves.wind.uAir.value = t;
       for (const f of anim) {
         f(t);
       }
@@ -2400,7 +2403,7 @@ function* steps(city, weather, time, wkey) {
       sun.position.copy(focus).addScaledVector(sunDir, 80);
       fallers?.(t, cam);
       if (wet) {
-        const v = Surface.uniforms.uLamps.value[6];
+        const v = shaderValues.uLamps.value[6];
         let best = 40;
         v.w = 0;
         for (const m of lamps[showing]) {
@@ -2412,7 +2415,7 @@ function* steps(city, weather, time, wkey) {
           }
         }
 
-        Surface.uniforms.uTint.value[6].setRGB(...beam[showing]);
+        shaderValues.uTint.value[6].setRGB(...beam[showing]);
       } // the traffic light on the wet stones
 
       splash?.(t, { x: cam.x, z: cam.z, yaw: yaw });
@@ -2421,7 +2424,7 @@ function* steps(city, weather, time, wkey) {
           .map((l) => [Math.hypot(l.p[0] - focus.x, l.p[2] - focus.z), l])
           .sort((a, b) => a[0] - b[0]);
         if (wet) {
-          Surface.uniforms.uLamps.value.slice(0, 6).forEach((v, i) => {
+          shaderValues.uLamps.value.slice(0, 6).forEach((v, i) => {
             const l = near[i];
             l ? v.set(...l[1].p, Math.min(1, Math.max(0, (46 - l[0]) / 12))) : v.set(0, 0, 0, 0);
           });
@@ -2484,7 +2487,7 @@ function* steps(city, weather, time, wkey) {
     // Lets go of the town. What it gives back lets go of the materials too: call that once the
     // next town has been drawn, so that shaders both have in common need not be made again.
     dispose() {
-      const shared = new Set(Object.values(Surface.maps));
+      const shared = new Set(Object.values(textures));
       const paint = new Set();
       root.traverse((o) => {
         o.geometry?.dispose();

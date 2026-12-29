@@ -7,10 +7,11 @@ import { Vehicle } from '../driving/vehicle.js';
 import { Crowd } from '../people/crowd.js';
 import { Temper } from '../people/driver-gestures.js';
 import { WindowLifeView } from '../people/window-life-view.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Exhaust from '../picture/exhaust.js';
-import * as Reflections from '../picture/reflections.js';
-import * as Splashes from '../picture/splashes.js';
+import { ParkedCars } from '../picture/cars/parked-cars.js';
+import { PlayerCar } from '../picture/cars/player-car.js';
+import { Exhaust } from '../picture/exhaust.js';
+import { drawStreetPicture, reflectStreet } from '../picture/reflections.js';
+import { Splashes } from '../picture/splashes.js';
 import * as Newspapers from '../scenery/newspapers.js';
 import * as World from '../scenery/world.js';
 import { HourBell } from '../sound/church-bells.js';
@@ -95,7 +96,7 @@ function* buildScenery(conditions) {
   yield 0.97;
   scene.fog = new THREE.FogExp2(town.haze, town.density);
   scene.background = town.haze;
-  streetPicture = Reflections.picture(environmentMaker, {
+  streetPicture = drawStreetPicture(environmentMaker, {
     dome: town.dome,
     clear: { clear: 1, snow: 0.2 }[pick.weather] ?? 0,
     dark: town.dark,
@@ -105,8 +106,8 @@ function* buildScenery(conditions) {
   environment = environmentMaker.fromScene(makeSurroundings(town, pick.weather), 0.03, 1, 1000);
   scene.environment = environment.texture;
   if (!game.parkedCars) {
-    game.parkedCars = CarModel.parked(scenario.city.parked, CARS, city);
-    scene.add(game.parkedCars);
+    game.parkedCars = new ParkedCars(scenario.city.parked, CARS, city);
+    scene.add(game.parkedCars.group);
   }
 }
 
@@ -149,7 +150,7 @@ function resetScenery() {
   Crash.start(city);
   town.renew(city);
   parkedCars.follow(city, true);
-  parkedCars.clear();
+  parkedCars.removeTickets();
   town.entries.close();
   city.doors = town.doors;
 }
@@ -190,7 +191,7 @@ function addEffects() {
   });
   replace(
     'exhaust',
-    () => Exhaust.make(weather, town.haze, town.dark),
+    () => new Exhaust(weather, town.haze, town.dark),
     (exhaust) => exhaust.points,
   );
   replace(
@@ -200,7 +201,7 @@ function addEffects() {
   );
   replace(
     'splashes',
-    () => Splashes.make(town, city),
+    () => new Splashes(town, city),
     (splashes) => splashes.points,
   );
   replace(
@@ -227,10 +228,10 @@ function addCar() {
   const { x, z, heading } = scenario.start;
   game.car = new Vehicle(spec, city, x, z, heading);
   game.car.cargo = Cargo.make(spec);
-  const model = CarModel.player(spec);
-  model.lights = town.dark || pick.weather === 'fog' || pick.weather === 'rain';
-  if (model.lights) {
-    model.mats.head.emissiveIntensity = 2.2;
+  const model = new PlayerCar(spec);
+  model.hasLightsOn = town.dark || pick.weather === 'fog' || pick.weather === 'rain';
+  if (model.hasLightsOn) {
+    model.materials.head.emissiveIntensity = 2.2;
   }
 
   if (town.dark) {
@@ -293,7 +294,7 @@ function startOver() {
   game.turnSignals = new SignalHabit(route);
   game.gestures = new Temper(weather !== 'rain' && weather !== 'snow');
   game.carModel.update(car, 0, 'D', game.gestures);
-  Reflections.reflect(scene, streetPicture.texture);
+  reflectStreet(scene, streetPicture.texture);
   updateDashboard();
 }
 

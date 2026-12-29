@@ -5,8 +5,8 @@
 // A pole has its origin where the right hand is and points along y.
 
 import { clamp } from '../numbers.js';
-import { Parts } from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { Shapes } from '../picture/shapes.js';
+import { withSurface } from '../picture/surfaces.js';
 
 const T = THREE;
 const at = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
@@ -108,20 +108,20 @@ function paintBanner(text) {
 
 function poleParts(length, radius) {
   const pole = new T.CylinderGeometry(radius, radius * 1.15, length, 8);
-  return new Parts().of('wood').add(pole, '#8d6c45', at(0, length / 2 - 0.24, 0));
+  return new Shapes().madeOf('wood').add(pole, '#8d6c45', at(0, length / 2 - 0.24, 0));
 }
 
 /** A sign on a stick, painted on both sides. */
 function makeSign(text, material) {
   const group = new T.Group();
   const parts = poleParts(1.75, 0.014)
-    .of('wood')
+    .madeOf('wood')
     .box(0, 1.555, 0.013, 0.78, 0.03, 0.01, '#7a5c3a')
     .box(0, 1.065, 0.013, 0.78, 0.03, 0.01, '#7a5c3a')
-    .of('paper')
+    .madeOf('paper')
     .box(0, 1.31, 0.025, 0.818, 0.548, 0.011, '#cbbd9c')
-    .of();
-  const stick = new T.Mesh(parts.geo(), material);
+    .madeOf();
+  const stick = new T.Mesh(parts.geometry(), material);
   const paint = paintSign(text);
   paint.side = T.FrontSide;
   stick.castShadow = true;
@@ -141,13 +141,13 @@ function megaphoneShape() {
   const horn = new T.CylinderGeometry(0.018, 0.085, 0.32, 18, 1, true);
   const rim = new T.TorusGeometry(0.085, 0.005, 6, 22).rotateX(Math.PI / 2);
   const mouthpiece = new T.CylinderGeometry(0.026, 0.018, 0.03, 14, 1, true);
-  return new Parts()
-    .of('metal')
+  return new Shapes()
+    .madeOf('metal')
     .add(horn.translate(0, -0.16, 0).rotateX(Math.PI), '#8f8a7c', at(0, -0.06, 0))
     .add(rim, '#6f6a5e', at(0, 0.26, 0))
     .add(mouthpiece, '#6f6a5e', at(0, -0.07, 0))
-    .of()
-    .geo();
+    .madeOf()
+    .geometry();
 }
 
 /** Cloth that is worked out anew in every frame it is seen. */
@@ -189,7 +189,7 @@ class RallyThings {
       roughness: 0.85,
       side: T.DoubleSide,
     });
-    this.megaphoneMaterial = Surface.shade(
+    this.megaphoneMaterial = withSurface(
       new T.MeshStandardMaterial({
         vertexColors: true,
         roughness: 0.45,
@@ -207,7 +207,7 @@ class RallyThings {
 
     return kind === 'horn'
       ? new T.Mesh(megaphoneShape(), this.megaphoneMaterial)
-      : new T.Mesh(poleParts(kind === 'flag' ? 2.55 : 1.62, 0.016).geo(), this.material);
+      : new T.Mesh(poleParts(kind === 'flag' ? 2.55 : 1.62, 0.016).geometry(), this.material);
   }
 
   add(person) {

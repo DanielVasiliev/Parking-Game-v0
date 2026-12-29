@@ -1,8 +1,8 @@
 // How people look: eight detailed figures made by tools/people.mjs, each with a near and a far
 // version, and the dye on their clothes. They all share one picture, textures/people.webp.
 
-import { packed } from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { fetchModel } from '../picture/cars/car-files.js';
+import { withSurface } from '../picture/surfaces.js';
 
 const T = THREE;
 
@@ -113,7 +113,7 @@ function dyed(shape, { dye = '#ffffff', isOfficer }) {
 async function load() {
   try {
     const [file, picture] = await Promise.all([
-      packed('people'),
+      fetchModel('people'),
       loadPicture('textures/people.webp'),
     ]);
     const { people, start } = readTable(file);
@@ -141,7 +141,7 @@ const picture = () => loaded.picture;
 
 /** The material of everybody. */
 const peopleMaterial = () =>
-  (material ??= Surface.shade(
+  (material ??= withSurface(
     new T.MeshStandardMaterial({
       map: loaded.picture,
       vertexColors: true,

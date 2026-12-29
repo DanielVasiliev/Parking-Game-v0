@@ -5,7 +5,7 @@
 // y up from the sill, z out of the wall.
 
 import { clamp } from '../numbers.js';
-import * as Surface from '../picture/surfaces.js';
+import { withSurface } from '../picture/surfaces.js';
 import { Figure } from './figure.js';
 import { putHand } from './hands.js';
 import { women } from './looks.js';
@@ -320,7 +320,7 @@ class WindowLifeView {
     this.life = new WindowLife(city, this.places, options);
     this.scenes = []; // all windows that were changed
     this.current = null; // the one where something happens now
-    this.material = Surface.shade(
+    this.material = withSurface(
       new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
       'plain',
     );

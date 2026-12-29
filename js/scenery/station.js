@@ -3,12 +3,11 @@
 // in brown and cream. What the train does is in railway.js.
 
 import { sittingPassenger } from '../people/figure.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { Shapes } from '../picture/shapes.js';
+import { withSurface } from '../picture/surfaces.js';
 import { PLAN as P, stationFrame } from '../town/station-plan.js';
 
 const T = THREE;
-const { Parts } = CarModel;
 
 // ---------- everything that stands still. "k" holds the tools of landmarks.js; places are (s, v,
 // o): along the front, up, out towards the square.
@@ -864,13 +863,13 @@ function train(k, def) {
   root.position.set(cx, y0 + P.railHeight, cz);
   root.rotation.y = F.front;
   root.add(car);
-  const paint = new Parts();
-  const dull = new Parts();
-  const inner = new Parts();
-  const glass = new Parts();
-  const leaf = new Parts();
-  paint.of('metal');
-  dull.of('metal');
+  const paint = new Shapes();
+  const dull = new Shapes();
+  const inner = new Shapes();
+  const glass = new Shapes();
+  const leaf = new Shapes();
+  paint.madeOf('metal');
+  dull.madeOf('metal');
   const strip = (kit, x0, x1, v0, v1, z, c) =>
     kit.box((x0 + x1) / 2, (v0 + v1) / 2, z, x1 - x0, v1 - v0, 0.05, c);
   const doors = P.doors;
@@ -1128,9 +1127,9 @@ function train(k, def) {
 
   // inside: floor, ceiling, benches in facing pairs, lamps
   inner
-    .of('wood')
+    .madeOf('wood')
     .box(0, FLOOR - 0.03, 0, 23, 0.06, 2.7, '#5a4632')
-    .of()
+    .madeOf()
     .box(0, EAVES + 0.05, 0, 20.6, 0.04, 2.75, '#cfc3a4');
   for (const q of [-1, 1]) {
     inner.box(0, (FLOOR + SILL) / 2, q * (SIDE - 0.075), 17, SILL - FLOOR, 0.03, '#8a6844');
@@ -1151,17 +1150,17 @@ function train(k, def) {
       const x = -7.48 + i * 1.36;
       const b = i % 2 ? 0.28 : -0.28;
       inner
-        .of('cloth')
+        .madeOf('cloth')
         .box(x, FLOOR + 0.4, q * 0.92, 0.5, 0.12, 0.92, '#6f4a2c')
         .box(x + b, FLOOR + 0.82, q * 0.92, 0.08, 0.85, 0.92, '#6f4a2c')
         .box(x + b, FLOOR + 1.2, q * 0.92, 0.1, 0.1, 0.92, '#b9a98a')
-        .of();
+        .madeOf();
     }
   }
 
   // the doors slide along the inside of the wall
   leaf
-    .of('metal')
+    .madeOf('metal')
     .box(0, 1.42, 0, 0.84, 1.5, 0.035, BROWN)
     .box(0, SILL - 0.13, 0.003, 0.84, 0.05, 0.036, LINE)
     .box(0, 2.84, 0, 0.84, 0.1, 0.035, CREAM);
@@ -1170,9 +1169,9 @@ function train(k, def) {
   }
 
   leaf.box(0, 2.02, 0, 0.6, 0.1, 0.035, CREAM).box(0.3, 1.7, 0.03, 0.03, 0.16, 0.03, '#b9a878');
-  glass.of();
+  glass.madeOf();
   const { dark, snow, wet } = k;
-  const coat = Surface.shade(
+  const coat = withSurface(
     new T.MeshStandardMaterial({
       vertexColors: true,
       roughness: wet ? 0.3 : 0.42,
@@ -1210,17 +1209,17 @@ function train(k, def) {
     [inner, cabin],
     [glass, panes],
   ]) {
-    const x = new T.Mesh(kit.geo(), m);
+    const x = new T.Mesh(kit.geometry(), m);
     x.castShadow = kit !== glass;
     x.receiveShadow = true;
     car.add(x);
   }
 
   const wings = [];
-  const lg = leaf.geo();
-  const lp = new Parts();
+  const lg = leaf.geometry();
+  const lp = new Shapes();
   lp.box(0, 2.4, 0, 0.6, 0.66, 0.008, '#ffffff');
-  const lgp = lp.geo();
+  const lgp = lp.geometry();
   for (const q of [-1, 1]) {
     for (const d of doors) {
       const g = new T.Group();

@@ -3,8 +3,8 @@
 import { TIMES, WEATHER } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
 import * as Looks from '../people/looks.js';
-import * as CarModel from '../picture/car-model.js';
-import * as Surface from '../picture/surfaces.js';
+import { loadCarModels } from '../picture/cars/car-files.js';
+import { loadTextures } from '../picture/photo-textures.js';
 import { buildAtOnce, rebuild } from './build-town.js';
 import { isMapOpen } from './buttons.js';
 import { setView } from './camera.js';
@@ -121,10 +121,10 @@ function start(saved) {
 async function load() {
   const replacement = window.claude?.hot;
   replacement?.snapshot?.(() => ({ pick: settings.pick }));
-  await Surface.load((part) => {
+  await loadTextures((part) => {
     showLoading(`Building the street, ${Math.round(part * 100)}%`);
   });
-  await Promise.all([CarModel.load(), Looks.load()]);
+  await Promise.all([loadCarModels(), Looks.load()]);
   await loadCrashLibrary();
   if (replacement?.ready) {
     await replacement.ready(start);

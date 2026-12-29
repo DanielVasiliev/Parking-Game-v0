@@ -4,7 +4,7 @@
 // front from its middle, up from the square, and out towards it.
 
 import { dice } from '../numbers.js';
-import * as Surface from '../picture/surfaces.js';
+import { MATERIAL } from '../picture/materials.js';
 import * as Facade from './facade.js';
 import * as Sights from './monastery-and-fountain.js';
 import * as Station from './station.js';
@@ -13,7 +13,7 @@ const T = THREE;
 const what = (n, c) => {
   c = new T.Color(c);
   if (n) {
-    c.what = Surface.WHAT[n];
+    c.what = MATERIAL[n];
   }
 
   return c;

@@ -5,7 +5,7 @@
 // A right hand from the wrist: fingers up (+y), palm away from you (-z), thumb to the left. All
 // sizes are in metres.
 
-import * as Surface from '../picture/surfaces.js';
+import { withSurface } from '../picture/surfaces.js';
 
 const T = THREE;
 const SIDES = 12; // corners round a finger
@@ -257,7 +257,7 @@ class DriverHand {
     this.side = side;
     this.group = new T.Group();
     this.group.matrixAutoUpdate = false;
-    const material = Surface.shade(
+    const material = withSurface(
       new T.MeshStandardMaterial({
         color: colour,
         vertexColors: true,

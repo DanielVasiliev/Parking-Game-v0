@@ -1,6 +1,7 @@
 // Things that move by themselves: the water of a fountain and washing on a line.
 
-import * as Surface from '../picture/surfaces.js';
+import { shaderValues } from '../picture/shader-values.js';
+import { withSurface } from '../picture/surfaces.js';
 
 const T = THREE;
 const clock = { value: 0 };
@@ -30,8 +31,8 @@ function pool(radius, y, jets, dark, shape) {
   const u = {
     uTime: clock,
     uJets: { value: new T.Vector4(...jets, 0) },
-    uMirrorSky: Surface.uniforms.uMirrorSky,
-    uMirrorWall: Surface.uniforms.uMirrorWall,
+    uMirrorSky: shaderValues.uMirrorSky,
+    uMirrorWall: shaderValues.uMirrorWall,
   };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -247,7 +248,7 @@ let linen = null;
 
 function fabric() {
   linen ??= (() => {
-    const m = Surface.shade(
+    const m = withSurface(
       new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: T.DoubleSide }),
       'plain',
     );
