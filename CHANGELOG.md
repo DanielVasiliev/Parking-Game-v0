@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 109 · Arms lower on the wall
+
+- Frightened people who hold on to the wall now point their arms down at 45 degrees, like the hands of a clock at 4:30 and 7:30. Before, they were level.
+
 ## 108 · Traffic and people code cleanup
 
 - Nothing looks or drives differently. The code for traffic and people now has plain names, short functions and one file for each job, so it is easier to read and change.

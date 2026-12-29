@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Arms lower on the wall
 - Traffic and people code cleanup
 - New cries, no spoken warnings
 - Chats only close by
 - People back away from the car
-- Driver stays in the seat
 
 <!-- /latest -->
 

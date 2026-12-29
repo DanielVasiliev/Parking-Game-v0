@@ -54,16 +54,16 @@ const FRIGHTS = {
     leftHand: [-0.055, 0.07, 0.17],
     elbows: [0.05, -1, 0.5],
   },
-  // back to the wall, both arms out to the sides, palms on it
+  // back to the wall, both arms out and down, palms on it
   grab: {
     lean: 0,
     nod: 0.1,
     turnAway: 1.1,
     body: { ...BACK_TO_THE_WALL, leftFoot: -0.2, rightFoot: -0.2 },
     handsOn: LIMB.chest,
-    rightHand: [0.7, 0.2, -0.1],
-    leftHand: [-0.7, 0.2, -0.1],
-    elbows: [0, -1, 0],
+    rightHand: [0.62, -0.19, -0.13],
+    leftHand: [-0.62, -0.19, -0.13],
+    elbows: [1, 1, 0], // outwards: that turns the palms to the wall
   },
   // both hands on the heart, leaning back, knees weak
   heart: {
