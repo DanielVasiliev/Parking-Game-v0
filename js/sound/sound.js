@@ -2,6 +2,7 @@
 // thumps are recordings.
 
 import * as Motor from './engine-sound.js';
+import { Voices } from './voices.js';
 
 let ac;
 let e;
@@ -101,6 +102,7 @@ function start() {
     const wet = ac.createGain();
     wet.gain.value = 0.8;
     e.echo.connect(wet).connect(out);
+    voices = new Voices(ac, out);
   } catch {
     ac = null;
   }
@@ -263,14 +265,14 @@ function splash(power) {
 // ---------- the street around the car: every sound has a place, fades with distance and echoes
 // off the walls
 const ear = { x: 0, z: 0, a: 0 };
-let words = null;
-let spoke = -9;
 
-function listen(camera) {
+/** Once per frame. "cabin": 'outside', or in the car with the window 'open' or 'shut'. */
+function listen(camera, city, cabin) {
   const m = camera.matrixWorld.elements;
   ear.x = m[12];
   ear.z = m[14];
   ear.a = Math.atan2(-m[8], m[10]);
+  voices?.listen(ear, city, cabin);
 }
 
 function spot(at, loud) {
@@ -726,88 +728,11 @@ function hoot(kind) {
   own.from = t;
 }
 
-// What people call out, in the language of the place: "drivers" shout from their cars, "people"
-// on foot only mutter. Each file is many short recordings in a row, sounds/<language>-<who>. See
-// sounds/SOURCES.md.
-const LOUD = { drivers: 0.42, people: 0.26 };
-let tongue = '';
-
-function say(mood, sex, at) {
-  const set = words?.[at.on];
-  if (!e || !set || ac.currentTime - spoke < 0.9) {
-    return;
-  }
-
-  const all = set.list.filter((w) => w.mood.includes(mood));
-  const fit = all.filter((w) => w.sex === sex);
-  const free = fit.length ? fit : all;
-  const pick = free.filter((w) => !set.past.includes(w.word));
-  const from = pick.length ? pick : free;
-  if (!from.length) {
-    return;
-  }
-
-  const w = from[Math.floor(Math.random() * from.length)];
-  const s = ac.createBufferSource();
-  set.past = [w.word, ...set.past].slice(0, 3);
-  spoke = ac.currentTime;
-  s.buffer = set.sound;
-  s.playbackRate.value = 0.96 + Math.random() * 0.08;
-  s.connect(spot(at, LOUD[at.on] * (at.soft || 1)));
-  s.start(0, w.at, w.long);
-}
-
-// A word called by one, or by a crowd: every recording of it at once, each a little late and in a
-// voice of its own.
-function chant(at, sex) {
-  const set = words?.people;
-  if (!e || !set) {
-    return;
-  }
-
-  const all = set.list.filter((w) => w.word === at.word && w.mood.includes('chant'));
-  if (!all.length) {
-    return;
-  }
-
-  const one = all.filter((w) => w.sex === sex);
-  const list = at.many ? [...all, ...all, ...all] : (one.length ? one : all).slice(0, 1);
-  const out = spot(at, at.many ? 0.5 / Math.sqrt(list.length) : 0.2);
-  spoke = Math.max(spoke, ac.currentTime - 0.2);
-  list.forEach((w, i) => {
-    const s = ac.createBufferSource();
-    s.buffer = set.sound;
-    s.playbackRate.value = at.many ? 0.9 + (((i * 7) % list.length) / list.length) * 0.17 : 0.97;
-    s.connect(out);
-    s.start(ac.currentTime + (at.many ? Math.random() * 0.11 : 0), w.at, w.long);
-  });
-}
-
-async function learn(language) {
-  if (!ac || !language || language === tongue) {
-    return;
-  }
-
-  tongue = language;
-  const all = {};
-  await Promise.all(
-    Object.keys(LOUD).map(async (who) => {
-      try {
-        const file = `sounds/${language}-${who}`;
-        const list = await (await fetch(window.fresh(file + '.json'))).json();
-        const sound = await ac.decodeAudioData(
-          await (await fetch(window.fresh(file + '.mp3'))).arrayBuffer(),
-        );
-        all[who] = { list, sound, past: [] };
-      } catch (x) {
-        console.warn('No voices:', x);
-      }
-    }),
-  );
-  if (tongue === language) {
-    words = all;
-  }
-}
+// The voices have a file of their own, voices.js.
+let voices = null;
+const say = (mood, sex, event) => voices?.say(mood, sex, event);
+const chant = (event, sex) => voices?.chant(event, sex);
+const learn = (language) => voices?.learn(language);
 
 function quiet() {
   hoot();

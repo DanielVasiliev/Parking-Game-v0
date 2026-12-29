@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 95 · Livelier street voices
+
+- People sound like Italians in a street, not like somebody reading words in a studio. Chats are whole sentences, said with surprise, joy or annoyance. Drivers shout with real anger.
+- Voices bounce off the houses, longest in narrow alleys. From far away you hear mostly the echo, and a house in between muffles them.
+- A voice stays where the person is while you drive past. From the driver's seat it comes through the window, which is shut in rain and snow.
+- Women speak with women's voices and men with men's. Until now it was left to chance.
+- Somebody who gets a fright no longer waits for others to finish their chat, and phrases repeat less often.
+
 ## 94 · Hands on the wheel
 
 - From the driver's seat, both hands now really close round the steering wheel of the Fiat and the handlebars of the pickup, driving straight and in bends.

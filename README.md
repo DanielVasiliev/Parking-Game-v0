@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Livelier street voices
 - Hands on the wheel
 - Driving
 - Main game files
 - Folders by subject
-- Unsaved scores ask first
 
 <!-- /latest -->
 
@@ -106,6 +106,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/voices.js       # voices: men and women for every occasion, echo, walls in between
     node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
 
 All of them at once: `sh test/all.sh`

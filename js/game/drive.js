@@ -236,9 +236,12 @@ function bumpWheels() {
 }
 
 function updateSounds(dt) {
-  const { car, churchBells, town, traffic } = game;
-  Sound.listen(camera);
-  Sound.update(car, settings.pick.weather === 'rain', game.view === AT_THE_WHEEL);
+  const { car, churchBells, city, town, traffic } = game;
+  const { weather } = settings.pick;
+  const atTheWheel = game.view === AT_THE_WHEEL;
+  const isShut = weather === 'rain' || weather === 'snow'; // the driver's window
+  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open');
+  Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.rail?.heard());
   Sound.bells(churchBells.step(dt, car.position[0], car.position[2]));
   if (town.bell) {
