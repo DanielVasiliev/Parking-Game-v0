@@ -17,7 +17,8 @@ import * as Facade from './facade.js';
 import { FallingWeather, RainRings } from './falling-weather.js';
 import { makeFlag } from './flag.js';
 import { Lamplight } from './lamplight.js';
-import * as Landmark from './landmarks.js';
+import { makeLandmark } from './landmarks/landmark.js';
+import { Railcar } from './landmarks/railcar.js';
 import { makeLitter } from './litter.js';
 import { MovingDoors } from './moving-doors.js';
 import { ParkingBay } from './parking-bay.js';
@@ -31,7 +32,6 @@ import { makeShops } from './shops/shops.js';
 import { Sidewalks } from './sidewalks.js';
 import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
-import * as Station from './station.js';
 import { StreetThings } from './street-things.js';
 import * as Behind from './tenements.js';
 import { makeTrench } from './trench.js';
@@ -228,8 +228,8 @@ class TownView {
     });
     this.bell = null;
     for (const place of def.landmarks || []) {
-      const options = { city, dark: isDark, lit: lights, snow: conditions.isSnowy, materials };
-      const landmark = Landmark.build(options, place);
+      const options = { city, isDark, isSnowy: conditions.isSnowy, lights, materials };
+      const landmark = makeLandmark(options, place);
       this.bell = landmark.getObjectByName('bell') || this.bell;
       root.add(...landmark.children);
       yield 0.81;
@@ -237,9 +237,7 @@ class TownView {
 
     this.railway = null;
     if (def.station) {
-      const { isSnowy, isWet } = conditions;
-      const options = { city, dark: isDark, snow: isSnowy, wet: isWet };
-      this.railway = Station.train(options, def.station);
+      this.railway = new Railcar({ city, conditions, isDark }, def.station);
       root.add(this.railway.root);
     }
 
