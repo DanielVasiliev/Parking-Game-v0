@@ -87,6 +87,17 @@ class Traffic {
 
   // ---------- setting up
 
+  /**
+   * For a drive at night. Call it before the first step. The masons are gone in every drive at night;
+   * "areShopsShut" is false only for replays of drives from before the shops shut.
+   */
+  startNight(areShopsShut) {
+    this.people = this.people.filter(({ day, sells }) => !day && !(sells && areShopsShut));
+    if (areShopsShut) {
+      this.errands.shutShops();
+    }
+  }
+
   addRider(rider) {
     followLine(rider);
     this.city.obstacles.push(rider.obstacle);

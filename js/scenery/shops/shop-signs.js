@@ -97,6 +97,32 @@ function signPicture() {
   return picture;
 }
 
+let shutSign = null;
+
+/** "Closed", on a small enamel plate. */
+function shutPicture() {
+  if (!shutSign) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 272;
+    canvas.height = 120;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#e4dcc4';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = context.fillStyle = '#7a2a24';
+    context.lineWidth = 6;
+    context.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    context.font = serif(52);
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText('CHIUSO', canvas.width / 2, canvas.height / 2 + 4);
+    shutSign = new T.CanvasTexture(canvas);
+    shutSign.colorSpace = T.SRGBColorSpace;
+    shutSign.anisotropy = 8;
+  }
+
+  return shutSign;
+}
+
 /** The lower and the upper edge of a sign on the picture. */
 function signRow(kind) {
   const row = KINDS.indexOf(kind);
@@ -105,4 +131,4 @@ function signRow(kind) {
 
 const SIGN_SHAPE = ROW / WIDTH; // height for each metre of width
 
-export { SIGN_SHAPE, signPicture, signRow };
+export { SIGN_SHAPE, shutPicture, signPicture, signRow };

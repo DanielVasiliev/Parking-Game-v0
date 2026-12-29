@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Shops close at night
 - Shop workers at work
 - No lights inside the car
 - Stats after each drive
 - Second evolution video
-- Worn road markings
 
 <!-- /latest -->
 
@@ -119,6 +119,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/night.js        # at night the shops are shut and nobody goes in, except where people eat and drink
     node test/shop-workers.js # who works in a shop has work to do, and the hands get to it
     node test/recording.js    # a recorded drive can be saved as text and driven again
     node test/ambience.js     # the background of the city: hour, weather, market, fountain

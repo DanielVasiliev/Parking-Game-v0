@@ -63,6 +63,7 @@ changes how a drive goes.
 | change what houses look like | `js/scenery/houses/`, one file for each part: `upper-windows.js`, `house-door.js`, `eaves.js` … |
 | change what a shop sells or what its sign says | `js/scenery/shops/shop-kinds.js`, and the `rooms-` files beside it |
 | change what the people in the shops do | `js/scenery/shops/shop-work.js`, a list of tasks for each trade; what they hold is in `shop-tools.js` |
+| change which shops are open at night | `js/town/opening-hours.js` |
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |

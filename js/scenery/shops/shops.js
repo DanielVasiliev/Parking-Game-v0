@@ -3,6 +3,7 @@
 // to the street, 0 at the wall and the floor.
 
 import { dice } from '../../numbers.js';
+import { isOpenAtNight } from '../../town/opening-hours.js';
 import { areLoaded } from '../../people/looks.js';
 import { shaderValues } from '../../picture/shader-values.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
@@ -10,7 +11,7 @@ import { withSurface } from '../../picture/surfaces.js';
 import { BOARD_HEIGHT, addFront, doorShape, doorStart } from './shop-front.js';
 import { SHOPS } from './shop-kinds.js';
 import { makeRoom, roomMaterial } from './shop-room.js';
-import { SIGN_SHAPE, signPicture, signRow } from './shop-signs.js';
+import { SIGN_SHAPE, shutPicture, signPicture, signRow } from './shop-signs.js';
 import { ShopWorker, litPeopleMaterial } from './shop-workers.js';
 
 const T = THREE;
@@ -46,6 +47,7 @@ class ShopRow {
   /** "shop" is { kind, w, p: [x, floor, z], n: [x, z] }: "w" is its width, "n" points out. */
   add(shop) {
     const { kind, n, p, w: width } = shop;
+    const isShut = this.isDark && !isOpenAtNight(kind);
     const toTown = new T.Matrix4()
       .makeBasis(
         new T.Vector3(n[1], 0, -n[0]),
@@ -54,7 +56,7 @@ class ShopRow {
       )
       .setPosition(...p);
     const random = dice(Math.round(Math.abs(p[0] * 31 + p[2] * 17)) + 3);
-    const { plants, shape } = makeRoom(kind, width, this.isDark, random);
+    const { plants, shape } = makeRoom(kind, width, { isDark: this.isDark, isShut }, random);
     if (plants) {
       plants.castShadow = false;
       this.addAt(toTown, plants);
@@ -62,15 +64,17 @@ class ShopRow {
 
     this.addAt(toTown, new T.Mesh(shape, this.roomMaterial));
     const front = new Shapes();
-    addFront(front, width, kind);
+    addFront(front, width, kind, isShut);
     this.fronts.join(front.geometry().applyMatrix4(toTown));
     if (!SHOPS[kind].isOpen) {
       this.addWindow(width, toTown);
-      this.addDoor(kind, width, toTown);
+      this.addDoor(kind, width, toTown, isShut);
     }
 
     this.addSign(kind, width, toTown);
-    this.addWorker(shop, toTown);
+    if (!isShut) {
+      this.addWorker(shop, toTown);
+    }
   }
 
   addAt(toTown, mesh) {
@@ -85,7 +89,7 @@ class ShopRow {
     this.windows.push(glass.applyMatrix4(toTown.clone().multiply(place)));
   }
 
-  addDoor(kind, width, toTown) {
+  addDoor(kind, width, toTown, isShut) {
     const leaf = new T.Mesh(doorShape(kind), this.frontMaterial);
     const pane = new T.PlaneGeometry(0.72, 1.8).translate(-0.43, 1.36, 0);
     const glass = new T.Mesh(pane, this.glass);
@@ -93,11 +97,25 @@ class ShopRow {
     glass.renderOrder = 1;
     const hinge = new T.Group().add(leaf, glass);
     const post = new T.Group().add(hinge);
+    if (isShut) {
+      hinge.add(this.shutPlate());
+    }
+
     post.matrixAutoUpdate = false;
     post.matrix.copy(toTown).multiply(placeAt(width / 2 - 0.14, 0, -0.03));
     this.root.add(post);
     const { x, z } = new T.Vector3(width / 2 - 0.57, 0, 0).applyMatrix4(toTown);
     this.doors.push({ x, z, hinge, way: -1 });
+  }
+
+  /** Hangs behind the glass of the door at night. */
+  shutPlate() {
+    const plate = new T.Mesh(
+      new T.PlaneGeometry(0.34, 0.15).translate(-0.43, 1.52, -0.02),
+      (this.plateMaterial ??= new T.MeshStandardMaterial({ map: shutPicture(), roughness: 0.8 })),
+    );
+    plate.userData.shared = 'map';
+    return plate;
   }
 
   addSign(kind, width, toTown) {
