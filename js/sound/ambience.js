@@ -2,8 +2,7 @@
 // rains. More sounds are ready but switched off, see SWITCHED_ON. Recordings: sounds/street-*, see
 // tools/ambience.py.
 
-import { clamp } from '../numbers.js';
-import { hearing, openness } from './hearing.js';
+import { hearing, landmarkLevel, openness } from './hearing.js';
 
 const MARGIN = 0.25; // seconds at both ends of a file that are not part of the loop
 const EVERY = 0.12; // seconds between two looks at where you are
@@ -46,7 +45,6 @@ const SHOPS = {
   officina: 'workshop',
   fabbro: 'workshop',
 };
-const REACH = 70; // metres; nothing is heard from further away
 
 /** Where in this town each kind of sound comes from: { market: [{ x, z }], ... } */
 function findPlaces(def) {
@@ -86,14 +84,14 @@ function nearestSound(name, places, ear, time, weather, city) {
   const { loudness, [time]: busy } = PLACES[name];
   const distanceTo = (place) => Math.hypot(place.x - ear.x, place.z - ear.z);
   const [nearest] = [...places].sort((a, b) => distanceTo(a) - distanceTo(b));
-  if (!nearest || !busy || distanceTo(nearest) > REACH) {
+  if (!nearest || !busy || !landmarkLevel(distanceTo(nearest))) {
     return null;
   }
 
   const heard = hearing(ear, nearest, city);
-  const edge = clamp((REACH - distanceTo(nearest)) / 15, 0, 1); // no sudden start
+  const near = landmarkLevel(distanceTo(nearest));
   // Many voices or a whole workshop fill the street, so their echo is part of the recording.
-  const level = (heard.direct + heard.echo) * loudness * busy * WEATHER[weather].places * edge;
+  const level = (heard.direct + heard.echo) * loudness * busy * WEATHER[weather].places * near;
   return { level, treble: heard.treble, side: heard.side };
 }
 

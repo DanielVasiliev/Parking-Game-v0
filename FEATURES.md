@@ -238,7 +238,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **15.5 Call and answer.** One calls through the megaphone and the others answer. The horn sets them off. **Test:** `rally`
 - **15.6 Protesters return.** Whoever is hit gets up and goes back to their place. **Test:** `rally`
 - **15.7 Prosecco toasts.** At three tables, glasses meet with a clink and everyone drinks. Not in rain or snow, or after the table is hit. **Test:** `toasts`
-- **15.8 Church bells.** Ring once in a run, when the player comes near the church. The bell swings in the tower. **Test:** `bells`
+- **15.8 Church bell.** Strikes the hour once in a run, when the player comes within 40 metres: 12 at noon, 6 at sunrise and sunset, 10 at night. Fades with distance, silent from 40 metres. The bell swings in the tower. **Test:** `bells`
 - **15.9 Railcar.** Waits at the station until the player is near, then leaves through the tunnel and comes back. **Test:** `station`
 - **15.10 Train passengers.** They board through open doors, and new ones wait for the next train. **Test:** `station`
 - **15.11 Guard.** Calls people to board, and whistles before the train leaves. **Test:** `station`

@@ -69,12 +69,12 @@ for (const name in places) {
   };
 
   const near = levelFrom(6, 'noon');
-  const far = levelFrom(45, 'noon');
+  const far = levelFrom(30, 'noon');
   check(
     near > 0.05 && far < near / 3,
     `${name}: ${near.toFixed(2)} close by, ${far.toFixed(2)} far`,
   );
-  check(levelFrom(90, 'noon') === 0, `${name}: nothing from the other end of town`);
+  check(levelFrom(41, 'noon') === 0, `${name}: nothing from more than 40 metres away`);
 }
 
 const market = places.market[0];

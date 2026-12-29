@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 102 · Bells tell the hour
+
+- The church bell strikes the hour: 12 times at noon, 6 at sunrise and sunset, 10 at night. It is a real church clock.
+- It begins when you are 40 meters from the church, gets louder as you come closer and is silent again from 40 meters.
+- The same rule waits for the other landmarks, such as the market and the fountain, when their sounds come back.
+
 ## 101 · City hum 20% louder
 
 - The hum of the city is 20% louder.

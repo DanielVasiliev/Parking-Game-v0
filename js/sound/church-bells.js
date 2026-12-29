@@ -1,43 +1,60 @@
-// The church bells: they ring once in a drive, the first time you come up to the church.
-const NEAR = 50;
-const LONG = 34;
-// metres from the church door, seconds the recording runs (sounds/bells.mp3), seconds for one
-// swing there and back
-const SWING = 2.35;
+// The church bell tells the hour: it strikes once in a drive, when you come close to the church,
+// as often as the time of day asks for.
 
-class Peal {
-  constructor(def) {
-    const c = (def.landmarks || []).find((l) => l.kind === 'church');
-    this.at = c && { x: c.x, z: c.z };
-    this.t = -1;
+import { LANDMARK_REACH } from './hearing.js';
+
+const STROKES = { sunrise: 6, noon: 12, sunset: 6, night: 10 };
+const INTERVAL = 1.5; // seconds from stroke to stroke
+const FIRST = 0.4; // seconds until the first one
+const TAIL = 6; // seconds until the last one has rung out and the bell hangs still
+
+class HourBell {
+  constructor(def, time) {
+    const church = (def.landmarks || []).find((landmark) => landmark.kind === 'church');
+    this.place = church && { x: church.x, z: church.z };
+    this.strokes = STROKES[time];
+    this.lastStroke = FIRST + (this.strokes - 1) * INTERVAL;
+    this.time = -1; // seconds since it began; below 0 it has not begun
   }
 
-  // Gives where the bells are while they ring, otherwise nothing.
+  distance(x, z) {
+    return this.place ? Math.hypot(x - this.place.x, z - this.place.z) : Infinity;
+  }
+
+  /** x and z are where the car is. Gives the place of the bell when it strikes now, or null. */
   step(dt, x, z) {
-    if (!this.at) {
+    if (!this.place) {
       return null;
     }
 
-    if (this.t >= 0) {
-      this.t += dt;
-    } else if (Math.hypot(x - this.at.x, z - this.at.z) < NEAR) {
-      this.t = 0;
+    if (this.time < 0) {
+      if (this.distance(x, z) < LANDMARK_REACH) {
+        this.time = 0;
+      }
+
+      return null;
     }
 
-    return this.t >= 0 && this.t < LONG ? this.at : null;
+    const struck = this.strokesUntil(this.time);
+    this.time += dt;
+    return this.strokesUntil(this.time) > struck ? this.place : null;
   }
 
-  // How far the bell in the tower has swung out: it takes a few pulls to get going, and swings
-  // out by itself at the end.
+  strokesUntil(time) {
+    return Math.max(0, Math.min(this.strokes, Math.floor((time - FIRST) / INTERVAL) + 1));
+  }
+
+  /** How far the bell has swung out. It is at the end of its swing whenever it strikes. */
   get angle() {
-    const t = this.t;
-    return t < 0 || t > LONG
-      ? 0
-      : 0.8 *
-          Math.min(1, t / 4) *
-          Math.min(1, Math.max(0, (LONG - t) / 9)) *
-          Math.sin((t / SWING) * 2 * Math.PI);
+    const end = this.lastStroke + TAIL;
+    if (this.time < 0 || this.time > end) {
+      return 0;
+    }
+
+    const growing = Math.min(1, this.time / 3);
+    const fading = Math.min(1, (end - this.time) / TAIL);
+    return 0.8 * growing * fading * Math.cos(((this.time - FIRST) / INTERVAL) * Math.PI);
   }
 }
 
-export { Peal, NEAR, LONG };
+export { HourBell, INTERVAL, STROKES };
