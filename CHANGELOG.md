@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 144 · Brass door knobs
+
+- Fixed: the brass knobs and bell pushes on house doors never showed. Now they do.
+- When somebody opens a house door, its knob and iron knocker swing along with it.
+- The top 10, your best runs and all replays stay.
+
 ## 143 · Release notes past 100 versions
 
 - Fixed: since the game has more than 100 releases, new versions no longer got their release notes on GitHub by themselves.

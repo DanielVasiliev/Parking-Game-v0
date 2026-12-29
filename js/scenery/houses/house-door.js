@@ -17,13 +17,13 @@ const FULL_TURN = 6.283;
 /**
  * Tells the town that this door can swing open, see moving-doors.js. The leaf reaches from the edge
  * with the handle, "opensAt", to its hinge, both along the wall. "behindWall" is where to show it: in
- * front of everything on the closed door.
+ * front of everything on the closed door. Gives back what the town now knows of it.
  */
 function announceDoor({ foot, front, town, wall }, door) {
   const { along, behindWall, color, half, height, hingeAt, isPlanked, opensAt, street } = door;
   const toHinge = Math.sign(hingeAt - opensAt);
   const [x, z] = front.pointAt(along + half / 2);
-  town.doors?.push({
+  const entry = {
     x,
     z,
     n: wall.n,
@@ -35,7 +35,9 @@ function announceDoor({ foot, front, town, wall }, door) {
     tint: color,
     behindWall,
     isPlanked,
-  });
+  };
+  town.doors?.push(entry);
+  return entry;
 }
 
 function addHouseDoor(house, { arch: isArch, c: along }) {
@@ -51,6 +53,7 @@ class HouseDoor {
     this.street = house.streetAt(along);
     this.half = isArch ? 0.62 : 0.56;
     this.height = isArch ? 1.95 : 2.3; // of the leaves, and where the arch starts
+    this.entry = null; // what the town knows of it, if it can open
     this.color = house.chances.made('wood', house.chances.pick(DOORS), 0.04);
     this.opening = house.addOpening({
       left: along - this.half,
@@ -66,7 +69,7 @@ class HouseDoor {
     if (!house.isSite) {
       const { along, color, half, height, street } = this;
       const leaf = { opensAt: along + 0.006, hingeAt: along + 0.006 + half, behindWall: 0.085 };
-      announceDoor(house, { along, color, half, height, street, ...leaf });
+      this.entry = announceDoor(house, { along, color, half, height, street, ...leaf });
     }
 
     const straight = { ...opening, isArch, top: isArch ? street + this.height : opening.top };
@@ -236,6 +239,9 @@ class HouseDoor {
     front.box('trim', across, plate, [out + 0.055, out + 0.06], shaded(BRASS, 0.7), 'f');
     if (house.chances.chance(0.6)) {
       this.addKnockers();
+      if (this.entry) {
+        this.entry.hasKnocker = true;
+      }
     } else {
       const slot = [street + 1.0, street + 1.045]; // for letters
       front.box('trim', [along - 0.38, along - 0.16], slot, [out + 0.08, out + 0.088], BRASS);

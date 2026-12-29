@@ -5,19 +5,57 @@
 
 const T = THREE;
 
+// What is fixed to the leaf, as on the shut door in houses/house-door.js. Metres, measured from the edge
+// that opens and from the foot of the leaf.
+const KNOB = { edge: '.069', up: '1.', out: '.035', radius: '.034' };
+const KNOCKER = { edge: '.284', up: '1.35', radius: '.045', knobUp: '1.4', knobRadius: '.022' };
+const BRASS = 'vec3(.323, .202, .054)';
+const IRON = 'vec3(.024, .021, .019)';
+
 const DOORWAY = `
   uniform vec3 uTint, uIn, uAlong;
-  uniform float uOpen, uPlanked;
+  uniform float uOpen, uPlanked, uKnocker;
   uniform vec2 uSize;
   varying vec3 vAt;
   varying vec2 vLeaf;
+  // Half a ball on the leaf: how bright it is where the line of sight meets it, or -1. "from" and "way" are
+  // [along, up, inwards], "before" is where the line of sight meets the leaf.
+  float knobAt(vec3 from, vec3 way, float before, vec2 turned, vec2 at, float out_, float radius) {
+    vec3 outwards = vec3(-turned.y, 0., -turned.x),
+        middle = vec3(uSize.x - at.x * turned.x, at.y, at.x * turned.y) + outwards * out_;
+    vec3 apart = from - middle;
+    float a = dot(way, way), b = dot(apart, way), left = b * b - a * (dot(apart, apart) - radius * radius);
+    if (left < 0.) return -1.;
+    float t = (-b - sqrt(left)) / a;
+    if (t > before) return -1.;
+    vec3 looks = (apart + way * t) / radius;
+    return .3 + .5 * max(0., looks.y) + .7 * pow(max(0., dot(looks, normalize(vec3(-.3, .6, -.7)))), 6.);
+  }
   vec3 doorway(out float lit) {
     vec3 ray = vAt - cameraPosition;
     vec2 d = vec2(dot(ray, uAlong), max(.02, dot(ray, uIn)));
     float turn = uOpen * 1.45, c = cos(turn), s = sin(turn),
         u = (uSize.x - vLeaf.x) / max(.001, c + s * d.x / d.y), deep = u * s,
         y = vLeaf.y + ray.y * deep / d.y;
-    if (u >= 0. && u <= uSize.x && y > 0. && y < uSize.y) {
+    bool isLeaf = u >= 0. && u <= uSize.x && y > 0. && y < uSize.y;
+    float dimmed = mix(1., .55, smoothstep(0., .5, uOpen));
+    if (uPlanked < .5) {
+      vec3 from = vec3(vLeaf, 0.), way = vec3(d.x, ray.y, d.y);
+      float before = isLeaf ? deep / d.y + .001 : 1e6;
+      lit = knobAt(from, way, before, vec2(c, s), vec2(uSize.x - ${KNOB.edge}, ${KNOB.up}), ${KNOB.out},
+          ${KNOB.radius}) * dimmed;
+      if (lit > 0.) return ${BRASS} * 2.;
+      vec2 ring = vec2(uSize.x - u - ${KNOCKER.edge}, y - ${KNOCKER.up});
+      if (isLeaf && uKnocker > .5) {
+        lit = dimmed;
+        if (length(ring - vec2(0., ${KNOCKER.knobUp} - ${KNOCKER.up})) < ${KNOCKER.knobRadius}) return ${IRON} * 1.6;
+        if (abs(length(ring) - ${KNOCKER.radius}) < .008) return ${IRON};
+      }
+      lit = .7 * dimmed;
+      vec2 plate = abs(vec2(uSize.x - u - ${KNOB.edge}, y - .975));
+      if (isLeaf && plate.x < .02 && plate.y < .095) return ${BRASS};
+    }
+    if (isLeaf) {
       // the leaf, with three sunk panels
       vec2 p = vec2(abs(u / uSize.x - .5) * 2., fract(y / uSize.y * 3.));
       float edge = max(p.x - .68, abs(p.y - .5) * 2. - .78),
@@ -44,7 +82,7 @@ const DOORWAY = `
 
 /** "door" says how large it is and where, see js/town/doors.js; "normal" points into the street. */
 function doorwayMaterial(door, normal) {
-  const { behindWall, edge, h, isPlanked, tint, u, w, y } = door;
+  const { behindWall, edge, h, hasKnocker, isPlanked, tint, u, w, y } = door;
   const [normalX, normalZ] = normal;
   const [edgeX, edgeZ] = edge;
   const color = tint ? new T.Color(tint.r, tint.g, tint.b) : new T.Color('#4a3324');
@@ -57,6 +95,7 @@ function doorwayMaterial(door, normal) {
     uAlong: { value: new T.Vector3(u[0], 0, u[1]) },
     uOpen: { value: 0 },
     uPlanked: { value: isPlanked ? 1 : 0 },
+    uKnocker: { value: hasKnocker ? 1 : 0 },
     uSize: { value: new T.Vector2(w - 0.03, h - 0.06) },
   };
   const material = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide });

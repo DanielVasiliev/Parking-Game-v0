@@ -275,7 +275,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
 - **16.12 Shops.** 57 shops of 21 trades, each with a sign, a furnished room and someone serving. Workshops, the garage and the winery stand open, the others have glass fronts.
-- **16.13 Opening doors.** People push doors open with a hand on the handle and pull them shut on the way out. Shop doors, house doors and the plank doors of the huts swing inwards, and people walk on into the dark hall behind. **Test:** `open-doors`
+- **16.13 Opening doors.** People push doors open with a hand on the handle and pull them shut on the way out. Shop doors, house doors and the plank doors of the huts swing inwards, and people walk on into the dark hall behind. The brass knob and the iron knocker of a house door swing along with it. **Test:** `open-doors`
 - **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
 - **16.16 Trattoria tables.** Tables, chairs, guests and umbrellas outdoors.
