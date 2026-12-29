@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 101 · City hum 20% louder
+
+- The hum of the city is 20% louder.
+
 ## 100 · Top 10 replays
 
 - Each top 10 score saved from now on comes with its drive. Tap the play button in its row to watch it.
