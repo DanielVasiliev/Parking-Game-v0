@@ -1,10 +1,9 @@
-// node test/bells.js : the church bells ring once in a drive, when you come up to the church, and
-// the scaffolding beside it is in nobody's way.
+// node test/bells.js : the church bell strikes the hour once in a drive, when you come up to the
+// church, and the scaffolding beside it is in nobody's way.
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { WEATHER } from '../js/driving/cars.js';
-import * as Bells from '../js/sound/church-bells.js';
+import { TIMES, WEATHER } from '../js/driving/cars.js';
+import { HourBell, INTERVAL } from '../js/sound/church-bells.js';
+import { landmarkLevel } from '../js/sound/hearing.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 
 const sc = SCENARIOS[0];
@@ -37,49 +36,56 @@ const check = (ok, text) => {
     return sc.path[i - 1].map((v, k) => v + (sc.path[i][k] - v) * f);
   };
 
-  const peal = new Bells.Peal(sc.city);
+  const [churchX, churchZ] = Object.values(new HourBell(sc.city, 'noon').place);
   const dt = 1 / 60;
-  let from = 0;
-  let to = 0;
-  let starts = 0;
-  let was = null;
-  let wide = 0;
-  let jump = 0;
-  let last = 0;
-  for (let t = 0; t < 200; t += dt) {
-    const s = t < 60 ? t * 6 : (t - 100) * 6;
-    const [x, z] = at(Math.max(0, Math.min(long.at(-1), s)));
-    const on = peal.step(dt, x, z);
-    if (on && !was) {
-      starts++;
-      from = t;
+  for (const time in TIMES) {
+    const bell = new HourBell(sc.city, time);
+    const strokes = [];
+    let start = Infinity;
+    let wide = 0;
+    let jump = 0;
+    let last = 0;
+    for (let t = 0; t < 200; t += dt) {
+      // Home, back again and home once more.
+      const s = t < 60 ? t * 6 : (t - 100) * 6;
+      const [x, z] = at(Math.max(0, Math.min(long.at(-1), s)));
+      if (Math.hypot(x - churchX, z - churchZ) < 40) {
+        start = Math.min(start, t);
+      }
+
+      if (bell.step(dt, x, z)) {
+        strokes.push(t);
+      }
+
+      wide = Math.max(wide, Math.abs(bell.angle));
+      jump = Math.max(jump, Math.abs(bell.angle - last));
+      last = bell.angle;
     }
 
-    if (!on && was) {
-      to = t;
-    }
-
-    was = on;
-    wide = Math.max(wide, Math.abs(peal.angle));
-    jump = Math.max(jump, Math.abs(peal.angle - last));
-    last = peal.angle;
+    const gaps = strokes.slice(1).map((t, i) => t - strokes[i]);
+    const isEven = gaps.every((gap) => Math.abs(gap - INTERVAL) < 0.03);
+    check(
+      strokes.length === { sunrise: 6, noon: 12, sunset: 6, night: 10 }[time] && isEven,
+      `${time}: ${strokes.length} strokes in the whole drive, one every ${INTERVAL} s`,
+    );
+    check(strokes[0] > start && strokes[0] - start < 1, 'the first when you are 40 m away');
+    check(
+      wide > 0.5 && wide < 1 && jump < 0.05,
+      `the bell swings out ${(wide * 57.3).toFixed(0)} degrees without a jerk`,
+    );
   }
 
-  check(
-    starts === 1 && from > 5 && from < 30,
-    `they start once, ${from.toFixed(0)} s into a drive at 22 km/h, and not again the second time past`,
-  );
-  check(
-    Math.abs(to - from - Bells.LONG) < 0.1 && wide > 0.5 && wide < 1 && jump < 0.05,
-    `they ring for ${(to - from).toFixed(0)} s, the bell swings out ${(wide * 57.3).toFixed(0)} degrees without a jerk`,
-  );
+  const far = new HourBell(sc.city, 'noon');
+  const heard = Array.from({ length: 6000 }, () => far.step(dt, churchX + 41, churchZ));
+  check(!heard.some(Boolean), 'it does not strike for somebody who never comes that close');
 }
 
-{
-  const size = fs.statSync(path.join(import.meta.dirname, '../sounds/bells.mp3')).size;
-  const long = (size * 8) / 80000;
-  check(Math.abs(long - Bells.LONG) < 1, `the recording is as long as that: ${long.toFixed(1)} s`);
-}
+check(
+  [0, 10, 20, 30, 39].every((d) => landmarkLevel(d) > landmarkLevel(d + 1)) &&
+    landmarkLevel(40) === 0 &&
+    landmarkLevel(200) === 0,
+  'a landmark gets softer with every metre and is silent from 40 m',
+);
 
 {
   const lines = [sc.path, ...Object.values(sc.city.traffic.lines)];

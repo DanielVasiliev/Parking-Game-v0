@@ -254,16 +254,22 @@ function bumpWheels() {
 }
 
 function updateSounds(dt) {
-  const { car, churchBells, city, town, traffic } = game;
+  const { car, city, hourBell, town, traffic } = game;
   const { weather } = game.pick;
   const atTheWheel = game.view === AT_THE_WHEEL;
   const isShut = weather === 'rain' || weather === 'snow'; // the driver's window
   Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open', game.pick);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.rail?.heard());
-  Sound.bells(churchBells.step(dt, car.position[0], car.position[2]));
+  const struckBell = hourBell.step(dt, car.position[0], car.position[2]);
+  const bellDistance = hourBell.distance(car.position[0], car.position[2]);
+  Sound.followBell(bellDistance);
+  if (struckBell) {
+    Sound.strikeBell(struckBell, bellDistance);
+  }
+
   if (town.bell) {
-    town.bell.quaternion.setFromAxisAngle(town.bell.userData.axis, churchBells.angle);
+    town.bell.quaternion.setFromAxisAngle(town.bell.userData.axis, hourBell.angle);
   }
 }
 

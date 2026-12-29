@@ -35,7 +35,7 @@ const game = {
   carModel: null, // what you see of it
   gestures: null, // of the player's driver
   turnSignals: null, // the player's driver at the lever
-  churchBells: null,
+  hourBell: null,
 
   // Other things you see.
   parkedCars: null,

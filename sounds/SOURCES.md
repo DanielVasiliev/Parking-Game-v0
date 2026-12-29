@@ -29,7 +29,7 @@ by keweldog; the saloon and other saloons are from [Old Car Horns](https://frees
 
 Everything else is generated while you play, see `js/sound.js`.
 
-`bells.mp3` is [Italian church bell close up no background noise](https://freesound.org/people/Paul368/sounds/369678/) by Paul368, cut by
+`bells.mp3` is one stroke of [a church clock striking twelve](https://freesound.org/people/JarredGibb/sounds/219044/) by JarredGibb, a little lower, cut by
 `tools/bells.py`. Public domain (CC0), no credit needed.
 
 `street-*.mp3` is the background of the city, cut into endless loops by `tools/ambience.py`. All are field recordings from freesound.org,

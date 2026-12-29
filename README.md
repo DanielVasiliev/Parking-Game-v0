@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Bells tell the hour
 - City hum 20% louder
 - Top 10 replays
 - Replays
 - Soft city hum
-- People react to honks
 
 <!-- /latest -->
 
@@ -103,7 +103,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/gesture.js      # the hand gesture works in every weather
     node test/scooter.js      # parked scooters tip, slide, bend and can be driven over
     node test/cargo.js        # the boxes on the pickup slide; only the top one can fall off
-    node test/bells.js        # the church bells ring once, and the scaffolding is in nobody's way
+    node test/bells.js        # the church bell strikes the hour, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather

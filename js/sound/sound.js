@@ -3,6 +3,8 @@
 
 import { Ambience } from './ambience.js';
 import * as Motor from './engine-sound.js';
+import { clamp } from '../numbers.js';
+import { landmarkLevel } from './hearing.js';
 import { Voices } from './voices.js';
 
 let ac;
@@ -560,14 +562,15 @@ function tap(at, t) {
   s.start(t, piece.at, piece.long);
 }
 
-// The church bells (sounds/bells.mp3, see tools/bells.py) carry much further than anything else
-// in the street.
-let peal = null;
-let chimes = null;
+// The church bell, one recorded stroke (sounds/bells.mp3, see tools/bells.py). All strokes go through
+// "tower", which follows you: the further away, the softer, and nothing at all from 40 metres.
+const BELL_LOUDNESS = 1.4;
+let tower = null;
+let bellStroke = null;
 
 async function fetchBells() {
   try {
-    chimes = await ac.decodeAudioData(
+    bellStroke = await ac.decodeAudioData(
       await (await fetch(window.fresh('sounds/bells.mp3'))).arrayBuffer(),
     );
   } catch (x) {
@@ -575,52 +578,61 @@ async function fetchBells() {
   }
 }
 
-function bells(at) {
-  if (!e) {
+/** "place" is where the bell hangs, "distance" how far your car is from it. */
+function strikeBell(place, distance) {
+  if (!e || !bellStroke) {
     return;
   }
 
-  const t = ac.currentTime;
-  if (!at) {
-    if (peal) {
-      peal.g.gain.setTargetAtTime(0, t, 0.15);
-      peal.s.stop(t + 1);
-      peal = null;
-    }
+  if (!tower) {
+    tower = {
+      strokes: [],
+      input: ac.createGain(),
+      treble: ac.createBiquadFilter(),
+      side: ac.createStereoPanner(),
+      echo: ac.createGain(),
+    };
+    tower.treble.type = 'lowpass';
+    tower.echo.gain.value = 0.3;
+    tower.input.connect(tower.treble).connect(tower.side).connect(e.out);
+    tower.treble.connect(tower.echo).connect(e.echo);
+  }
 
+  tower.place = place;
+  followBell(distance);
+  const stroke = ac.createBufferSource();
+  stroke.buffer = bellStroke;
+  stroke.connect(tower.input);
+  stroke.start();
+  stroke.onended = () => tower.strokes.splice(tower.strokes.indexOf(stroke), 1);
+  tower.strokes.push(stroke);
+}
+
+/** Every frame, so that a stroke that still rings fades as you drive away. */
+function followBell(distance) {
+  if (!tower?.place) {
     return;
   }
 
-  if (!peal) {
-    if (!chimes) {
-      return;
+  const dx = tower.place.x - ear.x;
+  const dz = tower.place.z - ear.z;
+  const right = dx * Math.cos(ear.a) + dz * Math.sin(ear.a);
+  for (const [parameter, value] of [
+    [tower.input.gain, BELL_LOUDNESS * landmarkLevel(distance)],
+    [tower.treble.frequency, 7500 / (1 + distance / 70)],
+    [tower.side.pan, clamp(right / (distance + 14), -0.6, 0.6)],
+  ]) {
+    if (!tower.strokes.length) {
+      parameter.cancelScheduledValues(ac.currentTime);
+      parameter.setValueAtTime(value, ac.currentTime);
+    } else {
+      parameter.setTargetAtTime(value, ac.currentTime, 0.08);
     }
-
-    const s = ac.createBufferSource();
-    const g = ac.createGain();
-    const f = ac.createBiquadFilter();
-    const pan = ac.createStereoPanner();
-    const wet = ac.createGain();
-    s.buffer = chimes;
-    g.gain.value = 0;
-    f.type = 'lowpass';
-    wet.gain.value = 0.3;
-    s.connect(g).connect(f).connect(pan).connect(e.out);
-    f.connect(wet).connect(e.echo);
-    s.start(t);
-    peal = { s, g, f, pan };
   }
+}
 
-  const dx = at.x - ear.x;
-  const dz = at.z - ear.z;
-  const d = Math.hypot(dx, dz);
-  peal.g.gain.setTargetAtTime(0.5 / (1 + (d / 45) ** 1.6), t, 0.12);
-  peal.f.frequency.setTargetAtTime(7500 / (1 + d / 70), t, 0.12);
-  peal.pan.pan.setTargetAtTime(
-    Math.max(-0.6, Math.min(0.6, (dx * Math.cos(ear.a) + dz * Math.sin(ear.a)) / (d + 14))),
-    t,
-    0.12,
-  );
+function silenceBell() {
+  tower?.strokes.forEach((stroke) => stroke.stop());
 }
 
 // The guard's whistle: a high note with a pea rattling in it. The railcar answers with two deep
@@ -741,7 +753,7 @@ const learn = (language) => voices?.learn(language);
 function quiet() {
   hoot();
   train();
-  bells();
+  silenceBell();
   motor?.hush();
   ambience?.hush();
   if (e) {
@@ -760,7 +772,8 @@ function setOn(v) {
 
 export {
   train,
-  bells,
+  strikeBell,
+  followBell,
   whistle,
   railhorn,
   start,

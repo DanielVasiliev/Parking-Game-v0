@@ -13,7 +13,7 @@ import * as Reflections from '../picture/reflections.js';
 import * as Splashes from '../picture/splashes.js';
 import * as Newspapers from '../scenery/newspapers.js';
 import * as World from '../scenery/world.js';
-import * as Bells from '../sound/church-bells.js';
+import { HourBell } from '../sound/church-bells.js';
 import * as City from '../town/city.js';
 import * as Traffic from '../traffic/traffic.js';
 import * as TurnSignals from '../traffic/turn-signals.js';
@@ -279,7 +279,7 @@ function startOver() {
   const { traffic: trafficPlan } = scenario.city;
   const { weather } = game.pick;
   clearSkidMarks();
-  game.churchBells = new Bells.Peal(scenario.city);
+  game.hourBell = new HourBell(scenario.city, game.pick.time);
   town.bell?.quaternion.identity();
   game.run = newRun();
   game.recording = game.watching ? null : new Recording(dice);
