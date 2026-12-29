@@ -5,6 +5,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import { overlapOf } from '../js/driving/boxes.js';
 import * as Physics from '../js/driving/vehicle.js';
+import { newPerson } from '../js/people/person.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -46,7 +47,10 @@ const check = (ok, text) => {
         }
 
         traffic.riders.length = traffic.people.length = 0;
-        const p = traffic.person({ x: X + 0.05, z: Z - 20, face, look: k % 8, state: 'stay' });
+        const p = newPerson(
+          { x: X + 0.05, z: Z - 20, face, look: k % 8, state: 'stay' },
+          traffic.random,
+        );
         traffic.people.push(p);
         const car = new Physics.Vehicle(CARS.city65, city, X, Z, 0);
         const v = kmh / 3.6;
@@ -105,11 +109,15 @@ const check = (ok, text) => {
         const live = traffic.riders.filter((r) => r.spec);
         for (const r of live) {
           for (const o of city.obstacles) {
-            if (o !== r.o && o.kind === 'car' && Math.hypot(o.x - r.o.x, o.z - r.o.z) < 5) {
-              const q = overlapOf(o, r.o);
+            if (
+              o !== r.obstacle &&
+              o.kind === 'car' &&
+              Math.hypot(o.x - r.obstacle.x, o.z - r.obstacle.z) < 5
+            ) {
+              const q = overlapOf(o, r.obstacle);
               if (q && q.depth > 0.25) {
                 touch++;
-                worst = `${r.way} ${r.o.x.toFixed(1)},${r.o.z.toFixed(1)} ${q.depth.toFixed(2)}`;
+                worst = `${r.lineName} ${r.obstacle.x.toFixed(1)},${r.obstacle.z.toFixed(1)} ${q.depth.toFixed(2)}`;
               }
             }
           }
@@ -120,7 +128,7 @@ const check = (ok, text) => {
     const left = traffic.riders.filter((r, i) => !done[i] && r.spec);
     check(
       left.length <= (limit > 200 ? 1 : 0) && touch < 3,
-      `${name}: ${traffic.riders.filter((r) => r.spec).length - left.length} of ${traffic.riders.filter((r) => r.spec).length} cars got through in ${limit} s, touching ${touch} ${worst}, slowest step ${slow.toFixed(1)} ms ${left.map((r) => `[${r.way} at ${r.o.x.toFixed(1)},${r.o.z.toFixed(1)} v ${r.v.toFixed(1)} ${r.free ? 'free off ' + r.free.off + ' room ' + r.free.room.toFixed(1) : 'jam ' + (r.jam || 0).toFixed(1)}]`).join(' ')}`,
+      `${name}: ${traffic.riders.filter((r) => r.spec).length - left.length} of ${traffic.riders.filter((r) => r.spec).length} cars got through in ${limit} s, touching ${touch} ${worst}, slowest step ${slow.toFixed(1)} ms ${left.map((r) => `[${r.lineName} at ${r.obstacle.x.toFixed(1)},${r.obstacle.z.toFixed(1)} v ${r.pace.toFixed(1)} ${r.detour ? 'detour ' + r.detour.offset + ' room ' + r.detour.room.toFixed(1) : 'jammed ' + (r.jammed || 0).toFixed(1)}]`).join(' ')}`,
     );
     city.loose.free();
   };
@@ -179,7 +187,7 @@ const check = (ok, text) => {
         say.push(
           on
             ? `${back.toFixed(1)} s, 15 m on after ${(t - at).toFixed(0)} s`
-            : `stuck at ${hit.o.x.toFixed(0)}, ${hit.o.z.toFixed(0)}`,
+            : `stuck at ${hit.obstacle.x.toFixed(0)}, ${hit.obstacle.z.toFixed(0)}`,
         );
       }
 

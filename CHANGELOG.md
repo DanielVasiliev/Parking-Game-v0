@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 108 · Traffic and people code cleanup
+
+- Nothing looks or drives differently. The code for traffic and people now has plain names, short functions and one file for each job, so it is easier to read and change.
+- Fixed on the way: somebody who was hit again while getting up beside a wall made a small jump.
+
 ## 107 · New cries, no spoken warnings
 
 - When the car frightens somebody on foot, they cry out without words: a man's "Hey!", a woman's gasp, a surprised cry, a frightened moan.

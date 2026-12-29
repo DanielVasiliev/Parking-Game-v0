@@ -1,0 +1,43 @@
+// What the game remembers about somebody on foot. Everything that has to do with people adds to
+// this one object:
+//
+//   x, z, face      where they are and which way they look; "floor" is the height of the floor when
+//                   they are indoors or up on a scaffold, otherwise empty
+//   look            which figure they are (clothes, hair, voice), see crowd.js
+//   size            how tall, compared with the average
+//   state           stay, walk, wait, down (fallen), ride (in a saddle)
+//   pose, act       how they stand or sit, and what the hands do, see standing.js
+//   pace, speed     how fast they walk now, and usually; "step" is how fast the feet go
+//   phase           where the feet are within a stride
+//   clock           seconds, for small movements like breathing
+//   line, along, direction   a path they walk to and fro on, how far along it, and which way
+//   plan            where they are going, see errands.js
+//   quick, wits     how fast they move and notice things, compared with the average
+//   notice, saw, react       how aware they are of the car, see reactions.js
+//   doll            the rag doll, while they tumble
+//   sore            1 after a fall; wears off while they walk
+//   wary            the car is near and on their mind, see making-room.js. "drift" is the direction
+//                   they then walk in, seen from where they face, with steps "shortened" that much
+//   struck          they were hit (counts once)
+
+const SIZES = [0.99, 1.03, 0.94, 1.01, 0.93, 1.05, 0.9, 1.02, 1, 0.95]; // by "look"
+
+const sizeOf = (look) => SIZES[look % 10];
+
+/** Somebody new. What isn't given in "known" is left to chance. */
+function newPerson(known, random) {
+  return {
+    pace: 0,
+    phase: 0,
+    clock: random() * 9,
+    size: sizeOf(known.look) * (known.officer ? 1.03 : 1),
+    quick: 0.85 + random() * 0.3,
+    wits: 0.35 + random() * 1.1,
+    notice: 0,
+    saw: false,
+    react: 0,
+    ...known,
+  };
+}
+
+export { newPerson, sizeOf };

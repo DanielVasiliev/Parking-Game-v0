@@ -69,7 +69,7 @@ function noteEverybody() {
     return [
       [car.position[0], car.position[2]],
       ...traffic.people.map(({ x, z }) => [x, z]),
-      ...traffic.riders.map(({ o }) => [o.x, o.z]),
+      ...traffic.riders.map(({ obstacle }) => [obstacle.x, obstacle.z]),
     ];
   };
 }

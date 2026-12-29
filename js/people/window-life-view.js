@@ -1,495 +1,392 @@
-// Draws the women at the windows and what they do there. window-life.js decides who, where and when.
+// Draws the women at the windows and what they do there. window-life.js decides who, where and
+// when, window-things.js has the parts of the window.
+//
+// Everything here is in the space of the window: x along the wall (to the left when you look out),
+// y up from the sill, z out of the wall.
 
-import * as CarModel from '../picture/car-model.js';
+import { clamp } from '../numbers.js';
 import * as Surface from '../picture/surfaces.js';
-import * as Crowd from './crowd.js';
-import * as Doll from './figure.js';
-import * as Sills from './window-life.js';
+import { Figure } from './figure.js';
+import { putHand } from './hands.js';
+import { women } from './looks.js';
+import { poseOf } from './skeleton.js';
+import { PER_PIECE, WindowLife, during, progressAt } from './window-life.js';
+import { Drops, Panes, Shutters, isShared, makeWateringCan } from './window-things.js';
 
-const { acts, length, PIECE, clamp, mix, span } = Sills;
 const T = THREE;
-const M = (x, y, z, rx = 0, ry = 0, rz = 0) =>
-  new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z);
-// The open window: the glass built into the front is taken out, and in its place comes a dark
-// room with two window leaves that swing into it.
-const DEEP = 0.2;
-const ROOM = 1.5;
-let dim = null;
-let glass = null;
+const mix = (from, to, part) => from + (to - from) * part;
 
-function panes(w, mat) {
-  const g = new T.Group();
-  const W = w.w / 2 - 0.004;
-  const H = w.h;
-  const C = '#' + w.frame.getHexString();
-  const room = new T.Mesh(
-    new T.BoxGeometry(w.w + 0.04, H + 0.04, ROOM).translate(0, H / 2, -DEEP - ROOM / 2 - 0.004),
-    (dim ??= [0, 1, 2, 3, 4, 5].map(
-      (i) =>
-        new T.MeshBasicMaterial({
-          color: i === 3 ? '#0d0a07' : '#080706',
-          side: T.BackSide,
-          visible: i !== 4,
-        }),
-    )),
-  );
-  g.add(room); // side 4 looks to the street
-  glass ??= new T.MeshStandardMaterial({
-    color: '#1b2226',
-    roughness: 0.07,
-    metalness: 0.1,
-    transparent: true,
-    opacity: 0.72,
-    side: T.DoubleSide,
-  });
-  const hinges = [-1, 1].map((side) => {
-    const k = new CarModel.Parts();
-    const h = new T.Group();
-    const mid = (-side * W) / 2;
-    const F = 0.055;
-    const D = 0.035;
-    k.of('wood')
-      .box((-side * F) / 2, H / 2, 0, F, H, D, C)
-      .box(-side * (W - F / 2), H / 2, 0, F, H, D, C);
-    for (const y of [F / 2 + 0.01, H - F / 2]) {
-      k.box(mid, y, 0, W, F, D, C);
+const FOLDED_BACK = Math.PI - 0.09; // radians: the shutters lie against the wall
+const HANDS_ON_SILL = [
+  [0.27, 0.035, 0.05],
+  [-0.27, 0.035, 0.05],
+];
+const HANDS_READY = [
+  [0.2, 0.2, 0.12],
+  [-0.2, 0.2, 0.12],
+]; // before they take the washing
+
+/**
+ * What the woman does right now: where her hands are ([left, right], each [x, y, z] or null), and
+ * how she stands. The four "…At" functions below fill it in.
+ */
+const newPosture = (lean, down) => ({
+  hands: [null, null],
+  x: 0, // along the sill
+  lean, // out of the window
+  down, // how far she bends down, 0 to 1
+  yaw: 0, // where she looks
+  nod: 0,
+});
+
+/** One window and what happens there. */
+class Scene {
+  constructor(now, looks, material) {
+    const { place } = now;
+    this.now = now;
+    this.place = place;
+    this.material = material;
+    this.movesShutters = place.kind === 'open' || place.kind === 'close';
+    this.group = new T.Group();
+    this.group.position.set(place.x, place.y, place.z);
+    this.group.rotation.y = Math.atan2(place.n[0], place.n[1]);
+    this.panes = new Panes(place, material);
+    this.group.add(this.panes.group);
+    hideBuiltIn(place.glass, true);
+    if (this.movesShutters) {
+      hideBuiltIn(place.leaves, true);
+      this.shutters = new Shutters(place, material);
+      this.group.add(this.shutters.group);
     }
 
-    for (let i = 1; i < w.bars; i++) {
-      k.box(mid, (H * i) / w.bars, 0, W, 0.026, D * 0.7, C);
+    if (place.kind === 'water') {
+      this.can = makeWateringCan(material);
+      this.drops = new Drops();
+      this.group.add(this.can, this.drops.mesh);
     }
 
-    k.of();
-    const m = new T.Mesh(k.geo(), mat);
-    m.castShadow = m.receiveShadow = true;
-    const p = new T.Mesh(new T.PlaneGeometry(W, H).translate(mid, H / 2, 0), glass);
-    p.renderOrder = 2;
-    h.add(m, p);
-    h.position.set((side * w.w) / 2, 0, -DEEP + 0.02);
-    g.add(h);
-    return h;
-  });
-  g.turn = (open) =>
-    hinges.forEach((h, i) => {
-      h.rotation.y = (i ? -1 : 1) * open * 1.5;
-    });
-  return g;
-}
-
-// A pair of shutters that can move, in place of the ones built into the front.
-function leaves(w, mat) {
-  const W = w.w / 2 - 0.006;
-  const H = w.h - 0.025;
-  const g = new T.Group();
-  const C = '#' + w.tint.getHexString();
-  g.hinges = [-1, 1].map((side) => {
-    const k = new CarModel.Parts();
-    const h = new T.Group();
-    const x = (-side * W) / 2;
-    k.of('wood').box(
-      x,
-      H / 2 + 0.015,
-      0.0175,
-      W - 0.02,
-      H - 0.02,
-      0.012,
-      '#' + w.tint.clone().multiplyScalar(0.7).getHexString(),
-    );
-    for (let y = 0.115; y < H - 0.075; y += 0.048) {
-      if (Math.abs(y - H / 2) > 0.045) {
-        k.add(new T.BoxGeometry(W - 0.09, 0.052, 0.007), C, M(x, y, 0.0175, 0.6));
-      }
+    if (place.kind === 'wash') {
+      this.takeWashing();
     }
 
-    k.box(x, 0.05, 0.02, W, 0.07, 0.042, C)
-      .box(x, H - 0.02, 0.02, W, 0.07, 0.042, C)
-      .box(x, H / 2, 0.02, W, 0.06, 0.042, C);
-    for (const q of [-side * 0.025, -side * (W - 0.025)]) {
-      k.box(q, H / 2 + 0.015, 0.02, 0.05, H, 0.042, C);
-    }
-
-    k.of();
-    const m = new T.Mesh(k.geo(), mat);
-    m.castShadow = m.receiveShadow = true;
-    h.add(m);
-    g.add(h);
-    return h;
-  });
-  g.turn = (open) =>
-    g.hinges.forEach((h, i) => {
-      const side = i ? 1 : -1;
-      const c = Math.cos(open[i]);
-      h.position.set(
-        side * (w.w / 2 - 0.004),
-        0,
-        -0.045 + (((w.framed ? 0.1 : 0.062) + 0.035) * (1 - c)) / 2,
-      );
-      h.rotation.y = side * open[i];
-    });
-  // Where a hand can take hold of a leaf: r is how far from the hinge.
-  g.grip = (i, open, r, y) => {
-    const side = i ? 1 : -1;
-    return [side * (w.w / 2 - r * Math.cos(open)), y, -0.075 + r * Math.sin(open)];
-  };
-
-  return g;
-}
-
-function can(mat) {
-  // a tin watering can, held by its handle: the origin is where the hand is, the spout points
-  // along x
-  const k = new CarModel.Parts();
-  const tin = '#7f8a86';
-  k.of('metal')
-    .add(new T.CylinderGeometry(0.062, 0.072, 0.15, 16), tin, M(0, -0.14, 0))
-    .add(new T.TorusGeometry(0.055, 0.008, 6, 16, Math.PI), tin, M(0, -0.055, 0))
-    .add(new T.CylinderGeometry(0.009, 0.016, 0.25, 8).rotateZ(-0.95), tin, M(0.155, -0.105, 0))
-    .add(new T.CylinderGeometry(0.03, 0.012, 0.035, 12).rotateZ(-0.95), tin, M(0.262, -0.03, 0))
-    .of();
-  const m = new T.Mesh(k.geo(), mat);
-  m.castShadow = true;
-  return m;
-}
-
-const drops = () =>
-  new T.InstancedMesh(
-    new T.CylinderGeometry(0.0022, 0.0022, 0.035, 4),
-    new T.MeshStandardMaterial({
-      color: '#dfe8ea',
-      roughness: 0.2,
-      transparent: true,
-      opacity: 0.75,
-    }),
-    26,
-  );
-
-function view(scene, city, places, o) {
-  places = places.filter((w) => {
-    if (w.line) {
-      w.pieces = (w.line.group?.children || []).filter((q) => q.isMesh).length;
-    }
-
-    return !w.line || w.pieces;
-  });
-  const g = new T.Group();
-  const women = Crowd.women();
-  const live = new Sills.Sills(city, places, o);
-  const shows = [];
-  const mat = Surface.shade(
-    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
-    'plain',
-  );
-  const X = { q: new T.Quaternion() };
-  scene.add(g);
-  let show = null;
-  if (places.length) {
-    const warm = new T.Group();
-    warm.visible = false;
-    warm.add(panes(places[0], mat), can(mat), drops());
-    g.add(warm);
-  } // never seen: it makes the graphics card ready before the drive
-
-  // The shutters built into the front share one shape with half a street, so their triangles are
-  // blanked out and put back.
-  const blank = (list, off) => {
-    for (const b of list) {
-      const at = b.skin.made?.geometry.index;
-      if (!at) {
-        continue;
-      }
-
-      const [p, q] = b.part;
-      if (off && !b.was) {
-        b.was = at.array.slice(p, q);
-        at.array.fill(0, p, q);
-      } else if (!off && b.was) {
-        at.array.set(b.was, p);
-        b.was = null;
-      } else {
-        continue;
-      }
-
-      at.addUpdateRange(p, q - p);
-      at.needsUpdate = true;
-    }
-  };
-
-  const reset = (w) => {
-    for (const q of w.line?.group?.children || []) {
-      if (q.userData.home) {
-        q.position.copy(q.userData.home);
-        q.scale.set(1, 1, 1);
-        q.visible = true;
-      }
-    }
-  };
-
-  function open(now) {
-    const w = now.w;
-    const s = { w, now, g: new T.Group(), moves: w.kind === 'open' || w.kind === 'close' };
-    s.g.position.set(w.x, w.y, w.z);
-    s.g.rotation.y = Math.atan2(w.n[0], w.n[1]);
-    s.panes = panes(w, mat);
-    s.g.add(s.panes);
-    blank(w.glass, true);
-    if (s.moves) {
-      blank(w.leaves, true);
-      s.leaves = leaves(w, mat);
-      s.g.add(s.leaves);
-    }
-
-    if (w.kind === 'water') {
-      s.can = can(mat);
-      s.g.add(s.can);
-      s.drops = drops();
-      s.drops.frustumCulled = false;
-      s.g.add(s.drops);
-    }
-
-    if (w.kind === 'wash') {
-      const L = w.line.group;
-      const d = L.position;
-      const dx = d.x - w.x;
-      const dz = d.z - w.z;
-      s.off = [dx * w.n[1] - dz * w.n[0], d.y - w.y, dx * w.n[0] + dz * w.n[1]];
-      s.items = L.children.filter((q) => q.isMesh);
-      for (const q of s.items) {
-        q.userData.home ??= q.position.clone();
-        q.geometry.computeBoundingBox();
-        q.userData.wide = q.geometry.boundingBox.max.x;
-      }
-    }
-
-    s.woman = women.length ? Crowd.figure(s.g, women[now.look % women.length]) : null;
-    g.add(s.g);
-    shows.push(s);
-    return s;
+    this.woman = looks.length ? new Figure(this.group, looks[now.look % looks.length]) : null;
   }
 
-  function pose(s, t) {
-    const { w } = s;
-    const a = acts(w.kind, t, s.now.long);
-    const T0 = t;
-    const grab = [null, null];
-    let x = 0;
-    let lean = 0.06 + a.lean * (w.kind === 'wash' ? 1 : 0.8);
-    let yaw = 0;
-    let nod = 0;
-    let down = w.kind === 'wash' ? a.lean : 0;
-    s.panes.turn(a.pane);
-    if (s.leaves) {
-      const wide = w.angles;
-      const turn = wide.map((q, i) => (w.kind === 'open' ? Math.PI - 0.09 - i * 0.05 : q) * a.leaf);
-      s.leaves.turn(turn);
-      s.turn = turn;
-      if (
-        w.kind === 'open' ? t > 0.2 && turn[0] < 1.75 : a.lean > 0.2 && turn[0] > 0.5 && t < 3.9
-      ) {
-        turn.forEach((q, i) => (grab[1 - i] = s.leaves.grip(i, q, (w.w / 2) * 0.72, 0.42)));
-      } else if (w.kind === 'open') {
-        [0, 1].forEach((i) => (grab[i] = [i ? -0.27 : 0.27, 0.035, 0.05]));
-      }
+  /** The washing hangs on a line that belongs to the front of the house. */
+  takeWashing() {
+    const { line, n, x, y, z } = this.place;
+    const { position } = line.group;
+    const apartX = position.x - x;
+    const apartZ = position.z - z;
+    this.toLine = [apartX * n[1] - apartZ * n[0], position.y - y, apartX * n[0] + apartZ * n[1]];
+    this.washing = piecesOn(line);
+    for (const piece of this.washing) {
+      piece.userData.home ??= piece.position.clone();
+      piece.geometry.computeBoundingBox();
+      piece.userData.width = piece.geometry.boundingBox.max.x;
+    }
+  }
+
+  update(time) {
+    const { kind } = this.place;
+    const progress = progressAt(kind, time, this.now.duration);
+    const lean = 0.06 + progress.lean * (kind === 'wash' ? 1 : 0.8);
+    const posture = newPosture(lean, kind === 'wash' ? progress.lean : 0);
+    this.panes.open(progress.panes);
+    if (this.movesShutters) {
+      this.shuttersAt(time, progress, posture);
     }
 
-    if (w.kind === 'wash') {
-      s.items.forEach((q, i) => {
-        const u = t - 2.2 - i * PIECE;
-        const H = q.userData.home;
-        const wide = q.userData.wide;
-        if (u <= 0) {
-          return;
-        }
+    if (kind === 'wash') {
+      this.washing.forEach((piece, i) => this.pieceAt(time - 2.2 - i * PER_PIECE, piece, posture));
+    } else if (kind === 'water') {
+      this.wateringAt(time, posture);
+    } else if (kind === 'open') {
+      this.lookingOutAt(time, posture);
+    }
 
-        if (u >= PIECE) {
-          q.visible = false;
-          return;
-        }
+    if (this.woman) {
+      this.showWoman(time, progress, posture);
+    }
+  }
 
-        const mid = s.off[0] + H.x + wide / 2;
-        const near = clamp(mid, -0.2, 0.2);
-        const slide = span(u, 0.45, 0.85);
-        const up = span(u, 0.85, 1.3);
-        const away = span(u, 1.25, 1.75);
-        const c = mix(mid, near, slide) * (1 - up * 0.8);
-        const k = 1 - 0.45 * up;
-        q.scale.set(k, 1 - 0.55 * up, 1);
-        q.position.set(
-          c - s.off[0] - (wide * k) / 2,
-          mix(0, 0.42, up) - 0.3 * away,
-          mix(0, -s.off[2] + 0.13, up) - 0.62 * away,
-        );
-        const reach = span(u, 0, 0.4) * (1 - span(u, 1.5, 1.8));
-        const y = s.off[1] + q.position.y;
-        const z = s.off[2] + q.position.z;
-        const half = Math.min(0.24, wide * k * 0.42);
-        x = clamp(c, -0.16, 0.16) * reach;
-        for (const h of [0, 1]) {
-          grab[h] = [c + (h ? -half : half), y + 0.015, z].map((v, j) =>
-            mix([h ? -0.2 : 0.2, 0.2, 0.12][j], v, reach),
-          );
-        }
+  // ---------- what she does
 
-        const rise = Math.max(up, 1 - reach) * 0.8;
-        lean = mix(lean, 0.3, rise);
-        down *= 1 - rise;
-        nod = -0.25 * (1 - up);
+  shuttersAt(time, { lean, shutters }, posture) {
+    const { kind, w: width } = this.place;
+    const isOpening = kind === 'open';
+    const angles = this.place.angles.map(
+      (angle, i) => (isOpening ? FOLDED_BACK - i * 0.05 : angle) * shutters,
+    );
+    this.shutters.turn(angles);
+    const isPushing = isOpening && time > 0.2 && angles[0] < 1.75;
+    const isPulling = !isOpening && lean > 0.2 && angles[0] > 0.5 && time < 3.9;
+    if (isPushing || isPulling) {
+      angles.forEach((angle, i) => {
+        const hand = this.shutters.gripPlace(i, angle, (width / 2) * 0.72, 0.42);
+        posture.hands[1 - i] = hand;
       });
-    }
-
-    if (w.kind === 'water') {
-      const k = span(t, 2.2, 3) * (1 - span(t, s.now.long - 3, s.now.long - 2.3));
-      const sweep =
-        Math.sin(clamp((t - 2.8) / (s.now.long - 5.6), 0, 1) * Math.PI * 1.5 - Math.PI / 2) * 0.5 +
-        0.5;
-      const hx = mix(-0.2, mix(-0.4, 0.02, sweep), k);
-      const hy = mix(0.3, 0.68, k);
-      const hz = mix(-0.05, 0.2, k);
-      x = mix(0, 0.06 + 0.1 * (sweep - 0.5), k);
-      grab[1] = [hx, hy, hz];
-      grab[0] = [0.27, 0.24, 0.1];
-      nod = -0.35 * k;
-      yaw = -0.12 * k * (sweep - 0.5);
-      s.pour = k;
-      s.hand = [hx, hy, hz];
-    }
-
-    if (w.kind === 'open') {
-      const L = span(T0, 2.6, 3.4) * (1 - span(T0, s.now.long - 3, s.now.long - 2.2));
-      yaw = Math.sin((T0 - 2.6) * 1.35) * 0.75 * L;
-    }
-
-    const back = 1 - a.at;
-    if (!s.woman) {
-      return;
-    }
-
-    s.woman.visible = true;
-    if (a.at < 0.002 && s.panes) {
-      s.woman.hide();
-      if (s.can) {
-        s.can.visible = s.drops.visible = false;
-      }
-
-      return;
-    }
-
-    const P = Doll.posed(
-      [
-        x,
-        (w.kind === 'water' ? 0.22 : 0.08 - 0.08 * down) - 0.006 * Math.sin(t * 2),
-        -0.17 + 0.1 * down - 0.8 * back - 0.05 * (1 - a.lean),
-      ],
-      Math.PI,
-      {
-        tilt: -0.5 * down,
-        chest: [-lean * (1 - 0.4 * down), -yaw * 0.25, 0],
-        head: [lean * 0.55 + nod, yaw, 0],
-        armL: [0.12, 0, -0.06],
-        armR: [0.12, 0, 0.06],
-        foreL: 0.35,
-        foreR: 0.35,
-      },
-    );
-    if (back < 0.5) {
-      grab.forEach((q, h) => q && Doll.grasp(P, q, 1, Math.PI, h ? 1 : -1));
-    }
-
-    s.woman.show(P, 0, null, X);
-    s.woman.soles.visible = s.woman.under.visible = false;
-    if (s.can) {
-      const on = back < 0.9;
-      s.can.visible = on;
-      const tilt = -0.62 * s.pour;
-      s.can.position.set(...s.hand);
-      s.can.rotation.z = tilt;
-      s.drops.visible = on && s.pour > 0.8;
-      if (s.drops.visible) {
-        const c = Math.cos(tilt);
-        const n = Math.sin(tilt);
-        const tx = s.hand[0] + 0.275 * c + 0.02 * n;
-        const ty = s.hand[1] + 0.275 * n - 0.02 * c;
-        const m = new THREE.Matrix4();
-        for (let i = 0; i < 26; i++) {
-          const u = (t * 2.6 + i / 26 + ((i * 7) % 5) * 0.11) % 1;
-          const r = ((i * 5) % 9) / 9 - 0.5;
-          const fall = u * 0.32;
-          m.makeRotationZ(0.25 * (1 - u)).setPosition(
-            tx + ((0.05 * fall) / 0.1) * 0.35 + r * 0.03,
-            ty - fall * fall * 2.4 - 0.02 * u,
-            s.hand[2] + (((i * 3) % 7) / 7 - 0.5) * 0.05,
-          );
-          s.drops.setMatrixAt(i, m);
-        }
-
-        s.drops.instanceMatrix.needsUpdate = true;
-      }
+    } else if (isOpening) {
+      posture.hands = HANDS_ON_SILL;
     }
   }
 
-  const close = (s) => {
-    if (s.moves) {
-      s.woman?.hide();
+  /** One piece of washing, "time" seconds after its turn has come. */
+  pieceAt(time, piece, posture) {
+    if (time <= 0) {
       return;
     }
 
-    blank(s.w.glass, false);
-    g.remove(s.g);
-    shows.splice(shows.indexOf(s), 1);
-    drop(s);
-  }; // moved shutters stay as they are
+    if (time >= PER_PIECE) {
+      piece.visible = false;
+      return;
+    }
 
-  const drop = (s) =>
-    s.g.traverse((q) => {
-      if (q.isMesh && !q.userData.shared) {
-        q.geometry.dispose();
-        if (![mat, dim, glass].includes(q.material)) {
-          q.material.dispose();
+    const { home, width } = piece.userData;
+    const [lineX, lineY, lineZ] = this.toLine;
+    const slide = during(time, 0.45, 0.85); // along the line, to where she can reach it
+    const up = during(time, 0.85, 1.3);
+    const inside = during(time, 1.25, 1.75);
+    const reach = during(time, 0, 0.4) * (1 - during(time, 1.5, 1.8));
+    const hangsAt = lineX + home.x + width / 2;
+    const middle = mix(hangsAt, clamp(hangsAt, -0.2, 0.2), slide) * (1 - up * 0.8);
+    const scale = 1 - 0.45 * up; // it is gathered up
+    piece.scale.set(scale, 1 - 0.55 * up, 1);
+    piece.position.set(
+      middle - lineX - (width * scale) / 2,
+      mix(0, 0.42, up) - 0.3 * inside,
+      mix(0, -lineZ + 0.13, up) - 0.62 * inside,
+    );
+
+    const y = lineY + piece.position.y;
+    const z = lineZ + piece.position.z;
+    const apart = Math.min(0.24, width * scale * 0.42);
+    posture.hands = [apart, -apart].map((side, hand) =>
+      [middle + side, y + 0.015, z].map((value, i) => mix(HANDS_READY[hand][i], value, reach)),
+    );
+    const rise = Math.max(up, 1 - reach) * 0.8;
+    posture.x = clamp(middle, -0.16, 0.16) * reach;
+    posture.lean = mix(posture.lean, 0.3, rise);
+    posture.down *= 1 - rise;
+    posture.nod = -0.25 * (1 - up);
+  }
+
+  wateringAt(time, posture) {
+    const { duration } = this.now;
+    const pour = during(time, 2.2, 3) * (1 - during(time, duration - 3, duration - 2.3));
+    const round = clamp((time - 2.8) / (duration - 5.6), 0, 1) * Math.PI * 1.5 - Math.PI / 2;
+    const along = Math.sin(round) * 0.5 + 0.5; // to and fro over the flowers
+    const hand = [
+      mix(-0.2, mix(-0.4, 0.02, along), pour),
+      mix(0.3, 0.68, pour),
+      mix(-0.05, 0.2, pour),
+    ];
+    posture.hands = [[0.27, 0.24, 0.1], hand];
+    posture.x = mix(0, 0.06 + 0.1 * (along - 0.5), pour);
+    posture.nod = -0.35 * pour;
+    posture.yaw = -0.12 * pour * (along - 0.5);
+    this.pour = pour;
+    this.canPlace = hand;
+  }
+
+  lookingOutAt(time, posture) {
+    const { duration } = this.now;
+    const part = during(time, 2.6, 3.4) * (1 - during(time, duration - 3, duration - 2.2));
+    posture.yaw = Math.sin((time - 2.6) * 1.35) * 0.75 * part;
+  }
+
+  // ----------
+
+  showWoman(time, { atSill, lean }, posture) {
+    const { can, drops, woman } = this;
+    if (atSill < 0.002) {
+      woman.hide();
+      if (can) {
+        can.visible = false;
+        drops.mesh.visible = false;
+      }
+
+      return;
+    }
+
+    const isInReach = atSill > 0.5;
+    const pose = this.poseFor(time, 1 - atSill, 1 - lean, posture);
+    if (isInReach) {
+      posture.hands.forEach((hand, i) => hand && putHand(pose, hand, 1, Math.PI, i ? 1 : -1));
+    }
+
+    woman.show(pose, 0);
+    woman.showShadows(false);
+    if (can) {
+      this.showCan(time, 1 - atSill < 0.9);
+    }
+  }
+
+  /** "back": how far back in the room she is, "upright": how little she leans out, 0 to 1. */
+  poseFor(time, back, upright, { down, lean, nod, x, yaw }) {
+    const height = this.place.kind === 'water' ? 0.22 : 0.08 - 0.08 * down;
+    const root = [
+      x,
+      height - 0.006 * Math.sin(time * 2),
+      -0.17 + 0.1 * down - 0.8 * back - 0.05 * upright,
+    ];
+    return poseOf(root, Math.PI, {
+      tilt: -0.5 * down,
+      chest: [-lean * (1 - 0.4 * down), -yaw * 0.25, 0],
+      head: [lean * 0.55 + nod, yaw, 0],
+      leftArm: [0.12, 0, -0.06],
+      rightArm: [0.12, 0, 0.06],
+      leftForearm: 0.35,
+      rightForearm: 0.35,
+    });
+  }
+
+  showCan(time, isVisible) {
+    const { can, canPlace, drops, pour } = this;
+    const tilt = -0.62 * pour;
+    can.visible = isVisible;
+    can.position.set(...canPlace);
+    can.rotation.z = tilt;
+    drops.mesh.visible = isVisible && pour > 0.8;
+    if (drops.mesh.visible) {
+      drops.fall(canPlace, tilt, time);
+    }
+  }
+
+  /** Shows the window as it was built again. */
+  restore() {
+    hideBuiltIn([...this.place.glass, ...(this.place.leaves || [])], false);
+  }
+
+  dispose() {
+    this.group.traverse(({ geometry, isMesh, material, userData }) => {
+      if (isMesh && !userData.shared) {
+        geometry.dispose();
+        if (material !== this.material && ![material].flat().some(isShared)) {
+          material.dispose();
         }
       }
     });
-  return {
-    live,
-    get show() {
-      return show;
-    },
-    begin(w) {
-      live.now = { w, t: 0, long: length(w), look: live.seen++ };
-      live.done.add(w);
-    },
-    update(dt, car, on) {
-      if (on) {
-        live.step(dt, car);
-      }
-
-      const now = live.now;
-      if (show && show.now !== now) {
-        pose(show, show.now.long);
-        close(show);
-        show = null;
-      }
-
-      if (now && !show) {
-        show = open(now);
-      }
-
-      if (show) {
-        pose(show, now.t);
-      }
-    },
-    dispose() {
-      for (const s of shows) {
-        blank([...s.w.glass, ...(s.w.leaves || [])], false);
-        drop(s);
-      }
-
-      for (const w of places) {
-        reset(w);
-      }
-
-      shows.length = 0;
-      scene.remove(g);
-    },
-  };
+  }
 }
 
-export { view };
+/**
+ * Windows and shutters built into the front share one shape with half a street, so their triangles
+ * are blanked out and put back. Each part is { skin, part: [from, to] }, places in its index.
+ */
+function hideBuiltIn(parts, isHidden) {
+  for (const built of parts) {
+    const index = built.skin.made?.geometry.index;
+    if (!index || isHidden === !!built.saved) {
+      continue;
+    }
+
+    const [from, to] = built.part;
+    if (isHidden) {
+      built.saved = index.array.slice(from, to);
+      index.array.fill(0, from, to);
+    } else {
+      index.array.set(built.saved, from);
+      built.saved = null;
+    }
+
+    index.addUpdateRange(from, to - from);
+    index.needsUpdate = true;
+  }
+}
+
+const piecesOn = (line) => (line.group?.children || []).filter(({ isMesh }) => isMesh);
+
+function hangBack(line) {
+  for (const piece of piecesOn(line)) {
+    if (piece.userData.home) {
+      piece.position.copy(piece.userData.home);
+      piece.scale.set(1, 1, 1);
+      piece.visible = true;
+    }
+  }
+}
+
+class WindowLifeView {
+  /** "places" are windows from scenery/facade.js, "options" those of WindowLife. */
+  constructor(root, city, places, options) {
+    this.places = places.filter((place) => {
+      place.pieces = place.line ? piecesOn(place.line).length : undefined;
+      return !place.line || place.pieces;
+    });
+    this.root = root;
+    this.group = new T.Group();
+    this.looks = women();
+    this.life = new WindowLife(city, this.places, options);
+    this.scenes = []; // all windows that were changed
+    this.current = null; // the one where something happens now
+    this.material = Surface.shade(
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
+      'plain',
+    );
+    root.add(this.group);
+    if (this.places.length) {
+      this.warmUp();
+    }
+  }
+
+  /** Never seen: it makes the graphics card ready before the drive. */
+  warmUp() {
+    const { material, places } = this;
+    const hidden = new T.Group();
+    hidden.visible = false;
+    hidden.add(new Panes(places[0], material).group, makeWateringCan(material), new Drops().mesh);
+    this.group.add(hidden);
+  }
+
+  update(dt, car, isDriving) {
+    const { life } = this;
+    if (isDriving) {
+      life.step(dt, car);
+    }
+
+    if (this.current && this.current.now !== life.now) {
+      this.finish(this.current);
+      this.current = null;
+    }
+
+    if (life.now && !this.current) {
+      this.current = new Scene(life.now, this.looks, this.material);
+      this.group.add(this.current.group);
+      this.scenes.push(this.current);
+    }
+
+    this.current?.update(life.now.time);
+  }
+
+  /** Shutters that were moved stay as they are; other windows get back what was built there. */
+  finish(scene) {
+    scene.update(scene.now.duration);
+    if (scene.movesShutters) {
+      scene.woman?.hide();
+      return;
+    }
+
+    scene.restore();
+    scene.dispose();
+    this.group.remove(scene.group);
+    this.scenes = this.scenes.filter((other) => other !== scene);
+  }
+
+  dispose() {
+    for (const scene of this.scenes) {
+      scene.restore();
+      scene.dispose();
+    }
+
+    for (const { line } of this.places) {
+      if (line) {
+        hangBack(line);
+      }
+    }
+
+    this.root.remove(this.group);
+  }
+}
+
+export { WindowLifeView };

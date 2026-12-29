@@ -29,7 +29,7 @@ function draw(dt) {
   moveCamera(dt);
   shineTailLight();
   town.update(clock, dt, carPlace, camera.position);
-  town.rail?.update(traffic.rail, dt, camera.position);
+  town.rail?.update(traffic.railway, dt, camera.position);
   const [x, , z] = car.position;
   const brightness = town.dark ? 0.52 : 0.72;
   game.guideLine.update(dt, distanceAlongRoute(x, z), car.position, isDriving, brightness);

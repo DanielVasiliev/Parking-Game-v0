@@ -1,0 +1,164 @@
+// How people look: eight detailed figures made by tools/people.mjs, each with a near and a far
+// version, and the dye on their clothes. They all share one picture, textures/people.webp.
+
+import { packed } from '../picture/car-model.js';
+import * as Surface from '../picture/surfaces.js';
+
+const T = THREE;
+
+// The figure and the dye for each "look" of a person. Sizes are in person.js.
+const LOOKS = [
+  { figure: 0 },
+  { figure: 1 },
+  { figure: 2 },
+  { figure: 3 },
+  { figure: 4 },
+  { figure: 5 },
+  { figure: 6 },
+  { figure: 1, dye: '#c9d2b4' },
+  { figure: 7 },
+  { figure: 4, dye: '#7d9cb0' },
+  { figure: 5, dye: '#566a94', isOfficer: true },
+];
+const SKIN = [0.86, 0.71, 0.6]; // a little warmer than in the picture
+const UNIFORM_TROUSERS = [1.6, 1.75, 1.9];
+
+// Filled in by "load": the picture, and { joints, levels, sex } for each look. "levels" are the
+// shapes, the near one first.
+let loaded = null;
+let material = null;
+
+async function loadPicture(file) {
+  const response = await fetch(window.fresh(file));
+  if (!response.ok) {
+    throw new Error(`${file} ${response.status}`);
+  }
+
+  const options = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const texture = new T.Texture(await createImageBitmap(await response.blob(), options));
+  texture.flipY = false;
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** The file starts with the length of a table of contents in JSON; the numbers follow it. */
+function readTable(file) {
+  const length = new DataView(file).getUint32(0, true);
+  const table = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, length)));
+  return { people: table.people, start: 4 + length };
+}
+
+/** One figure in one level of detail. The letters are those of tools/people.mjs. */
+function readShape(file, start, level) {
+  const { vertices, indices, p, n, u, b, w, i, k } = level;
+  const bytes = (offset, count) => new Uint8Array(file, start + offset, count);
+  const places = new Int16Array(file, start + p, vertices * 3);
+  const normals = new T.InterleavedBuffer(new Int8Array(file, start + n, vertices * 4), 4);
+  const shape = new T.BufferGeometry();
+  const add = (name, attribute) => shape.setAttribute(name, attribute);
+  add(
+    'position',
+    new T.BufferAttribute(
+      Float32Array.from(places, (value) => value / 12000),
+      3,
+    ),
+  );
+  add('normal', new T.InterleavedBufferAttribute(normals, 3, 0, true));
+  add('uv', new T.BufferAttribute(new Uint16Array(file, start + u, vertices * 2), 2, true));
+  add('skinIndex', new T.BufferAttribute(bytes(b, vertices * 4), 4));
+  add('skinWeight', new T.BufferAttribute(bytes(w, vertices * 4), 4, true));
+  shape.setIndex(new T.BufferAttribute(new Uint16Array(file, start + i, indices), 1));
+  shape.userData.cloth = bytes(k, vertices); // 1 where clothes can be dyed
+  return shape;
+}
+
+/** Colours for a look: the dye, warmer skin, and shade under chins, arms and hems. */
+function dyed(shape, { dye = '#ffffff', isOfficer }) {
+  const { r, g, b } = new T.Color(dye);
+  const { cloth } = shape.userData;
+  const { normal, position } = shape.attributes;
+  const colours = new Uint8Array(cloth.length * 4).fill(255);
+  cloth.forEach((isCloth, i) => {
+    const y = position.getY(i);
+    const isAtSide = Math.abs(position.getX(i)) > 0.13;
+    const isNeck = y > 1.36 && y < 1.5 && position.getZ(i) < 0.02 && !isCloth;
+    const isUnderArm = isAtSide && y > 0.85 && y < 1.32;
+    const isTrousers = isOfficer && y < 0.92 && y > 0.6 && isAtSide;
+    const light =
+      (0.74 + 0.26 * Math.min(1, Math.max(0, normal.getY(i) + 0.85))) *
+      (isNeck ? 0.72 : 1) *
+      (isUnderArm ? 0.9 : 1);
+    const plain = isTrousers ? UNIFORM_TROUSERS : SKIN;
+    const colour = isCloth ? [r, g, b] : plain;
+    colours.set(
+      colour.map((value) => value * light * 255),
+      i * 4,
+    );
+  });
+  const result = new T.BufferGeometry();
+  for (const [name, attribute] of Object.entries(shape.attributes)) {
+    result.setAttribute(name, attribute);
+  }
+
+  result.setIndex(shape.index);
+  result.userData.cloth = cloth;
+  const buffer = new T.InterleavedBuffer(colours, 4);
+  result.setAttribute('color', new T.InterleavedBufferAttribute(buffer, 3, 0, true));
+  return result;
+}
+
+/** Without the files the game goes on without people. */
+async function load() {
+  try {
+    const [file, picture] = await Promise.all([
+      packed('people'),
+      loadPicture('textures/people.webp'),
+    ]);
+    const { people, start } = readTable(file);
+    const figures = people.map(({ joints, levels, sex }) => ({
+      joints,
+      sex,
+      shapes: levels.map((level) => readShape(file, start, level)),
+    }));
+    const looks = LOOKS.map((look) => {
+      const { joints, sex, shapes } = figures[look.figure];
+      return { joints, sex, levels: shapes.map((shape) => dyed(shape, look)) };
+    });
+    loaded = { picture, looks };
+  } catch (error) {
+    console.warn('People missing:', error);
+  }
+}
+
+const areLoaded = () => !!loaded;
+
+/** { joints, levels, sex } of a look: any number will do, they start again after the last one. */
+const lookOf = (look) => loaded.looks[look % LOOKS.length];
+
+const picture = () => loaded.picture;
+
+/** The material of everybody. */
+const peopleMaterial = () =>
+  (material ??= Surface.shade(
+    new T.MeshStandardMaterial({
+      map: loaded.picture,
+      vertexColors: true,
+      roughness: 0.82,
+      alphaTest: 0.45,
+      side: T.DoubleSide,
+    }),
+    'car',
+  ));
+
+/** 'm' or 'f', as the voices in sounds/ are marked. */
+const sexOf = (look) => (loaded && lookOf(look).sex === 'female' ? 'f' : 'm');
+
+/** The looks of all women, without the officer's. */
+const women = () =>
+  LOOKS.flatMap(({ isOfficer }, look) =>
+    loaded && sexOf(look) === 'f' && !isOfficer ? [look] : [],
+  );
+
+export { areLoaded, peopleMaterial, load, lookOf, picture, sexOf, women };

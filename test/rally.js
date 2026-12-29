@@ -4,7 +4,10 @@
 import fs from 'node:fs';
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Physics from '../js/driving/vehicle.js';
-import * as Doll from '../js/people/figure.js';
+import { jointPlaces } from '../js/people/skeleton.js';
+import { standing } from '../js/people/standing.js';
+import { turnVector } from '../js/people/turns.js';
+import { resume } from '../js/people/reactions.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -23,13 +26,13 @@ const city = makeCity(sc.city, WEATHER.clear);
 const traffic = new Traffic(city, CARS, city.random(5));
 const car = new Physics.Vehicle(CARS.city65, city, sc.start.x, sc.start.z, 0);
 const go = () => traffic.step(dt, car, { go: false, wait: 0, green: 5, time: 0 });
-const all = traffic.rally.list;
+const all = traffic.rally.people;
 const words = JSON.parse(
   fs.readFileSync(`${import.meta.dirname}/../sounds/it-people.json`, 'utf8'),
 );
 const hand = (p, pose, b) => {
-  const P = Doll.places(pose.root, pose.Q, p.size);
-  const d = Doll.turn(pose.Q[b], [0, -0.3 * p.size, 0]);
+  const P = jointPlaces(pose.root, pose.turns, p.size);
+  const d = turnVector(pose.turns[b], [0, -0.3 * p.size, 0]);
   return P[b].map((v, i) => v + d[i]);
 };
 
@@ -50,22 +53,22 @@ const apart = (a, d, q) => {
   for (let t = 0; t < 60; t += dt) {
     go();
     for (const p of all) {
-      const pose = Doll.standing(p, city);
+      const pose = standing(p, city);
       const o = last.get(p);
       const w = was.get(p);
       if (p.holds.kind !== 'horn') {
         off = Math.max(
           off,
-          apart(pose.prop.p, pose.prop.d, hand(p, pose, 6)),
-          apart(pose.prop.p, pose.prop.d, hand(p, pose, 5)),
+          apart(pose.held.place, pose.held.direction, hand(p, pose, 6)),
+          apart(pose.held.place, pose.held.direction, hand(p, pose, 5)),
         );
       }
 
       if (o) {
-        jump = Math.max(jump, Math.hypot(...o.map((v, i) => v - pose.prop.p[i])));
+        jump = Math.max(jump, Math.hypot(...o.map((v, i) => v - pose.held.place[i])));
       }
 
-      last.set(p, pose.prop.p);
+      last.set(p, pose.held.place);
       if (w) {
         went.set(p, went.get(p) + Math.hypot(p.x - w[0], p.z - w[1]));
       }
@@ -113,7 +116,7 @@ const apart = (a, d, q) => {
     p.x += 3;
     p.z += 1.5;
     p.face += 2;
-    traffic.resume(p);
+    resume(traffic, p);
   }
 
   for (let t = 0; t < 25; t += dt) {
@@ -140,7 +143,7 @@ const apart = (a, d, q) => {
   const o = car.position.slice();
   car.position[0] = -20.5;
   car.position[2] = -14;
-  traffic.rally.t = -9;
+  traffic.rally.time = -9;
   traffic.honk(car);
   for (let t = 0; t < 4; t += dt) {
     go();

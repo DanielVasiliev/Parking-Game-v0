@@ -2,8 +2,9 @@
 // tables of that trade. Everything is built in the shop's own space: x along the front, y up, z out
 // to the street, 0 at the wall and the floor.
 
-import * as Crowd from '../people/crowd.js';
-import * as Doll from '../people/figure.js';
+import { frozenShape } from '../people/figure.js';
+import { peopleMaterial } from '../people/looks.js';
+import { standing } from '../people/standing.js';
 import * as CarModel from '../picture/car-model.js';
 import * as Surface from '../picture/surfaces.js';
 import { Leaves } from './plants.js';
@@ -1690,8 +1691,8 @@ function build(list, dark, random) {
     'glass',
   );
   const fill = (m) => {
-    const f = Crowd.cloth().clone();
-    const base = Crowd.cloth();
+    const f = peopleMaterial().clone();
+    const base = peopleMaterial();
     f.onBeforeCompile = base.onBeforeCompile;
     f.customProgramCacheKey = base.customProgramCacheKey;
     f.defines = { ...base.defines };
@@ -1819,10 +1820,10 @@ function build(list, dark, random) {
       osteria: [w * 0.33, -2.45],
       spaccio: [-w * 0.16, -2.1],
     }[s.kind];
-    const geo = Crowd.seated(
+    const geo = frozenShape(
       KIND[s.kind][6],
       1,
-      Doll.standing(
+      standing(
         {
           x: at[0],
           z: at[1],
@@ -1830,10 +1831,8 @@ function build(list, dark, random) {
           state: 'stay',
           phase: at[0],
           clock: 1,
-          pace: 0,
-          jump: 0,
         },
-        { ground: () => 0, smooth: () => 0, base: () => 0 },
+        { ground: () => 0 },
       ),
     );
     if (geo) {

@@ -17,8 +17,8 @@ const otherCars = () => game.traffic.riders.filter((rider) => rider.spec && !rid
 
 /** How another car moves, in metres per second. */
 const velocityOf = (rider) => ({
-  x: Math.sin(rider.o.a) * rider.v,
-  z: -Math.cos(rider.o.a) * rider.v,
+  x: Math.sin(rider.obstacle.a) * rider.pace,
+  z: -Math.cos(rider.obstacle.a) * rider.pace,
 });
 
 function updateSmoke(dt) {
@@ -57,11 +57,11 @@ function updateSmoke(dt) {
     }
 
     // Their engines work when they speed up.
-    const gain = rider.v - (rider.smokeSpeed ?? rider.v);
+    const gain = rider.pace - (rider.smokeSpeed ?? rider.pace);
     const pull = Math.min(1, Math.max(0, gain * 40));
-    rider.smokeSpeed = rider.v;
+    rider.smokeSpeed = rider.pace;
     rider.pull = (rider.pull || 0) + (pull - (rider.pull || 0)) * 0.1;
-    addSource(rider.spec, rider.o, rider.o.a, velocityOf(rider), rider.pull, rider);
+    addSource(rider.spec, rider.obstacle, rider.obstacle.a, velocityOf(rider), rider.pull, rider);
   }
 
   exhaust.update(dt, sources, camera.position, renderer);
@@ -83,11 +83,11 @@ function updateSplashes(dt) {
   }
 
   for (const rider of otherCars()) {
-    if (rider.o.pose || rider.v <= 0.3) {
+    if (rider.obstacle.pose || rider.pace <= 0.3) {
       continue; // knocked away, or standing
     }
 
-    const { x, z, a: heading } = rider.o;
+    const { x, z, a: heading } = rider.obstacle;
     const { track, wheelbase } = rider.spec;
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
@@ -123,8 +123,8 @@ function updateNewspapers(dt) {
     },
   ];
   for (const rider of otherCars()) {
-    if (rider.v > 1) {
-      const { x, z, hx, hz } = rider.o;
+    if (rider.pace > 1) {
+      const { x, z, hx, hz } = rider.obstacle;
       const velocity = velocityOf(rider);
       movers.push({ x, z, vx: velocity.x, vz: velocity.z, hx, hz });
     }

@@ -11,3 +11,13 @@ export function ease(part) {
   const t = clamp(part, 0, 1);
   return t * t * (3 - 2 * t);
 }
+
+/**
+ * Dice: a function that gives numbers from 0 to 1 that look like chance but come in the same order
+ * each time. Everything new needs dice of its own: one more throw of somebody else's would change
+ * everything they do afterwards, and with that the scored drives.
+ */
+export function dice(seed) {
+  let last = seed;
+  return () => (last = (last * 16807) % 2147483647) / 2147483647;
+}

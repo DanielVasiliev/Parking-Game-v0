@@ -2,10 +2,10 @@
 // movement ends where it should.
 
 import { WEATHER } from '../js/driving/cars.js';
-import { Sills, acts, length } from '../js/people/window-life.js';
+import { WindowLife, durationOf, progressAt } from '../js/people/window-life.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import * as Fronts from '../js/town/house-fronts.js';
-import { Line } from '../js/traffic/traffic.js';
+import { Line } from '../js/traffic/line.js';
 
 let failed = 0;
 const check = (ok, text) => {
@@ -28,7 +28,7 @@ for (const sc of SCENARIOS) {
       return { kind: KINDS[i % 4], x, z, y: city.ground(x, z) + 4, n: e.n };
     });
   const drive = (o, minutes = 4) => {
-    const L = new Sills(city, places, o);
+    const L = new WindowLife(city, places, o);
     const seen = [];
     const car = { position: [0, 0, 0], heading: 0 };
     let was = null;
@@ -47,7 +47,7 @@ for (const sc of SCENARIOS) {
       car.heading = Math.atan2(b[0] - a[0], a[1] - b[1]);
       L.step(1 / 30, car);
       if (L.now && L.now !== was) {
-        const w = L.now.w;
+        const w = L.now.place;
         const dx = w.x - car.position[0];
         const dz = w.z - car.position[2];
         const d = Math.hypot(dx, dz);
@@ -91,8 +91,8 @@ for (const sc of SCENARIOS) {
     `${first} in the first minute of five drives: once or twice each`,
   );
   check(!bad, `always in front of the car, facing it, and never the same window twice (${bad})`);
-  const wet = drive({ wet: true }).seen.map((q) => q[1].kind);
-  const night = drive({ dark: true }).seen.map((q) => q[1].kind);
+  const wet = drive({ isWet: true }).seen.map((q) => q[1].kind);
+  const night = drive({ isDark: true }).seen.map((q) => q[1].kind);
   check(wet.length && !wet.some((k) => k === 'wash' || k === 'water'), `rain: ${wet}`);
   check(
     night.every((k) => k === 'close'),
@@ -101,13 +101,13 @@ for (const sc of SCENARIOS) {
 }
 
 for (const kind of KINDS) {
-  const long = length({ kind, pieces: 4 });
-  const a = acts(kind, 0, long);
-  const z = acts(kind, long, long);
+  const long = durationOf({ kind, pieces: 4 });
+  const a = progressAt(kind, 0, long);
+  const z = progressAt(kind, long, long);
   let jump = 0;
   let out = 0;
   for (let t = 0, was = a; t < long; t += 1 / 60) {
-    const q = acts(kind, t, long);
+    const q = progressAt(kind, t, long);
     for (const k in q) {
       jump = Math.max(jump, Math.abs(q[k] - was[k]));
       if (q[k] < 0 || q[k] > 1) {
@@ -115,7 +115,7 @@ for (const kind of KINDS) {
       }
     }
 
-    if (q.at > 0.3 && q.pane < 0.5) {
+    if (q.atSill > 0.3 && q.panes < 0.5) {
       out++;
     }
 
@@ -123,16 +123,16 @@ for (const kind of KINDS) {
   }
 
   check(
-    a.at === 0 && z.at < 0.001 && (kind === 'close' || z.pane < 0.001),
+    a.atSill === 0 && z.atSill < 0.001 && (kind === 'close' || z.panes < 0.001),
     `${kind}: nobody is there before and after, and the window is shut (${long.toFixed(1)} s)`,
   );
   check(jump < 0.05 && !out, `${kind}: no jumps, and nobody walks through glass`);
   if (kind === 'open') {
-    check(a.leaf === 0 && z.leaf === 1, 'the shutters end open');
+    check(a.shutters === 0 && z.shutters === 1, 'the shutters end open');
   }
 
   if (kind === 'close') {
-    check(a.leaf === 1 && z.leaf === 0, 'the shutters end shut');
+    check(a.shutters === 1 && z.shutters === 0, 'the shutters end shut');
   }
 }
 

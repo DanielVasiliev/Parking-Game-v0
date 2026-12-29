@@ -4,7 +4,7 @@
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import { PLAN } from '../js/traffic/railway.js';
+import { PLAN } from '../js/town/station-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 let bad = 0;
@@ -19,14 +19,16 @@ const check = (ok, text) => {
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);
 const traffic = new Traffic(city, CARS, city.random(5));
-const rail = traffic.rail;
+const rail = traffic.railway;
 const dt = 1 / 60;
 const far = { position: [0, 0, 0] };
-const close = { position: [rail.def.x, 0, rail.def.z - 14] };
-const all = rail.list;
+const close = { position: [rail.station.x, 0, rail.station.z - 14] };
+const all = rail.passengers;
 const home = all.map((p) => [p.x, p.z]);
-const o = (p) => (p.x - rail.def.x) * rail.def.n[0] + (p.z - rail.def.z) * rail.def.n[1];
-const s = (p) => (p.x - rail.def.x) * rail.def.n[1] - (p.z - rail.def.z) * rail.def.n[0];
+const o = (p) =>
+  (p.x - rail.station.x) * rail.station.n[0] + (p.z - rail.station.z) * rail.station.n[1];
+const s = (p) =>
+  (p.x - rail.station.x) * rail.station.n[1] - (p.z - rail.station.z) * rail.station.n[0];
 for (let t = 0; t < 60; t += dt) {
   rail.step(dt, far);
 }
@@ -77,9 +79,9 @@ for (let t = 0; t < 220 && !round; t += dt) {
     }
 
     if (o(p) < PLAN.edge + 0.1) {
-      shut = Math.max(shut, 1 - rail.open);
+      shut = Math.max(shut, 1 - rail.doorsOpen);
       wide = Math.max(wide, Math.min(...PLAN.doors.map((d) => Math.abs(s(p) - PLAN.stop - d))));
-      if (Math.abs(rail.off) > 0.01) {
+      if (Math.abs(rail.offset) > 0.01) {
         moving++;
       }
     }

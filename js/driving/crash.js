@@ -1,17 +1,17 @@
 // What happens to things after they are hit: cars slide, tilt and bump into each other, pots roll,
-// tables tip over. People who are hit fall as jointed figures (people/figure.js). The Rapier
+// tables tip over. People who are hit fall as jointed figures (people/falling.js). The Rapier
 // library moves them all in 3D. The player's own car stays with vehicle.js, which deals the first
 // blow. Without the library, simple-sliding.js takes over.
 //
 // The town's obstacles keep what the rest of the game needs to know: "gone" once a light thing was
 // hit, "done" when it lies still again, "pose" (place p, rotation q) for the picture.
 
-import * as Doll from '../people/figure.js';
 import { touches } from './boxes.js';
 import { bend, driveOver, hitScooter, letFall } from './crash-scooter.js';
 import { HITS, addCarShape, addScooterShape, addThingShape, carOutline } from './crash-shapes.js';
 import { combine, headingOf, headingTurn } from './rapier-turns.js';
 import { spill } from './spilt-goods.js';
+import { RagDoll } from '../people/falling.js';
 
 const STEP = 1 / 100; // seconds
 const GRID = 0.5; // metres between two heights of the ground
@@ -152,9 +152,9 @@ class Loose {
     obstacle.pose = null;
   }
 
-  /** Someone is hit: from here until they stand again they are a set of limbs, see figure.js. */
+  /** Someone is hit: from here until they stand again they are a set of limbs, see people/falling.js. */
   knock(person, pose, push, random) {
-    const doll = new Doll.Doll(this.rapier, this.world, this.city, person, pose, push, random);
+    const doll = new RagDoll(this.rapier, this.world, this.city, person, pose, push, random);
     this.dolls.push(doll);
     return doll;
   }
@@ -169,10 +169,10 @@ class Loose {
     this.city.lumps.length = 0;
     this.dolls = this.dolls.filter((doll) => doll.phase !== 'done');
     for (const doll of this.dolls) {
-      doll.press(car, STEP);
+      doll.meetWheels(car, STEP);
     }
 
-    const falling = this.dolls.filter((doll) => doll.b);
+    const falling = this.dolls.filter((doll) => doll.bodies);
     const moving = this.findMoving(car, falling);
     if (!moving.length) {
       this.player?.setEnabled(false);
@@ -189,7 +189,7 @@ class Loose {
     }
 
     for (const doll of falling) {
-      doll.hold(STEP);
+      doll.holdJoints(STEP);
     }
 
     for (const item of this.items) {
@@ -211,7 +211,7 @@ class Loose {
     }
 
     for (const doll of falling) {
-      doll.read();
+      doll.readPose();
     }
 
     this.pieces.forEach((piece) => this.readPiece(piece));

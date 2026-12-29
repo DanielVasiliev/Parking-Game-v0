@@ -1,58 +1,15 @@
-// The timetable of the little station: a railcar stands at the platform, people get in when
-// somebody comes by to see it, the guard whistles, it leaves; after a while it is back, some get
-// out, and the next ones are waiting. No graphics here (see station.js). Places are (s, o): metres
-// along the station's front from its middle, and out from it towards the square. The platform is
-// behind the front, so "o" is below 0.
+// The timetable of the little station: a railcar stands at the platform, people get in when somebody
+// comes by to see it, the guard whistles, it leaves; after a while it is back, some get out, and the
+// next ones are waiting. No graphics here (see scenery/station.js). Places are (s, o), see
+// town/station-plan.js.
 
-import * as Doll from '../people/figure.js';
+import { clamp, dice, ease, wrapAngle } from '../numbers.js';
+import { stride } from '../people/gait.js';
+import { sizeOf } from '../people/person.js';
+import { PLAN, stationFrame } from '../town/station-plan.js';
+import { Line } from './line.js';
 
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const ease = (t) => {
-  t = clamp(t, 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
-const PLAN = {
-  half: 22,
-  // half the width of the square, and where the track goes into the hill on either side
-  end: 27.5,
-  up: 0.42,
-  edge: -8.2,
-  track: -9.9,
-  rail: -0.12,
-  floor: 1.1,
-  // the platform's height and edge, the middle of the track, heights of rail and carriage floor,
-  // the wall behind
-  wall: -12.7,
-  stop: 7,
-  long: 12.28,
-  doors: [-9.3, 9.3],
-  // where the railcar stops, half its length, its doors, and the door from the platform into the
-  // building
-  hall: [-14.2, -4.75],
-};
-
-function frame(def) {
-  const [nx, nz] = def.n;
-  const u = [nz, -nx];
-  return {
-    at: (s, o) => [def.x + u[0] * s + nx * o, def.z + u[1] * s + nz * o],
-    face: (s, o) => Math.atan2(u[0] * s + nx * o, -(u[1] * s + nz * o)),
-    way: Math.atan2(nx, nz),
-  };
-}
-
-// The strip of platform for the city's sidewalks.
-function platform(def) {
-  const { at } = frame(def);
-  const S = PLAN.end + 0.5;
-  return {
-    height: PLAN.up,
-    wall: [at(-S, -0.05), at(S, -0.05)],
-    kerb: [at(-S, PLAN.edge), at(S, PLAN.edge)],
-  };
-}
+const { doors, end, halfLength, hall, stop } = PLAN;
 
 const WAITING = [
   // where they wait, which way they look, which door they take
@@ -65,309 +22,359 @@ const WAITING = [
   { s: 15.1, o: -6.1, to: [-0.3, -1], look: 4, bag: 'bag', door: 1 },
   { s: 18.8, o: -4.6, to: [-1, -0.6], look: 0, door: 1 },
 ];
+const GUARD = { s: 5.4, o: -7.7, to: [-1, 0.35], look: 10 };
+
+// In which order they get out, and come through the hall as the next ones.
+const GET_OUT_ORDER = [1, 3, 0, 2, 0, 1, 3, 2];
+const COME_ORDER = [4, 5, 0, 7, 2, 3, 6, 1];
+
+const TOP_SPEED = 9;
+const ARRIVING_SPEED = 7.6;
 
 class Railway {
-  constructor(traffic, def, Line, size) {
+  constructor(traffic, station) {
     this.traffic = traffic;
     this.city = traffic.city;
-    this.f = frame(def);
-    this.Line = Line;
-    this.def = def;
-    this.y = this.city.smooth(def.x, def.z);
-    this.off = 0;
-    this.v = 0;
-    this.open = 1;
+    this.station = station;
+    this.frame = stationFrame(station);
+    this.groundHeight = this.city.smooth(station.x, station.z);
+    this.offset = 0; // of the railcar from where it stops
+    this.speed = 0;
+    this.doorsOpen = 1; // 0 to 1
     this.phase = 'stand';
-    this.t = 0;
-    this.luck = 90217;
-    const person = (q) => {
-      const [x, z] = this.f.at(q.s, q.o);
-      return {
-        x,
-        z,
-        face: this.f.face(...q.to),
-        state: 'stay',
-        clock: this.dice() * 9,
-        phase: this.dice() * 6,
-        quick: 1,
-        wits: 1,
-        jump: 0,
-        pace: 0,
-        step: 0,
-        notice: 0,
-        saw: false,
-        react: 0,
-        rest: 0,
-        way: 1,
-        rail: true,
-        speed: 1.12 + this.dice() * 0.2,
-        look: q.look,
-        size: size[q.look % 10],
-        home: q,
-        bag: q.bag,
-        act: q.act,
-      };
+    this.time = 0; // seconds in this phase
+    this.chance = dice(90217);
+    this.passengers = WAITING.map((home) => this.newPerson(home, sizeOf(home.look)));
+    this.guard = this.newPerson(GUARD, sizeOf(0));
+    traffic.people.push(...this.passengers, this.guard);
+  }
+
+  /** "home" is an entry of WAITING: the place they come back to. */
+  newPerson(home, size) {
+    const [x, z] = this.frame.at(home.s, home.o);
+    return {
+      x,
+      z,
+      face: this.frame.heading(...home.to),
+      state: 'stay',
+      clock: this.chance() * 9,
+      phase: this.chance() * 6,
+      quick: 1,
+      wits: 1,
+      pace: 0,
+      step: 0,
+      notice: 0,
+      saw: false,
+      react: 0,
+      rest: 0,
+      direction: 1,
+      rail: true,
+      speed: 1.12 + this.chance() * 0.2,
+      look: home.look,
+      size,
+      home,
+      bag: home.bag,
+      act: home.act,
     };
-
-    this.list = WAITING.map(person);
-    this.guard = person({ s: 5.4, o: -7.7, to: [-1, 0.35], look: 10 });
-    this.guard.size = size[0];
-    traffic.people.push(...this.list, this.guard);
   }
 
-  dice() {
-    return (this.luck = (this.luck * 16807) % 2147483647) / 2147483647;
-  }
-
-  go(p, spots, then) {
-    p.line = new this.Line([[p.x, p.z], ...spots.map((q) => this.f.at(...q))]);
-    p.s = 0;
-    p.state = 'walk';
-    p.act = '';
-    p.then = then;
-    p.away = false;
-  }
-
-  door(p) {
-    return PLAN.stop + PLAN.doors[p.home.door];
-  }
-
-  next(phase) {
-    this.phase = phase;
-    this.t = 0;
-  }
-
-  // Where the engine is, how fast it goes and whether it pulls, for the sound. Nothing while it
-  // is away.
+  /** For the sound: where the engine is, how fast it goes and whether it pulls. */
   heard() {
     if (this.phase === 'away') {
       return null;
     }
 
-    const [x, z] = this.f.at(
-      clamp(PLAN.stop + this.off, -PLAN.end - 12, PLAN.end + 12),
-      PLAN.track,
-    );
-    return { x, z, v: this.v, pull: this.phase === 'leave', gone: this.off + 99 };
+    const place = clamp(stop + this.offset, -end - 12, end + 12);
+    const [x, z] = this.frame.at(place, PLAN.track);
+    return { x, z, v: this.speed, pull: this.phase === 'leave', gone: this.offset + 99 };
   }
 
-  say(type, more) {
-    const [x, z] = this.f.at(5.4, -7.3);
+  /** A sound from where the guard stands. */
+  sound(type, more) {
+    const [x, z] = this.frame.at(5.4, -7.3);
     this.traffic.events.push({ type, x, z, ...more });
   }
 
+  // ---------- the timetable: one method for each phase
+
   step(dt, player) {
-    const { at } = this.f;
-    const all = this.list;
-    const near = Math.hypot(player.position[0] - this.def.x, player.position[2] - this.def.z) < 58;
-    const was = this.t;
-    this.t += dt;
-    const past = (t) => was < t && this.t >= t;
-    if (this.phase === 'stand') {
-      if (!near) {
-        this.t = 0;
-      } else if (past(1.2)) {
-        this.say('yell', { on: 'people', look: 0, mood: 'depart', soft: 1.8 });
-      } else if (this.t > 2.2) {
-        this.next('board');
-        all.forEach((p) => {
-          const q = all
-            .filter((o) => o.home.door === p.home.door)
-            .sort((a, b) => Math.abs(a.home.s - this.door(a)) - Math.abs(b.home.s - this.door(b)));
-          p.late = q.indexOf(p) * 3.1 + this.dice() * 0.7;
-        });
-      }
-    } else if (this.phase === 'board') {
-      for (const p of all) {
-        if (p.late !== null && this.t > p.late) {
-          p.late = null;
-          const d = this.door(p);
-          this.go(
-            p,
-            [
-              [d + (p.home.s < d ? -0.35 : 0.35), -6.7],
-              [d, -7.9],
-              [d, -9.5],
-            ],
-            () => {
-              p.away = true;
-            },
-          );
-        }
-      }
-
-      if (all.every((p) => p.away)) {
-        this.next('shut');
-      }
-    } else if (this.phase === 'shut') {
-      this.open = 1 - ease((this.t - 0.8) / 1.1);
-      if (past(2.4)) {
-        this.say('whistle');
-      }
-
-      if (past(4.2)) {
-        this.say('railhorn');
-      }
-
-      if (this.t > 5) {
-        this.next('leave');
-      }
-    } else if (this.phase === 'leave') {
-      this.v = Math.min(9, this.v + 0.55 * dt);
-      this.off += this.v * dt;
-      if (this.off > PLAN.end + PLAN.long + 8) {
-        this.v = 0;
-        this.next('away');
-      }
-    } else if (this.phase === 'away') {
-      if (this.t > 24) {
-        this.off = -(PLAN.stop + PLAN.end + PLAN.long + 2);
-        this.v = 7.6;
-        this.brake = this.v ** 2 / 2 / -this.off;
-        this.next('come');
-        this.say('railhorn');
-      }
-    } else if (this.phase === 'come') {
-      this.v = Math.max(0.12, this.v - this.brake * dt);
-      this.off += this.v * dt;
-      if (this.off >= 0) {
-        this.off = this.v = 0;
-        this.next('open');
-        all.forEach((p, i) => {
-          p.late = 1.9 + [1, 3, 0, 2, 0, 1, 3, 2][i] * 2.3;
-        });
-      }
-    } else if (this.phase === 'open') {
-      this.open = ease((this.t - 0.6) / 1.1); // out, along the platform and through the hall
-      for (const p of all) {
-        if (p.late !== null && this.t > p.late) {
-          p.late = null;
-          const d = this.door(p);
-          [p.x, p.z] = at(d, -9.4);
-          p.face = this.f.face(0, 1);
-          const o = -5.5 - (p.home.look % 3) * 0.45;
-          this.go(
-            p,
-            [
-              [d, -8.1],
-              [d - 0.5, -6.9],
-              [d - 2, o],
-              [-11.5, o],
-              [PLAN.hall[0], -5.9],
-              [PLAN.hall[0], PLAN.hall[1] + 0.9],
-            ],
-            () => {
-              p.away = p.in = true;
-            },
-          );
-        }
-      }
-
-      if (all.every((p) => p.in)) {
-        this.next('fill');
-        all.forEach((p, i) => {
-          p.in = false;
-          p.late = 5 + [4, 5, 0, 7, 2, 3, 6, 1][i] * 2.4;
-        });
-      }
-    } else if (this.phase === 'fill') {
-      for (const p of all) {
-        if (p.late !== null && this.t > p.late) {
-          p.late = null;
-          const h = p.home;
-          this.go(
-            p,
-            [
-              [PLAN.hall[0], -6.1],
-              [-11.5, -6.9],
-              [h.s - 0.4, -6.95],
-              [h.s, -6.6],
-              [h.s, h.o],
-            ],
-            () => {
-              p.state = 'stay';
-              p.turn = this.f.face(...h.to);
-              p.act = h.act;
-              p.in = true;
-            },
-          );
-        }
-      }
-
-      if (all.every((p) => p.in && p.turn === undefined)) {
-        all.forEach((p) => {
-          p.in = false;
-        });
-        this.next('stand');
-      }
+    const { station } = this;
+    const apart = Math.hypot(player.position[0] - station.x, player.position[2] - station.z);
+    const before = this.time;
+    this.time += dt;
+    const isNow = (time) => before < time && this.time >= time;
+    this[this.phase]({ dt, isNow, isPlayerNear: apart < 58 });
+    for (const person of [...this.passengers, this.guard]) {
+      this.move(person, dt);
     }
 
-    for (const p of [...all, this.guard]) {
-      this.walk(p, dt);
-    }
-
-    const g = this.guard;
-    const to =
-      this.phase === 'leave'
-        ? this.f.face(clamp(this.off / 9, 0, 1.6), -1 + clamp(this.off / 20, 0, 0.8))
-        : this.phase === 'come'
-          ? this.f.face(-1, -0.5)
-          : this.phase === 'shut' && this.t > 1.8
-            ? this.f.face(0.9, -0.5)
-            : this.f.face(...g.home.to);
-    g.face += clamp(wrap(to - g.face), -dt * 1.6, dt * 1.6);
+    this.turnGuard(dt);
   }
 
-  walk(p, dt) {
-    p.clock += dt;
-    if (p.away) {
+  next(phase) {
+    this.phase = phase;
+    this.time = 0;
+  }
+
+  /** The railcar stands with open doors until somebody comes by to see it. */
+  stand({ isNow, isPlayerNear }) {
+    if (!isPlayerNear) {
+      this.time = 0;
+    } else if (isNow(1.2)) {
+      this.sound('yell', { on: 'people', look: 0, mood: 'depart', soft: 1.8 });
+    } else if (this.time > 2.2) {
+      this.next('board');
+      for (const person of this.passengers) {
+        const distance = ({ home }) => Math.abs(home.s - this.doorOf(home));
+        const queue = this.passengers
+          .filter((other) => other.home.door === person.home.door)
+          .sort((a, b) => distance(a) - distance(b));
+        person.goesAt = queue.indexOf(person) * 3.1 + this.chance() * 0.7;
+      }
+    }
+  }
+
+  board() {
+    for (const person of this.dueToGo()) {
+      const { home } = person;
+      const door = this.doorOf(home);
+      const beside = door + (home.s < door ? -0.35 : 0.35);
+      const way = [
+        [beside, -6.7],
+        [door, -7.9],
+        [door, -9.5],
+      ];
+      this.send(person, way, () => {
+        person.away = true;
+      });
+    }
+
+    if (this.passengers.every((person) => person.away)) {
+      this.next('shut');
+    }
+  }
+
+  shut({ isNow }) {
+    this.doorsOpen = 1 - ease((this.time - 0.8) / 1.1);
+    if (isNow(2.4)) {
+      this.sound('whistle');
+    }
+
+    if (isNow(4.2)) {
+      this.sound('railhorn');
+    }
+
+    if (this.time > 5) {
+      this.next('leave');
+    }
+  }
+
+  leave({ dt }) {
+    this.speed = Math.min(TOP_SPEED, this.speed + 0.55 * dt);
+    this.offset += this.speed * dt;
+    if (this.offset > end + halfLength + 8) {
+      this.speed = 0;
+      this.next('away');
+    }
+  }
+
+  away() {
+    if (this.time > 24) {
+      this.offset = -(stop + end + halfLength + 2);
+      this.speed = ARRIVING_SPEED;
+      this.braking = this.speed ** 2 / 2 / -this.offset;
+      this.next('come');
+      this.sound('railhorn');
+    }
+  }
+
+  come({ dt }) {
+    this.speed = Math.max(0.12, this.speed - this.braking * dt);
+    this.offset += this.speed * dt;
+    if (this.offset >= 0) {
+      this.offset = this.speed = 0;
+      this.next('open');
+      this.passengers.forEach((person, i) => {
+        person.goesAt = 1.9 + GET_OUT_ORDER[i] * 2.3;
+      });
+    }
+  }
+
+  /** Out, along the platform and through the hall. */
+  open() {
+    this.doorsOpen = ease((this.time - 0.6) / 1.1);
+    for (const person of this.dueToGo()) {
+      const { home } = person;
+      const door = this.doorOf(home);
+      [person.x, person.z] = this.frame.at(door, -9.4);
+      person.face = this.frame.heading(0, 1);
+      const o = -5.5 - (home.look % 3) * 0.45; // not all in one row
+      const way = [
+        [door, -8.1],
+        [door - 0.5, -6.9],
+        [door - 2, o],
+        [-11.5, o],
+        [hall[0], -5.9],
+        [hall[0], hall[1] + 0.9],
+      ];
+      this.send(person, way, () => {
+        person.away = person.isThere = true;
+      });
+    }
+
+    if (this.passengers.every((person) => person.isThere)) {
+      this.next('fill');
+      this.passengers.forEach((person, i) => {
+        person.isThere = false;
+        person.goesAt = 5 + COME_ORDER[i] * 2.4;
+      });
+    }
+  }
+
+  /** The next ones come out of the hall and wait where the others stood. */
+  fill() {
+    for (const person of this.dueToGo()) {
+      const { home } = person;
+      const way = [
+        [hall[0], -6.1],
+        [-11.5, -6.9],
+        [home.s - 0.4, -6.95],
+        [home.s, -6.6],
+        [home.s, home.o],
+      ];
+      this.send(person, way, () => {
+        person.state = 'stay';
+        person.turnTo = this.frame.heading(...home.to);
+        person.act = home.act;
+        person.isThere = true;
+      });
+    }
+
+    if (this.passengers.every((person) => person.isThere && person.turnTo === undefined)) {
+      for (const person of this.passengers) {
+        person.isThere = false;
+      }
+
+      this.next('stand');
+    }
+  }
+
+  // ---------- the people
+
+  /** Where the door is that somebody takes, while the railcar stands. */
+  doorOf(home) {
+    return stop + doors[home.door];
+  }
+
+  /** Those whose turn it is now. Each comes up once. */
+  *dueToGo() {
+    for (const person of this.passengers) {
+      if (person.goesAt !== null && this.time > person.goesAt) {
+        person.goesAt = null;
+        yield person;
+      }
+    }
+  }
+
+  send(person, places, whenThere) {
+    const spots = places.map((place) => this.frame.at(...place));
+    person.line = new Line([[person.x, person.z], ...spots]);
+    person.along = 0;
+    person.state = 'walk';
+    person.act = '';
+    person.whenThere = whenThere;
+    person.away = false;
+  }
+
+  move(person, dt) {
+    person.clock += dt;
+    if (person.away) {
       return;
     }
 
-    if (p.state === 'walk') {
-      const left = p.line.len - p.s;
-      const mate = this.list.some(
-        (q) =>
-          q !== p &&
-          !q.away &&
-          q.state === 'walk' &&
-          q.s >= 0 &&
-          ((f) => f > 0.05 && f < 0.8)(
-            (q.x - p.x) * Math.sin(p.face) - (q.z - p.z) * Math.cos(p.face),
-          ) &&
-          Math.hypot(q.x - p.x, q.z - p.z) < 0.85,
-      );
-      const want = mate ? 0.15 : Math.min(p.speed, 0.35 + left * 1.6);
-      p.pace += clamp(want - p.pace, -dt * 3, dt * 1.8);
-      p.s = Math.min(p.line.len, p.s + p.pace * dt);
-      const [x, z] = p.line.at(p.s);
-      const [u, w] = p.line.at(Math.min(p.line.len, p.s + 0.45));
-      if (Math.hypot(u - x, w - z) > 0.02) {
-        p.face += clamp(wrap(Math.atan2(u - x, z - w) - p.face), -dt * 4.2, dt * 4.2);
-      }
-
-      p.x = x;
-      p.z = z;
-      p.step = p.pace;
-      p.phase += (p.pace * dt * 2 * Math.PI) / Doll.stride(p.pace, p.size);
-      const o = (x - this.def.x) * this.def.n[0] + (z - this.def.z) * this.def.n[1];
-      const k = clamp((-7.75 - o) / 1.3, 0, 1);
-      p.floor = k > 0 ? this.y + PLAN.up + (PLAN.floor - PLAN.up) * k : null; // up the steps
-      if (p.s >= p.line.len - 0.005) {
-        p.pace = p.step = 0;
-        p.line = null;
-        const f = p.then;
-        p.then = null;
-        f();
-      }
-    } else if (p.turn !== undefined) {
-      const d = wrap(p.turn - p.face);
-      p.face += clamp(d, -dt * 2.4, dt * 2.4);
-      if (Math.abs(d) < 0.03) {
-        p.turn = undefined;
+    if (person.state === 'walk') {
+      this.walk(person, dt);
+    } else if (person.turnTo !== undefined) {
+      const left = wrapAngle(person.turnTo - person.face);
+      person.face += clamp(left, -dt * 2.4, dt * 2.4);
+      if (Math.abs(left) < 0.03) {
+        person.turnTo = undefined;
       }
     }
   }
+
+  walk(person, dt) {
+    const { line } = person;
+    const wanted = this.isBehindSomeone(person)
+      ? 0.15
+      : Math.min(person.speed, 0.35 + (line.len - person.along) * 1.6);
+    person.pace += clamp(wanted - person.pace, -dt * 3, dt * 1.8);
+    person.along = Math.min(line.len, person.along + person.pace * dt);
+    const [x, z] = line.at(person.along);
+    const [nextX, nextZ] = line.at(Math.min(line.len, person.along + 0.45));
+    if (Math.hypot(nextX - x, nextZ - z) > 0.02) {
+      const goal = Math.atan2(nextX - x, z - nextZ);
+      person.face += clamp(wrapAngle(goal - person.face), -dt * 4.2, dt * 4.2);
+    }
+
+    person.x = x;
+    person.z = z;
+    person.step = person.pace;
+    person.phase += (person.pace * dt * 2 * Math.PI) / stride(person.pace, person.size);
+    person.floor = this.floorAt(x, z);
+    if (person.along >= line.len - 0.005) {
+      person.pace = person.step = 0;
+      person.line = null;
+      const { whenThere } = person;
+      person.whenThere = null;
+      whenThere();
+    }
+  }
+
+  /** The height of the floor on the steps up into the railcar; null on the platform. */
+  floorAt(x, z) {
+    const { n, x: stationX, z: stationZ } = this.station;
+    const { carFloor, platformHeight } = PLAN;
+    const o = (x - stationX) * n[0] + (z - stationZ) * n[1];
+    const part = clamp((-7.75 - o) / 1.3, 0, 1);
+    return part > 0
+      ? this.groundHeight + platformHeight + (carFloor - platformHeight) * part
+      : null;
+  }
+
+  isBehindSomeone(person) {
+    const isRightAhead = (other) => {
+      const ahead =
+        (other.x - person.x) * Math.sin(person.face) - (other.z - person.z) * Math.cos(person.face);
+      return ahead > 0.05 && ahead < 0.8;
+    };
+
+    return this.passengers.some(
+      (other) =>
+        other !== person &&
+        !other.away &&
+        other.state === 'walk' &&
+        other.along >= 0 &&
+        isRightAhead(other) &&
+        Math.hypot(other.x - person.x, other.z - person.z) < 0.85,
+    );
+  }
+
+  /** The guard follows the train with their eyes. */
+  turnGuard(dt) {
+    const { guard, offset, phase } = this;
+    let look = guard.home.to;
+    if (phase === 'leave') {
+      look = [clamp(offset / 9, 0, 1.6), -1 + clamp(offset / 20, 0, 0.8)];
+    } else if (phase === 'come') {
+      look = [-1, -0.5];
+    } else if (phase === 'shut' && this.time > 1.8) {
+      look = [0.9, -0.5];
+    }
+
+    const left = wrapAngle(this.frame.heading(...look) - guard.face);
+    guard.face += clamp(left, -dt * 1.6, dt * 1.6);
+  }
 }
 
-export { Railway, PLAN, frame, platform };
+export { Railway };

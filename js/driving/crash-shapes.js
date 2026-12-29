@@ -16,6 +16,7 @@ const HITS = {
   thingsUnderCar: groups(THINGS, WALLS | THINGS | CARS | PEOPLE), // the player drives over them
   playerThings: groups(PLAYER, THINGS),
   playerPeople: groups(PLAYER, PEOPLE),
+  people: groups(PEOPLE, WALLS | THINGS | CARS | PLAYER),
 };
 
 const HEAVIEST = 95; // kilograms a light thing can weigh

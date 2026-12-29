@@ -203,11 +203,11 @@ const tilt = (o) => {
       for (let j = 0; j < 5; j++) {
         const traffic = ridden && new Traffic(city, CARS, city.random(5 + j));
         const rider = ridden && traffic.riders.find((r) => r.type === 'scooter' && !r.duty);
-        const o = ridden ? rider.o : { ...parked };
+        const o = ridden ? rider.obstacle : { ...parked };
         if (ridden) {
           traffic.people = [];
           traffic.riders = [rider];
-          rider.v = 0;
+          rider.pace = 0;
         }
 
         city.obstacles.length = 0;

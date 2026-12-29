@@ -4,8 +4,8 @@
 import { CARS } from '../driving/cars.js';
 import { Jolt } from '../driving/driver-jolt.js';
 import * as Physics from '../driving/vehicle.js';
-import * as Crowd from '../people/crowd.js';
-import * as Signals from '../traffic/turn-signals.js';
+import { makeDriver } from '../people/driver.js';
+import { SignalRelay } from '../traffic/turn-signals.js';
 import * as CargoBoxes from './cargo-boxes.js';
 import * as Surface from './surfaces.js';
 
@@ -131,49 +131,49 @@ class Parts {
   }
 }
 
-// What shows through the windows: dashboard, front seats and a bench, for bodies that come
-// without them.
-const place = (s) => {
-  const k = s.look;
-  const zf = -s.wheelbase * (1 - s.frontWeight);
-  if (k.bars) {
+/**
+ * The driver's place in the space of the car, in metres. "side": how far left of the middle; "hip"
+ * and "eye": how far back; "height" of the seat; "wheelHeight" and "wheel": the middle of the
+ * steering wheel; "sill": where an elbow rests in the open window, [side, height].
+ */
+function seatOf(spec) {
+  const { hood, model, reach, roof, sill, windscreen } = spec.look;
+  if (spec.look.bars) {
+    const front = -spec.wheelbase * (1 - spec.frontWeight);
     return {
-      bars: [0.27, 0.035, 0.085],
-      lean: 0.42,
-      upright: true,
-      x: 0,
-      y: 0.955,
-      wheel: zf + 0.13,
-      hip: zf + 0.6,
-      eye: zf + 0.7,
-      seat: 0.6,
+      handlebars: [0.27, 0.035, 0.085], // half as wide, how far above and behind their column
+      columnLean: 0.42,
+      isUpright: true,
+      side: 0,
+      wheelHeight: 0.955,
+      wheel: front + 0.13,
+      hip: front + 0.6,
+      eye: front + 0.7,
+      height: 0.6,
       sill: [0.6, 0.985],
     };
   }
 
-  const small = k.model === 'fiat500';
-  const z = k.windscreen[0] + (k.reach ?? (small ? 0.42 : 0.48));
+  const isFiat500 = model === 'fiat500';
+  const wheel = windscreen[0] + (reach ?? (isFiat500 ? 0.42 : 0.48));
   return {
-    upright: k.upright,
-    x: s.width * 0.2,
-    y: k.hood,
-    wheel: z,
-    hip: z + (small ? 0.27 : 0.36),
-    eye: z + (small ? 0.45 : 0.47),
-    seat: k.roof - 0.98,
-    sill: k.sill
-      ? k.sill
-      : k.model === 'saloon'
-        ? [0.7, 1.025]
-        : k.model
-          ? [0.575, 0.905]
-          : [s.width * 0.43, k.hood + 0.08],
+    side: spec.width * 0.2,
+    wheelHeight: hood,
+    wheel,
+    hip: wheel + (isFiat500 ? 0.27 : 0.36),
+    eye: wheel + (isFiat500 ? 0.45 : 0.47),
+    height: roof - 0.98,
+    sill: sill || SILLS[model] || (model ? SILLS.other : [spec.width * 0.43, hood + 0.08]),
   };
-}; // sill: where an elbow rests in the open window
+}
 
+const SILLS = { saloon: [0.7, 1.025], other: [0.575, 0.905] };
+
+// What shows through the windows: dashboard, front seats and a bench, for bodies that come
+// without them.
 function dashboard(p, s) {
   const k = s.look;
-  p.box(0, k.hood - 0.12, place(s).wheel - 0.26, s.width * 0.74, 0.16, 0.3, '#3a332c').box(
+  p.box(0, k.hood - 0.12, seatOf(s).wheel - 0.26, s.width * 0.74, 0.16, 0.3, '#3a332c').box(
     0,
     k.hood - 0.2 + (k.model ? 0.06 : 0),
     k.windscreen[0] + 0.18,
@@ -186,7 +186,7 @@ function dashboard(p, s) {
 }
 
 function seating(p, s, wheel) {
-  const { x, y, wheel: zw, hip, seat } = place(s);
+  const { side: x, wheelHeight: y, wheel: zw, hip, height: seat } = seatOf(s);
   const w = s.width * 0.32;
   const hide = '#6b4a38';
   const tip = (a) => new T.Matrix4().makeRotationX(a);
@@ -501,7 +501,7 @@ function fromModel(s, level) {
   if (g.seats) {
     // The model's own seats go under the driver, far enough back that a crash or hard
     // acceleration does not press the driver through the backrest.
-    g.seats.translate(0, 0, place(s).hip + 0.15);
+    g.seats.translate(0, 0, seatOf(s).hip + 0.15);
   } else {
     g.seats = seating(new Parts(), s, level > 0).geo();
   }
@@ -952,8 +952,8 @@ function clockface(top = 120) {
 // Handlebars on a column, with a dial in the middle, a lever at each grip and a light that blinks
 // along. "turn" follows the front wheel.
 function headset(s, m) {
-  const k = place(s);
-  const [w, up, out] = k.bars;
+  const k = seatOf(s);
+  const [w, up, out] = k.handlebars;
   const g = new T.Group();
   const lean = new T.Group();
   const turn = new T.Group();
@@ -971,8 +971,8 @@ function headset(s, m) {
     turn.add(x);
   };
 
-  lean.position.set(0, k.y, k.wheel);
-  lean.rotation.x = k.lean;
+  lean.position.set(0, k.wheelHeight, k.wheel);
+  lean.rotation.x = k.columnLean;
   g.add(lean);
   lean.add(turn);
   const rubber = new T.MeshStandardMaterial({ color: '#1b1917', roughness: 0.85 });
@@ -1136,7 +1136,7 @@ function panel(s, m) {
   const g = new T.Group();
   const w = s.width * 0.74;
   const y = k.hood;
-  const z = place(s).wheel - 0.11;
+  const z = seatOf(s).wheel - 0.11;
   const X = -s.width * 0.2;
   const steel = new T.MeshStandardMaterial({
     color: new T.Color(k.paint).multiplyScalar(0.82),
@@ -1467,7 +1467,7 @@ function blinkers(parent, geos) {
       return q;
     });
   });
-  const relay = new Signals.Relay();
+  const relay = new SignalRelay();
   const all = geos.map((g) => {
     if (!g) {
       return null;
@@ -1488,11 +1488,11 @@ function blinkers(parent, geos) {
           return;
         }
 
-        x.visible = relay.lit[i] > 0;
-        x.material.emissiveIntensity = relay.lit[i] * 2.2;
+        x.visible = relay.brightness[i] > 0;
+        x.material.emissiveIntensity = relay.brightness[i] * 2.2;
         for (const q of glows[i]) {
           q.visible = x.visible;
-          q.material.opacity = relay.lit[i] * 0.55;
+          q.material.opacity = relay.brightness[i] * 0.55;
         }
       });
       return click;
@@ -1628,7 +1628,7 @@ function player(s) {
   const y = s.look.hood;
   const gauge = bars ? headset(s, m) : panel(s, m);
   body.add(gauge.g);
-  const seat = place(s);
+  const seat = seatOf(s);
   const stick = new T.Group();
   const rod = new Parts();
   rod
@@ -1640,11 +1640,11 @@ function player(s) {
   }
 
   // with handlebars the gears are in the left grip
-  stick.position.set(0.01, seat.seat - 0.17, seat.wheel + 0.2);
+  stick.position.set(0.01, seat.height - 0.17, seat.wheel + 0.2);
   body.add(stick);
-  const who = Crowd.driver(1, seat, stick);
+  const who = makeDriver(1, seat, stick);
   if (who) {
-    body.add(who.g);
+    body.add(who.group);
   }
 
   let inside = false;
@@ -1689,7 +1689,7 @@ function player(s) {
   rim.add(ring, bar, post);
   const tilt = new T.Group();
   tilt.add(rim);
-  tilt.position.set(-seat.x, y, seat.wheel);
+  tilt.position.set(-seat.side, y, seat.wheel);
   tilt.rotation.x = -0.45;
   if (!bars) {
     body.add(tilt);
@@ -1750,12 +1750,12 @@ function player(s) {
     wheels,
     mats: m,
     eye: seat.eye,
-    side: -seat.x,
+    side: -seat.side,
     rim,
     spec: s,
     tail: g,
     jolt,
-    nod: who?.nod,
+    headShift: who?.headShift,
     // From the driver's seat the glass goes, and the lamps turn dark: they fill the round
     // openings in the nose, through which the road would show.
     cockpit(on) {
@@ -1778,13 +1778,13 @@ function player(s) {
     },
     signal(dt, side) {
       const click = blink.step(dt, side);
-      gauge.blink(Math.max(...blink.relay.lit));
+      gauge.blink(Math.max(...blink.relay.brightness));
       return click;
     },
-    update(car, dt = 0, gear = 'D', mood = null) {
+    update(car, dt = 0, gear = 'D', temper = null) {
       const pane = glazing?.children[0];
       if (pane) {
-        const down = mood?.pane || 0;
+        const down = temper?.windowOpen || 0;
         pane.visible = down < 1;
         pane.position.y = -0.42 * down;
       }
@@ -1809,15 +1809,14 @@ function player(s) {
       wipe?.set(0);
       back.copy(root.quaternion).invert();
       jolt.step(dt, car.velocity, -car.angularVelocity[1], local);
-      who?.update(
-        dt,
+      who?.update(dt, {
         wheel,
-        gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear,
-        car.steer,
-        inside,
+        gear: gear === 'R' ? 'R' : gear === 'P' ? 'N' : car.gear,
+        steer: car.steer,
+        isInside: inside,
         jolt,
-        mood,
-      );
+        temper,
+      });
       m.tail.emissiveIntensity = car.brake > 0.05 ? 1.6 : this.lights ? 0.6 : 0;
       front(inside);
       rear(inside);
@@ -2099,13 +2098,13 @@ function mover(s, paint, dark, look = 0) {
     g.add(wipe.g);
   }
 
-  const who = look === null ? null : Crowd.driver(look, place(s), null, 1);
+  const who = look === null ? null : makeDriver(look, seatOf(s), null, 1);
   const jolt = new Jolt();
   const back = new T.Quaternion();
   const local = (v) => new T.Vector3(...v).applyQuaternion(back).toArray();
   if (who) {
-    g.add(who.g);
-    who.update(0, 0, 'N', 0, false, jolt);
+    g.add(who.group);
+    who.update(0, { wheel: 0, gear: 'N', steer: 0, isInside: false, jolt });
   }
 
   {
@@ -2158,7 +2157,7 @@ function mover(s, paint, dark, look = 0) {
       if (near && who) {
         back.copy(g.quaternion).invert();
         jolt.step(dt, [o.body?.vx || 0, 0, o.body?.vz || 0], o.body?.w || 0, local);
-        who.update(dt, steer * 6, 'N', steer * 1.6, false, jolt);
+        who.update(dt, { wheel: steer * 6, gear: 'N', steer: steer * 1.6, isInside: false, jolt });
       } else {
         jolt.forget();
       }
