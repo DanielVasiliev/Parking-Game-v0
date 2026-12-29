@@ -249,4 +249,16 @@ export const SHOPS = {
     keeperAt: [-0.3, -2.25],
     hasDoorCurtain: true,
   },
+  garage: {
+    sign: 'GARAGE',
+    detail: 'RIPARAZIONI AUTO',
+    ink: '#f0e4c2',
+    board: '#28506a',
+    woodwork: '#5a6266',
+    walls: '#d6d0ba',
+    floor: '#8a857a',
+    keeper: 1,
+    keeperAt: [-0.2, -1.05],
+    isOpen: true,
+  },
 };

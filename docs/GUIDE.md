@@ -57,7 +57,7 @@ changes how a drive goes.
 | add a new kind of thing to the street | a function in `js/scenery/street-furniture.js` with the name of its `type`, then place it in `js/town/town-things.js` |
 | add or move a street | `js/town/street-plan.js`, then `node tools/blocks.js` and `node tools/map.js` |
 | add, move or swap a shop | `trades` in `js/town/street-plan.js`, then the same two tools |
-| add a shop beside a scored route | `laterShops` in `js/town/street-plan.js`: it moves into a house through its old door, so replays in the top 10 still fit |
+| add a shop beside a scored route | `laterShops` in `js/town/street-plan.js`: it moves into a house, through its old door or in place of its ground floor windows, so replays in the top 10 still fit |
 | make a part of town richer or poorer | `wealth` in `js/town/town.js`; what money does to a house is in `js/town/house-styles.js` |
 | change what houses look like | `js/scenery/houses/`, one file for each part: `upper-windows.js`, `house-door.js`, `eaves.js` … |
 | change what a shop sells or what its sign says | `js/scenery/shops/shop-kinds.js`, and the `rooms-` files beside it |

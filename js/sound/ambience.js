@@ -44,6 +44,7 @@ const SHOPS = {
   bar: 'tavern',
   officina: 'workshop',
   fabbro: 'workshop',
+  garage: 'workshop',
 };
 
 /** Where in this town each kind of sound comes from: { market: [{ x, z }], ... } */
