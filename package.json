@@ -1,6 +1,7 @@
 {
   "name": "parking-game",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Tools for working on the game. The game itself needs none of them.",
   "scripts": {

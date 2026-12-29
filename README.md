@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- License added
 - Shops close at night
 - Shop workers at work
 - No lights inside the car
 - Stats after each drive
-- Second evolution video
 
 <!-- /latest -->
 
@@ -225,5 +225,30 @@ know nothing of pictures, so the tests can run them without a browser.
 | `test/` | the tests; `test/support/` has what several of them use |
 | `tools/` | scripts that made the models, textures and voices. Only needed to make new ones |
 
-Models, textures and recordings come from others under free licenses. Keep the credits in Settings, on the start screen. Details:
-[models](models/SOURCES.md), [textures](textures/SOURCES.md), [sounds](sounds/SOURCES.md).
+## License
+
+The game's own code, town, maps, films and the models made for it are under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). In short (the license itself is what counts):
+
+- **You may** play, copy, change and share it for any noncommercial purpose, such as a hobby, study or teaching.
+- **You may not** make money with it. For that, ask first.
+- **You must give credit.** Whoever gets a copy from you, changed or not, must also get the license, or a link to it, and this line:
+
+      Required Notice: Copyright 2026 Daniel Vasiliev (https://github.com/DanielVasiliev/Parking-Game-v0)
+
+  If you put your own version online, please also name Daniel Vasiliev and link to this repository where players can see it.
+
+**What others made is not covered** and keeps its own terms, which also allow commercial use:
+
+| What | Terms | Credit |
+|---|---|---|
+| Model of the small car, by Parsa Farvadian | CC BY 4.0 | required |
+| Voices from Emozionalmente and the Multilingual Spoken Words Corpus, two cries by klankbeeld and AderuMoro | CC BY 4.0 | required |
+| Voices from EmoGator, by Fred Buhl | Apache 2.0 | keep the license with them |
+| Rapier, the crash library in `lib/` | Apache 2.0 | keep the license with it |
+| People, street and wall textures, all other recordings | CC0 (public domain) | not needed |
+
+Three.js (MIT) and the typeface Jost (SIL Open Font License) are loaded from the internet and are not in this repository.
+
+Keep the credits in Settings, on the start screen: the licenses above ask for them. Authors, links and what was changed:
+[models](models/SOURCES.md), [textures](textures/SOURCES.md), [sounds](sounds/SOURCES.md), [libraries](lib/README.md).

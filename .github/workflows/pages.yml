@@ -31,7 +31,7 @@ jobs:
           sh tools/version.sh
           mkdir _site
           # The SOURCES.md and license files go along, because they hold the credits.
-          cp -r index.html style.css CHANGELOG.md js lib models sounds textures _site/
+          cp -r index.html style.css CHANGELOG.md LICENSE.md js lib models sounds textures _site/
           python3 tools/stamp.py _site # so that nobody plays with saved files of an older version
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -9,7 +9,7 @@ every piece starts and when it is used. Three free collections:
   Mazumder et al., MLCommons (2021), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from Mozilla Common Voice
   recordings by volunteers.
 - Sounds without words (a gasp, an "oh", a grumble, a laugh): [EmoGator](https://github.com/fredbuhl/emogator) by Fred Buhl,
-  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) (the full text is also in `../lib/rapier-LICENSE.txt`).
 
 Changes: cut to the phrase, word or sound, less bass, more edge, even loudness. The echo is added while you play. Built with `tools/voices.py`. The credits are on the start screen.
 Do not try to find out who the speakers are. For another city, make files with its language and set `tongue` in `js/city.js`.
