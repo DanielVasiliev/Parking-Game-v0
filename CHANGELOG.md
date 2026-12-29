@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 143 · Release notes past 100 versions
+
+- Fixed: since the game has more than 100 releases, new versions no longer got their release notes on GitHub by themselves.
+- Nothing in the game itself changes.
+
 ## 142 · Winery by the market
 
 - A winery has opened on the last street before the market, on the delivery. Behind its wooden gate are a large barrel, smaller ones, a grape press, a crate of grapes and bottles in straw.
