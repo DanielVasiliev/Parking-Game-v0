@@ -3,9 +3,14 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
-## 103 · Driver stays in the seat
+## 104 · Driver stays in the seat
 
 - In the small car, the driver's back no longer shows through the back of the seat. Both front seats stand 10 cm further back, so it stays hidden in crashes too.
+
+## 103 · Device icons in top 10
+
+- A small phone, tablet or computer next to each name in the top 10 shows what the drive was driven with. A laptop with a touchscreen is a computer if the keys were used.
+- Scores from before this version have no icon.
 
 ## 102 · Bells tell the hour
 

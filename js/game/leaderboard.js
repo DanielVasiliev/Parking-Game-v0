@@ -52,6 +52,30 @@ function element(tag, settings = {}, ...inside) {
 /** Whether this scenario has a leaderboard here. */
 const on = (scenarioId) => !!boardOf(scenarioId);
 
+// What a drive was driven with, as drawings on a field of 24 by 24.
+const DEVICES = {
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.500h2" />',
+  tablet: '<rect x="4" y="2.5" width="16" height="19" rx="2" /><path d="M11 18.500h2" />',
+  computer: '<rect x="3" y="4" width="18" height="12" rx="1.500" /><path d="M12 16v4M8 20h8" />',
+};
+
+/** The nickname, with a small picture of the device. Older scores have none. */
+function nameAndDevice(name, device) {
+  const cell = element('div', { className: 'who' }, element('b', { textContent: name }));
+  if (Object.hasOwn(DEVICES, device ?? '')) {
+    const icon = element('i', {
+      className: 'device',
+      innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${DEVICES[device]}</svg>`,
+      title: `Driven on a ${device}`,
+    });
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', `on a ${device}`);
+    cell.append(icon);
+  }
+
+  return cell;
+}
+
 const TRIANGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>';
 
 /** A button that shows the drive behind a score, or an empty place if there is nothing to show. */
@@ -105,12 +129,12 @@ function topList(top, rank) {
   const head = element('div', { className: 'heads' }, ...titles);
   head.setAttribute('aria-hidden', 'true');
   const rows = top.map((entry, i) => {
-    const { name, score, time } = entry;
+    const { name, score, time, device } = entry;
     return element(
       'li',
       { className: i + 1 === rank ? 'me' : '' },
       element('span', { textContent: i + 1 }),
-      element('b', { textContent: name }),
+      nameAndDevice(name, device),
       element('span', { textContent: `${time.toFixed(1)} s` }),
       element('strong', { textContent: score }),
       playButton(entry),
@@ -230,7 +254,7 @@ function offer(card, scenarioId, result) {
 }
 
 async function post(result, name, ticketPromise, checkBox) {
-  const { parts, time, car, weather, light, recording } = result;
+  const { parts, time, car, weather, light, recording, device } = result;
   const isShort = recording?.length <= LONGEST_TEXT;
   return postScore({
     ticket: await ticketPromise,
@@ -241,6 +265,7 @@ async function post(result, name, ticketPromise, checkBox) {
     weather,
     light,
     replay: isShort ? { data: recording, mark: routeMark(game.scenario) } : undefined,
+    device,
     human: await proveHuman(checkBox),
   });
 }
