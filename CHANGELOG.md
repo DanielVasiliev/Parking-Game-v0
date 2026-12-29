@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 106 · Chats only close by
+
+- People still chat, greet and mutter, but very quietly. You hear them near the car, fading with every meter and gone at 10 meters.
+- Drivers' shouts and cries of fright are as before.
+
 ## 105 · People back away from the car
 
 - The closer the car gets, the more people back off towards the wall, until they stand flat against it. No honking needed.

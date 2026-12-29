@@ -321,7 +321,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.6 Puddle splash.** A soft swell of water.
 - **19.7 Crash sounds.** Louder for harder hits.
 - **19.8 Recorded horns.** Different for each kind of vehicle. Bicycles ring a bell.
-- **19.9 Voices on foot.** Quiet recorded phrases, words and sounds in the local language that fit the moment and the person. **Test:** `voices`
+- **19.9 Voices on foot.** Quiet recorded phrases, words and sounds in the local language that fit the moment and the person. Chats, greetings and remarks are very quiet, fade with the distance to the car and are silent from 10 metres. **Test:** `voices`
 - **19.10 Drivers' voices.** Louder shouts from other cars.
 - **19.11 Sound with a place.** Voices, horns, bells and the train come from their direction, fade with distance and echo.
 - **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.

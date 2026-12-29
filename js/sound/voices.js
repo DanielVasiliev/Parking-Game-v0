@@ -2,11 +2,13 @@
 // mutter. Each file is many short recordings in a row, sounds/<language>-<who>, see
 // sounds/SOURCES.md and tools/voices.py.
 
-import { hearing, streetEcho } from './hearing.js';
+import { chatLevel, hearing, streetEcho } from './hearing.js';
 
 const LOUDNESS = { drivers: 0.4, people: 0.23 };
-// People talk to each other more quietly than they call out.
-const MOOD_LOUDNESS = { talk: 0.75, near: 0.85, warn: 1.35, shock: 1.35, angry: 1.1 };
+const MOOD_LOUDNESS = { warn: 1.35, shock: 1.35, angry: 1.1 };
+// What people say among themselves only adds a little colour: very quiet, and lost a few metres on.
+const CHATS = ['talk', 'hello', 'near', 'toast', 'merry'];
+const CHAT_LOUDNESS = 0.6;
 // Somebody who is frightened or furious doesn't wait until others have finished their chat.
 const URGENT = ['shock', 'warn', 'angry'];
 const PAUSE = 0.9; // seconds from one start to the next, at least
@@ -24,6 +26,7 @@ class Voices {
     this.lastStart = -9;
     this.busyUntil = -9;
     this.ear = { x: 0, z: 0, a: 0 };
+    this.car = this.ear; // chats fade with the distance to the car, wherever the camera is
     this.city = null;
 
     this.cabin = context.createBiquadFilter();
@@ -72,6 +75,11 @@ class Voices {
     const set = this.sets[event.on];
     const now = this.context.currentTime;
     const isUrgent = URGENT.includes(mood);
+    const isChat = event.on === 'people' && CHATS.includes(mood);
+    if (isChat && !this.chatLevel(event)) {
+      return;
+    }
+
     if (!set || now - this.lastStart < PAUSE || (!isUrgent && now < this.busyUntil)) {
       return;
     }
@@ -84,10 +92,15 @@ class Voices {
     set.past = [piece.word, ...set.past].slice(0, REMEMBERED);
     this.lastStart = now;
     this.busyUntil = now + piece.long + 0.25;
-    const loudness = LOUDNESS[event.on] * (MOOD_LOUDNESS[mood] || 1) * (event.soft || 1);
+    const part = isChat ? CHAT_LOUDNESS : MOOD_LOUDNESS[mood] || 1;
+    const loudness = LOUDNESS[event.on] * part * (event.soft || 1);
     // The same person always speaks a little higher or lower than others.
     const tune = 0.95 + (((event.look || 0) * 7) % 11) * 0.01;
-    this.play(set.sound, piece, this.place(event, loudness), now, tune);
+    this.play(set.sound, piece, this.place(event, loudness, isChat), now, tune);
+  }
+
+  chatLevel(at) {
+    return chatLevel(Math.hypot(at.x - this.car.x, at.z - this.car.z));
   }
 
   /** A word called by one, or by a crowd: every recording of it, each late in a way of its own. */
@@ -124,12 +137,13 @@ class Voices {
   }
 
   /** Somewhere in the street for a voice to come from. */
-  place(at, loudness) {
+  place(at, loudness, isChat = false) {
     const { context } = this;
     const spot = {
       x: at.x,
       z: at.z,
       loudness,
+      isChat,
       until: 0,
       input: context.createGain(),
       treble: context.createBiquadFilter(),
@@ -150,9 +164,10 @@ class Voices {
   hear(spot, atOnce) {
     const h = hearing(this.ear, spot, this.city);
     const now = this.context.currentTime;
+    const loudness = spot.loudness * (spot.isChat ? this.chatLevel(spot) : 1);
     for (const [parameter, value] of [
-      [spot.direct.gain, h.direct * spot.loudness],
-      [spot.echo.gain, h.echo * spot.loudness],
+      [spot.direct.gain, h.direct * loudness],
+      [spot.echo.gain, h.echo * loudness],
       [spot.treble.frequency, h.treble],
       [spot.side.pan, h.side],
     ]) {
@@ -165,8 +180,9 @@ class Voices {
   }
 
   /** Every frame: you drive past while somebody is still talking. */
-  listen(ear, city, cabin) {
+  listen(ear, city, cabin, car = ear) {
     this.ear = ear;
+    this.car = car;
     this.city = city;
     const now = this.context.currentTime;
     if (cabin !== this.cabinState) {

@@ -257,7 +257,9 @@ function updateSounds(dt) {
   const { weather } = game.pick;
   const atTheWheel = game.view === AT_THE_WHEEL;
   const isShut = weather === 'rain' || weather === 'snow'; // the driver's window
-  Sound.listen(camera, city, !atTheWheel ? 'outside' : isShut ? 'shut' : 'open', game.pick);
+  const cabin = !atTheWheel ? 'outside' : isShut ? 'shut' : 'open';
+  const at = { x: car.position[0], z: car.position[2] };
+  Sound.listen(camera, city, cabin, game.pick, at);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.rail?.heard());
   const struckBell = hourBell.step(dt, car.position[0], car.position[2]);
