@@ -237,4 +237,16 @@ export const SHOPS = {
     keeperAt: [-0.02, -2.25],
     hasDoorCurtain: true,
   },
+  norcineria: {
+    sign: 'MACELLERIA',
+    detail: 'NORCINERIA',
+    ink: '#8e221d',
+    board: '#e4ddcc',
+    woodwork: '#6e2621',
+    walls: '#e6e2d4',
+    floor: '#b3aa9a',
+    keeper: 5,
+    keeperAt: [-0.3, -2.25],
+    hasDoorCurtain: true,
+  },
 };

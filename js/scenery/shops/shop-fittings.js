@@ -1,10 +1,13 @@
-// What many shops have: a counter, shelves, a picture on the wall, a tailor's dummy.
+// What many shops have: a counter, shelves, a picture on the wall, a tailor's dummy, a
+// screen behind the door.
 
 import { placeAt } from '../../picture/shapes.js';
 
 const T = THREE;
 const BACK_WALL = -2.7; // metres from the front of the shop
 const ROOM_HEIGHT = 2.72;
+const LOBBY_WIDTH = 1.14; // the same as the door with its posts, see shop-front.js
+const LOBBY_DEPTH = 1.3;
 
 /** From "left" to "right", with panels on the side of the customers. */
 function counter(shapes, left, right, z, front, top) {
@@ -55,4 +58,35 @@ function dummy(shapes, x, z, coat, shirt) {
     .disc(x, 1.6, z, 0.045, 0.08, '#b08d5a', 'y', 8);
 }
 
-export { BACK_WALL, ROOM_HEIGHT, counter, dummy, picture, shelves };
+/**
+ * A wooden screen and a heavy curtain behind the door against the draught. They also hide that
+ * whoever goes in is gone as soon as the door is shut.
+ */
+function lobby(shapes, width, wood, cloth) {
+  const left = width / 2 - LOBBY_WIDTH;
+  const height = 2.3;
+  const pale = new T.Color(wood).multiplyScalar(1.3);
+  shapes
+    .madeOf('wood')
+    .box(left, height / 2, -LOBBY_DEPTH / 2 - 0.05, 0.05, height, LOBBY_DEPTH, wood)
+    .box(left, height, -LOBBY_DEPTH / 2 - 0.05, 0.09, 0.06, LOBBY_DEPTH + 0.06, pale);
+  for (const z of [-0.38, -0.98]) {
+    for (const [y, tall] of [
+      [0.55, 0.8],
+      [1.6, 1.05],
+    ]) {
+      shapes.box(left - 0.03, y, z, 0.015, tall, 0.46, pale);
+    }
+  }
+
+  shapes.madeOf('cloth');
+  const folds = 10;
+  for (let i = 0; i < folds; i++) {
+    const x = left + (LOBBY_WIDTH * (i + 0.5)) / folds;
+    shapes.disc(x, height / 2, -LOBBY_DEPTH - 0.05, 0.075, height, cloth, 'y', 7);
+  }
+
+  shapes.madeOf();
+}
+
+export { BACK_WALL, LOBBY_WIDTH, ROOM_HEIGHT, counter, dummy, lobby, picture, shelves };

@@ -3,7 +3,7 @@
 // for this shop.
 
 import { placeAt } from '../../picture/shapes.js';
-import { BACK_WALL, counter, shelves } from './shop-fittings.js';
+import { BACK_WALL, LOBBY_WIDTH, counter, lobby, shelves } from './shop-fittings.js';
 
 const T = THREE;
 const CHROME = '#d5d6d2';
@@ -13,39 +13,6 @@ const BRASS = '#c09a4e';
 const BEAN = '#4a2a18';
 const CHINA = '#f3eee2';
 const RED = '#c8141a'; // the bags of the house blend
-const LOBBY_WIDTH = 1.14; // the same as the door with its posts, see shop-front.js
-const LOBBY_DEPTH = 1.3;
-
-/**
- * A wooden screen and a heavy curtain behind the door against the draught. They also hide that
- * whoever goes in is gone as soon as the door is shut.
- */
-function lobby(shapes, width, wood, cloth) {
-  const left = width / 2 - LOBBY_WIDTH;
-  const height = 2.3;
-  const pale = new T.Color(wood).multiplyScalar(1.3);
-  shapes
-    .madeOf('wood')
-    .box(left, height / 2, -LOBBY_DEPTH / 2 - 0.05, 0.05, height, LOBBY_DEPTH, wood)
-    .box(left, height, -LOBBY_DEPTH / 2 - 0.05, 0.09, 0.06, LOBBY_DEPTH + 0.06, pale);
-  for (const z of [-0.38, -0.98]) {
-    for (const [y, tall] of [
-      [0.55, 0.8],
-      [1.6, 1.05],
-    ]) {
-      shapes.box(left - 0.03, y, z, 0.015, tall, 0.46, pale);
-    }
-  }
-
-  shapes.madeOf('cloth');
-  const folds = 10;
-  for (let i = 0; i < folds; i++) {
-    const x = left + (LOBBY_WIDTH * (i + 0.5)) / folds;
-    shapes.disc(x, height / 2, -LOBBY_DEPTH - 0.05, 0.075, height, cloth, 'y', 7);
-  }
-
-  shapes.madeOf();
-}
 
 /** A cup on its saucer. */
 function cup(shapes, x, y, z) {
