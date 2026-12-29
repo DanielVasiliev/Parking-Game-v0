@@ -25,7 +25,8 @@ warnings.filterwarnings("ignore")
 SR = 24000
 HOP = 240  # 10 ms
 
-# word: (when drivers call it, when people on foot say it)
+# word: (when drivers call it, when people on foot say it). People on foot react to the car without words,
+# see tools/cries.py: spoken warnings didn't sound right.
 WORDS = {
     "partenza": ("", "depart"),
     "carrozza": ("", "depart"),
@@ -35,17 +36,17 @@ WORDS = {
     "pace": ("", "chant"),
     "diritti": ("", "chant"),
     "unità": ("", "chant"),
-    "attento": ("warn", "warn near"),
-    "attenzione": ("warn", "warn"),
-    "occhio": ("warn", "warn near"),
-    "fermo": ("warn", "warn"),
-    "ferma": ("warn", "warn"),
-    "piano": ("slow", "slow near"),
+    "attento": ("warn", "near"),
+    "attenzione": ("warn", ""),
+    "occhio": ("warn", "near"),
+    "fermo": ("warn", ""),
+    "ferma": ("warn", ""),
+    "piano": ("slow", "near"),
     "andiamo": ("angry slow", ""),
     "avanti": ("angry slow", ""),
     "basta": ("angry", ""),
     "sveglia": ("angry slow", ""),
-    "dai": ("angry slow", "near slow"),
+    "dai": ("angry slow", "near"),
     "vergogna": ("angry", "near"),
     "stupido": ("angry", ""),
     "imbecille": ("angry", ""),
@@ -54,11 +55,9 @@ WORDS = {
     "bestia": ("angry", ""),
     "pazzo": ("angry warn", "near"),
     "matto": ("angry warn", "near"),
-    "madonna": ("shock angry", "shock near"),
-    "mamma": ("shock", "shock"),
-    "dio": ("shock", "shock"),
-    "aiuto": ("", "shock"),
-    "aspetta": ("", "warn slow"),
+    "madonna": ("shock angry", "near"),
+    "mamma": ("shock", ""),
+    "dio": ("shock", ""),
     "ciao": ("", "hello"),
     "salve": ("", "hello"),
     "signora": ("", "hello"),
@@ -117,6 +116,7 @@ REJECTED = [
     ("Tommaso", "f", 0.54),
 ]
 FLAT = 5  # semitones; a word whose pitch moves less is somebody reading aloud
+REACTIONS = ("warn", "shock", "slow")  # on foot these are cries, see tools/cries.py
 KEEP = "grumble huff gasp startled oh huh mm laugh phew".split()
 
 
@@ -402,7 +402,7 @@ def main():
         for w in seen:
             if w["word"] in KEEP:
                 y = sound[int(w["at"] * SR) : int((w["at"] + w["long"] - 0.03) * SR)]
-                sets[k].append((w["word"], " ".join(w["mood"]), w["sex"], finish(outdoors(y))))
+                sets[k].append((w["word"], " ".join(m for m in w["mood"] if k != "people" or m not in REACTIONS), w["sex"], finish(outdoors(y))))
 
     hush = np.zeros(int(0.2 * SR))
     for k, pieces in sets.items():

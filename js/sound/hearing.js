@@ -14,6 +14,9 @@ const landmarkLevel = (distance) => clamp(1 - distance / LANDMARK_REACH, 0, 1);
 /** The same for people chatting: 0 at 10 metres. */
 const chatLevel = (distance) => clamp(1 - distance / CHAT_REACH, 0, 1);
 
+/** What comes straight from something, if nothing is in between. */
+const directLevel = (distance) => 1 / (1 + (distance / 7) ** 1.5);
+
 /** How open the place is: 0 in a narrow alley, 1 on a wide square. */
 function openness(city, x, z) {
   let sum = 0;
@@ -58,7 +61,7 @@ function hearing(ear, at, city) {
   const open = city ? openness(city, at.x, at.z) : 0.5;
   const right = dx * Math.cos(ear.a) + dz * Math.sin(ear.a);
   return {
-    direct: (1 - 0.75 * behind) / (1 + (distance / 7) ** 1.5),
+    direct: (1 - 0.75 * behind) * directLevel(distance),
     // An echo fades much less with distance, so what is far away is mostly echo.
     echo: ((0.42 - 0.26 * open) * (1 - 0.35 * behind)) / (1 + (distance / 20) ** 1.7),
     treble: (13000 / (1 + distance / 16)) * (1 - 0.88 * behind),
@@ -101,6 +104,7 @@ function streetEcho(context) {
 export {
   CHAT_REACH,
   chatLevel,
+  directLevel,
   hearing,
   LANDMARK_REACH,
   landmarkLevel,

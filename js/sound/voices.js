@@ -1,11 +1,17 @@
 // What people call out, in the language of the place: "drivers" shout, "people" on foot talk and
-// mutter. Each file is many short recordings in a row, sounds/<language>-<who>, see
-// sounds/SOURCES.md and tools/voices.py.
+// mutter. Frightened by the car, people on foot cry out without words. Each file is many short
+// recordings in a row: sounds/<language>-<who> and sounds/cries, see sounds/SOURCES.md,
+// tools/voices.py and tools/cries.py.
 
-import { chatLevel, hearing, streetEcho } from './hearing.js';
+import { chatLevel, directLevel, hearing, streetEcho } from './hearing.js';
 
 const LOUDNESS = { drivers: 0.4, people: 0.23 };
 const MOOD_LOUDNESS = { warn: 1.35, shock: 1.35, angry: 1.1 };
+// The cries only add some colour too: seldom, and never louder than from this far away.
+const CRIES = ['warn', 'shock', 'slow'];
+const CRY_LOUDNESS = 1;
+const CRY_DISTANCE = 8; // metres
+const CRY_PAUSE = 8; // seconds from one cry to the next, at least
 // What people say among themselves only adds a little colour: very quiet, and lost a few metres on.
 const CHATS = ['talk', 'hello', 'near', 'toast', 'merry'];
 const CHAT_LOUDNESS = 0.6;
@@ -24,6 +30,7 @@ class Voices {
     this.sets = {}; // by who speaks: { list, sound, past }
     this.speaking = [];
     this.lastStart = -9;
+    this.lastCry = -9;
     this.busyUntil = -9;
     this.ear = { x: 0, z: 0, a: 0 };
     this.car = this.ear; // chats fade with the distance to the car, wherever the camera is
@@ -51,15 +58,17 @@ class Voices {
 
     this.language = language;
     const sets = {};
+    const files = { drivers: `${language}-drivers`, people: `${language}-people`, cries: 'cries' };
     await Promise.all(
-      Object.keys(LOUDNESS).map(async (who) => {
+      Object.entries(files).map(async ([who, name]) => {
         try {
-          const file = `sounds/${language}-${who}`;
+          const file = `sounds/${name}`;
           const list = await (await fetch(window.fresh(file + '.json'))).json();
           const sound = await this.context.decodeAudioData(
             await (await fetch(window.fresh(file + '.mp3'))).arrayBuffer(),
           );
-          sets[who] = { list, sound, past: [] };
+          list.forEach((piece) => (piece.sound = sound));
+          sets[who] = { list, past: [] };
         } catch (x) {
           console.warn('No voices:', x);
         }
@@ -72,11 +81,12 @@ class Voices {
 
   /** "event" has the place, who speaks ("on"), "look" of the person, and "soft" for loudness. */
   say(mood, sex, event) {
-    const set = this.sets[event.on];
+    const isCry = event.on === 'people' && CRIES.includes(mood);
+    const set = this.sets[isCry ? 'cries' : event.on];
     const now = this.context.currentTime;
     const isUrgent = URGENT.includes(mood);
     const isChat = event.on === 'people' && CHATS.includes(mood);
-    if (isChat && !this.chatLevel(event)) {
+    if ((isChat && !this.chatLevel(event)) || (isCry && now - this.lastCry < CRY_PAUSE)) {
       return;
     }
 
@@ -89,14 +99,20 @@ class Voices {
       return;
     }
 
-    set.past = [piece.word, ...set.past].slice(0, REMEMBERED);
+    if (isCry) {
+      this.lastCry = now;
+    }
+
+    set.past = [piece.word, ...set.past].slice(0, isCry ? 1 : REMEMBERED); // there are few cries
     this.lastStart = now;
     this.busyUntil = now + piece.long + 0.25;
     const part = isChat ? CHAT_LOUDNESS : MOOD_LOUDNESS[mood] || 1;
-    const loudness = LOUDNESS[event.on] * part * (event.soft || 1);
+    const loudness = isCry ? CRY_LOUDNESS : LOUDNESS[event.on] * part * (event.soft || 1);
     // The same person always speaks a little higher or lower than others.
-    const tune = 0.95 + (((event.look || 0) * 7) % 11) * 0.01;
-    this.play(set.sound, piece, this.place(event, loudness, isChat), now, tune);
+    const height = (((event.look || 0) * 7) % 11) / 10;
+    // There are few cries, so there people differ more.
+    const tune = isCry ? 0.9 + height * 0.2 : 0.95 + height * 0.1;
+    this.play(piece, this.place(event, loudness, { isChat, isCry }), now, tune);
   }
 
   chatLevel(at) {
@@ -115,7 +131,7 @@ class Voices {
     this.lastStart = Math.max(this.lastStart, now - 0.2);
     if (!event.many) {
       const one = all.find((w) => w.sex === sex) || all[0];
-      this.play(set.sound, one, this.place(event, 0.2), now, 0.97);
+      this.play(one, this.place(event, 0.2), now, 0.97);
       return;
     }
 
@@ -123,13 +139,13 @@ class Voices {
     const spot = this.place(event, 0.5 / Math.sqrt(crowd.length));
     crowd.forEach((piece, i) => {
       const tune = 0.9 + (((i * 7) % crowd.length) / crowd.length) * 0.17;
-      this.play(set.sound, piece, spot, now + Math.random() * 0.11, tune);
+      this.play(piece, spot, now + Math.random() * 0.11, tune);
     });
   }
 
-  play(sound, piece, spot, start, tune) {
+  play(piece, spot, start, tune) {
     const source = this.context.createBufferSource();
-    source.buffer = sound;
+    source.buffer = piece.sound;
     source.playbackRate.value = tune;
     source.connect(spot.input);
     source.start(start, piece.at, piece.long);
@@ -137,13 +153,14 @@ class Voices {
   }
 
   /** Somewhere in the street for a voice to come from. */
-  place(at, loudness, isChat = false) {
+  place(at, loudness, { isChat, isCry } = {}) {
     const { context } = this;
     const spot = {
       x: at.x,
       z: at.z,
       loudness,
       isChat,
+      isCry,
       until: 0,
       input: context.createGain(),
       treble: context.createBiquadFilter(),
@@ -164,7 +181,11 @@ class Voices {
   hear(spot, atOnce) {
     const h = hearing(this.ear, spot, this.city);
     const now = this.context.currentTime;
-    const loudness = spot.loudness * (spot.isChat ? this.chatLevel(spot) : 1);
+    const metres = Math.hypot(spot.x - this.ear.x, spot.z - this.ear.z);
+    const loudness =
+      spot.loudness *
+      (spot.isChat ? this.chatLevel(spot) : 1) *
+      (spot.isCry ? Math.min(1, directLevel(CRY_DISTANCE) / directLevel(metres)) : 1);
     for (const [parameter, value] of [
       [spot.direct.gain, h.direct * loudness],
       [spot.echo.gain, h.echo * loudness],
