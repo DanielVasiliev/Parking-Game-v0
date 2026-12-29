@@ -13,10 +13,13 @@ function check(passed, text) {
   console.log((passed ? 'ok   ' : 'FAIL ') + text);
 }
 
-/** Low graphics, because the test draws without a graphics card. */
+/**
+ * Low graphics, because the test draws without a graphics card. And what version 145 saved for
+ * everybody, which must not keep the FPS counter off.
+ */
 function chooseLowGraphics() {
   if (!localStorage.getItem('parking-sim')) {
-    localStorage.setItem('parking-sim', JSON.stringify({ level: 'low' }));
+    localStorage.setItem('parking-sim', JSON.stringify({ level: 'low', frameCounter: 'off' }));
   }
 }
 
@@ -34,10 +37,13 @@ const isHidden = (id) => document.getElementById(id).hidden;
 
 async function testFrameCounter(page) {
   const reading = () => /^\d+ FPS$/.test(document.getElementById('fps').textContent);
-  const isOff = await page.evaluate(isHidden, 'fps');
-  await page.click('[data-set="frameCounter"][data-v="on"]');
+  const isOnAtFirst = await page.evaluate(isVisible, 'fps');
+  await page.click('[data-set="fpsCounter"][data-v="off"]');
+  const goesOff = await page.evaluate(isHidden, 'fps');
+  await page.click('[data-set="fpsCounter"][data-v="on"]');
   const isBuilding = await page.evaluate(() => window.game.busy);
-  check(isOff && !isBuilding, 'the FPS counter is off at first, and switches on without a wait');
+  check(isOnAtFirst, 'the FPS counter is on at first');
+  check(goesOff && !isBuilding, 'it can be switched off and on without a wait');
   check(await becomes(page, isVisible, 'fps'), 'it appears');
   check(await becomes(page, reading), 'and shows a number');
 }
@@ -138,7 +144,7 @@ async function testChoices(page) {
     'the pickup can be chosen, with rain and night',
   );
   check((await page.textContent('#card h1')) !== title, 'and brings its own job');
-  await page.click('[data-set="frameCounter"][data-v="off"]');
+  await page.click('[data-set="fpsCounter"][data-v="off"]');
   check(await becomes(page, isHidden, 'fps'), 'the FPS counter can be switched off');
 }
 

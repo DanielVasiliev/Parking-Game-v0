@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 146 · FPS counter on by default
+
+- The FPS counter now shows from the start, at the top left while driving, also for everyone who has played before. "FPS counter" on the start screen switches it off.
+- That switch moved below the Drive button, which it had pushed out of view on small laptop screens.
+- The top 10, your best runs and all replays stay.
+
 ## 145 · FPS counter
 
 - New on the start screen: "FPS counter", Off or On. Switched on, a small number at the top left shows how many pictures a second your device draws, also in replays and online matches. It is off at first, and the choice is remembered.

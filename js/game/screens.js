@@ -91,19 +91,19 @@ function showMenu() {
     ${choiceHtml('time', 'Time of day', TIMES)}
     ${choiceHtml('weather', 'Weather', WEATHER)}
     ${choiceHtml('level', 'Graphics', LEVELS)}
-    ${choiceHtml('frameCounter', 'FPS counter', FrameCounter.CHOICES)}
     <div class="acts">
       ${Leaderboard.on(scenario.id) ? '<button data-do="top">Top 10</button>' : ''}
       ${Match.isOn() ? '<button data-match="find">Match</button>' : ''}
       <button class="go" data-do="drive">Drive</button>
     </div>
     ${bestRunsHtml()}
+    ${choiceHtml('fpsCounter', 'FPS counter', FrameCounter.CHOICES)}
     ${CREDITS}`;
 }
 
 function choose(setting, value) {
-  if (setting === 'frameCounter') {
-    settings.frameCounter = value;
+  if (setting === 'fpsCounter') {
+    settings.fpsCounter = value;
     saveSettings();
     FrameCounter.showFrameCounter();
     showMenu();

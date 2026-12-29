@@ -89,7 +89,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **4.15 Back button.** Returns to the start screen during a run.
 - **4.16 Portrait and landscape.** The camera and controls fit phones both ways round, and large screens.
 - **4.17 Labels for screen readers.** Buttons, steering wheel, messages and progress have names that screen readers can say.
-- **4.18 FPS counter.** Pictures drawn per second, at the top left under the bar, renewed twice a second. Off until switched on on the start screen. The choice is remembered. **Test:** `page`
+- **4.18 FPS counter.** Pictures drawn per second, at the top left under the bar, renewed twice a second. On until switched off on the start screen. The choice is remembered. **Test:** `page`
 
 ## 5. Cameras
 

@@ -357,6 +357,9 @@ legend {
   color: #2b211a;
   font-weight: 600;
 }
+.acts ~ fieldset {
+  margin-top: 14px;
+}
 .note {
   font-size: 14px;
   margin: 5px 0 0 !important;
