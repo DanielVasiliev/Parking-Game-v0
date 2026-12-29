@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 113 · Faster traffic and people
+
+- Nothing looks or drives differently. The code cleanup in version 108 had made the traffic and the people on foot a little slower to calculate. They are as quick as before again.
+
 ## 112 · No stutter near scared people
 
 - The game no longer slows down when people press themselves against a wall to let the car pass. This was most noticeable on the stairs by the church. They move exactly as before.

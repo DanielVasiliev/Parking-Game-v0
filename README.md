@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Faster traffic and people
 - No stutter near scared people
 - Town code cleanup, part 1
 - Sound code cleanup
 - Arms lower on the wall
-- Traffic and people code cleanup
 
 <!-- /latest -->
 
