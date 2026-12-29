@@ -2,6 +2,7 @@
 // that the long lists behind it can go.
 
 import { listDoors } from '../../town/doors.js';
+import { buildPublicBuilding } from '../public-buildings/public-building.js';
 import { Skin } from '../skin.js';
 import { addClimbingPlant } from './climbing-plant.js';
 import { addCourtyard } from './courtyard.js';
@@ -34,7 +35,13 @@ function* buildHouses(town, houses, materials) {
   for (const neighbours of piecesOfTown(houses)) {
     const skins = Object.fromEntries(MATERIALS.map((material) => [material, new Skin()]));
     for (const plot of neighbours) {
-      buildHouse(new House(surroundings, plot, skins));
+      const house = new House(surroundings, plot, skins);
+      if (plot.publicKind) {
+        yield* buildPublicBuilding(house);
+      } else {
+        buildHouse(house);
+      }
+
       done++;
       if (done % 4 === 0) {
         yield done / houses.length;

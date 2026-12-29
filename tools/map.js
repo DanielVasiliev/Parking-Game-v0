@@ -213,7 +213,7 @@ function rails(l) {
   out.push(text(X(a), +Z(b) + 7, 'Station', 20));
 }
 
-for (const l of c.landmarks) {
+for (const l of [...c.landmarks, ...c.publicBuildings]) {
   if (l.kind === 'palazzo') {
     continue;
   }
@@ -224,7 +224,7 @@ for (const l of c.landmarks) {
   }
 
   const [a, b] = l.n;
-  const deep = l.kind === 'church' ? 24 : l.kind === 'mostra' ? 4 : 14;
+  const deep = l.kind === 'church' ? 24 : l.kind === 'mostra' ? 4 : l.w < 11.5 ? 10 : 14;
   const x = l.x - (a * deep) / 2;
   const z = l.z - (b * deep) / 2;
   out.push(
@@ -241,6 +241,9 @@ for (const l of c.landmarks) {
       bank: ['Banco dei', 'Commerci'],
       convent: ['Convento'],
       mostra: ['Fontana'],
+      police: ['Police'],
+      fire: ['Fire', 'station'],
+      clinic: ['Medical', 'center'],
     }[l.kind];
     rows.forEach((r, i) =>
       out.push(
@@ -362,7 +365,9 @@ const into = (x, z) => {
 };
 
 for (const s of c.shops) {
-  const [dx, dz] = into(s.x, s.z);
+  // One name goes on the street, because the police stand behind that shop.
+  const isOutside = Math.hypot(s.x - 178.3, s.z - 187.3) < 1;
+  const [dx, dz] = isOutside ? [1, 0] : into(s.x, s.z);
   out.push(
     dot(s.x + dx * 0.9, s.z + dz * 0.9, 0.55, `fill="${ink}"`),
     text(
@@ -391,7 +396,7 @@ mark(sc.start.x, sc.start.z + 1, 108, 207, 'Start', 'wait at the red light', 'en
 mark(B.x, B.z, 266, 96, 'Home', "the small car's parking spot");
 {
   const D = SCENARIOS[1].bay;
-  mark(D.x, D.z, 326, 148, 'Delivery', 'at the grocer');
+  mark(D.x, D.z, 324, 141, 'Delivery', 'at the grocer');
 }
 
 const F = c.props.find((p) => p.type === 'fountain');
@@ -413,7 +418,7 @@ for (const q of c.stairs) {
 
 for (const [x, z, s] of [
   [62, 118, 'Church hill'],
-  [262, 60, 'Upper town'],
+  [270, 47, 'Upper town'],
   [260, 240, 'Market'],
   [104, 230, 'Workshops'],
 ]) {

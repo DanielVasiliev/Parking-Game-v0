@@ -66,7 +66,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
 - **3.6 Route on the map.** A red line along the whole route.
 - **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
-- **3.8 Place names.** Church, bank, tax office, theatre, station and market, in the local language. The tax office appears when zoomed in.
+- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
 
@@ -294,6 +294,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.29 People of the poor quarter.** Four people live in the south and go to these shops and about their day there.
 - **16.30 Coffee shops.** On the last bend before the church, Romazza sells roasted coffee, and Daggia next door coffee machines. **Test:** `doors`
 - **16.31 Pork butcher.** In the winding alley, across from the bakery: hams, salami and sausages hang in the window over marble. **Test:** `doors`
+- **16.32 Police, fire station and medical center.** The police beside the theatre with a car in front, the fire station on the market square with an engine behind its open gate and a tower for the hoses, and the medical center on the small square by the home parking spot. People go in and out. **Test:** `doors`
 
 ## 17. Weather and time of day
 

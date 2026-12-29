@@ -38,6 +38,9 @@ const LANDMARKS = {
   station: { name: 'Stazione', nameBack: -4 }, // has no outline of its own
   convent: { name: 'Convento', depth: 14, nameBack: 7 },
   mostra: { name: 'Fontana', depth: 4, nameBack: -9 },
+  police: { name: 'Polizia', depth: 10, nameBack: 5 },
+  fire: { name: 'Pompieri', depth: 10, nameBack: 5 },
+  clinic: { name: 'Ambulatorio', depth: 10, nameBack: 5 },
 };
 
 function trace(context, points, isClosed) {
@@ -110,7 +113,8 @@ function drawTown(town, sidewalks) {
   drawGround(context, town.surfaces, sidewalks);
   drawHouses(context, town);
   town.stairs.forEach((stairs) => drawStairs(context, stairs));
-  town.landmarks.forEach((landmark) => drawLandmark(context, landmark));
+  const sights = [...town.landmarks, ...town.publicBuildings];
+  sights.forEach((sight) => drawLandmark(context, sight));
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');
   }
@@ -416,7 +420,7 @@ class TownMap {
 
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    for (const { kind, x, z, n } of this.town.landmarks) {
+    for (const { kind, x, z, n } of [...this.town.landmarks, ...this.town.publicBuildings]) {
       const isCrowded = kind === 'office' && scale <= 2.6;
       if (LANDMARKS[kind] && !isCrowded) {
         const { name, nameBack } = LANDMARKS[kind];

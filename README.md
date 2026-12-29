@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Police, fire station, medical center
 - Butcher in the alley
 - Model and tokens in the README
 - No gaps inside dented cars
 - Broken turn signals
-- Scared people hold still
 
 <!-- /latest -->
 
@@ -41,12 +41,12 @@ An old town without a plan: the streets follow the hills and the old edge of the
 street leads back into another. One main street crosses it and goes on out of town, but it is closed at both ends. Narrow alleys are for people on foot, but a small car fits through,
 and one street is a staircase that you can drive.
 
-- **Along the main street:** the start, most of the shops, the theatre, and a square with the tax office and a bank, where people
+- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, and a square with the tax office and a bank, where people
   are protesting
 - **Church hill:** a winding alley under an arch leads up to the church and its square
-- **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square where the
-  run ends
-- **Market:** rows of stalls with food shops around them, the main street in a bow round it, and a wide street down to the station
+- **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square with the
+  medical center where the run ends
+- **Market:** rows of stalls with food shops and the fire station around them, the main street in a bow round it, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
 The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run ends after 10 minutes at the
@@ -207,7 +207,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `traffic/` | other drivers and the rules of the street: `traffic.js` runs all of it, `rider.js` is one driver, `detour.js` gets round what is in the way, `horns.js`, `turn-signals.js`, the parking officer, the railcar |
 | `people/` | `person.js` says what is known of somebody; `reactions.js` and `making-room.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js` puts it together from `town-things.js`, `town-people.js`, `driving-lines.js` and others), where people go in (`doors.js`), and what follows from that: `city.js` puts together the ground (`ground.js`), the walls, what a car can hit (`obstacles.js`) and the shortest ways (`street-net.js`) |
-| `scenery/` | builds the town you see. `town-view.js` calls the others: the houses (`houses/`), the shops with all that is in them (`shops/`), the special buildings and the train (`landmarks/`), the market, plants, water |
+| `scenery/` | builds the town you see. `town-view.js` calls the others: the houses (`houses/`), the shops with all that is in them (`shops/`), the special buildings and the train (`landmarks/`), the police, fire station and medical center (`public-buildings/`), the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |
 | `sound/` | `sound.js` is what the game calls; `audio.js` has what all sounds share. One file for each kind: the engine, noises (tyres, road, rain, knocks), thumps, horns, voices, the railway, the church bell, the city in the background. `hearing.js` is what the street does to a sound |
 
