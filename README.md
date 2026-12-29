@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- City hum 20% louder
 - Top 10 replays
 - Replays
 - Soft city hum
 - People react to honks
-- City in the background
 
 <!-- /latest -->
 

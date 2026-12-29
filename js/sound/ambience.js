@@ -13,7 +13,7 @@ const FADE = 0.7;
 // tavern, workshop, fountain (from where they are). Recordings that are off are never loaded.
 const SWITCHED_ON = ['hum', 'rain'];
 // How loud all of it is together: the one number to change when it is too much or too little.
-const LOUDNESS = 0.3;
+const LOUDNESS = 0.36;
 
 // Sounds from everywhere, by time of day. 1 is as loud as the background gets.
 const BACKGROUND = {
