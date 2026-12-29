@@ -1,6 +1,4 @@
-// The glow in the air around the lamps of a car, and its turn signals.
-
-import { SignalRelay } from '../../traffic/turn-signals.js';
+// The glow in the air around the lamps of a car.
 
 const T = THREE;
 
@@ -10,7 +8,6 @@ const LAMP_GLOW = {
   head: { color: '#ffdf9c', size: 0.62, strength: 0.5, full: 2.2, facing: -1 },
   tail: { color: '#ff2a12', size: 0.42, strength: 0.5, full: 1.1, facing: 1 },
 };
-const JUST_ABOVE = 0.003; // metres between a lens and the skin that lights up
 const pictures = {};
 
 /** A round picture that fades out from the middle, in a tone such as '255,255,255'. */
@@ -96,113 +93,4 @@ function addLampGlow(parent, shape, kind) {
   };
 }
 
-/**
- * The orange lenses are part of the bodywork. This finds them by their colour and returns, for the
- * left and the right side, a second skin just above them, or null.
- */
-function findLenses(shape) {
-  const { color, normal, position } = shape.attributes;
-  const triangles = shape.index.array;
-  const isOrange = (i) =>
-    color.getX(i) > 0.5 && color.getY(i) > 0.1 && color.getY(i) < 0.36 && color.getZ(i) < 0.08;
-  return [-1, 1].map((side) => {
-    const positions = [];
-    const normals = [];
-    for (let i = 0; i < triangles.length; i += 3) {
-      const corners = [triangles[i], triangles[i + 1], triangles[i + 2]];
-      if (!corners.every((k) => isOrange(k) && position.getX(k) * side > 0)) {
-        continue;
-      }
-
-      for (const k of corners) {
-        const out = [normal.getX(k), normal.getY(k), normal.getZ(k)];
-        positions.push(
-          position.getX(k) + out[0] * JUST_ABOVE,
-          position.getY(k) + out[1] * JUST_ABOVE,
-          position.getZ(k) + out[2] * JUST_ABOVE,
-        );
-        normals.push(...out);
-      }
-    }
-
-    if (!positions.length) {
-      return null;
-    }
-
-    const lens = new T.BufferGeometry();
-    lens.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    lens.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-    return lens;
-  });
-}
-
-/** The turn signals of one side: a skin over the lenses, and a glow at the front and the rear. */
-class SideSignal {
-  constructor(parent, lens) {
-    this.glow = glowMaterial('255,125,35');
-    this.sprites = this.addSprites(parent, lens);
-    this.material = new T.MeshStandardMaterial({
-      color: '#d9782e',
-      emissive: '#ff5206',
-      emissiveIntensity: 0,
-      roughness: 0.5,
-    });
-    this.skin = new T.Mesh(lens, this.material);
-    this.skin.userData.shared = true;
-    this.skin.visible = false;
-  }
-
-  addSprites(parent, lens) {
-    lens.computeBoundingBox();
-    const { max, min } = lens.boundingBox;
-    return [
-      [min.z, -1],
-      [max.z, 1],
-    ].map(([end, facing]) => {
-      const points = pointsWhere(lens, ([, , z]) => Math.abs(z - end) < 0.1);
-      const sprite = new T.Sprite(this.glow);
-      sprite.position.set(middleOf(points, 0), middleOf(points, 1), end + facing * 0.05);
-      sprite.scale.setScalar(0.34);
-      sprite.visible = false;
-      parent.add(sprite);
-      return sprite;
-    });
-  }
-
-  /** From 0 to 1. */
-  shine(brightness) {
-    const isOn = brightness > 0;
-    this.skin.visible = isOn;
-    this.material.emissiveIntensity = brightness * 2.2;
-    this.glow.opacity = brightness * 0.55;
-    for (const sprite of this.sprites) {
-      sprite.visible = isOn;
-    }
-  }
-}
-
-/** Both sides. "lenses" come from findLenses. */
-class CarSignals {
-  constructor(parent, lenses) {
-    this.relay = new SignalRelay();
-    this.sides = lenses.map((lens) => lens && new SideSignal(parent, lens));
-    for (const side of this.sides) {
-      if (side) {
-        parent.add(side.skin);
-      }
-    }
-  }
-
-  get brightness() {
-    return Math.max(...this.relay.brightness);
-  }
-
-  /** "side" is -1, 0 or 1. Returns whether the relay has just clicked. */
-  step(dt, side) {
-    const hasClicked = this.relay.step(dt, side);
-    this.sides.forEach((signal, i) => signal?.shine(this.relay.brightness[i]));
-    return hasClicked;
-  }
-}
-
-export { CarSignals, addLampGlow, findLenses };
+export { addLampGlow, glowMaterial, middleOf, pointsWhere };

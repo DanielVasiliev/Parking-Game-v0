@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 136 · Broken turn signals
+
+- A turn signal that is broken in a crash no longer blinks: the lens cracks, then it falls out and stays dark. The one at the other end still works. When both on a side are broken, the green light on the dashboard and the clicking stop too.
+- Fixed: after a crash the blinking lens could float in front of the car.
+- The top 10, your best runs and all replays stay.
+
 ## 135 · Scared people hold still
 
 - Once somebody has taken fright, body and head stay as they are until the car has gone past. Before, some of them kept turning to follow it.
