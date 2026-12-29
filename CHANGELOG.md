@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 153 · How the game was built
+
+- The README now says how the game was built: through the Claude Code app with Claude Opus 5.6, in 4 days, with at most 4 agents working on the game in parallel, and 854 million tokens so far.
+- Nothing in the game itself changes.
+
 ## 152 · Round traffic signs
 
 - Round enamel signs with a red rim now hang on the walls, as in Italy in the 1960s. Three narrow lanes are closed to trucks, handcarts and horse carts, and the main street has a limit of 40.
