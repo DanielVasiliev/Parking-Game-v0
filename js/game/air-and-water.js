@@ -22,14 +22,14 @@ const velocityOf = (rider) => ({
 });
 
 function updateSmoke(dt) {
-  const { car, city, exhaust, traffic } = game;
+  const { car, carModel, city, exhaust, traffic } = game;
   const sources = [];
-  const addSource = (spec, place, heading, velocity, work, keep) => {
+  const addSource = (spec, place, heading, velocity, work, keep, loosePipe) => {
     const [pipeX, pipeY, pipeZ] = exhaustPipe(spec);
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
     sources.push({
-      pipe: [
+      pipe: loosePipe ?? [
         place.x + pipeX * cos - pipeZ * sin,
         city.ground(place.x, place.z) + pipeY,
         place.z + pipeX * sin + pipeZ * cos,
@@ -42,6 +42,7 @@ function updateSmoke(dt) {
   };
 
   const [x, , z] = car.position;
+  const loose = carModel.damage.exhaust;
   const work = Math.min(1, car.throttle * 0.85 + Math.max(0, car.rpm - 1200) / 9000);
   addSource(
     car.spec,
@@ -50,6 +51,7 @@ function updateSmoke(dt) {
     { x: car.velocity[0], z: car.velocity[2] },
     work,
     exhaust,
+    loose.hanging ? loose.tip.toArray() : null,
   );
   for (const rider of traffic.riders) {
     if (!rider.spec || rider.gone) {

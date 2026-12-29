@@ -20,6 +20,7 @@ function startNoises() {
     road: startNoise(sound, 'lowpass', 210, 0.7),
     rain: startNoise(sound, 'highpass', 2600, 0.3),
     knock: startNoise(sound, 'lowpass', 380, 1),
+    scrape: startNoise(sound, 'bandpass', 620, 1.6),
     water: startNoise(sound, 'lowpass', 900, 0.3),
   };
 }
@@ -93,6 +94,15 @@ function setRoadNoise(car, isWet) {
   glide(rain.volume.gain, isWet ? 0.035 : 0);
 }
 
+/** The exhaust drags over the stones at so many metres per second: a dull, uneven rasp. */
+function scrape(speed) {
+  if (noises) {
+    const loudness = Math.min(0.075, speed * 0.011) * (0.35 + Math.random() * 0.65);
+    glide(noises.scrape.volume.gain, speed ? loudness : 0);
+    glide(noises.scrape.filter.frequency, 480 + Math.min(12, speed) * 28 + Math.random() * 90);
+  }
+}
+
 /** The car or something else was hit. "power" is about how fast, in metres per second. */
 function knock(power) {
   if (!noises) {
@@ -134,7 +144,8 @@ function hushNoises() {
     glide(tones.volume.gain, 0);
     glide(noises.squeal.volume.gain, 0);
     glide(noises.road.volume.gain, 0);
+    glide(noises.scrape.volume.gain, 0);
   }
 }
 
-export { hushNoises, knock, setEngineTones, setRoadNoise, splash, startNoises };
+export { hushNoises, knock, scrape, setEngineTones, setRoadNoise, splash, startNoises };

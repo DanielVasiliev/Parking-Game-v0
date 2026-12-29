@@ -281,7 +281,7 @@ class PlayerCar {
   /** Frees the shapes: every drive starts with a new car. */
   dispose() {
     this.root.traverse(({ geometry }) => geometry?.dispose());
-    this.damage.shards.dispose();
+    this.damage.dispose();
   }
 
   shineTailLights(isBraking) {

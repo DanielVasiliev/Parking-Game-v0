@@ -135,5 +135,37 @@ for (const id of ['city65', 'saloon66', 'truck64']) {
   check(places[0] === places[1], 'the car drives the same with and without damage');
 }
 
+/** Drives straight ahead over a sidewalk that is 3 metres wide. */
+function overKerb(kmh) {
+  const isWalk = (z) => z < -4 && z > -7;
+  const height = (x, z) => (isWalk(z) ? 0.12 : 0);
+  const world = {
+    ...streetWithWall(90),
+    height,
+    ground: height,
+    surface: (x, z) => ({ mu: 0.9, type: isWalk(z) ? 'pavement' : 'asphalt', drag: 0 }),
+  };
+  const car = new Vehicle(CARS.city65, world, 0, 0, 0);
+  const damage = new Damage(CARS.city65);
+  car.hold = false;
+  car.velocity = [0, 0, -kmh / 3.6];
+  for (const wheel of car.wheels) {
+    wheel.spin = kmh / 3.6 / car.spec.radius;
+  }
+
+  for (let time = 0; time < 5 && car.position[2] > -12; time += TIME_STEP) {
+    car.throttle = 0.1;
+    car.step(TIME_STEP);
+    damage.step(TIME_STEP, car);
+  }
+
+  return damage.levels.exhaust;
+}
+
+{
+  const levels = [7, 13, 20, 30].map(overKerb);
+  check(levels.join() === '0,1,2,3', `exhaust over a sidewalk at 7, 13, 20, 30 km/h: ${levels}`);
+}
+
 console.log(failures ? `${failures} FAILED` : 'all passed');
 process.exit(failures ? 1 : 0);

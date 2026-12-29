@@ -6,7 +6,15 @@ import { addEcho, audio, ear, moveEar, openAudio } from './audio.js';
 import { followBell, loadBell, silenceBell, strikeBell } from './bell-sound.js';
 import { followEngine, hushEngine } from './engine-sound.js';
 import { holdHorn, horn, loadHorns, releaseHorn } from './horns.js';
-import { hushNoises, knock, setEngineTones, setRoadNoise, splash, startNoises } from './noises.js';
+import {
+  hushNoises,
+  knock,
+  scrape,
+  setEngineTones,
+  setRoadNoise,
+  splash,
+  startNoises,
+} from './noises.js';
 import { railwayHorn, train, whistle } from './railway-sounds.js';
 import { clink, relay, shatter } from './small-sounds.js';
 import { bump, loadThumps } from './thumps.js';
@@ -90,6 +98,7 @@ export {
   relay,
   releaseHorn,
   say,
+  scrape,
   setOn,
   shatter,
   splash,

@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 133 · Dragging exhaust
+
+- Driving hard over curbs now knocks the exhaust loose: first it rattles, then it hangs down, and in the end it drags on the road with sparks and a scraping sound.
+- Going up a curb slowly to park does no harm.
+- The top 10, your best runs and all replays stay.
+
 ## 132 · Hanging mirrors
 
 - Side mirrors get caught on walls: first they are knocked out of place, then they hang on their cable and swing, and in the end the glass breaks too.
