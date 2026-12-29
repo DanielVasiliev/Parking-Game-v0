@@ -9,10 +9,17 @@ const vector = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 // Where the middle of the bar lies in the closed hand of driver-hands.js: from the wrist along the
 // hand, and from the back of the hand into the palm (without the bar's own radius).
-const BAR = { along: 0.086, deep: 0.015 };
+const BAR = { along: 0.066, deep: 0.015 };
+const BENT_BACK = 0.35; // radians: the hand hangs on the bar, the wrist below it
 const LEAST_DISTANCE = 0.02; // that the wrist stays away from a stretched arm's end
 const DOOR = 0.2; // from the driver's middle: elbows stay inside
 const ON_SILL = { out: 0.05, up: 0.045 }; // the middle of the elbow from the edge that it lies on
+const MOST_SLANT = 0.45; // radians: the bar may lie aslant in the hand, which spares the wrist
+
+// The left arm in the window:
+const ALONG_SILL = vector(0.12, -0.01, -1).normalize(); // the forearm
+const HANGING = { fingers: vector(-0.15, -0.3, -0.95).normalize(), palm: vector(0.1, -0.95, 0.3) };
+const OVER_THE_EDGE = 0.06; // metres that the hand is lifted between window and wheel
 
 /**
  * The hand round a bar. "bar" is { point, thumb, radius }: a place on its axis and the way along
@@ -20,7 +27,11 @@ const ON_SILL = { out: 0.05, up: 0.045 }; // the middle of the elbow from the ed
  */
 function closeHand({ point, radius, thumb }, way, side) {
   const fingers = way.clone().addScaledVector(thumb, -way.dot(thumb)).normalize();
+  fingers.applyAxisAngle(thumb, side * -BENT_BACK);
   const palm = vector().crossVectors(thumb, fingers).multiplyScalar(side);
+  const aside = Math.asin(clamp(way.clone().normalize().dot(thumb), -1, 1));
+  const slant = clamp(aside / 2, -MOST_SLANT, MOST_SLANT);
+  fingers.multiplyScalar(Math.cos(slant)).addScaledVector(thumb, Math.sin(slant));
   const wrist = point
     .clone()
     .addScaledVector(fingers, -BAR.along)
@@ -60,19 +71,15 @@ function hangElbow(shoulder, wrist, bones, side, middle) {
 
 /**
  * The whole arm for a hand on a bar. "bones" are the lengths { upper, lower } from shoulder to
- * elbow to wrist. "rest" (0 to 1) is how much the elbow lies on the window sill at "sill".
+ * elbow to wrist, "middle" is the driver's x.
  */
-function holdBar(shoulder, bar, bones, side, { middle, rest = 0, sill }) {
+function holdBar(shoulder, bar, bones, side, middle) {
   let elbow = hangElbow(shoulder, bar.point, bones, side, middle);
   let hand;
   // The hand turns with the forearm and the forearm follows the hand, so step by step.
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     hand = closeHand(bar, bar.point.clone().sub(elbow), side);
     elbow = hangElbow(shoulder, hand.wrist, bones, side, middle);
-    if (rest > 0.001) {
-      const towards = elbow.lerp(sill, rest).sub(shoulder);
-      elbow = bendElbow(shoulder, hand.wrist, bones, towards);
-    }
   }
 
   return { ...hand, elbow };
@@ -87,4 +94,28 @@ function elbowOnSill(shoulder, [x, y], upper) {
   return vector(apartX * flat, apartY * flat, -ahead).add(shoulder);
 }
 
-export { elbowOnSill, holdBar };
+/** The left arm at rest: the elbow in the window, the forearm along the edge, the hand hangs over. */
+function restInWindow(shoulder, sill, { lower, upper }) {
+  const elbow = elbowOnSill(shoulder, sill, upper);
+  return {
+    elbow,
+    wrist: elbow.clone().addScaledVector(ALONG_SILL, lower),
+    fingers: HANGING.fingers,
+    palm: HANGING.palm,
+  };
+}
+
+/** An arm that has gone the given part of the way (0 to 1) from one hold to another. */
+function onTheWay(shoulder, from, to, bones, part) {
+  const wrist = from.wrist.clone().lerp(to.wrist, part);
+  wrist.y += Math.sin(part * Math.PI) * OVER_THE_EDGE;
+  const towards = from.elbow.clone().lerp(to.elbow, part).sub(shoulder);
+  return {
+    wrist,
+    elbow: bendElbow(shoulder, wrist, bones, towards),
+    fingers: from.fingers.clone().lerp(to.fingers, part).normalize(),
+    palm: from.palm.clone().lerp(to.palm, part).normalize(),
+  };
+}
+
+export { holdBar, onTheWay, restInWindow };

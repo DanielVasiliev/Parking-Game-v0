@@ -5,13 +5,12 @@
 
 import { ease } from '../numbers.js';
 import { LIMB } from './skeleton.js';
-import { elbowOnSill, holdBar } from './wheel-grip.js';
+import { holdBar, onTheWay, restInWindow } from './wheel-grip.js';
 import { LEFT_HAND } from './wrists.js';
 
 const T = THREE;
 const vector = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
-const HOLD_ANGLE = 1.1; // where each hand holds the wheel: radians from its top
 const RIM = 0.19; // metres: the radius of the steering wheel
 const WHEEL_RADIUS = 0.0115; // how thick the bars are that the hands hold
 const HANDLEBAR_RADIUS = 0.0185;
@@ -23,11 +22,10 @@ const UPWARDS = vector(0, 1, 0);
 const TO_THE_RIGHT = vector(1, 0, 0);
 
 /**
- * Where a hand (side 1: right, -1: left) holds the wheel. "off" is how far round from its usual
- * place in radians, "lift" (0 to 1) how far it has let go.
+ * Where a hand holds the wheel. "angle" is in radians, clockwise from the top, "lift" (0 to 1) how
+ * far it has let go.
  */
-function gripPlace(seat, side, off, lift) {
-  const angle = side * HOLD_ANGLE + off;
+function gripPlace(seat, angle, lift) {
   const radius = RIM + 0.048 + lift * 0.02;
   const y = Math.cos(angle) * radius;
   const z = 0.012 + lift * 0.06;
@@ -56,10 +54,10 @@ function handlebarPlace(seat, side, turn) {
 
 /**
  * The part of the wheel that a hand of the player's driver holds, for wheel-grip.js: a place on the
- * bar, the way along it in which the thumb lies, and how thick it is. The rest as in gripPlace.
+ * bar, the way along it in which the thumb lies, and how thick it is. Side 1 is the right hand, -1 the left,
+ * the rest as in gripPlace.
  */
-function wheelBar(seat, side, off, lift) {
-  const angle = side * HOLD_ANGLE + off;
+function wheelBar(seat, side, angle, lift) {
   const radius = RIM + lift * 0.02;
   const middle = vector(-seat.side, seat.wheelHeight, seat.wheel);
   const point = vector(Math.sin(angle) * radius, Math.cos(angle) * radius, lift * 0.06);
@@ -166,19 +164,19 @@ class PlayersArm extends Arm {
   }
 
   /**
-   * "bar" is what the hand holds, see wheelBar. "onSill" (0 to 1) is how much the elbow lies in the
-   * open window, "gesture" comes from gesturePose.
+   * "bar" is what the hand holds, see wheelBar. "away" (0 to 1) is how far the arm has gone from
+   * there to the open window, "gesture" comes from gesturePose.
    */
-  hold(places, bar, onSill, gesture) {
+  hold(places, bar, away, gesture) {
     const { lower, seat, side, upper } = this;
+    const bones = { upper, lower };
     const shoulder = vector(...places[this.shoulder]);
-    let sill = null;
-    if (onSill > 0.001) {
-      sill = elbowOnSill(shoulder, [-seat.sill[0], seat.sill[1]], upper);
+    let grip = holdBar(shoulder, bar, bones, side, -seat.side);
+    if (away > 0) {
+      const rest = restInWindow(shoulder, [-seat.sill[0], seat.sill[1]], bones);
+      grip = onTheWay(shoulder, grip, rest, bones, away);
     }
 
-    const options = { middle: -seat.side, rest: onSill, sill };
-    const grip = holdBar(shoulder, bar, { upper, lower }, side, options);
     const upperWay = grip.elbow.clone().sub(shoulder).normalize();
     const lowerWay = grip.wrist.clone().sub(grip.elbow).normalize();
     if (gesture) {
@@ -187,13 +185,13 @@ class PlayersArm extends Arm {
     }
 
     const elbow = this.placeBones(shoulder, upperWay, lowerWay);
-    const wrist = gesture ? elbow.addScaledVector(lowerWay, lower) : grip.wrist;
+    const wrist = elbow.addScaledVector(lowerWay, lower);
     this.wristBone.matrix.makeScale(1e-3, 1e-3, 1e-3).setPosition(wrist); // out of sight
     if (gesture?.strength > 0.45) {
       wrist.addScaledVector(lowerWay, BACK_OF_HAND);
-      this.hand.show(gesture.kind, wrist, gesture.fingers, gesture.palm);
+      this.hand.show(gesture.kind, wrist, gesture.fingers, gesture.palm, lowerWay);
     } else {
-      this.hand.show('grip', wrist, grip.fingers, grip.palm);
+      this.hand.show(away > 0.5 ? 'rest' : 'grip', wrist, grip.fingers, grip.palm, lowerWay);
     }
   }
 }

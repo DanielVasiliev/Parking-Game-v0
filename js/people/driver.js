@@ -1,9 +1,8 @@
-// Whoever is at the wheel. The hands hold the rim and take a new grip on long turns; the player's
-// right one goes to the gear stick for each gear, and the left elbow lies in the open window when
-// there is little to steer. Back and head follow driving/driver-jolt.js. Everything is in the
+// Whoever is at the wheel. steering-hands.js says where the hands hold it; the player's right one
+// also goes to the gear stick for each gear, and the left arm lies in the open window. Back and head follow driving/driver-jolt.js. Everything is in the
 // space of the car, see driver-arms.js.
 
-import { clamp, ease } from '../numbers.js';
+import { ease } from '../numbers.js';
 import {
   Arm,
   HANDLEBAR_RADIUS,
@@ -20,20 +19,18 @@ import { makeRig } from './figure.js';
 import { driving } from './in-vehicles.js';
 import { areLoaded, behindDoor, lookOf, peopleMaterial } from './looks.js';
 import { LIMB, jointPlaces } from './skeleton.js';
+import { SteeringHands } from './steering-hands.js';
 import { combine, turnBy } from './turns.js';
 import { withWrists } from './wrists.js';
 
 const T = THREE;
-const DEGREE = Math.PI / 180;
 const SITS = 0.085; // metres from the height of the seat to the hip
-const NEW_GRIP = 0.24; // seconds
 const FULL_LOCK = 0.56; // radians that handlebars turn
 const NO_GESTURE = { strength: 0, horn: 0, gaze: 0, isDry: false };
 const HORN_BUTTON = [0.03, -0.02, 0.05]; // from the middle of the wheel
 // With the elbow in the window, which is as high as the shoulder in a small car:
 const LEAN_OUT = 0.06; // radians that the back leans towards it
 const SHRUG = [0, 0.045, -0.035]; // metres that the shoulder goes up and ahead
-const HIGHER_HOLD = 0.1; // radians round the wheel that the hand goes up
 const THUMB_INWARDS = new T.Vector3(-1, 0, 0); // when the palm lies on something
 
 // Where the stick goes for a gear: to the side and along, in radians.
@@ -74,45 +71,6 @@ class GearStick {
   get knob() {
     this.mesh.updateMatrix();
     return new T.Vector3(0, 0.3, 0).applyMatrix4(this.mesh.matrix);
-  }
-}
-
-/** One hand on the wheel: side -1 is left, 1 right. */
-class Grip {
-  constructor(side) {
-    this.side = side;
-    this.off = 0; // how far the wheel has carried it from its usual place, radians
-    this.from = 0; // these two while it takes a new grip
-    this.to = 0;
-    this.part = 1; // of the way there, 1 when it holds the wheel
-  }
-
-  get isHolding() {
-    return this.part >= 1;
-  }
-
-  /** How far it is off the rim, 0 to 1. */
-  get lift() {
-    return this.isHolding ? 0 : Math.sin(this.part * Math.PI);
-  }
-
-  takeNewGrip(dt) {
-    this.part = Math.min(1, this.part + dt / NEW_GRIP);
-    this.off = this.from + (this.to - this.from) * ease(this.part);
-  }
-
-  /** The wheel turned by "turned" radians. "canLetGo": the other hand holds it. */
-  follow(turned, canLetGo) {
-    this.off += turned;
-    const isFar = Math.abs(this.off) > 55 * DEGREE;
-    const isIdle = Math.abs(turned) < 0.002 && Math.abs(this.off) > 14 * DEGREE;
-    if ((isFar || isIdle) && canLetGo) {
-      this.from = this.off;
-      this.to = isFar ? -Math.sign(this.off) * 30 * DEGREE : 0;
-      this.part = 0;
-    }
-
-    this.off = clamp(this.off, -2, 2);
   }
 }
 
@@ -167,12 +125,8 @@ class Driver {
     this.headAtRest = this.placesOf(this.pose)[LIMB.head];
     this.headShift = new T.Vector3(); // how far a jolt has thrown the head, for the camera
     this.stick = stick && !seat.handlebars ? new GearStick(stick) : null;
-    this.grips = [new Grip(-1), new Grip(1)];
-    this.lastWheel = null;
+    this.hands = new SteeringHands();
     this.gaze = 0; // radians to the left
-    this.elbowOut = 0; // 0 to 1
-    this.calmFor = 0; // seconds with little to steer
-    this.isNew = true;
   }
 
   placesOf({ root, turns }) {
@@ -186,59 +140,38 @@ class Driver {
    */
   update(dt, { wheel, gear, steer, isInside, jolt, temper }) {
     const mood = temper ?? NO_GESTURE;
-    const turned = this.lastWheel === null || this.seat.handlebars ? 0 : wheel - this.lastWheel;
-    this.lastWheel = wheel;
     this.stick?.step(dt, gear);
-    this.moveGrips(dt, turned);
-    this.restElbow(dt, gear, steer, mood);
+    this.moveHands(dt, wheel, mood, isInside);
     this.lookAround(dt, gear, steer, mood);
     const places = this.placeBody(jolt, isInside);
     for (const [i, arm] of this.arms.entries()) {
-      const grip = this.grips[i];
+      const hand = this.hands.both[i];
       if (!this.isPlayer) {
-        arm.reach(places, this.handPlace(grip, steer));
+        arm.reach(places, this.handPlace(hand, steer));
         continue;
       }
 
       const isTalking = mood.strength > 0.001 && arm.side < 0 === !isInside;
       arm.hold(
         places,
-        this.heldBar(grip, steer, mood),
-        arm.side < 0 ? this.elbowOut : 0,
+        this.heldBar(hand, steer, mood),
+        ease(hand.away),
         isTalking ? gesturePose(mood, arm.side, isInside, this.seat) : null,
       );
     }
   }
 
-  moveGrips(dt, turned) {
-    const sinceGear = this.stick ? this.stick.time : 9;
-    for (const [i, grip] of this.grips.entries()) {
-      const other = this.grips[1 - i];
-      if (!grip.isHolding) {
-        grip.takeNewGrip(dt);
-      } else if (grip.side > 0 && sinceGear < 0.5) {
-        grip.off = sinceGear > 0.2 ? 0 : grip.off; // it is at the gear stick
-      } else {
-        const isOtherAway = other.side > 0 && sinceGear < 0.7;
-        grip.follow(turned, other.isHolding && !isOtherAway);
-      }
+  /** The left arm lies in the window when it is open and the right hand can steer alone. */
+  moveHands(dt, wheel, { isDry, strength }, isInside) {
+    if (this.seat.handlebars) {
+      return;
     }
-  }
 
-  /** Small corrections with the elbow out, real turns with both hands. */
-  restElbow(dt, gear, steer, { isDry }) {
-    const [left] = this.grips;
-    const isCalm =
-      isDry &&
-      !this.seat.handlebars &&
-      gear !== 'R' &&
-      Math.abs(left.off) < 0.3 &&
-      left.isHolding &&
-      Math.abs(steer) < 0.22;
-    this.calmFor = isCalm ? this.calmFor + dt : 0;
-    const wanted = isCalm && (this.calmFor > 0.6 || this.isNew) ? 1 : 0;
-    this.elbowOut += (wanted - this.elbowOut) * Math.min(1, dt * (isCalm ? 3.5 : 9));
-    this.isNew = false;
+    this.hands.step(dt, wheel, {
+      canRest: this.isPlayer && isDry,
+      isRightBusy: this.stick?.handOver > 0.3,
+      isLeftNeeded: isInside && strength > 0.05, // the right hand makes the gesture
+    });
   }
 
   /** Into the bend, back over the shoulder in reverse, or at whoever a gesture is meant for. */
@@ -251,7 +184,8 @@ class Driver {
 
   /** Puts all bones but the arms in place and returns the places of the joints. */
   placeBody(jolt, isInside) {
-    const { bones, elbowOut, headAtRest, headShift, pose } = this;
+    const { bones, headAtRest, headShift, pose } = this;
+    const elbowOut = ease(this.hands.left.away);
     const { pelvis, chest, head } = LIMB;
     const turns = [...pose.turns];
     const turnedHead = turnBy(0, this.gaze);
@@ -288,22 +222,22 @@ class Driver {
   }
 
   /** Where a hand of any other driver is. */
-  handPlace({ lift, off, side }, steer) {
+  handPlace({ angle, lift, side }, steer) {
     const { seat } = this;
     return seat.handlebars
       ? handlebarPlace(seat, side, steer * FULL_LOCK)
-      : gripPlace(seat, side, off, lift);
+      : gripPlace(seat, angle, lift);
   }
 
   /**
    * What a hand of the player's driver holds: the wheel, the gear stick or the horn, or it is on the
    * way from one to the other.
    */
-  heldBar({ lift, off, side }, steer, { horn }) {
+  heldBar({ angle, lift, side }, steer, { horn }) {
     const { seat, stick } = this;
     const bar = seat.handlebars
       ? handlebar(seat, side, steer * FULL_LOCK)
-      : wheelBar(seat, side, off + (side < 0 ? HIGHER_HOLD * this.elbowOut : 0), lift);
+      : wheelBar(seat, side, angle, lift);
     const moveTo = (point, part) => {
       bar.point.lerp(point, part);
       bar.thumb.lerp(THUMB_INWARDS, part).normalize();
