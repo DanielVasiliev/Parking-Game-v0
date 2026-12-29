@@ -40,9 +40,9 @@ class Splashes {
       most: MOST,
       sizes: [1.5, 200],
       fragmentShader: DROP_OR_MIST,
-      tint: new T.Color(town.haze)
+      tint: new T.Color(town.sky.haze)
         .lerp(new T.Color('#a89a80'), 0.25)
-        .multiplyScalar(town.dark ? 0.6 : 1.05),
+        .multiplyScalar(town.isDark ? 0.6 : 1.05),
     });
     this.points = this.particles.points;
   }

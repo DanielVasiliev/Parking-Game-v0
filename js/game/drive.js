@@ -82,7 +82,7 @@ function changeLight() {
   const { run, town, traffic } = game;
   if (run.go && traffic.ownGreen !== run.isLightGreen) {
     run.isLightGreen = traffic.ownGreen;
-    town.signal(run.isLightGreen ? 'green' : 'red');
+    town.showSignal(run.isLightGreen ? 'green' : 'red');
   }
 }
 
@@ -95,7 +95,7 @@ function waitForGreen() {
   run.wait += STEP;
   if (run.wait > run.green) {
     run.go = true;
-    town.signal('green');
+    town.showSignal('green');
     if (game.mode === 'drive') {
       toast('Green. Off you go');
     }

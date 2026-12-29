@@ -7,7 +7,7 @@ import { Shapes } from '../picture/shapes.js';
 import { contactShadows } from '../picture/contact-shadows.js';
 import { gloss } from '../picture/gloss.js';
 import { withSurface } from '../picture/surfaces.js';
-import { scooter } from '../scenery/world.js';
+import { scooter } from '../scenery/street-furniture.js';
 import { signalAt } from '../traffic/turn-signals.js';
 import { belongingsOf, makeGlass, makeShovel, thing } from './belongings.js';
 import { bicycleShape } from './bicycle.js';
@@ -261,7 +261,7 @@ const isOffTheirFeet = ({ mount, pose, sit, state }) =>
 
 function scooterShape(rider) {
   const parts = new Shapes();
-  scooter(parts, rider, 1);
+  scooter(parts, { prop: rider }, 1);
   return parts.geometry();
 }
 

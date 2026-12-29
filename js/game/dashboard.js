@@ -49,8 +49,8 @@ function updateBay() {
     toast('Tap P when you are happy with it', 4);
   }
 
-  town.bayMat.color.set(error.inside && error.angle < 6 ? '#b9f0a0' : '#ffe08a');
-  town.fillMat.opacity = 0.12 + 0.06 * Math.sin(clock * 3);
+  town.bay.lineMaterial.color.set(error.inside && error.angle < 6 ? '#b9f0a0' : '#ffe08a');
+  town.bay.fillingMaterial.opacity = 0.12 + 0.06 * Math.sin(clock * 3);
 }
 
 /** Green, yellow, red: how much of its grip a tyre is using. */

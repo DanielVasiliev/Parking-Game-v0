@@ -153,7 +153,7 @@ function addFilmFinish() {
     return;
   }
 
-  if (game.town.dark) {
+  if (game.town.isDark) {
     finishFilm(renderer, { glow: 0.3, wideGlow: 0.3, from: 0.76 });
   } else if (game.pick.weather === 'snow') {
     finishFilm(renderer, { glow: 0.05, wideGlow: 0.03, from: 0.8 });

@@ -1,0 +1,409 @@
+// Builds everything one sees of a town from its plan: ground, houses, shops, what stands in the
+// street, sky and weather. Each part has a file of its own.
+
+import { dice } from '../numbers.js';
+import { sharpenTextures, textures } from '../picture/photo-textures.js';
+import { photoMaterial } from '../picture/photo-material.js';
+import { shaderValues } from '../picture/shader-values.js';
+import { surveySky } from '../picture/sky-view.js';
+import { withSurface } from '../picture/surfaces.js';
+import { Visibility } from '../picture/visibility.js';
+import { placeSigns } from '../town/direction-signs.js';
+import { listHouses } from '../town/house-fronts.js';
+import * as Arch from './arch.js';
+import { moveBreeze } from './breeze.js';
+import { makeDirectionBoards } from './direction-boards.js';
+import * as Facade from './facade.js';
+import { FallingWeather, RainRings } from './falling-weather.js';
+import { makeFlag } from './flag.js';
+import { Lamplight } from './lamplight.js';
+import * as Landmark from './landmarks.js';
+import { makeLitter } from './litter.js';
+import { MovingDoors } from './moving-doors.js';
+import { ParkingBay } from './parking-bay.js';
+import { Paving } from './paving.js';
+import { Grove } from './plants.js';
+import { Potholes, cutTrench, earthMaterial } from './potholes.js';
+import { makeRoadClosures } from './road-closures.js';
+import { RoadPaint, sewerCaps } from './road-marks.js';
+import { makeScaffolding } from './scaffolding.js';
+import * as Shops from './shops.js';
+import { Sidewalks } from './sidewalks.js';
+import { SignalLamps } from './signal-lamps.js';
+import { Sky } from './sky.js';
+import * as Station from './station.js';
+import { StreetThings } from './street-things.js';
+import * as Behind from './tenements.js';
+import { makeTrench } from './trench.js';
+import { hangAcrossAlley, hangAtHouse } from './washing-lines.js';
+import { wind } from './wind.js';
+
+const T = THREE;
+const WIND = { clear: 1, fog: 0.45, rain: 1.5, snow: 1.15 };
+const SIGNAL_GLOW = { clear: 0.16, fog: 0.3, rain: 0.3, snow: 0.3 }; // by day
+const SHOP_PIECE = 50; // metres; shops in the same piece of town share their meshes
+const BIRDS_EYE = 6; // metres above the ground: from here one looks down on the roofs
+
+/** The same color, a little lighter or darker and warmer or colder. */
+const uneven = (color, random, range = 0) =>
+  new T.Color(color).offsetHSL((random() - 0.5) * 0.012, 0, (random() - 0.5) * range);
+
+class TownView {
+  /** "weather" is one of WEATHER and "time" one of TIMES in js/driving/cars.js. */
+  constructor(city, weather, time, weatherName) {
+    this.city = city;
+    this.weather = weather;
+    this.weatherName = weatherName;
+    this.isDark = !!time.dark;
+    this.conditions = {
+      isDark: this.isDark,
+      isSnowy: weatherName === 'snow',
+      isWet: weatherName === 'rain',
+    };
+    this.root = new T.Group();
+    this.random = dice(city.def.seed); // for the town as a whole
+    this.sky = new Sky(time, weatherName);
+    this.movements = []; // functions of the time, for what moves by itself
+    this.lights = []; // lamps and shop windows
+    // The houses fill these while they are built.
+    this.shops = [];
+    this.houseDoors = [];
+    this.windowPlaces = []; // where women at the windows can appear
+  }
+
+  /**
+   * Takes a second or more, so it stops now and then to say how far it has come, from 0 to 1. The
+   * game draws its loading bar in those breaks.
+   */
+  *build() {
+    this.prepareShaders();
+    yield* this.addGround();
+    yield* this.addHouses();
+    yield* this.addShops();
+    yield* this.addSights();
+    yield* this.addStreetThings();
+    this.addSignals();
+    this.bay = new ParkingBay(this.root, this.city);
+    this.bay.draw(this.city.def.bay);
+    this.sky.addTo(this.root);
+    this.lamplight = new Lamplight(this.root, this.lights, this.conditions);
+    this.addFallingWeather();
+    this.showSignal('red');
+    yield 0.95;
+    yield* this.sortBySight();
+    this.movingDoors = new MovingDoors(this.root, this.shopLeaves, this.houseDoors);
+    this.streetThings.addSpiltGoods();
+    return this;
+  }
+
+  prepareShaders() {
+    surveySky(this.city);
+    sharpenTextures();
+    shaderValues.uSnowy.value = this.conditions.isSnowy ? 1 : 0;
+    shaderValues.uLamps.value.forEach((value) => value.set(0, 0, 0, 0));
+    wind.uWind.value = WIND[this.weatherName];
+    cutTrench(this.city.def.trench);
+  }
+
+  // ---------- from the ground up
+
+  *addGround() {
+    const { city, conditions, random, root } = this;
+    const paving = new Paving(city);
+    for (const part of paving.addStreets()) {
+      yield 0.02 + 0.1 * part;
+    }
+
+    paving.addTar();
+    paving.addGravel();
+    paving.addStairs();
+    paving.addSpilledEarth();
+    root.add(...paving.meshes(conditions));
+    yield 0.14;
+    const stones = [uneven('#a69e8f', random), uneven('#90887a', random)];
+    const sidewalks = new Sidewalks(city, stones);
+    sidewalks.addAll();
+    sidewalks.addStairEdges(paving.stairEdges);
+    root.add(...sidewalks.meshes(conditions));
+
+    const paint = new RoadPaint(city, conditions.isSnowy ? '#aeb4ba' : '#d9d5c8', (color) =>
+      uneven(color, random),
+    );
+    paint.addAll();
+    root.add(sewerCaps(city, conditions));
+    this.potholes = new Potholes(city, conditions, random);
+    this.earth = earthMaterial(conditions);
+    root.add(...this.potholes.meshes(this.earth), paint.mesh(conditions.isWet));
+    yield 0.17;
+  }
+
+  /** Called "wall", "roof", "trim", "pane" and "glow", as the houses ask for them. */
+  makeHouseMaterials() {
+    const { conditions, isDark } = this;
+    const plain = (roughness) => new T.MeshStandardMaterial({ vertexColors: true, roughness });
+    return {
+      wall: photoMaterial('plaster', 'wall', conditions, {
+        options: { roughness: 0.93 },
+        relief: 1.5,
+      }),
+      roof: photoMaterial('roof', 'ground', conditions, {
+        options: { color: new T.Color(0.86, 0.8, 0.74), roughness: 0.85, side: T.DoubleSide },
+      }),
+      trim: withSurface(plain(0.8), 'plain', {
+        skin: true,
+        snow: conditions.isSnowy,
+        wet: conditions.isWet,
+      }),
+      pane: withSurface(plain(0.07), 'pane', { skin: true }),
+      glow: new T.MeshBasicMaterial({ vertexColors: true, color: isDark ? '#ffffff' : '#9a8a78' }),
+    };
+  }
+
+  *addHouses() {
+    const { city, conditions, isDark, random, root } = this;
+    const { isSnowy, isWet } = conditions;
+    this.houseMaterials = this.makeHouseMaterials();
+    this.plants = new Grove(dice(city.def.seed + 5), isSnowy);
+    this.washing = isWet || isSnowy ? null : []; // lines at the windows and across courtyards
+    const row = Facade.builder({
+      city,
+      rnd: random,
+      dark: isDark,
+      snow: isSnowy,
+      lit: this.lights,
+      shops: this.shops,
+      leaves: this.plants,
+      doors: this.houseDoors,
+      wash: this.washing,
+      sills: this.windowPlaces,
+    });
+    for (const mesh of row.all(listHouses(city), this.houseMaterials)) {
+      if (mesh.isMesh) {
+        root.add(mesh);
+      } else {
+        yield 0.17 + 0.5 * mesh; // how far it has come
+      }
+    }
+
+    if (city.def.backs) {
+      const options = { city, dark: isDark, snow: isSnowy, wash: this.washing };
+      root.add(...Behind.build(options, this.houseMaterials));
+    }
+  }
+
+  *addShops() {
+    this.trade = new T.Group();
+    this.shopLeaves = []; // doors on a hinge
+    const neighbours = new Map();
+    for (const shop of this.shops) {
+      const id = Math.floor(shop.p[0] / SHOP_PIECE) + ' ' + Math.floor(shop.p[2] / SHOP_PIECE);
+      if (!neighbours.has(id)) {
+        neighbours.set(id, []);
+      }
+
+      neighbours.get(id).push(shop);
+    }
+
+    for (const shops of neighbours.values()) {
+      const group = Shops.build(shops, this.isDark, dice);
+      this.shopLeaves.push(...group.userData.leaves);
+      this.trade.add(...group.children);
+      const count = this.trade.children.length;
+      yield Math.min(0.8, 0.67 + (0.13 * count) / (count + 20));
+    }
+
+    this.root.add(this.trade);
+  }
+
+  /** Arches, the buildings that are there once, and the railway. */
+  *addSights() {
+    const { city, conditions, isDark, lights, root } = this;
+    const { def } = city;
+    const materials = this.houseMaterials;
+    this.arches = (def.arches || []).map((place) => {
+      const options = { city, rnd: dice(def.seed + 9), dark: isDark, lit: lights, materials };
+      const arch = Arch.build(options, place);
+      root.add(arch.root);
+      return arch;
+    });
+    this.bell = null;
+    for (const place of def.landmarks || []) {
+      const options = { city, dark: isDark, lit: lights, snow: conditions.isSnowy, materials };
+      const landmark = Landmark.build(options, place);
+      this.bell = landmark.getObjectByName('bell') || this.bell;
+      root.add(...landmark.children);
+      yield 0.81;
+    }
+
+    this.railway = null;
+    if (def.station) {
+      const { isSnowy, isWet } = conditions;
+      const options = { city, dark: isDark, snow: isSnowy, wet: isWet };
+      this.railway = Station.train(options, def.station);
+      root.add(this.railway.root);
+    }
+
+    yield 0.84;
+  }
+
+  // ---------- what stands and hangs in the street
+
+  *addStreetThings() {
+    const { city, conditions, isDark, lights, random, root } = this;
+    const { def } = city;
+    const { isSnowy, isWet } = conditions;
+    const material = withSurface(
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+      'plain',
+      { snow: isSnowy, wet: isWet },
+    );
+    this.material = material;
+    const washingDice = dice(def.seed + 53);
+    for (const line of this.washing || []) {
+      root.add(hangAtHouse(line, washingDice, material));
+    }
+
+    const ownDice = dice(def.seed + 31);
+    this.streetThings = new StreetThings(root, city, {
+      conditions,
+      material,
+      random: ownDice,
+      townDice: random,
+    });
+    root.add(...city.sites.map((site) => makeScaffolding(city, site, material)));
+    const lamps = lights.filter((light) => !light.shop);
+    root.add(...makeDirectionBoards(placeSigns(city, lamps), city, material));
+    this.addIfAny(makeTrench(city, this.earth));
+    for (const flag of def.flags || []) {
+      this.addIfAny(makeFlag(city, flag, material, ownDice));
+    }
+
+    yield 0.86;
+    root.add(...makeRoadClosures(city, { isDark, material, random: dice(def.seed + 67) }));
+    for (const [i, prop] of def.props.entries()) {
+      if (i % 12 === 11) {
+        yield 0.86 + (0.07 * i) / def.props.length;
+      }
+
+      if (prop.type === 'line') {
+        const isDry = !isWet && !isSnowy;
+        root.add(hangAcrossAlley(prop, { city, isDry, material, random }));
+      } else if (StreetThings.canMake(prop)) {
+        this.streetThings.add(prop);
+      }
+    }
+
+    this.movements.push(moveBreeze, ...this.streetThings.movements);
+    root.add(...this.plants.meshes());
+    if (def.wealth && !isSnowy) {
+      root.add(...makeLitter(city, material));
+    }
+
+    this.streetThings.addShadows();
+    yield 0.93;
+  }
+
+  addIfAny(object) {
+    if (object) {
+      this.root.add(object);
+    }
+  }
+
+  // ---------- lights and weather
+
+  addSignals() {
+    this.signalLamps = new SignalLamps(this.city, {
+      glowStrength: this.isDark ? 0.55 : SIGNAL_GLOW[this.weatherName],
+      isDark: this.isDark,
+      material: this.material,
+    });
+    this.root.add(...this.signalLamps.groups);
+  }
+
+  /** "color" is red, amber or green. */
+  showSignal(color) {
+    this.signalLamps.show(color);
+  }
+
+  addFallingWeather() {
+    const { city, conditions, isDark, random, root } = this;
+    if (conditions.isWet) {
+      this.rings = new RainRings(city, isDark);
+      root.add(this.rings.mesh);
+    }
+
+    if (conditions.isWet || conditions.isSnowy) {
+      this.falling = new FallingWeather(this.weatherName, isDark, random);
+      root.add(this.falling.object);
+    }
+  }
+
+  /** So that only what can be seen from where the camera is gets drawn. */
+  *sortBySight() {
+    const archRoots = new Set(this.arches.map((arch) => arch.root));
+    this.visibility = new Visibility(this.city);
+    yield 0.96;
+    this.visibility.add([
+      ...this.root.children.filter((part) => part !== this.trade && !archRoots.has(part)),
+      ...this.trade.children,
+    ]);
+  }
+
+  // ---------- while driving
+
+  update(time, player, camera) {
+    const { city } = this;
+    this.visibility.look(camera.x, camera.z);
+    this.potholes.cutNearest(player.x, player.z);
+    const isHigh = camera.y - city.smooth(camera.x, camera.z) > BIRDS_EYE;
+    for (const arch of this.arches) {
+      // Seen from high above, the car must not vanish under the roof.
+      arch.root.visible = !(isHigh && arch.near(player.x, player.z) < 11);
+    }
+
+    shaderValues.uClock.value = wind.uAir.value = time;
+    for (const move of this.movements) {
+      move(time);
+    }
+
+    this.sky.follow(camera, player);
+    this.falling?.update(time, camera);
+    this.lamplight.reflectSignal(this.signalLamps.lit, player, camera);
+    this.rings?.update(time, camera, Math.atan2(camera.x - player.x, camera.z - player.z));
+    this.lamplight.update(player);
+    this.streetThings.update();
+  }
+
+  /** The same town for another run: all that was knocked over stands in its place again. */
+  restore(city) {
+    this.city = city;
+    this.streetThings.restore(city);
+  }
+
+  /**
+   * Lets go of the town. The function it gives back lets go of the materials too: call that once
+   * the next town has been drawn, so that shaders both have in common need not be made again.
+   */
+  dispose() {
+    const shared = new Set(Object.values(textures));
+    const materials = new Set();
+    this.root.traverse(({ geometry, material, userData }) => {
+      geometry?.dispose();
+      if (material) {
+        if (!shared.has(material.map) && !userData.shared) {
+          material.map?.dispose();
+        }
+
+        materials.add(material);
+      }
+    });
+    this.sky.sun.shadow.map?.dispose();
+    return () => {
+      for (const material of materials) {
+        material.dispose();
+      }
+    };
+  }
+}
+
+export { TownView };

@@ -22,16 +22,16 @@ function draw(dt) {
   updateAirAndWater(dt);
   updateCar(dt);
   game.parkedCars.follow(city);
-  game.parkedCars.show(town.sees, camera.position);
-  game.crowd.update(dt, camera.position, town.sees);
-  town.entries.update(traffic.errands.places);
+  game.parkedCars.show(town.visibility.sees, camera.position);
+  game.crowd.update(dt, camera.position, town.visibility.sees);
+  town.movingDoors.update(traffic.errands.places);
   game.windowLife.update(dt, car, isMoving);
   moveCamera(dt);
   shineTailLight();
-  town.update(clock, dt, carPlace, camera.position);
-  town.rail?.update(traffic.railway, dt, camera.position);
+  town.update(clock, carPlace, camera.position);
+  town.railway?.update(traffic.railway, dt, camera.position);
   const [x, , z] = car.position;
-  const brightness = town.dark ? 0.52 : 0.72;
+  const brightness = town.isDark ? 0.52 : 0.72;
   game.guideLine.update(dt, distanceAlongRoute(x, z), car.position, isDriving, brightness);
   if (isDriving) {
     updateDashboard();
@@ -58,7 +58,7 @@ function shineTailLight() {
   const { car, carModel, town } = game;
   const { quaternion, position } = carModel.root;
   const { uLamps, uTint } = shaderValues;
-  const isWetNight = town.dark && game.pick.weather === 'rain';
+  const isWetNight = town.isDark && game.pick.weather === 'rain';
   let strength = 0;
   if (isWetNight) {
     const back = tailLight.set(0, 0, 1).applyQuaternion(quaternion);

@@ -27,3 +27,6 @@ export const easeBetween = (value, start, end) => ease((value - start) / (end - 
 
 /** The number that lies "part" of the way (0 to 1) from one to the other. */
 export const between = (from, to, part) => from + (to - from) * part;
+
+/** One of a list by chance. "random" throws the dice. */
+export const anyOf = (list, random) => list[Math.floor(random() * list.length)];
