@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 138 · Model and tokens in the README
+
+- The README now says under the version which AI model builds the game and how many tokens it has used so far.
+- Nothing in the game itself changes.
+
 ## 137 · No gaps inside dented cars
 
 - From the driver's seat no daylight comes in under the bonnet after a crash, and no dark patches or loose chrome strips show at the doors.

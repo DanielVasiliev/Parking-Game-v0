@@ -2,17 +2,19 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
+Built with Claude Opus 5.6, 770 million tokens so far (December 29, 2026).
+
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
 Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Model and tokens in the README
 - No gaps inside dented cars
 - Broken turn signals
 - Scared people hold still
 - Damage in a match
-- Dragging exhaust
 
 <!-- /latest -->
 
@@ -180,6 +182,9 @@ The start screen shows how many commits the game has had. GitHub Pages counts th
 
 Each version has a section in `CHANGELOG.md`, and `sh tools/release.sh check` says whether the one you are about to commit has it.
 Once the change is on `main`, GitHub makes the release, and the badge at the top of this page comes with it: `tools/version.sh` draws it.
+
+The model and tokens under the badge are written by hand, with the date they were counted. The number adds up all the Claude
+conversations behind the game: text read, text written, and the earlier text that is read again at every step, which is most of it.
 
 ## Package it
 
