@@ -50,7 +50,8 @@ class Errands {
       return person.guest.chance;
     }
 
-    return person.local ? this.traffic.localChance : this.traffic.chance;
+    const { traffic } = this;
+    return traffic.diceFor(person, person.local ? traffic.localChance : traffic.chance);
   }
 
   /** Gives somebody a life. "way" is one they are already on, or null. */

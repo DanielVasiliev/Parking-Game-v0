@@ -43,6 +43,7 @@ function soundHorn(traffic, rider, style) {
  */
 function loseTemper(traffic, rider, dt, { player, run, blocker, gap }) {
   const { obstacle } = rider;
+  const chance = traffic.diceFor(rider);
   rider.quietFor = Math.max(0, (rider.quietFor || 0) - dt);
   const apart = Math.hypot(player.position[0] - obstacle.x, player.position[2] - obstacle.z);
   if (apart > 26 || !run.go) {
@@ -54,7 +55,7 @@ function loseTemper(traffic, rider, dt, { player, run, blocker, gap }) {
   if (isCutOff && !rider.quietFor) {
     rider.quietFor = 4;
     soundHorn(traffic, rider, 'long');
-    if (traffic.random() < 0.35) {
+    if (chance() < 0.35) {
       traffic.yell(obstacle, rider.driver, 'angry', 0.5);
     }
 
@@ -69,9 +70,9 @@ function loseTemper(traffic, rider, dt, { player, run, blocker, gap }) {
 
   const isPlayersFault = blocker === player && Math.abs(player.speed) < 1.2;
   rider.annoyed = (rider.annoyed || 0) + dt * (isPlayersFault ? 1 : 0.45);
-  rider.hornAt ??= 2.2 + traffic.random();
+  rider.hornAt ??= 2.2 + chance();
   if (rider.annoyed < 1) {
-    rider.hornAt = 2.2 + traffic.random();
+    rider.hornAt = 2.2 + chance();
   }
 
   if (rider.annoyed < rider.hornAt || rider.quietFor) {
@@ -79,10 +80,10 @@ function loseTemper(traffic, rider, dt, { player, run, blocker, gap }) {
   }
 
   const { annoyed } = rider;
-  rider.hornAt = annoyed + 2 + traffic.random() * 2.5;
+  rider.hornAt = annoyed + 2 + chance() * 2.5;
   rider.quietFor = 1.5;
-  soundHorn(traffic, rider, hornStyle(annoyed, traffic.random));
-  if (annoyed > 6 && traffic.random() < 0.6) {
+  soundHorn(traffic, rider, hornStyle(annoyed, chance));
+  if (annoyed > 6 && chance() < 0.6) {
     traffic.yell(obstacle, rider.driver, 'angry', 0.7);
   }
 }
@@ -147,7 +148,7 @@ function peopleLookUp(traffic, player, from) {
       continue;
     }
 
-    person.heardFor = 1.6 + traffic.chance();
+    person.heardFor = 1.6 + traffic.diceFor(person, traffic.chance)();
     person.notice = Math.min(1.6, (person.notice || 0) + 1.1);
     hearHorn(person, at.distance, at.ahead);
     if (at.ahead > 0 && at.ahead < 11 && Math.abs(at.right) < halfWidth + 0.8) {
@@ -168,29 +169,31 @@ function peopleLookUp(traffic, player, from) {
       return;
     }
 
-    person.angryFor = 2.1 + traffic.chance() * 1.1;
-    person.angerDelay = (person.hurryFor > 0 ? 1.2 : 0.3) + i * 0.45 + traffic.chance() * 0.25;
-    person.gestureKind = Math.floor(traffic.chance() * 3);
+    const chance = traffic.diceFor(person, traffic.chance);
+    person.angryFor = 2.1 + chance() * 1.1;
+    person.angerDelay = (person.hurryFor > 0 ? 1.2 : 0.3) + i * 0.45 + chance() * 0.25;
+    person.gestureKind = Math.floor(chance() * 3);
     person.keptWalking = 0;
-    person.willShout = !i || traffic.chance() < 0.4;
+    person.willShout = !i || chance() < 0.4;
   });
   return upset;
 }
 
 function hornBack(traffic, rider) {
+  const chance = traffic.diceFor(rider, traffic.chance);
   rider.timesAnnoyed = (rider.timesAnnoyed || 0) + 1;
-  rider.repliesAfter = traffic.time + 2.5 + traffic.chance() * 2;
-  if (traffic.chance() < 0.75) {
+  rider.repliesAfter = traffic.time + 2.5 + chance() * 2;
+  if (chance() < 0.75) {
     traffic.later.push({
-      time: traffic.time + 0.7 + traffic.chance() * 0.6,
+      time: traffic.time + 0.7 + chance() * 0.6,
       rider,
       style: ['tap', 'double', 'long'][Math.min(2, rider.timesAnnoyed - 1)],
     });
   }
 
-  if (traffic.chance() < 0.5) {
+  if (chance() < 0.5) {
     const look = rider.spec ? rider.driver : rider.person.look;
-    traffic.yell(rider.obstacle, look, 'angry', 1.1 + traffic.chance() * 0.6);
+    traffic.yell(rider.obstacle, look, 'angry', 1.1 + chance() * 0.6);
   }
 }
 

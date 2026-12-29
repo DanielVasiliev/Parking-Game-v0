@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Same town in a match
 - Online match
 - Guide to the code
 - Scenery code cleanup, part 5
 - Scenery code cleanup, part 4
-- Scenery code cleanup, part 3
 
 <!-- /latest -->
 
@@ -158,15 +158,17 @@ the worker online again, then name the new board in `js/game/score-service.js`. 
 
 `js/game/match.js` is the match as the player sees it and `js/game/match-service.js` its connection. Each phone runs the whole game.
 Both throw the same dice and count the same seconds, and ten times a second each tells the other where its car is.
-`js/driving/rival-car.js` drives that car in the other town, so people, traffic and loose things react to both. The two towns can
-still drift apart a little when somebody drives wildly, because news of the other car comes about a tenth of a second late.
+`js/driving/rival-car.js` drives that car in the other town, so people, traffic and loose things react to both. News of the other
+car comes about a tenth of a second late, so what happens near a car can turn out differently on the two phones.
+`js/traffic/same-town.js` puts that right: for everybody and everything, the phone whose car is nearest decides, and the other one
+takes over where they are and what they are doing.
 
 `server/match.js` is a second Cloudflare Worker, apart from the scores. It has a waiting room and one room for each pair, passes the
 messages on and says who has won. It keeps no names, and nothing of a match after it is over. **When the parking bay of the small
 car moves**, change `BAY` there and put the worker online again (`server/match.wrangler.jsonc` has its settings); the test notices.
 
     cd server && node test/match.js             # the service: pairs, invitations, photo finish, broken lines
-    node test/rival.js calm                     # two towns side by side: do they stay alike? Also "wild"
+    node test/rival.js calm                     # two towns side by side: do they stay alike? Also "wild", "crash" and "nonsense"
     node server/test/two-phones.js match        # a whole match between two real pages. Also "invitation"
 
 ## Version number

@@ -7,7 +7,7 @@ import { AT_THE_WHEEL } from './camera.js';
 import { isHornPressed, keepHonking, useControls } from './controls.js';
 import { toast } from './dashboard.js';
 import { camera } from './graphics.js';
-import { stepRival } from './match.js';
+import { keepTownsAlike, stepRival } from './match.js';
 import { endRun } from './screens.js';
 import { drawSkidMarks } from './skid-marks.js';
 import { game } from './state.js';
@@ -59,6 +59,7 @@ function step(testDriver) {
   }
 
   traffic.step(STEP, car, run);
+  keepTownsAlike(STEP);
   run.struck = traffic.struck;
   changeLight();
   gestures.isHonking = isHornPressed();

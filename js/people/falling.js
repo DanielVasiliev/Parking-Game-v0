@@ -271,6 +271,18 @@ class RagDoll {
     });
   }
 
+  /** Moves the whole figure sideways, to where the other phone of an online match has it. */
+  shift(x, z) {
+    for (const body of this.bodies || []) {
+      const place = body.translation();
+      body.setTranslation({ x: place.x + x, y: place.y, z: place.z + z }, true);
+    }
+
+    const { root } = this.pose;
+    this.pose = { ...this.pose, root: [root[0] + x, root[1], root[2] + z] };
+    this.gettingUp?.shift(x, z);
+  }
+
   /** Far enough up again to be hit once more. */
   get isOnFeet() {
     return this.phase === 'rise' && this.gettingUp.isOnFeet;

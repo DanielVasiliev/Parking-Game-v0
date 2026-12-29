@@ -38,7 +38,11 @@ const BUSY = ['trowel', 'dig', 'lean', 'write', 'place', 'door'];
 const approach = (value, goal, step) => value + clamp(goal - value, -step, step);
 
 /** Chance of its own, so that a honk changes nothing for people who did not hear it. */
-function chance(traffic) {
+function chance(traffic, person) {
+  if (person.luck) {
+    return traffic.diceFor(person)(); // in an online match
+  }
+
   traffic.nerves = ((traffic.nerves ?? 7919) * 16807) % 2147483647;
   return traffic.nerves / 2147483647;
 }
@@ -266,11 +270,11 @@ function findWall(traffic, person) {
 
 /** What fear does to them. Only somebody with a wall at their back can grab it. */
 function chooseFright(traffic, person) {
-  if (chance(traffic) < FALLS && traffic.city.loose && person.pose !== 'sit') {
+  if (chance(traffic, person) < FALLS && traffic.city.loose && person.pose !== 'sit') {
     return 'faint';
   }
 
-  const luck = chance(traffic);
+  const luck = chance(traffic, person);
   if (person.wary.isFlat) {
     return luck < 0.45 ? 'grab' : luck < 0.75 ? 'curl' : 'heart';
   }
@@ -305,7 +309,7 @@ function feel(traffic, person, dt, player) {
 
   const car = look(person, player);
   if (person.saw && isTight(car) && isInView(person, car)) {
-    if (!person.wary && chance(traffic) < 0.25) {
+    if (!person.wary && chance(traffic, person) < 0.25) {
       traffic.yell(person, person.look, 'slow', 0.5);
     }
 
@@ -328,7 +332,7 @@ function feel(traffic, person, dt, player) {
   const isAfraid = isWary && isAboutToHit(car);
   if (isAfraid && !wary.kind) {
     wary.kind = chooseFright(traffic, person);
-    if (chance(traffic) < 0.8) {
+    if (chance(traffic, person) < 0.8) {
       const mood = wary.kind === 'faint' || wary.kind === 'heart' ? 'shock' : 'warn';
       traffic.yell(person, person.look, mood, 0.1);
     }

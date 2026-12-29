@@ -179,6 +179,32 @@ class Traffic {
     });
   }
 
+  /**
+   * An online match: "rival" is the other player's car. From now on everybody has dice of their
+   * own, so that one person who does something else on one phone changes nobody else.
+   */
+  startMatch(rival) {
+    this.rival = rival;
+    const everybody = [...this.people, ...this.riders, ...this.riders.map(({ person }) => person)];
+    for (const somebody of everybody) {
+      if (somebody && !somebody.rail) {
+        somebody.luck = 1 + Math.floor(this.random() * 2147483645);
+      }
+    }
+  }
+
+  /** The dice that decide for a person or rider: their own in a match, otherwise "shared". */
+  diceFor(somebody, shared = this.random) {
+    if (!somebody.luck) {
+      return shared;
+    }
+
+    return () => {
+      somebody.luck = (somebody.luck * 16807) % 2147483647;
+      return somebody.luck / 2147483647;
+    };
+  }
+
   // ---------- each step
 
   /** "run" is the player's drive: whether the light is green yet, and since when, see drive.js. */

@@ -404,4 +404,18 @@ function walkStraight(person, [x, z], dt, pace = 0.85) {
   return false;
 }
 
-export { chat, doErrand, swingLeg };
+/** Whether there is such a stage at that type of place. */
+const isStage = (type, stage) => {
+  switch (type) {
+    case 'shop':
+    case 'home':
+      return Object.hasOwn(VISIT, stage) && (type === 'shop' || !/counter|back/.test(stage));
+    case 'seat':
+    case 'bench':
+      return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);
+    default:
+      return Object.hasOwn(DOING, type) && ['arrives', 'puts it there'].includes(stage);
+  }
+};
+
+export { chat, doErrand, isStage, swingLeg };

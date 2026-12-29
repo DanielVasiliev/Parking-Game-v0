@@ -9,7 +9,7 @@ const SERVICE = {
   url: 'wss://parking-match.parking-game-v0.workers.dev',
   ...window.MATCH_SERVICE,
 };
-const PROTOCOL = 1; // raise it here and in server/match.js when what they say to each other changes
+const PROTOCOL = 2; // raise it here and in server/match.js when what they say to each other changes
 const PING_EVERY = 10000; // milliseconds
 const CLOCK_QUESTIONS = 7;
 const CLOCK_PAUSE = 150; // milliseconds between two of them

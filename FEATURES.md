@@ -373,7 +373,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **23.2 Invite a friend.** A link that opens the match for whoever gets it. The one who sent it may switch to another app meanwhile. **Test:** `match`, `two-phones`
 - **23.3 Same round for both.** The same small car, street, weather, time of day and green light. Weather and time of day are left to chance. Nobody can leave before green. **Test:** `match`, `two-phones`
 - **23.4 The other car.** Blue, beside yours at the light, with its steering, brake lights, horn and hand gestures. It fades where the two overlap, because they pass through each other. **Test:** `rival`
-- **23.5 One town on two phones.** People, drivers and loose things react to both cars and do nearly the same on both phones. **Test:** `rival`, `two-phones`
+- **23.5 One town on two phones.** People, drivers and loose things react to both cars and are in the same place on both phones, also after somebody or something was hit. The phone whose car is nearest decides. **Test:** `rival`, `two-phones`
 - **23.6 Distance to the opponent.** In the bar at the top, and a second arrow on the map. The match goes on while the map is open. **Test:** `two-phones`
 - **23.7 First in the bay wins.** The whole car has to be inside the lines before P counts. In a photo finish the shorter time wins. **Test:** `match`, `two-phones`
 - **23.8 Lost connections.** A phone can come back within about eight seconds; after that the other player wins. Leaving gives up the match. **Test:** `match`

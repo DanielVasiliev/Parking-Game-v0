@@ -65,7 +65,7 @@ changes how a drive goes.
 | make something louder or quieter | the file of that sound in `js/sound/`; for the city in the background `LOUDNESS` in `ambience.js` |
 | make paint and chrome more or less shiny | `GLOSS` in `js/picture/gloss.js` |
 | change the cameras | `js/game/camera.js`; for replays `js/game/film-cameras.js` |
-| change the online match | `js/game/match.js`; how the other car moves is in `js/driving/rival-car.js`, who wins in `server/match.js` |
+| change the online match | `js/game/match.js`; how the other car moves is in `js/driving/rival-car.js`, how the two towns stay the same in `js/traffic/same-town.js`, who wins in `server/match.js` |
 | change a button or a key | `js/game/buttons.js`, `js/game/controls.js`, and the page itself in `index.html` and `style.css` |
 
 ## Before you share a change

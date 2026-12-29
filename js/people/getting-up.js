@@ -221,6 +221,14 @@ class GettingUp {
     this.pose = { root: [x, y, z], turns };
   }
 
+  shift(x, z) {
+    const { root } = this.pose;
+    this.pose = { ...this.pose, root: [root[0] + x, root[1], root[2] + z] };
+    if (this.feet) {
+      this.feet = [this.feet[0] + x, this.feet[1] + z];
+    }
+  }
+
   startNext() {
     const last = this.steps[this.current];
     this.time -= last.seconds;
