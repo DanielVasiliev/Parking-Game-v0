@@ -102,7 +102,7 @@ const SWITCHES = ['skin', 'floor', 'snow', 'wet', 'dust', 'loose', 'pond', 'ice'
 /**
  * Changes a material and gives it back. "kind" is wall, ground, plain (only the colours of the
  * points), pane (old window glass), glass (shop windows) or car. Options:
- *   skin     the shape was made by Skin in js/scenery/facade.js
+ *   skin     the shape was made by Skin in js/scenery/skin.js
  *   floor    it lies on the ground: potholes, dirt along the walls
  *   snow, wet
  *   dust     paint of a car: road dust, and a clear coat that mirrors the street

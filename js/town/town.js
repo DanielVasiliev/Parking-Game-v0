@@ -223,7 +223,7 @@ export const Town = {
     { x: 75.4, z: 147, y: 7.3, kind: 'town', n: [0, 1] },
     { x: 143.6, z: 196, y: 4.6, kind: 'country' },
     { x: 164.8, z: 196, y: 4.6, kind: 'town' },
-    { x: 118, z: 97.6, y: 4.5, kind: 'country' },
+    { x: 127.71523, z: 85.76901, y: 4.5, kind: 'country' },
     { x: 189.6, z: 108.2, y: 4.5, kind: 'country' },
     { x: 199.8, z: 115.2, y: 4.5, kind: 'town' },
     { x: 321.7, z: 191.6, y: 4.6, kind: 'town' },

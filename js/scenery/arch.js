@@ -2,7 +2,7 @@
 // house walls at both ends.
 
 import { MATERIAL } from '../picture/materials.js';
-import * as Facade from './facade.js';
+import { Skin } from './skin.js';
 
 const T = THREE;
 
@@ -36,7 +36,7 @@ function build(k, def) {
   const N = 22;
   const sk = {};
   for (const m of ['wall', 'roof', 'trim', 'pane', 'glow']) {
-    sk[m] = new Facade.Skin();
+    sk[m] = new Skin();
   }
 
   // (s, v, o): along the span, up from the street, out from the middle of the vault. "e" picks
@@ -507,7 +507,7 @@ function build(k, def) {
 
   const root = new T.Group();
   for (const m in sk) {
-    if (sk[m].i.length) {
+    if (sk[m].triangles.length) {
       root.add(sk[m].mesh(k.materials[m], m !== 'pane' && m !== 'glow'));
     }
   }

@@ -3,7 +3,7 @@
 import { waves } from '../town/unevenness.js';
 import { dice } from '../numbers.js';
 import { modelParts } from '../picture/cars/car-files.js';
-import { Shapes } from '../picture/shapes.js';
+import { Shapes, placeAt } from '../picture/shapes.js';
 import { contactShadows } from '../picture/contact-shadows.js';
 import { gloss } from '../picture/gloss.js';
 import { MATERIAL } from '../picture/materials.js';
@@ -18,15 +18,27 @@ import { listHouses } from '../town/house-fronts.js';
 import * as Arch from './arch.js';
 import * as Facade from './facade.js';
 import * as Landmark from './landmarks.js';
-import * as Goods from './market-goods.js';
+import { aperitif, bottle, chair, layTable, table } from './furniture.js';
+import * as marketThings from './market-things.js';
+import { breezeTime, moveBreeze } from './breeze.js';
+import { dent } from './dents.js';
+import { makeDirectionBoards } from './direction-boards.js';
+import { makeFlag } from './flag.js';
+import { fountainWater } from './fountain-water.js';
+import { makeLitter } from './litter.js';
+import { MovingDoors } from './moving-doors.js';
 import { Grove, Leaves } from './plants.js';
-import * as Roadblock from './road-closures.js';
-import * as Site from './scaffolding.js';
+import { makeRoadClosures } from './road-closures.js';
+import * as roadWorkThings from './road-work-things.js';
+import { makeScaffolding } from './scaffolding.js';
 import * as Shops from './shops.js';
+import { Skin } from './skin.js';
 import * as Station from './station.js';
-import * as Street from './street-things.js';
+import { SpiltGoods } from './spilt-goods.js';
 import * as Behind from './tenements.js';
-import * as Water from './water.js';
+import { makeTrench } from './trench.js';
+import { washing } from './washing.js';
+import { wind } from './wind.js';
 
 const T = THREE;
 const canvas = (n, draw) => {
@@ -61,8 +73,6 @@ const aura = () =>
     }),
   )); // the shine in the air around a light
 
-const { Skin } = Facade;
-
 function scooter(k, p, level = 0) {
   const m = modelParts('scooter', level);
   if (m) {
@@ -78,87 +88,6 @@ function scooter(k, p, level = 0) {
     .box(0, 0.98, -0.42, 0.6, 0.035, 0.035, '#b9bcc0')
     .disc(0, 0.96, -0.48, 0.08, 0.08, '#e8e2cc')
     .box(0, 0.33, -0.6, 0.16, 0.16, 0.34, p.paint);
-}
-
-// Pushes the metal of a mesh in where it was hit. Every dent is { p, d, deep } in the mesh's own
-// space. The metal goes in with a few broad folds, and gets an edge where it bends sharply.
-function crumple(mesh, dents) {
-  if (mesh.geometry.index) {
-    const g = mesh.geometry.toNonIndexed();
-    mesh.geometry.dispose();
-    mesh.geometry = g;
-  }
-
-  const P = mesh.geometry.attributes.position;
-  const N = mesh.geometry.attributes.normal;
-  const n = P.count;
-  const bent = new Uint8Array(n / 3);
-  const R = 0.5;
-  for (const { p, d, deep } of dents) {
-    for (let i = 0; i < n; i++) {
-      const x = P.getX(i);
-      const y = P.getY(i);
-      const z = P.getZ(i);
-      const f = 1 - ((x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2) / R / R;
-      if (f <= 0) {
-        continue;
-      }
-
-      const k =
-        f *
-        f *
-        deep *
-        (0.8 + 0.45 * Math.sin(x * 17 + z * 23 + p[0] * 9) * Math.sin(y * 21 - z * 11 + p[2] * 7));
-      P.setXYZ(i, x + d[0] * k, y + d[1] * k, z + d[2] * k);
-      if (k > 0.003) {
-        bent[(i / 3) | 0] = 1;
-      }
-    }
-  }
-
-  const a = new T.Vector3();
-  const b = new T.Vector3();
-  const c = new T.Vector3();
-  const faces = [];
-  const sum = new Map();
-  const key = (i) =>
-    Math.round(P.getX(i) * 2e3) +
-    ',' +
-    Math.round(P.getY(i) * 2e3) +
-    ',' +
-    Math.round(P.getZ(i) * 2e3);
-  for (let i = 0; i < bent.length; i++) {
-    if (bent[i]) {
-      a.fromBufferAttribute(P, i * 3);
-      b.fromBufferAttribute(P, i * 3 + 1).sub(a);
-      c.fromBufferAttribute(P, i * 3 + 2).sub(a);
-      b.cross(c);
-      if (b.lengthSq() < 1e-16) {
-        continue;
-      }
-
-      faces.push([i, b.clone().normalize()]);
-      for (let k = 0; k < 3; k++) {
-        const s = key(i * 3 + k);
-        if (!sum.has(s)) {
-          sum.set(s, new T.Vector3());
-        }
-
-        sum.get(s).add(b);
-      }
-    }
-  }
-
-  for (const [i, f] of faces) {
-    for (let k = 0; k < 3; k++) {
-      c.copy(sum.get(key(i * 3 + k))).normalize();
-      const o = c.dot(f) > 0.86 ? c : f;
-      N.setXYZ(i * 3 + k, o.x, o.y, o.z);
-    }
-  }
-
-  P.needsUpdate = N.needsUpdate = true;
-  mesh.geometry.computeBoundingSphere();
 }
 
 // Takes a second or more, so it stops now and then to say how far it has come, from 0 to 1. The
@@ -256,16 +185,16 @@ function* steps(city, weather, time, wkey) {
 
   const patch = (skin, a, b, c, d, lift = 0, size = SIZE.cobble) => {
     const at = ([x, z]) => [x, city.smooth(x, z) + lift, z];
-    const o = skin.p.length / 3;
+    const o = skin.positions.length / 3;
     for (const q of [a, b, c, d]) {
-      skin.p.push(...at(q));
-      skin.n.push(...up(...q));
-      skin.c.push(1, 1, 1);
-      skin.s.push(1, q[2] ?? 0);
-      skin.t.push(q[0] / size, q[1] / size);
+      skin.positions.push(...at(q));
+      skin.normals.push(...up(...q));
+      skin.colors.push(1, 1, 1);
+      skin.shades.push(1, q[2] ?? 0);
+      skin.uvs.push(q[0] / size, q[1] / size);
     }
 
-    skin.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    skin.triangles.push(o, o + 1, o + 2, o, o + 2, o + 3);
   };
 
   yield 0.02;
@@ -405,16 +334,16 @@ function* steps(city, weather, time, wkey) {
           const r = l + w / 2;
           const mid = spot((A + B) / 2, 0, 0);
           const skin = G('cobble', mid[0], mid[2]);
-          const o = skin.p.length / 3;
+          const o = skin.positions.length / 3;
           for (const p of [spot(A, l, y), spot(A, r, y), spot(B, r, y), spot(B, l, y)]) {
-            skin.p.push(...p);
-            skin.n.push(0, 1, 0);
-            skin.c.push(1, 1, 1);
-            skin.s.push(1, 0);
-            skin.t.push(p[0] / SIZE.cobble, p[2] / SIZE.cobble);
+            skin.positions.push(...p);
+            skin.normals.push(0, 1, 0);
+            skin.colors.push(1, 1, 1);
+            skin.shades.push(1, 0);
+            skin.uvs.push(p[0] / SIZE.cobble, p[2] / SIZE.cobble);
           }
 
-          skin.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          skin.triangles.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
       }
     }
@@ -424,10 +353,10 @@ function* steps(city, weather, time, wkey) {
     for (const { corners, height, tone } of spilledEarth(b)) {
       const skin = G('gravel', b.x, b.z);
       patch(skin, ...corners, height, SIZE.gravel);
-      for (let i = skin.c.length - 12; i < skin.c.length; i += 3) {
-        skin.c[i] = tone * 1.08;
-        skin.c[i + 1] = tone * 0.96;
-        skin.c[i + 2] = tone * 0.82;
+      for (let i = skin.colors.length - 12; i < skin.colors.length; i += 3) {
+        skin.colors[i] = tone * 1.08;
+        skin.colors[i + 1] = tone * 0.96;
+        skin.colors[i + 2] = tone * 0.82;
       }
     }
   } // the earth under a broken kerb
@@ -655,21 +584,21 @@ function* steps(city, weather, time, wkey) {
             const Z = z + (b / 2 - 1) * r;
             return [X, city.smooth(X, Z) + 0.03, Z];
           });
-          const o = sk.p.length / 3;
+          const o = sk.positions.length / 3;
           q.forEach((p, m) => {
-            sk.p.push(...p);
-            sk.n.push(...up(p[0], p[2]));
-            sk.c.push(1, 1, 1);
-            sk.s.push(1, 0);
+            sk.positions.push(...p);
+            sk.normals.push(...up(p[0], p[2]));
+            sk.colors.push(1, 1, 1);
+            sk.shades.push(1, 0);
             const [a, b] = [
               [i, k],
               [i, k + 1],
               [i + 1, k + 1],
               [i + 1, k],
             ][m];
-            sk.t.push(a / 4, 1 - b / 4);
+            sk.uvs.push(a / 4, 1 - b / 4);
           });
-          sk.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          sk.triangles.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
       }
     }
@@ -744,7 +673,7 @@ function* steps(city, weather, time, wkey) {
       const rings = [0, 0.35, 0.62, 0.82, 1];
       for (let q = 0; q < 4; q++) {
         for (let i = 0; i < n; i++) {
-          const o = bowl.p.length / 3;
+          const o = bowl.positions.length / 3;
           const c = [
             [q, i],
             [q, i + 1],
@@ -759,19 +688,19 @@ function* steps(city, weather, time, wkey) {
             const d =
               [1, 0.95, 0.8, 0.5, 0.25][u] *
               (water && !wet && p[1] < level(p[0], p[2]) + 0.012 ? 0.5 : 1);
-            bowl.p.push(...p);
-            bowl.n.push((-Math.cos(a) * lean) / m, 1 / m, (-Math.sin(a) * lean) / m);
-            bowl.c.push(d, d, d);
-            bowl.s.push(d, 0);
-            bowl.t.push(p[0] / 0.9, p[2] / 0.9);
+            bowl.positions.push(...p);
+            bowl.normals.push((-Math.cos(a) * lean) / m, 1 / m, (-Math.sin(a) * lean) / m);
+            bowl.colors.push(d, d, d);
+            bowl.shades.push(d, 0);
+            bowl.uvs.push(p[0] / 0.9, p[2] / 0.9);
           }
 
-          bowl.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          bowl.triangles.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
       }
 
       if (water) {
-        const o = pond.p.length / 3;
+        const o = pond.positions.length / 3;
         // it leans a little with a steep street and never stands above the stones
         const tint = snow ? [0.8, 0.88, 0.92] : wet ? [0.2, 0.18, 0.15] : [0.34, 0.27, 0.18];
         for (let q = 0; q <= 4; q++) {
@@ -780,15 +709,15 @@ function* steps(city, weather, time, wkey) {
             const R = (q / 4) * r * 1.35;
             const X = x + Math.cos(a) * R;
             const Z = z + Math.sin(a) * R;
-            pond.p.push(X, level(X, Z), Z);
-            pond.n.push(0, 1, 0);
-            pond.c.push(...tint);
-            pond.s.push(1, 0);
-            pond.t.push(X, Z);
+            pond.positions.push(X, level(X, Z), Z);
+            pond.normals.push(0, 1, 0);
+            pond.colors.push(...tint);
+            pond.shades.push(1, 0);
+            pond.uvs.push(X, Z);
             if (q && i) {
               const e = o + q * (n + 1) + i;
               const f = e - n - 1;
-              pond.i.push(f - 1, e, e - 1, f - 1, f, e);
+              pond.triangles.push(f - 1, e, e - 1, f - 1, f, e);
             }
           }
         }
@@ -834,7 +763,7 @@ function* steps(city, weather, time, wkey) {
     const b = bowl.mesh(earth);
     b.castShadow = false;
     root.add(b);
-    if (pond.i.length) {
+    if (pond.triangles.length) {
       const q = pond.mesh(
         withSurface(
           new T.MeshStandardMaterial({
@@ -1002,7 +931,7 @@ function* steps(city, weather, time, wkey) {
           break;
         }
 
-        const q = Water.cloth(
+        const q = washing(
           kind,
           w,
           own,
@@ -1081,11 +1010,11 @@ function* steps(city, weather, time, wkey) {
       }
     },
     table(k, p) {
-      Shops.table(k, 0, 0, p.cloth || null, 0.74);
+      table(k, 0, 0, p.cloth || null, 0.74);
       if (p.toast) {
-        Shops.bubbly(k);
+        aperitif(k);
       } else if (p.cloth) {
-        Shops.laid(k, 0, 0);
+        layTable(k, 0, 0);
       } else {
         k.disc(-0.12, 0.765, 0.05, 0.055, 0.012, '#f2ede0', 'y', 10)
           .disc(-0.12, 0.79, 0.05, 0.032, 0.05, '#f2ede0', 'y', 8)
@@ -1148,7 +1077,7 @@ function* steps(city, weather, time, wkey) {
       k.disc(0, 2.66, 0, 0.035, 0.09, '#8a6a48', 'y', 8);
     },
     chair(k) {
-      Shops.chair(k, 0, 0, 0, '#84592f');
+      chair(k, 0, 0, 0, '#84592f');
     },
     crate(k, p, leaves, noise, r, bare) {
       k.box(0, 0.1, 0, 0.58, 0.03, 0.42, '#8a6a42');
@@ -1170,7 +1099,7 @@ function* steps(city, weather, time, wkey) {
         const x = ((i % 4) - 1.5) * 0.13;
         const z = (Math.floor(i / 4) - 1) * 0.12;
         if (p.bottles) {
-          Shops.bottle(k, x, 0.12, z, i % 3 ? p.fill : '#3a4f2c', 0.3);
+          bottle(k, x, 0.12, z, i % 3 ? p.fill : '#3a4f2c', 0.3);
         } else if (p.plant) {
           leaves.add(x, 0.33 + rnd() * 0.05, z, 0.1, '#6d8a52', 'broad', 2);
           leaves.add(
@@ -1183,7 +1112,7 @@ function* steps(city, weather, time, wkey) {
             2,
           );
         } else {
-          Shops.ball(k, x, 0.29 + rnd() * 0.03, z, 0.065, p.fill, 1, 1, 1, 1);
+          k.ball(x, 0.29 + rnd() * 0.03, z, 0.065, p.fill);
         }
       }
     },
@@ -1192,18 +1121,18 @@ function* steps(city, weather, time, wkey) {
         k.add(
           new T.BoxGeometry(0.52, 0.86, 0.025),
           '#6b4a2e',
-          Shops.M(0, 0.43, s * 0.13, -s * 0.28),
+          placeAt(0, 0.43, s * 0.13, -s * 0.28),
         );
         k.add(
           new T.BoxGeometry(0.44, 0.7, 0.03),
           '#262a28',
-          Shops.M(0, 0.46, s * 0.132, -s * 0.28),
+          placeAt(0, 0.46, s * 0.132, -s * 0.28),
         );
         for (let i = 0; i < 5; i++) {
           k.add(
             new T.BoxGeometry(0.2 + ((i * 7) % 3) * 0.06, 0.018, 0.034),
             '#cfcab8',
-            Shops.M(-0.03, 0.68 - i * 0.1, s * (0.066 + i * 0.03), -s * 0.28),
+            placeAt(-0.03, 0.68 - i * 0.1, s * (0.066 + i * 0.03), -s * 0.28),
           );
         }
       }
@@ -1219,7 +1148,7 @@ function* steps(city, weather, time, wkey) {
           k.add(
             new T.BoxGeometry(0.005, 0.62, 0.005),
             '#a8a8a2',
-            Shops.M(0, 0.34, z, (i * Math.PI) / 6),
+            placeAt(0, 0.34, z, (i * Math.PI) / 6),
           );
         }
 
@@ -1230,7 +1159,7 @@ function* steps(city, weather, time, wkey) {
         k.add(
           new T.CylinderGeometry(0.016, 0.016, Math.hypot(y1 - y0, z1 - z0), 6),
           p.paint,
-          Shops.M(0, (y0 + y1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, y1 - y0)),
+          placeAt(0, (y0 + y1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, y1 - y0)),
         );
       bar(0.34, -0.54, 0.9, -0.38);
       bar(0.86, -0.4, 0.32, 0.06);
@@ -1270,7 +1199,7 @@ function* steps(city, weather, time, wkey) {
       }
     },
     bin(k) {
-      k.add(new T.CylinderGeometry(0.2, 0.16, 0.66, 12), '#77807a', Shops.M(0, 0.35, 0));
+      k.add(new T.CylinderGeometry(0.2, 0.16, 0.66, 12), '#77807a', placeAt(0, 0.35, 0));
       k.disc(0, 0.69, 0, 0.215, 0.04, '#8d958e', 'y', 12).disc(
         0,
         0.74,
@@ -1282,13 +1211,11 @@ function* steps(city, weather, time, wkey) {
         6,
       );
     },
-    ...Street.make,
-    ...Goods.make,
     basin(k) {
       k.disc(0, 0.5, 0, 0.17, 1, '#4a5049', 'y', 12)
         .disc(0, 1.03, 0, 0.2, 0.06, '#4a5049', 'y', 12)
-        .add(new T.SphereGeometry(0.16, 12, 6, 0, 6.3, 0, 1.6), '#4a5049', Shops.M(0, 1.05, 0));
-      k.add(new T.CylinderGeometry(0.018, 0.018, 0.2, 6), '#8d8264', Shops.M(0, 0.84, 0.24, 1.2));
+        .add(new T.SphereGeometry(0.16, 12, 6, 0, 6.3, 0, 1.6), '#4a5049', placeAt(0, 1.05, 0));
+      k.add(new T.CylinderGeometry(0.018, 0.018, 0.2, 6), '#8d8264', placeAt(0, 0.84, 0.24, 1.2));
       k.disc(0, 0.02, 0.3, 0.24, 0.06, '#a0957f', 'y', 14).disc(
         0,
         0.055,
@@ -1302,11 +1229,11 @@ function* steps(city, weather, time, wkey) {
     },
     cat(k, p) {
       const c = p.paint || '#4a4640';
-      const b = (x, y, z, r, sx, sy, sz) => Shops.ball(k, x, y, z, r, c, sx, sy, sz, 2);
+      const b = (x, y, z, r, sx, sy, sz) => k.ball(x, y, z, r, c, [sx, sy, sz], 2);
       b(0, 0.1, 0.02, 0.12, 0.9, 0.8, 1.6);
       b(0, 0.16, -0.2, 0.068, 1, 1, 1);
       for (const s of [-1, 1]) {
-        k.add(new T.ConeGeometry(0.022, 0.05, 4), c, Shops.M(s * 0.035, 0.235, -0.2));
+        k.add(new T.ConeGeometry(0.022, 0.05, 4), c, placeAt(s * 0.035, 0.235, -0.2));
         b(s * 0.05, 0.035, -0.15, 0.03, 1, 0.8, 2.4);
       }
 
@@ -1628,12 +1555,22 @@ function* steps(city, weather, time, wkey) {
       k.madeOf();
     },
   };
+  const streetThings = { ...roadWorkThings, ...marketThings };
+  const canMake = (type) => !!(make[type] || streetThings[type]);
+  const makeThing = (type, shapes, options) => {
+    if (streetThings[type]) {
+      streetThings[type](shapes, options);
+    } else {
+      make[type](shapes, options.prop, options.leaves, waves, options.random, options.isEmpty);
+    }
+  };
+
   for (const q of city.sites) {
-    root.add(Site.build({ city, dark, snow, wet, stuff }, q));
+    root.add(makeScaffolding(city, q, stuff));
   }
 
   root.add(
-    ...Street.signs(
+    ...makeDirectionBoards(
       placeSigns(
         city,
         lit.filter((l) => !l.shop),
@@ -1644,31 +1581,25 @@ function* steps(city, weather, time, wkey) {
   );
   const rnd2 = dice(def.seed + 31);
   {
-    const t = Street.trench(city, earth, snow);
+    const t = makeTrench(city, earth);
     if (t) {
       root.add(t);
     }
   }
 
   for (const f of def.flags || []) {
-    const g = Street.flag(city, f, stuff, rnd2);
+    const g = makeFlag(city, f, stuff, rnd2);
     if (g) {
       root.add(g);
-      if (!anim.includes(Water.breeze)) {
-        anim.push(Water.breeze);
+      if (!anim.includes(moveBreeze)) {
+        anim.push(moveBreeze);
       }
     }
   }
 
   yield 0.86;
   root.add(
-    ...Roadblock.build(city, {
-      dark,
-      stuff,
-      crumple,
-      rnd: dice(def.seed + 67),
-      noise: waves,
-    }),
+    ...makeRoadClosures(city, { isDark: dark, material: stuff, random: dice(def.seed + 67) }),
   );
   let n = 0;
   for (const p of def.props) {
@@ -1726,7 +1657,7 @@ function* steps(city, weather, time, wkey) {
             break;
           }
 
-          const q = Water.cloth(
+          const q = washing(
             kind,
             w,
             rnd,
@@ -1753,18 +1684,18 @@ function* steps(city, weather, time, wkey) {
       }
 
       g.add(new T.Mesh(k.geometry(), stuff));
-      anim.push(Water.breeze);
+      anim.push(moveBreeze);
       root.add(g);
       continue;
     }
 
-    if (!make[p.type]) {
+    if (!canMake(p.type)) {
       continue;
     }
 
     const k = new Shapes();
     const leaves = new Leaves(rnd, snow);
-    make[p.type](k, p, leaves, waves, rnd2);
+    makeThing(p.type, k, { prop: p, leaves, random: rnd2 });
     const m = new T.Mesh(k.geometry(), p.type === 'scooter' ? enamel : stuff);
     {
       const l = leaves.mesh();
@@ -1774,12 +1705,12 @@ function* steps(city, weather, time, wkey) {
     }
 
     if (p.lamp) {
-      m.add(Street.lantern(dark));
+      m.add(roadWorkThings.warningLamp(dark));
     }
 
     if (p.type === 'fountain') {
-      const w = Water.fountain(city.ground(p.x, p.z), snow, dark);
-      m.add(w.g);
+      const w = fountainWater(snow, dark);
+      m.add(w.group);
       anim.push(w.update);
     }
 
@@ -1802,13 +1733,21 @@ function* steps(city, weather, time, wkey) {
 
   root.add(...green.meshes());
   if (def.wealth && !snow) {
-    root.add(...Street.litter(city, stuff));
+    root.add(...makeLitter(city, stuff));
   }
 
   // Dark where things stand on the ground, so nothing seems to float.
   {
     const FEET = {
-      ...Goods.FEET,
+      stall: [[0, 0, 2.8, 1.9]],
+      tyres: [[0, 0, 0.85, 0.85]],
+      drum: [[0, 0, 0.8, 0.8]],
+      timber: [[0, 0, 1.1, 2.8]],
+      cart: [
+        [0, 0.2, 1.3, 1],
+        [0, -0.5, 0.9, 0.3],
+      ],
+      pump: [[0, 0, 0.75, 0.65]],
       barrier: [
         [-0.47, 0, 0.12, 0.5],
         [0.47, 0, 0.12, 0.5],
@@ -2332,7 +2271,7 @@ function* steps(city, weather, time, wkey) {
     };
   }
 
-  Leaves.wind.uWind.value = { clear: 1, fog: 0.45, rain: 1.5, snow: 1.15 }[wkey];
+  wind.uWind.value = { clear: 1, fog: 0.45, rain: 1.5, snow: 1.15 }[wkey];
   signal('red');
   yield 0.95;
   const sight = new Visibility(city);
@@ -2344,13 +2283,13 @@ function* steps(city, weather, time, wkey) {
   shaderValues.uLamps.value.forEach((v) => v.set(0, 0, 0, 0));
   shaderValues.uSun.value.set(...sunDir, dark ? 0 : (1 - grey) ** 2);
   const from = new T.Vector3();
-  const entries = Street.doors(root, trade, homes);
-  const spilt = new Goods.Spilt(root, stuff, rnd2, snow);
+  const entries = new MovingDoors(root, trade.userData.leaves, homes);
+  const spilt = new SpiltGoods(root, stuff, rnd2, snow);
   // A stall or crate that lost what was in it is drawn anew, without it.
   const empty = (q) => {
     const k = new Shapes();
     const leaves = new Leaves(rnd, snow);
-    make[q.p.type](k, q.p, leaves, waves, rnd2, true);
+    makeThing(q.p.type, k, { prop: q.p, leaves, random: rnd2, isEmpty: true });
     keep(q);
     q.m.geometry.dispose();
     q.m.geometry = k.geometry();
@@ -2393,7 +2332,7 @@ function* steps(city, weather, time, wkey) {
         a.root.visible = !(cam.y - city.smooth(cam.x, cam.z) > 6 && a.near(focus.x, focus.z) < 11);
       } // seen from high above, the car must not vanish under the roof
 
-      shaderValues.uClock.value = Leaves.wind.uAir.value = t;
+      shaderValues.uClock.value = wind.uAir.value = t;
       for (const f of anim) {
         f(t);
       }
@@ -2451,7 +2390,7 @@ function* steps(city, weather, time, wkey) {
 
           if (q.o.dents && q.o.dents.length > (q.bent || 0)) {
             keep(q);
-            crumple(q.m, q.o.dents.slice(q.bent || 0));
+            dent(q.m, q.o.dents.slice(q.bent || 0));
             q.bent = q.o.dents.length;
           }
 

@@ -85,6 +85,15 @@ class Shapes {
     );
   }
 
+  /** Something round, longer or flatter by "scale" ([x, y, z]). More "detail" is rounder. */
+  ball(x, y, z, radius, color, scale = [1, 1, 1], detail = 1) {
+    return this.add(
+      new T.IcosahedronGeometry(radius, detail).scale(...scale),
+      color,
+      new T.Matrix4().setPosition(x, y, z),
+    );
+  }
+
   /** Adds a finished shape with colours of its own, multiplied by a tint. */
   join(shape, tint = '#fff') {
     const first = this.count;
@@ -122,4 +131,8 @@ class Shapes {
   }
 }
 
-export { Shapes };
+/** The matrix that turns a shape (angles around x, y and z) and then moves it. */
+const placeAt = (x, y, z, turnX = 0, turnY = 0, turnZ = 0) =>
+  new T.Matrix4().makeRotationFromEuler(new T.Euler(turnX, turnY, turnZ)).setPosition(x, y, z);
+
+export { Shapes, placeAt };

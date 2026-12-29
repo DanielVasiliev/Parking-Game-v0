@@ -5,7 +5,7 @@
 
 import { dice } from '../numbers.js';
 import { Leaves } from './plants.js';
-import * as Water from './water.js';
+import { pool, streams } from './fountain-water.js';
 
 const T = THREE;
 const TAU = Math.PI * 2;
@@ -1240,21 +1240,14 @@ function mostra(k) {
     }
 
     g.add(
-      Water.pool(
-        E,
-        level,
-        [1.45, 0, 30],
-        dark,
-        flat(E * 2 - 0.5, O1 - 0.4, (O1 + 0.02) / 2, level),
-      ),
-      Water.pool(
+      pool(E, level, [1.45, 0, 30], flat(E * 2 - 0.5, O1 - 0.4, (O1 + 0.02) / 2, level)),
+      pool(
         1.12,
         0,
         [0.3, 0, 44],
-        dark,
         new T.CircleGeometry(1.12, 30).rotateX(-Math.PI / 2).translate(0, bowl, BO),
       ),
-      Water.streams(jets, dark),
+      streams(jets, dark),
     );
   }
 

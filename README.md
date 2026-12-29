@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Scenery code cleanup, part 1
 - Picture code cleanup
 - Town code cleanup, part 2
 - Natural elbow in window
 - Faster traffic and people
-- No stutter near scared people
 
 <!-- /latest -->
 

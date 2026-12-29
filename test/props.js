@@ -4,7 +4,7 @@
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import * as Physics from '../js/driving/vehicle.js';
-import * as Papers from '../js/scenery/newspapers.js';
+import { Sheets } from '../js/scenery/flying-sheets.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 
 const dt = 1 / 200;
@@ -178,7 +178,7 @@ function round(name, share) {
   const way = SCENARIOS[0].path;
   const S = city.def.straight;
   const blow = (kmh, weather) => {
-    const s = new Papers.Sheets(city, way, [way], weather);
+    const s = new Sheets(city, way, [way], weather);
     s.list.length = 1;
     const q = s.list[0];
     Object.assign(q, { x: S.x + 1.1, z: S.z - 10 });
@@ -207,7 +207,7 @@ function round(name, share) {
       wet.far < 0.05,
     `newspapers: still at 10 km/h, ${fast.top.toFixed(1)} m up and ${fast.far.toFixed(1)} m on at 45 km/h, then they lie again; soaked by rain they stay`,
   );
-  const s = new Papers.Sheets(city, way, Object.values(city.def.traffic.lines), 'clear');
+  const s = new Sheets(city, way, Object.values(city.def.traffic.lines), 'clear');
   check(
     s.list.length === 16 && s.list.every((q) => !city.inside(q.x, q.z)),
     `${s.list.length} newspapers lie in the streets`,

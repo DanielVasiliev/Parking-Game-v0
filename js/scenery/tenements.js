@@ -5,7 +5,7 @@
 import { dice } from '../numbers.js';
 import { MATERIAL } from '../picture/materials.js';
 import { lengthOf, partOf } from '../town/curves.js';
-import * as Facade from './facade.js';
+import { Skin } from './skin.js';
 
 const T = THREE;
 const CELL = 36;
@@ -107,10 +107,10 @@ function build(k, mats) {
     const id = Math.floor(l.x / CELL) + ',' + Math.floor(l.z / CELL);
     if (!cells.has(id)) {
       cells.set(id, {
-        wall: new Facade.Skin(),
-        roof: new Facade.Skin(),
-        trim: new Facade.Skin(),
-        pane: new Facade.Skin(),
+        wall: new Skin(),
+        roof: new Skin(),
+        trim: new Skin(),
+        pane: new Skin(),
       });
     }
 
@@ -430,7 +430,7 @@ function build(k, mats) {
 
   return [...cells.values()].flatMap((c) =>
     Object.entries(c)
-      .filter(([, sk]) => sk.i.length)
+      .filter(([, sk]) => sk.triangles.length)
       .map(([n, sk]) => sk.mesh(mats[n], n !== 'pane')),
   );
 }

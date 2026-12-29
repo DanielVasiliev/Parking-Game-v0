@@ -276,7 +276,7 @@ class Scene {
  */
 function hideBuiltIn(parts, isHidden) {
   for (const built of parts) {
-    const index = built.skin.made?.geometry.index;
+    const index = built.skin.builtMesh?.geometry.index;
     if (!index || isHidden === !!built.saved) {
       continue;
     }
