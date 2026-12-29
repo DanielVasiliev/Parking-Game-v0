@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- New cries, no spoken warnings
 - Chats only close by
 - People back away from the car
 - Driver stays in the seat
 - Device icons in top 10
-- Bells tell the hour
 
 <!-- /latest -->
 

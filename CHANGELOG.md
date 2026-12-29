@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 107 · New cries, no spoken warnings
+
+- When the car frightens somebody on foot, they cry out without words: a man's "Hey!", a woman's gasp, a surprised cry, a frightened moan.
+- The cries sound as if they come from down the street. They stay low, never two within 8 seconds.
+- Spoken warnings and cries for help are gone. Chats, drivers' shouts and the call at the station stay.
+
 ## 106 · Chats only close by
 
 - People still chat, greet and mutter, but very quietly. You hear them near the car, fading with every meter and gone at 10 meters.

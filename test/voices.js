@@ -19,7 +19,11 @@ const check = (ok, text) => {
 
 const root = new URL('../', import.meta.url);
 const listOf = (who) => JSON.parse(readFileSync(new URL(`sounds/it-${who}.json`, root)));
-const sets = { drivers: listOf('drivers'), people: listOf('people') };
+const sets = {
+  drivers: listOf('drivers'),
+  people: listOf('people'),
+  cries: JSON.parse(readFileSync(new URL('sounds/cries.json', root))),
+};
 
 // The moods the code asks for.
 const code = readdirSync(new URL('js/', root), { recursive: true })
@@ -31,15 +35,18 @@ const moods = Object.keys(
     [...code.matchAll(/mood: '(\w+)'|yell\([^;]*?'(\w+)'/g)].map((m) => [m[1] || m[2], 1]),
   ),
 );
-const speakers = { angry: 'drivers' };
+const speakers = { angry: 'drivers', shock: 'cries', warn: 'cries', slow: 'cries' };
 for (const mood of moods) {
   const list = sets[speakers[mood] || 'people'].filter((w) => w.mood.includes(mood));
   const voices = ['m', 'f'].map((sex) => list.filter((w) => w.sex === sex).length);
-  check(Math.min(...voices) >= 2, `${mood}: ${voices[0]} men, ${voices[1]} women`);
+  check(
+    Math.min(...voices) >= (speakers[mood] === 'cries' ? 1 : 2),
+    `${mood}: ${voices[0]} men, ${voices[1]} women`,
+  );
 }
 
 for (const who of Object.keys(sets)) {
-  const file = new URL(`sounds/it-${who}.mp3`, root).pathname;
+  const file = new URL(`sounds/${who === 'cries' ? who : `it-${who}`}.mp3`, root).pathname;
   let long = Infinity;
   try {
     const probe = ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file];
@@ -87,7 +94,10 @@ const soundCard = new Proxy(
   },
 );
 const voices = new Voices(soundCard, node());
-voices.sets = { people: { list: sets.people, past: [] } };
+voices.sets = {
+  people: { list: sets.people, past: [] },
+  cries: { list: sets.cries, past: [] },
+};
 const camera = { x: 0, z: 30, a: 0 };
 const car = { x: 0, z: 0 };
 voices.listen(camera, null, 'outside', car);
@@ -109,6 +119,17 @@ for (const mood of ['talk', 'hello', 'near', 'toast', 'merry']) {
 }
 
 check(heard('shock', 15) > 0, 'a cry of fright is still heard from further away');
+voices.listen({ x: 0, z: 0, a: 0 }, null, 'outside', car);
+const fromClose = heard('shock', 2);
+check(
+  Math.abs(fromClose - heard('shock', 8)) < 1e-9,
+  'a cry beside you is no louder than from 8 metres',
+);
+played.length = 0;
+soundCard.currentTime += 5;
+voices.say('warn', 'm', { on: 'people', x: 3, z: 0, look: 1 });
+check(!played.length, 'no two cries within 8 seconds');
+voices.listen(camera, null, 'outside', car);
 heard('talk', 4);
 const [talker] = voices.speaking;
 voices.listen(camera, null, 'outside', { x: -7, z: 0 });
