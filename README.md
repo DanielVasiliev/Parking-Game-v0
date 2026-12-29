@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Five minute limit
 - Changelog in the game
 - Match is now Multiplayer
 - New start screen
 - Up to 5 agents at once
-- How the game was built
 
 <!-- /latest -->
 
@@ -50,8 +50,8 @@ and one street is a staircase that you can drive.
 - **Market:** rows of stalls with food shops and the fire station around them, the main street in a bow round it, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 
-The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run ends after 10 minutes at the
-latest. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket. The map
+The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run is lost if you have not parked after
+5 minutes. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket. The map
 button opens the town with your car on it.
 
 The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The

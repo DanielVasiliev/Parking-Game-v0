@@ -42,7 +42,11 @@ function parkingPoints(error) {
   );
 }
 
-function parkingNote(isParked, error) {
+function parkingNote(run, isParked, error) {
+  if (!run.finished) {
+    return 'You did not park in time';
+  }
+
   if (!isParked) {
     return 'The car is not in the bay';
   }
@@ -123,7 +127,7 @@ function score(run, car, scenario) {
   return {
     total: parts.park + parts.clean + parts.time + parts.smooth,
     parts,
-    notes: [parkingNote(isParked, error), ...cleanNotes(run)].filter(Boolean),
+    notes: [parkingNote(run, isParked, error), ...cleanNotes(run)].filter(Boolean),
     error,
   };
 }

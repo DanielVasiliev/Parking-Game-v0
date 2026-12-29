@@ -306,6 +306,7 @@ const newRun = () => ({
   walkTime: 0, // seconds with a wheel on the sidewalk
   finished: false, // parked
   toldToPark: false, // has been told about the P button
+  toldTime: false, // has been told that the time is nearly up
 });
 
 function startOver() {

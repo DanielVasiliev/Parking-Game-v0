@@ -149,6 +149,25 @@ async function testParking(page) {
   check(bests === 1, 'the best run is kept in the browser');
 }
 
+async function testTimeLimit(page) {
+  await page.click('#card .go');
+  await becomes(page, () => window.game.mode === 'drive' && window.game.run.go);
+  const jumpTo = (seconds) =>
+    page.evaluate((left) => {
+      window.game.run.time = window.game.sc.limit - left;
+    }, seconds);
+  const limit = await page.evaluate(() => window.game.sc.limit);
+  check(limit === 300, 'a drive may last five minutes');
+  await jumpTo(59);
+  const isWarned = () => document.getElementById('toast').textContent === 'One minute left to park';
+  check(await becomes(page, isWarned), 'a message comes one minute before the end');
+  check(await page.evaluate(() => window.game.mode === 'drive'), 'and the drive goes on');
+  await jumpTo(0.2);
+  check(await becomes(page, () => window.game.mode === 'over'), 'then the time runs out');
+  check((await page.textContent('#card h1')) === 'Time is up', 'the card says so');
+  check(Number.parseInt(await page.textContent('#total'), 10) === 0, 'and gives no points');
+}
+
 async function testChoices(page) {
   await page.click('[data-do="menu"]');
   check(
@@ -182,6 +201,7 @@ async function main() {
   await testDriving(page);
   await testButtons(page);
   await testParking(page);
+  await testTimeLimit(page);
   await testChoices(page);
   check(!problems.length, `no errors on the page ${problems.join(' | ')}`);
   await browser.close();

@@ -83,17 +83,21 @@ function resultHtml({ total, parts, notes }, best) {
       <u><i style="width:${(points / most) * 100}%"></i></u>
       <span>${points}/${most}</span>
     </div>`;
-  const lateNote = run.time > scenario.limit ? 'Out of time. ' : '';
+  const lostTitle = run.finished ? '' : '<h1>Time is up</h1>';
+  const timeNote = run.finished
+    ? `${run.time.toFixed(1)} s from green. Full time points under ${scenario.par} s.`
+    : `You have ${scenario.limit / 60} minutes from green to park.`;
   const driveNote = notes.length ? `${notes.join('. ')}.` : 'Clean drive, tidy parking.';
   return `
+    ${lostTitle}
     <div id="total">${total}<small> / 100</small></div>
-    <p>${lateNote}${driveNote}</p>
+    <p>${driveNote}</p>
     <p class="best">${bestText(best)}</p>
     ${row('Parking', parts.park, 40)}
     ${row('Clean drive', parts.clean, 30)}
     ${row('Time', parts.time, 20)}
     ${row('Smoothness', parts.smooth, 10)}
-    <p class="note">${run.time.toFixed(1)} s from green. Full time points under ${scenario.par} s.</p>
+    <p class="note">${timeNote}</p>
     <div class="acts">
       <button data-do="menu">Change setup</button>
       ${game.recording.steps > SHORTEST_REPLAY ? '<button data-do="replay">Replay</button>' : ''}
