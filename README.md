@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- 1960s traffic lights
 - Steady view from inside
 - Token count updated
 - Natural arms at the wheel
 - Route follows you off course
-- FPS counter on by default
 
 <!-- /latest -->
 
@@ -101,6 +101,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/bests.js        # which of your runs are kept as your best
+    node test/lights.js       # yellow beside green before red, and never green for both streets
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
     node test/making-room.js  # people back off to the walls as the car comes closer, and take fright when it nearly hits them

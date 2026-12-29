@@ -68,8 +68,8 @@ class Loose {
 
   addWalls() {
     const { city, rapier, world } = this;
-    for (const { a: heading, body, hx, hz, mass, x, z } of city.obstacles) {
-      if (!body && !mass) {
+    for (const { a: heading, body, hx, hz, isLater, mass, x, z } of city.obstacles) {
+      if (!body && !mass && !isLater) {
         world.createCollider(
           rapier.ColliderDesc.cuboid(hx, 6, hz)
             .setTranslation(x, city.smooth(x, z) + 4, z)

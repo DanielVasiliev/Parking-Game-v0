@@ -62,7 +62,7 @@ function step(testDriver) {
   traffic.step(STEP, car, run);
   keepTownsAlike(STEP);
   run.struck = traffic.struck;
-  changeLight();
+  game.town.showSignals(traffic.ownLight, traffic.crossLight);
   gestures.isHonking = isHornPressed();
   gestures.step(STEP, car);
   keepHonking(STEP);
@@ -84,17 +84,8 @@ function step(testDriver) {
   }
 }
 
-/** The lights go on changing for the others after the start. */
-function changeLight() {
-  const { run, town, traffic } = game;
-  if (run.go && traffic.ownGreen !== run.isLightGreen) {
-    run.isLightGreen = traffic.ownGreen;
-    town.showSignal(run.isLightGreen ? 'green' : 'red');
-  }
-}
-
 function waitForGreen() {
-  const { car, run, scenario, town } = game;
+  const { car, run, scenario } = game;
   if (run.go) {
     return;
   }
@@ -102,7 +93,6 @@ function waitForGreen() {
   run.wait += STEP;
   if (run.wait > run.green) {
     run.go = true;
-    town.showSignal('green');
     if (game.mode === 'drive') {
       toast('Green. Off you go');
     }
