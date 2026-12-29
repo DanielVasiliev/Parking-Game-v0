@@ -1,11 +1,12 @@
 // Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, a
 // bumper that comes off at one end, doors that don't shut any more, cracked windows, broken lamps
-// and mirrors that hang on their cables.
+// and mirrors that hang on their cables, and an exhaust that drags.
 
 import { Dent, bend } from './bending.js';
 import { cutAlong, refine } from './cutting.js';
 import { cutOf, doorOf, isOnDoor, takeOutDoor } from './doors.js';
 import { HangingPart } from './hanging-part.js';
+import { LooseExhaust } from './loose-exhaust.js';
 import { makeMirrors, withMirrors } from './mirrors.js';
 import { piecesOf, takeOut } from './pieces.js';
 import { Shards } from './shards.js';
@@ -70,6 +71,9 @@ class CarDamage {
       ]),
     );
     this.bumpers = findBumpers(pieces.chrome, spec, this.bounds);
+    this.exhaust = new LooseExhaust(model, () => this.meshes().trim, pieces.trim);
+    this.flying = new T.Group(); // what flies off, in the street and not in the car
+    this.flying.add(this.shards.mesh, this.exhaust.sparks.mesh);
     this.mirrors = makeMirrors(this.meshes(), pieces, spec, model.cloth);
     for (const { group } of Object.values(this.mirrors)) {
       body.add(group);
@@ -125,6 +129,8 @@ class CarDamage {
       mirror.swing(dt, shake);
     }
 
+    this.exhaust.show(levels.exhaust);
+    this.exhaust.update(dt, car, shake);
     return broken.reduce((total, { count = SHARDS }) => total + count, 0);
   }
 
@@ -140,6 +146,11 @@ class CarDamage {
         return point.multiply(max.clone().sub(min)).add(min).applyMatrix4(mesh.matrixWorld);
       },
     });
+  }
+
+  dispose() {
+    this.shards.dispose();
+    this.exhaust.sparks.dispose();
   }
 
   dent(blow) {

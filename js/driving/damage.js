@@ -25,6 +25,7 @@ const LIMITS = {
   rightHead: [1.2, 2.5, 4],
   leftTail: [1.2, 2.5, 4],
   rightTail: [1.2, 2.5, 4],
+  exhaust: [6, 9.5, 14],
 };
 const LAMPS = { front: 'Head', back: 'Tail' };
 // The glass that each side of the car shakes.
@@ -36,7 +37,10 @@ const GLASS = {
 };
 const LOW_SHAKES = 0.75; // how much of a hit below the windows reaches them
 const SAME_HIT = 0.5; // seconds: a car that grinds along a wall takes one hit, not a hundred
+const SAME_BANG = 0.12; // the same for a kerb: the rear wheels follow soon
 const NEXT_MARK = 0.35; // metres further along, it leaves another mark
+const KERB = 0.12; // metres: the height of a normal one
+const SLOWEST_KERB = 2; // metres per second: at this speed the exhaust clears it
 const MOST_BLOWS = 60;
 const WALL_TO_MIDDLE = 0.45; // see placeOnSide
 const LAMP_AT = 0.36; // of the width of the car, to the side of its middle
@@ -69,6 +73,7 @@ class Damage {
 
     this.blows = []; // { part, place, isLow, depth }, see strike
     this.time = 0;
+    this.isUp = []; // by wheel: whether it is on the sidewalk
     this.heard = 0; // how many of the car's hits have been dealt with
   }
 
@@ -78,6 +83,37 @@ class Damage {
     for (; this.heard < car.hits.length; this.heard++) {
       this.take(car, car.hits[this.heard]);
     }
+
+    this.feelKerbs(car);
+  }
+
+  /** A wheel that goes over a kerb fast bangs the exhaust on it, up or down. */
+  feelKerbs({ velocity, wheels, world }) {
+    for (const [i, { ground, placeX, placeZ, surface }] of wheels.entries()) {
+      const isUp = surface === 'pavement';
+      if (!ground || isUp === !!this.isUp[i]) {
+        continue;
+      }
+
+      const raised = isUp ? world.ground(placeX, placeZ) - world.smooth(placeX, placeZ) : KERB;
+      const speed = Math.hypot(velocity[0], velocity[2]) * clamp(raised / KERB, 0, 1.3);
+      this.isUp[i] = isUp;
+      if (speed > SLOWEST_KERB) {
+        this.bang('exhaust', speed);
+      }
+    }
+  }
+
+  /** Both wheels of an axle count as one hit. */
+  bang(part, speed) {
+    let contact = this.contacts[part];
+    if (!contact || this.time - contact.time > SAME_BANG) {
+      contact = { before: { ...this.powers }, speed: 0, time: this.time };
+      this.contacts[part] = contact;
+    }
+
+    contact.speed = Math.max(contact.speed, speed);
+    this.wear(part, contact.speed, contact);
   }
 
   take(car, { kind, normal, speed, x, z }) {

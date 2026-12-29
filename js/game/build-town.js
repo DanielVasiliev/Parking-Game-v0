@@ -228,7 +228,7 @@ function addCar() {
   const { pick } = game;
   const spec = CARS[pick.car];
   if (game.carModel) {
-    scene.remove(game.carModel.root, game.carModel.damage.shards.mesh);
+    scene.remove(game.carModel.root, game.carModel.damage.flying);
     game.carModel.dispose();
   }
 
@@ -248,7 +248,7 @@ function addCar() {
   }
 
   game.carModel = model;
-  scene.add(model.root, model.damage.shards.mesh);
+  scene.add(model.root, model.damage.flying);
 }
 
 /** In an online match: the other player's car, beside ours at the light. */

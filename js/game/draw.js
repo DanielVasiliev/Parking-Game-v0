@@ -51,6 +51,7 @@ function updateCar(dt) {
     Sound.shatter({ x: car.position[0], z: car.position[2] }, splinters);
   }
 
+  Sound.scrape(carModel.damage.exhaust.scraping);
   const side = mode === 'drive' || mode === 'replay' ? turnSignals.step(dt, car) : 0;
   const hasClicked = carModel.signal(dt, side);
   if (hasClicked) {

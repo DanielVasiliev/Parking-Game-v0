@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 287 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 288 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (133 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (134 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -16,7 +16,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
 9. [The player's driver](#9-the-players-driver) (7)
 10. [Horn](#10-horn) (6)
-11. [Crashes and loose things](#11-crashes-and-loose-things) (17)
+11. [Crashes and loose things](#11-crashes-and-loose-things) (18)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (20)
 14. [Other traffic](#14-other-traffic) (8)
@@ -192,6 +192,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **11.15 Cracked windows.** A star, a web, then a windscreen that is cracked all over, seen from inside too. Side and rear windows fall out as splinters, with a sound. **Test:** `damage`
 - **11.16 Broken lamps.** Each headlight and tail light cracks, flickers and goes dark on its own, and so does its light on the street. **Test:** `damage`
 - **11.17 Hanging mirrors.** A side mirror that hits something twists, then hangs on its cable and swings, then loses its glass. The pickup has only one, on the left. **Test:** `damage`
+- **11.18 Dragging exhaust.** Hard curbs knock it loose: it rattles, hangs, then drags on the road with sparks and a scraping sound. Slowly up a curb does no harm. **Test:** `damage`
 
 ## 12. Pedestrian rag dolls
 
