@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 282 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 283 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (128 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (129 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -16,7 +16,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 8. [The three-wheeled pickup](#8-the-three-wheeled-pickup) (7)
 9. [The player's driver](#9-the-players-driver) (7)
 10. [Horn](#10-horn) (6)
-11. [Crashes and loose things](#11-crashes-and-loose-things) (12)
+11. [Crashes and loose things](#11-crashes-and-loose-things) (13)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (20)
 14. [Other traffic](#14-other-traffic) (8)
@@ -187,6 +187,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **11.10 Market stalls.** A stall holds against a nudge, slows the car and tips over in a hard hit. Its trays slide off and the produce scatters. **Test:** `market`
 - **11.11 Everything back in place.** On the next run, whatever was knocked over stands where it was and can be hit again.
 - **11.12 Nothing goes through the car.** Whatever is hit gives way, and what is caught against a wall stops the car. **Test:** `props`
+- **11.13 Dents and scratches.** The front and back of your car give way where they are hit, in three levels, and the bumper comes off at one end. Hits add up. A new drive starts with a repaired car. The driving does not change. **Test:** `damage`
 
 ## 12. Pedestrian rag dolls
 

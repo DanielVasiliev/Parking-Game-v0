@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 128 · Dented front and back
+
+- Your car now shows what you did to it. A light touch scratches the paint, a harder hit dents the front or the back, and a hard one crumples it and leaves the bumper hanging at one end.
+- The damage is where you hit, and as deep as the hit was hard. Several hits in the same place add up.
+- It shows in replays too, those in the top 10 as well. Every drive starts with a repaired car.
+- Only the look changes. The car drives and scores as before, so the top 10, your best runs and all replays stay.
+
 ## 127 · People open and shut doors
 
 - In the poor quarter in the south, people walked straight through shut doors. All 142 doors there now open and shut.

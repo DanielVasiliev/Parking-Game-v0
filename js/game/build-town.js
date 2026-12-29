@@ -3,6 +3,7 @@
 import * as Cargo from '../driving/cargo.js';
 import { CARS, TIMES, WEATHER } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
+import { Damage } from '../driving/damage.js';
 import { RivalCar } from '../driving/rival-car.js';
 import { Vehicle } from '../driving/vehicle.js';
 import { Crowd } from '../people/crowd.js';
@@ -228,12 +229,14 @@ function addCar() {
   const spec = CARS[pick.car];
   if (game.carModel) {
     scene.remove(game.carModel.root);
+    game.carModel.dispose();
   }
 
   const { z, heading } = scenario.start;
   const x = game.match ? MATCH_LANES[game.match.seat] : scenario.start.x;
   game.car = new Vehicle(spec, city, x, z, heading);
   game.car.cargo = Cargo.make(spec);
+  game.damage = new Damage(spec);
   const model = new PlayerCar(spec);
   model.hasLightsOn = town.isDark || pick.weather === 'fog' || pick.weather === 'rain';
   if (model.hasLightsOn) {
@@ -253,6 +256,7 @@ function addRival() {
   const { car, city, match, pick, rival, scenario, town, traffic } = game;
   if (rival) {
     scene.remove(rival.root);
+    rival.model.dispose();
     game.rival = null;
   }
 

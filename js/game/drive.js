@@ -54,6 +54,7 @@ function step(testDriver) {
   car.step(STEP);
   recording?.after(car);
   playback?.after(car);
+  game.damage.step(STEP, car);
   if (game.rival) {
     stepRival(STEP);
   }

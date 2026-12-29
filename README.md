@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Dented front and back
 - People open and shut doors
 - Red coffee bags
 - Two coffee shops
 - Same town in a match
-- Online match
 
 <!-- /latest -->
 
@@ -90,6 +90,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
 
     node test/drive.js        # physics, then every car in every weather along the route
     node test/crash.js        # parked cars, pots and scooters after a hit
+    node test/damage.js       # what crashes do to the car: levels, dents, and that it drives the same
     node test/elbow.js        # the driver's elbow lies on the edge of the window
     node test/jolt.js         # how the driver is thrown about in a crash
     node test/traffic.js      # do people notice cars, do other cars get out of a jam
