@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 103 · Device icons in top 10
+
+- A small phone, tablet or computer next to each name in the top 10 shows what the drive was driven with. A laptop with a touchscreen is a computer if the keys were used.
+- Scores from before this version have no icon.
+
 ## 102 · Bells tell the hour
 
 - The church bell strikes the hour: 12 times at noon, 6 at sunrise and sunset, 10 at night. It is a real church clock.

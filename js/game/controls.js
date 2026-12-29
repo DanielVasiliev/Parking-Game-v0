@@ -31,6 +31,9 @@ const input = { gas: 0, brake: 0, steer: 0, gear: 'D' };
 const pedalFingers = { gas: new Map(), brake: new Map() };
 const heldKeys = new Set();
 let wheelFinger = null;
+// Seconds of this drive that were steered with fingers on the screen, and with keys or a mouse.
+const timeWith = { touch: 0, keys: 0 };
+let isMouse = false; // what last pressed a pedal or the wheel
 
 // ---------- pedals
 for (const id of ['gas', 'brake']) {
@@ -44,6 +47,7 @@ for (const id of ['gas', 'brake']) {
   pedal.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     pedal.setPointerCapture(event.pointerId);
+    isMouse = event.pointerType === 'mouse';
     fingers.set(event.pointerId, forceOf(event));
     pedal.classList.add('on');
   });
@@ -76,6 +80,7 @@ wheel.addEventListener('pointerdown', (event) => {
 
   event.preventDefault();
   wheel.setPointerCapture(event.pointerId);
+  isMouse = event.pointerType === 'mouse';
   wheelFinger = { id: event.pointerId, angle: angleAround(event) };
 });
 wheel.addEventListener('pointermove', (event) => {
@@ -199,6 +204,7 @@ function resetControls() {
   input.steer = 0;
   input.gas = 0;
   input.brake = 0;
+  Object.assign(timeWith, { touch: 0, keys: 0 });
   releaseControls();
   selectGear('D');
 }
@@ -207,10 +213,33 @@ function resetControls() {
 const drivingKey = (event) =>
   DRIVING_KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
 
+function countDevice(dt) {
+  const isTouched = wheelFinger || pedalFingers.gas.size || pedalFingers.brake.size;
+  if (heldKeys.size || (isTouched && isMouse)) {
+    timeWith.keys += dt;
+  } else if (isTouched) {
+    timeWith.touch += dt;
+  }
+}
+
+/**
+ * What this drive was driven with: 'phone', 'tablet' or 'computer'. A laptop with a touchscreen is
+ * a computer if the keys did most of the work.
+ */
+function deviceUsed() {
+  const SMALLEST_TABLET = 600; // the short side of the screen, in CSS pixels
+  if (timeWith.keys >= timeWith.touch) {
+    return 'computer';
+  }
+
+  return Math.min(screen.width, screen.height) < SMALLEST_TABLET ? 'phone' : 'tablet';
+}
+
 /** Moves pedals and wheel towards what is held down, as fast as feet and hands can, for one step. */
 function useControls(dt) {
   const { car } = game;
   const speed = Math.abs(car.speed);
+  countDevice(dt);
   const hardest = (fingers) => Math.max(0, ...fingers.values());
   const gas = heldKeys.has('gas') ? 0.85 : hardest(pedalFingers.gas);
   const brake = heldKeys.has('brake') ? 0.8 : hardest(pedalFingers.brake);
@@ -237,6 +266,7 @@ function useControls(dt) {
 
 export {
   LETTING_GO,
+  deviceUsed,
   drivingKey,
   heldKeys,
   input,

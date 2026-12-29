@@ -5,6 +5,7 @@ import * as Crash from '../driving/crash.js';
 import * as Sound from '../sound/sound.js';
 import * as City from '../town/city.js';
 import { rebuild } from './build-town.js';
+import { deviceUsed } from './controls.js';
 import { hideToast, toast } from './dashboard.js';
 import { LEVELS, chooseLevel } from './graphics.js';
 import * as Leaderboard from './leaderboard.js';
@@ -148,6 +149,7 @@ function endRun() {
     weather: pick.weather,
     light: pick.time,
     recording: lastDrive.text,
+    device: deviceUsed(),
   });
   showCard(true);
 }

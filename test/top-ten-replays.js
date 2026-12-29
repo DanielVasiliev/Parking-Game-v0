@@ -24,7 +24,7 @@ function pretendService() {
   const replays = { broken: { data: 'AAAA', car: 'city65', weather: 'clear', light: 'noon' } };
   const top = [
     { name: 'Giulia', score: 91, time: 52.4, device: 'phone', replay: 'broken', mark: MARK },
-    { name: 'Marco', score: 84, time: 58.1, device: 'computer', replay: 'moved', mark: '00000000' },
+    { name: 'Marco', score: 84, time: 58.1, device: 'tablet', replay: 'moved', mark: '00000000' },
     { name: 'Old score', score: 80, time: 49.9, device: null, replay: null, mark: null },
   ];
   const answers = {
@@ -110,6 +110,10 @@ async function main() {
     }
   };
 
+  if (!folder) {
+    await page.evaluate(() => (window.game.gl.render = () => {})); // drawing is slow here
+  }
+
   const isWatching = () => page.waitForFunction(() => window.game.playback);
 
   await page.click('.go');
@@ -121,6 +125,8 @@ async function main() {
     (await page.locator(`${rowOf('Maria')} .play`).count()) === 1,
     'a posted score has a play button',
   );
+  const deviceOf = (name) => page.locator(`${rowOf(name)} .device`).getAttribute('title');
+  check((await deviceOf('Maria')) === 'Driven on a computer', 'driven with keys: a computer');
   await page.click(`${rowOf('Maria')} .play`);
   await isWatching();
   check((await page.textContent('#whose')).startsWith('Maria · '), 'it shows that drive');
@@ -138,6 +144,8 @@ async function main() {
   await page.click('[data-do="top"]');
   await page.waitForSelector(rowOf('Maria'));
   await picture('top-10');
+  check((await deviceOf('Giulia')) === 'Driven on a phone', 'a phone has another icon');
+  check(!(await page.$(`${rowOf('Old score')} .device`)), 'an old score has no icon');
   check(!(await page.$(`${rowOf('Old score')} .play`)), 'an old score has no play button');
   check(!(await page.$(`${rowOf('Marco')} .play`)), 'nor has one from streets that have changed');
   await page.click(`${rowOf('Giulia')} .play`);
