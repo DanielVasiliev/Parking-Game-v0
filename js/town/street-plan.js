@@ -403,6 +403,16 @@ const laterShops = [
   };
 });
 
+// Public buildings that moved into a house later. "x" and "z" are a place on its wall, and the house
+// has that wall to itself. Everything people and cars touch stayed as it was, also the old front
+// door, so replays of older drives still fit. What they look like: js/scenery/public-buildings.
+// "flag" is [x, z, height] of a flag on the wall.
+const publicBuildings = [
+  { kind: 'police', x: 165.4, z: 190.3, w: 11.4, n: [-1, 0], flag: [165.4, 188.0, 4.9] },
+  { kind: 'fire', x: 318.53, z: 158.6, w: 9.2, n: [-0.9934, 0.1146], flag: [318.53, 158.6, 5.3] },
+  { kind: 'clinic', x: 250.74, z: 66.11, w: 9.5, n: [-0.9657, 0.2595] },
+];
+
 /** The outline of a street of this width along a line. */
 const strip = (line, width) => [...beside(line, -width / 2), ...beside(line, width / 2).reverse()];
 
@@ -540,6 +550,7 @@ export {
   landmarks,
   trades,
   laterShops,
+  publicBuildings,
   path,
   bow,
   island,

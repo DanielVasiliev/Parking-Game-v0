@@ -31,7 +31,7 @@ const parked = [
   parkedCar(5.6, 176.2, 0.1, 'city65', '#5f7a86'),
   parkedCar(95.6, 164.6, 0.03, 'saloon66', '#7d8a74'),
   parkedCar(95.8, 169.6, -0.02, 'city65', '#b7a98a'),
-  parkedCar(163.6, 188.6, 0.04, 'saloon66', '#6d5a4c'),
+  { ...parkedCar(163.6, 188.6, 0.04, 'saloon66', '#4f5a45'), isPolice: true },
 ];
 
 export { parked };

@@ -274,6 +274,14 @@ class TownView {
       this.addIfAny(makeFlag(city, flag, material, ownDice));
     }
 
+    const flagDice = dice(def.seed + 71);
+    for (const { flag } of def.publicBuildings || []) {
+      if (flag) {
+        const [x, z, y] = flag;
+        this.addIfAny(makeFlag(city, { x, z, y, kind: 'country' }, material, flagDice));
+      }
+    }
+
     yield 0.86;
     root.add(...makeRoadClosures(city, { isDark, material, random: dice(def.seed + 67) }));
     for (const [i, prop] of def.props.entries()) {

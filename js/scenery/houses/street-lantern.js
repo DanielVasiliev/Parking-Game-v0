@@ -88,4 +88,4 @@ function addShell(front, material, along, [lowRadius, low], [highRadius, high], 
   }
 }
 
-export { addLantern };
+export { addLantern, buildLantern };

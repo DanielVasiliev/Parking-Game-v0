@@ -4,6 +4,7 @@ import { contactShadow } from '../contact-shadows.js';
 import { Shapes } from '../shapes.js';
 import { carMaterials } from './car-materials.js';
 import { PARTS, carParts, wheelShape } from './car-parts.js';
+import { policeMarks } from './police-marks.js';
 import { numberPlates } from './number-plates.js';
 import { makeWipers } from './wipers.js';
 
@@ -173,6 +174,14 @@ class ParkedCars {
     });
     for (const { meshes, plates } of this.kinds) {
       this.group.add(...meshes, ...plates.filter(Boolean));
+    }
+
+    for (const kind of this.kinds) {
+      kind.cars.forEach((car, i) => {
+        if (car.isPolice) {
+          this.holderFor(kind, i).add(policeMarks(kind.parts.paint));
+        }
+      });
     }
   }
 

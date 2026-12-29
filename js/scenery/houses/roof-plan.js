@@ -219,7 +219,8 @@ class RoofPlanner {
    * side of it. "like" says which one it follows.
    */
   joinAtCorners() {
-    const isFixed = ({ own }) => own.some(({ kind }) => kind === 'court' || kind === 'site');
+    const isFixed = ({ own, publicKind }) =>
+      publicKind || own.some(({ kind }) => kind === 'court' || kind === 'site');
     for (const [wall, row] of this.rows) {
       const next = this.wallFrom.get(wall.b);
       if (!next || turnBetween(wall, next) < 0.3) {

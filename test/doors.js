@@ -64,6 +64,27 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   );
 }
 
+{
+  // public buildings that took over a house: people still go in where the house had its door
+  const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
+  const doors = listDoors(city);
+  const houses = listHouses(city).filter((house) => house.publicKind);
+  const fits = Object.entries({
+    police: [165.4, 194.53],
+    fire: [318.88, 161.63],
+    clinic: [251.56, 69.16],
+  }).every(
+    ([kind, [x, z]]) =>
+      houses.some(
+        (h) => h.publicKind === kind && !h.own.length && h.to - h.from > h.wall.len - 0.2,
+      ) && doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.05),
+  );
+  check(
+    houses.length === 3 && fits,
+    'police, fire station and clinic use the doors of their houses',
+  );
+}
+
 if (bad) {
   console.log(bad + ' problems');
   process.exit(1);

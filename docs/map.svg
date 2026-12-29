@@ -183,7 +183,7 @@
 <rect x="-4.25" y="-8.5" width="8.5" height="17" transform="translate(388.0 881.0) rotate(5.7)" rx="5" fill="#5f7a86" stroke="#4a3b2c" stroke-width="1.5"/>
 <rect x="-4.25" y="-8.5" width="8.5" height="17" transform="translate(838.0 823.0) rotate(1.7)" rx="5" fill="#7d8a74" stroke="#4a3b2c" stroke-width="1.5"/>
 <rect x="-4.25" y="-8.5" width="8.5" height="17" transform="translate(839.0 848.0) rotate(-1.1)" rx="5" fill="#b7a98a" stroke="#4a3b2c" stroke-width="1.5"/>
-<rect x="-4.25" y="-8.5" width="8.5" height="17" transform="translate(1178.0 943.0) rotate(2.3)" rx="5" fill="#6d5a4c" stroke="#4a3b2c" stroke-width="1.5"/>
+<rect x="-4.25" y="-8.5" width="8.5" height="17" transform="translate(1178.0 943.0) rotate(2.3)" rx="5" fill="#4f5a45" stroke="#4a3b2c" stroke-width="1.5"/>
 <rect x="1245.8" y="427.5" width="9.5" height="47.5" fill="#6d4f33" stroke="#a8402f" stroke-width="4" stroke-dasharray="9 7"/>
 <circle cx="1336.0" cy="567.5" r="2.25" fill="#b8483c"/>
 <circle cx="1325.5" cy="559.5" r="2.25" fill="#b8483c"/>
@@ -257,6 +257,14 @@
 <text x="79.1" y="955.2" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Convento</text>
 <rect x="-30" y="-10" width="60" height="20" transform="translate(2379.9 848.9) rotate(-96.3)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
 <text x="2324.9" y="855.9" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Fontana</text>
+<rect x="-28.5" y="-25" width="57" height="50" transform="translate(1212.0 951.5) rotate(-90.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
+<text x="1212.0" y="958.5" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Police</text>
+<rect x="-23" y="-25" width="46" height="50" transform="translate(1977.5 790.1) rotate(-96.6)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
+<text x="1977.5" y="775.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Fire</text>
+<text x="1977.5" y="793.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">station</text>
+<rect x="-23.75" y="-25" width="47.5" height="50" transform="translate(1637.8 324.1) rotate(-105.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
+<text x="1637.8" y="309.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Medical</text>
+<text x="1637.8" y="327.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">center</text>
 <polyline points="1176.1,604.4 1190.7,586.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="1169.5,599.0 1184.1,581.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="1163.0,593.6 1177.6,575.8" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
@@ -337,8 +345,8 @@
 <text x="1028.6" y="841.8" font-size="15" text-anchor="middle" font-style="italic">Flowers</text>
 <circle cx="1217.7" cy="862.3" r="2.75" fill="#4a3b2c"/>
 <text x="1217.7" y="861.3" font-size="15" text-anchor="middle" font-style="italic">Books</text>
-<circle cx="1247.0" cy="936.7" r="2.75" fill="#4a3b2c"/>
-<text x="1241.5" y="942.7" font-size="15" text-anchor="end" font-style="italic">Trattoria</text>
+<circle cx="1256.0" cy="936.7" r="2.75" fill="#4a3b2c"/>
+<text x="1261.5" y="942.7" font-size="15" text-anchor="start" font-style="italic">Trattoria</text>
 <circle cx="1328.6" cy="866.3" r="2.75" fill="#4a3b2c"/>
 <text x="1328.6" y="865.3" font-size="15" text-anchor="middle" font-style="italic">Shoes</text>
 <circle cx="1400.2" cy="917.6" r="2.75" fill="#4a3b2c"/>
@@ -449,10 +457,10 @@
 <circle cx="1593.0" cy="415.0" r="2.1" fill="#4a3b2c"/>
 <text x="1690.0" y="480.0" font-size="25" text-anchor="start" font-weight="bold">Home</text>
 <text x="1690.0" y="503" font-size="18" text-anchor="start">the small car's parking spot</text>
-<path d="M1891.0 783.8L1984 734" stroke="#4a3b2c" stroke-width="1.8"/>
+<path d="M1891.0 783.8L1974 699" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="1891.0" cy="783.8" r="2.1" fill="#4a3b2c"/>
-<text x="1990.0" y="740.0" font-size="25" text-anchor="start" font-weight="bold">Delivery</text>
-<text x="1990.0" y="763" font-size="18" text-anchor="start">at the grocer</text>
+<text x="1980.0" y="705.0" font-size="25" text-anchor="start" font-weight="bold">Delivery</text>
+<text x="1980.0" y="728" font-size="18" text-anchor="start">at the grocer</text>
 <path d="M1246.8 450.0L1166 344" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="1246.8" cy="450.0" r="2.1" fill="#4a3b2c"/>
 <text x="1160.0" y="350.0" font-size="25" text-anchor="end" font-weight="bold">Road works</text>
@@ -474,7 +482,7 @@
 <circle cx="1076.3" cy="507.5" r="2.1" fill="#4a3b2c"/>
 <text x="1020.0" y="440.0" font-size="25" text-anchor="start" font-weight="bold">Stairs</text>
 <text x="670.0" y="590.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Church hill</text>
-<text x="1670.0" y="300.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Upper town</text>
+<text x="1710.0" y="235.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Upper town</text>
 <text x="1660.0" y="1200.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Market</text>
 <text x="880.0" y="1150.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Workshops</text>
 <path d="M0 1660H2430" stroke="#4a3b2c" stroke-width="3"/>

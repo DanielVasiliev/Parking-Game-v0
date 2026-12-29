@@ -1,6 +1,8 @@
 // What can be told of a house from far away: how high it is, how many floors, which color.
 
 import { styleOf, wealthOf } from '../../town/house-styles.js';
+import { paint } from '../colors.js';
+import { PUBLIC_LOOKS } from '../public-buildings/public-looks.js';
 import { HouseDice } from './house-dice.js';
 
 const PLASTER = [
@@ -43,6 +45,12 @@ function leastGroundFloor(isHut, own) {
   return isHut && own.length ? 3.3 : 0;
 }
 
+/** The dice are thrown for every house, so that what comes after stays the same. */
+function plasterOf(style, chances, ofPublic) {
+  const usual = chances.color(chances.pick(style.plaster || PLASTER), 0.06);
+  return ofPublic ? paint(ofPublic.plaster) : usual;
+}
+
 /**
  * Gives { seed, luck, foot, groundFloor, storey, floors, top, style, plaster, plasterShift, isSite }.
  * "foot" is the height of the street, and all others are heights above it. "floors" are those above
@@ -52,9 +60,11 @@ function lookOf(city, plot, chances = new HouseDice(plot)) {
   const { from, own, to, wall } = plot;
   const style = styleOf(city, plot);
   const height = style.isHut ? 2.35 + chances.random() * 0.75 : 3.45 + chances.random() * 0.35;
-  const groundFloor = Math.max(height, leastGroundFloor(style.isHut, own));
+  const ofPublic = PUBLIC_LOOKS[plot.publicKind];
+  const groundFloor = ofPublic?.groundFloor ?? Math.max(height, leastGroundFloor(style.isHut, own));
   const storey = style.floorHeight + chances.random() * 0.3;
-  const floors = floorCount(style, chances.random());
+  const usualFloors = floorCount(style, chances.random());
+  const floors = ofPublic?.floors ?? usualFloors;
   return {
     seed: chances.seed,
     luck: wealthOf(city, plot).luck,
@@ -65,7 +75,7 @@ function lookOf(city, plot, chances = new HouseDice(plot)) {
     top: groundFloor + floors * storey + 0.35,
     style,
     plasterShift: [chances.random() * 5, chances.random() * 5], // so that no two walls look the same
-    plaster: chances.color(chances.pick(style.plaster || PLASTER), 0.06),
+    plaster: plasterOf(style, chances, ofPublic),
     isSite: own.some((thing) => thing.kind === 'site'),
   };
 }

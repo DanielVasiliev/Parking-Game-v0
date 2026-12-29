@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 140 · Police, fire station, medical center
+
+- The police have a station on the square beside the theatre, with a police car in front.
+- The fire station stands on the market square, straight ahead at the end of the delivery. One of its red gates is open, with the engine behind it, and hoses dry in the tower on the roof.
+- The medical center is on the small square where the drive home ends, with a lit sign at the door.
+- All three are on the map in the game and in the README.
+- Both drives, the top 10, your best runs and all replays stay.
+
 ## 139 · Butcher in the alley
 
 - A butcher has opened in the winding alley on the way home, across from the bakery. Hams, salami and sausages hang in the window, and people go in and out through the door.
