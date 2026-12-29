@@ -98,7 +98,7 @@ function lots(def, city) {
 }
 
 // k: { city, dark, snow, wash (a list for washing lines, or null) }, mats: the materials of the
-// houses, see world.js. Gives back meshes.
+// houses, see town-view.js. Gives back meshes.
 function build(k, mats) {
   const { city, dark, snow, wash } = k;
   const cells = new Map();

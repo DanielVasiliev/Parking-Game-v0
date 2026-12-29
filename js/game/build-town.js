@@ -13,7 +13,7 @@ import { Exhaust } from '../picture/exhaust.js';
 import { drawStreetPicture, reflectStreet } from '../picture/reflections.js';
 import { Splashes } from '../picture/splashes.js';
 import { Newspapers } from '../scenery/newspapers.js';
-import * as World from '../scenery/world.js';
+import { TownView } from '../scenery/town-view.js';
 import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
@@ -89,17 +89,18 @@ function* buildScenery(conditions) {
   game.town = null;
   builtFor = '';
   yield 0;
-  const town = yield* World.steps(city, WEATHER[pick.weather], TIMES[pick.time], pick.weather);
+  const view = new TownView(city, WEATHER[pick.weather], TIMES[pick.time], pick.weather);
+  const town = yield* view.build();
   game.town = town;
   builtFor = conditions;
   scene.add(town.root);
   yield 0.97;
-  scene.fog = new THREE.FogExp2(town.haze, town.density);
-  scene.background = town.haze;
+  scene.fog = new THREE.FogExp2(town.sky.haze, town.weather.fog);
+  scene.background = town.sky.haze;
   streetPicture = drawStreetPicture(environmentMaker, {
-    dome: town.dome,
+    dome: town.sky.dome,
     clear: { clear: 1, snow: 0.2 }[pick.weather] ?? 0,
-    dark: town.dark,
+    dark: town.isDark,
     wet: pick.weather === 'rain',
     snow: pick.weather === 'snow',
   });
@@ -122,7 +123,7 @@ function makeSurroundings(town, weather) {
   for (let i = 0; i < position.count; i++) {
     const column = Math.round(Math.atan2(position.getX(i), position.getZ(i)) * 3.8);
     const isFoot = position.getY(i) < -1;
-    const brightness = town.dark ? 0.05 : isFoot ? 0.28 : 0.5;
+    const brightness = town.isDark ? 0.05 : isFoot ? 0.28 : 0.5;
     color.set(plaster[((column % 5) + 5) % 5]).multiplyScalar(brightness);
     colors.push(color.r, color.g, color.b);
   }
@@ -135,24 +136,24 @@ function makeSurroundings(town, weather) {
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(10.5, COLUMNS).rotateX(-Math.PI / 2).translate(0, -1.2, 0),
     new THREE.MeshBasicMaterial({
-      color: town.dark ? '#0b0c10' : weather === 'snow' ? '#c9ced4' : '#5b564e',
+      color: town.isDark ? '#0b0c10' : weather === 'snow' ? '#c9ced4' : '#5b564e',
       toneMapped: false,
     }),
   );
-  const sky = new THREE.Mesh(town.dome.geometry, town.dome.material);
+  const sky = new THREE.Mesh(town.sky.dome.geometry, town.sky.dome.material);
   return new THREE.Scene().add(sky, houses, ground);
 }
 
 /** Puts back in place what the last drive knocked over, opened or moved. */
 function resetScenery() {
   const { city, parkedCars, scenario, town } = game;
-  town.mark(scenario.bay);
+  town.bay.draw(scenario.bay);
   Crash.start(city);
-  town.renew(city);
+  town.restore(city);
   parkedCars.follow(city, true);
   parkedCars.removeTickets();
-  town.entries.closeAll();
-  city.doors = town.doors;
+  town.movingDoors.closeAll();
+  city.doors = town.houseDoors;
 }
 
 function addTrafficAndPeople() {
@@ -163,11 +164,11 @@ function addTrafficAndPeople() {
   }
 
   game.traffic = new Traffic(city, CARS, dice(luck.seed));
-  if (town.dark) {
+  if (town.isDark) {
     game.traffic.people = game.traffic.people.filter((person) => !person.day);
   }
 
-  game.crowd = new Crowd(game.traffic, city, town.dark);
+  game.crowd = new Crowd(game.traffic, city, town.isDark);
   scene.add(game.crowd.root);
 }
 
@@ -185,13 +186,13 @@ function addEffects() {
   };
 
   game.windowLife?.dispose();
-  game.windowLife = new WindowLifeView(scene, city, town.sills, {
+  game.windowLife = new WindowLifeView(scene, city, town.windowPlaces, {
     isWet: weather === 'rain' || weather === 'snow',
-    isDark: town.dark,
+    isDark: town.isDark,
   });
   replace(
     'exhaust',
-    () => new Exhaust(weather, town.haze, town.dark),
+    () => new Exhaust(weather, town.sky.haze, town.isDark),
     (exhaust) => exhaust.points,
   );
   replace(
@@ -229,12 +230,12 @@ function addCar() {
   game.car = new Vehicle(spec, city, x, z, heading);
   game.car.cargo = Cargo.make(spec);
   const model = new PlayerCar(spec);
-  model.hasLightsOn = town.dark || pick.weather === 'fog' || pick.weather === 'rain';
+  model.hasLightsOn = town.isDark || pick.weather === 'fog' || pick.weather === 'rain';
   if (model.hasLightsOn) {
     model.materials.head.emissiveIntensity = 2.2;
   }
 
-  if (town.dark) {
+  if (town.isDark) {
     addHeadlights(model, spec);
   }
 
@@ -288,7 +289,7 @@ function startOver() {
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();
-  town.signal('red');
+  town.showSignal('red');
   applyView();
   const route = Object.assign(new Line(scenario.path), { meets: trafficPlan.meets });
   game.turnSignals = new SignalHabit(route);
@@ -385,7 +386,7 @@ async function rebuild(then) {
 /** Without this the first picture would take seconds on a phone. */
 async function prepareShaders() {
   const place = new THREE.Vector3(...game.car.position);
-  game.town.update(game.clock, 0, place, camera.position);
+  game.town.update(game.clock, place, camera.position);
   const tooLong = new Promise((resolve) => setTimeout(resolve, LONGEST_SHADER_WAIT));
   try {
     await Promise.race([renderer.compileAsync(scene, camera), tooLong]);
