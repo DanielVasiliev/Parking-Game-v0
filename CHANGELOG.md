@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 124 · Same town in a match
+
+- In an online match, people, drivers and loose things now stay in the same place on both phones, also after a crash. The phone whose car is nearest decides, and the other one follows.
+- Somebody who was knocked over lies in the same spot for both players, and gets up at the same time or nearly so.
+- The game and the match service changed together. If the game says it is out of date when you tap **Match**, load the page again.
+
 ## 123 · Online match
 
 - **Match** on the start screen pairs you with another player who taps it too, or with a friend who opens your invite link.

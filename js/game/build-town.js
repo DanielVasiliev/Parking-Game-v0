@@ -262,7 +262,7 @@ function addRival() {
 
   const { z, heading } = scenario.start;
   const rivalCar = new RivalCar(car.spec, city, MATCH_LANES[1 - match.seat], z, heading);
-  traffic.rival = rivalCar;
+  traffic.startMatch(rivalCar);
   game.rival = new RivalView(rivalCar, {
     isDry: pick.weather !== 'rain' && pick.weather !== 'snow',
     hasLightsOn: town.isDark || pick.weather === 'fog' || pick.weather === 'rain',

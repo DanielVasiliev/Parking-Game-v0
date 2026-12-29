@@ -2,14 +2,15 @@
 //   GET /wait            a WebSocket to the waiting room, which pairs up whoever comes next
 //   GET /room?code=...   a WebSocket to the room of one pair. An invitation is a link to a room.
 //
-// Each phone runs the whole game; the room only passes on where the other car is. What it sends is
+// Each phone runs the whole game; the room only passes on where the other car is, and what the phones
+// tell each other about everybody else in town. What it sends is
 // listed at "welcome", "startLoading", "go" and "finish", what it understands in "webSocketMessage".
 // js/game/match-service.js is the other end. Raise PROTOCOL in both when they change together.
 
 /* global WebSocketPair, WebSocketRequestResponsePair */
 import { DurableObject } from 'cloudflare:workers';
 
-const PROTOCOL = '1';
+const PROTOCOL = '2';
 const CODE = /^[a-z0-9]{8}$/;
 const PLAYER = /^[0-9a-f-]{36}$/;
 
@@ -26,8 +27,8 @@ const LAST_WORD = 1200; // how long the slower message of a photo finish may tak
 const EMPTY_AFTER = 15 * 60e3; // an invitation nobody opened
 const SLACK = 3; // seconds a phone may lag behind the clock of the room
 const NEAR_BAY = 4; // metres
-const LONGEST_MESSAGE = 400; // characters
-const MOST_MESSAGES = 60; // a second
+const LONGEST_MESSAGE = 16000; // characters
+const MOST_MESSAGES = 300; // a second: a phone that catches up says a lot at once
 
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const WEATHER = ['clear', 'clear', 'clear', 'rain', 'fog', 'snow'];
@@ -255,6 +256,12 @@ export class MatchRoom extends DurableObject {
         break;
       case 'ready':
         await this.ready(seat);
+        break;
+      case 'town': // see js/traffic/same-town.js; the other phone checks what is in it
+        if (this.room.phase === 'driving') {
+          this.tell(1 - seat, text);
+        }
+
         break;
       case 'parked':
         await this.parked(seat, message.time);

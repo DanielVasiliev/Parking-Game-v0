@@ -129,6 +129,7 @@ async function testMatch(a, b) {
     strays.length <= one.others.length * 0.05,
     `people and traffic are the same (${strays.length} of ${one.others.length} elsewhere)`,
   );
+  await testCorrection(a, b);
   const gap = await a.textContent('#turn');
   check(/Opponent \d+ m (ahead|behind)|Side by side/.test(gap), `the bar tells the gap (${gap})`);
   await Promise.all([picture(a, 'driving-behind'), picture(b, 'driving-ahead')]);
@@ -139,6 +140,29 @@ async function testMatch(a, b) {
   check(titles.join() === 'You lost,You won', `the quicker one wins (${titles.join(', ')})`);
   console.log(`     ${(await b.textContent('.times')).replace(/\s+/g, ' ')}`);
   await picture(b, 'result');
+}
+
+/** Somebody is moved on one phone only: the other one, whose car is nearest, has to put that right. */
+async function testCorrection(a, b) {
+  const index = await a.evaluate(() => {
+    const { traffic } = window.game;
+    return traffic.people.findIndex(
+      (person) =>
+        person.plan?.phase === 'go' &&
+        person.floor == null &&
+        !person.doll &&
+        traffic.carNear(person) === traffic.player,
+    );
+  });
+  await b.evaluate((i) => (window.game.traffic.people[i].x += 3), index);
+  await a.waitForTimeout(5000);
+  const [one, two] = await Promise.all([everybody(a), everybody(b)]);
+  const off = apart(one.others[index], two.others[index]);
+  const count = await b.evaluate(() => window.game.match.sameTown.corrected);
+  check(
+    index >= 0 && off < 1.5 && count > 0,
+    `somebody in the wrong place is put right (${off.toFixed(2)} m)`,
+  );
 }
 
 async function testAgain(a, b) {

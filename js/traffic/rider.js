@@ -164,7 +164,7 @@ function comesRound(traffic, rider, dt) {
   traffic.city.loose?.drop(obstacle);
   rider.gone = false;
   rider.dazed = 0;
-  rider.dazeLasts = 3.6 + traffic.random() * 2.5;
+  rider.dazeLasts = 3.6 + traffic.diceFor(rider)() * 2.5;
   rider.pace = 0;
   body.vx = body.vz = body.w = 0;
   findPlace(rider, 14);
@@ -177,8 +177,9 @@ function crash(traffic, rider) {
   rider.gone = true;
   traffic.events.push({ type: 'crash' });
   if (rider.spec) {
-    const mood = traffic.random() < 0.5 ? 'angry' : 'shock';
-    traffic.yell(obstacle, rider.driver, mood, 1 + traffic.random() * 0.8);
+    const chance = traffic.diceFor(rider);
+    const mood = chance() < 0.5 ? 'angry' : 'shock';
+    traffic.yell(obstacle, rider.driver, mood, 1 + chance() * 0.8);
   }
 
   if (person) {

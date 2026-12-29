@@ -3,9 +3,11 @@
 //
 // Each phone runs the whole town by itself. Both have the same dice and count the same seconds, and
 // each puts the other car into its own town (driving/rival-car.js), so people, traffic and loose
-// things do the same on both. The service (server/match.js) says when it starts and who has won.
+// things do the same on both. Where something turns out differently after all, the phone whose car is
+// nearest is right (traffic/same-town.js). The service (server/match.js) says when it starts and who has won.
 
 import { readReport, report } from '../driving/rival-car.js';
+import { SameTown } from '../traffic/same-town.js';
 import * as Sound from '../sound/sound.js';
 import { rebuild } from './build-town.js';
 import { isHornPressed } from './controls.js';
@@ -113,6 +115,7 @@ function enter(code) {
     match: load,
     go: begin,
     news: hear,
+    town: (message) => game.match?.sameTown?.hear(message),
     over: end,
     again: tellAgain,
     refused: takeBack,
@@ -144,6 +147,7 @@ function load({ seat, seed, green, weather, time }) {
     driven: 0, // seconds
     reported: 0,
     isParked: false,
+    sameTown: null,
     rivalGestures: 0,
     isRivalHonking: false,
     honkedAt: 0,
@@ -158,6 +162,7 @@ function load({ seat, seed, green, weather, time }) {
     }
 
     game.mode = 'drive';
+    game.match.sameTown = new SameTown(game.traffic, game.run, (message) => room?.send(message));
     Sound.start();
     Sound.learn(game.city.def.tongue);
     showCard(false);
@@ -239,6 +244,9 @@ function stepRival(dt) {
     traffic.events.push({ type: 'horn', x, z, kind: CAR, style: 'long' });
   }
 }
+
+/** After each step of the town. */
+const keepTownsAlike = (dt) => game.match?.sameTown?.step(dt);
 
 const noteGesture = () => gestures++;
 
@@ -404,6 +412,7 @@ card.addEventListener('click', (event) => {
 export {
   gapText,
   isOn,
+  keepTownsAlike,
   noteGesture,
   park,
   secondsToDrive,

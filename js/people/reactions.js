@@ -29,26 +29,29 @@ const AT_THE_EDGE = -0.12; // of their view, compare "facing" below
 
 /** One step of time for everybody on foot. */
 function stepPeople(traffic, dt, run) {
-  const { city, errands } = traffic;
+  const { city } = traffic;
   const rollingCars = city.loose ? city.obstacles.filter((obstacle) => obstacle.body?.awake) : [];
   for (const person of traffic.people) {
-    if (person.rail) {
-      continue; // on the platform, see railway.js
+    if (!person.rail) {
+      stepSomebody(traffic, person, dt, run, rollingCars); // the others: see railway.js
     }
+  }
+}
 
-    person.clock += dt;
-    const player = traffic.carNear(person);
-    if (person.floor != null) {
-      // indoors, or up on a scaffold
-      person.glance = 0;
-      if (person.plan) {
-        errands.step(person, dt, player);
-      }
-    } else if (person.mount > 0) {
+function stepSomebody(traffic, person, dt, run, rollingCars = []) {
+  const { errands } = traffic;
+  person.clock += dt;
+  const player = traffic.carNear(person);
+  if (person.floor != null) {
+    // indoors, or up on a scaffold
+    person.glance = 0;
+    if (person.plan) {
       errands.step(person, dt, player);
-    } else {
-      stepPerson(traffic, person, dt, player, run, rollingCars);
     }
+  } else if (person.mount > 0) {
+    errands.step(person, dt, player);
+  } else {
+    stepPerson(traffic, person, dt, player, run, rollingCars);
   }
 }
 
@@ -173,7 +176,7 @@ function knockDown(traffic, person, push, pose, isByRival = false) {
     person.doll.fall(push);
   } else if (loose) {
     const before = pose || standing(person, traffic.city);
-    person.doll = loose.knock(person, before, push, traffic.random);
+    person.doll = loose.knock(person, before, push, traffic.diceFor(person));
   }
 
   const distance = (other) => Math.hypot(other.x - person.x, other.z - person.z);
@@ -181,7 +184,7 @@ function knockDown(traffic, person, push, pose, isByRival = false) {
     .filter((other) => other !== person && !other.doll && distance(other) < 16)
     .sort((a, b) => distance(a) - distance(b));
   if (witness) {
-    traffic.yell(witness, witness.look, 'shock', 0.5 + traffic.random() * 0.4);
+    traffic.yell(witness, witness.look, 'shock', 0.5 + traffic.diceFor(person)() * 0.4);
   }
 
   const { x, z } = person;
@@ -256,7 +259,7 @@ function watchCar(traffic, person, dt, player, { apartX, apartZ, speed }) {
 
   if (!person.saw && person.notice >= 1) {
     person.saw = true;
-    const delay = 0.14 + traffic.random() * 0.2;
+    const delay = 0.14 + traffic.diceFor(person)() * 0.2;
     person.react = (delay + (person.pose === 'sit' ? 0.35 : 0)) / person.quick;
   } else if (person.saw && person.notice < 0.4) {
     person.saw = false;
@@ -316,8 +319,9 @@ function complainAboutCloseCall(traffic, person, dt, at) {
   );
   if ((speed > 9 && gap < 3.5) || (speed > 3 && gap < 0.9)) {
     person.scoldAgainIn = 9;
-    if (traffic.chance() < 0.65) {
-      traffic.yell(person, person.look, 'near', 0.12 + traffic.chance() * 0.25);
+    const chance = traffic.diceFor(person, traffic.chance);
+    if (chance() < 0.65) {
+      traffic.yell(person, person.look, 'near', 0.12 + chance() * 0.25);
     }
   }
 }
@@ -519,11 +523,11 @@ function walkOnLine(traffic, person, dt, { halfWidth, inFront, right }) {
       person.pace = 0;
     } else {
       person.direction = -person.direction;
-      person.rest = 1 + traffic.random() * 3;
+      person.rest = 1 + traffic.diceFor(person)() * 3;
     }
   }
 
   placeOnLine(person);
 }
 
-export { stepPeople, knockDown, resume };
+export { knockDown, resume, stepPeople, stepSomebody };

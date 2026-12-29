@@ -39,7 +39,7 @@ const mf = new Miniflare(
 let address = 0;
 
 /** A connection: "next(type)" waits for a message of that type and skips others before it. */
-async function connect(path, { origin = ORIGIN, protocol = 1 } = {}) {
+async function connect(path, { origin = ORIGIN, protocol = 2 } = {}) {
   const url = new URL(path, 'http://match.test');
   url.searchParams.set('protocol', protocol);
   const response = await mf.dispatchFetch(url, {
@@ -106,7 +106,7 @@ try {
   assert.equal((await connect('/wait', { origin: 'https://example.com' })).status, 403);
   assert.equal((await connect('/room?code=UPPER&player=x')).status, 404);
   assert.equal((await mf.dispatchFetch('http://match.test/wait')).status, 426);
-  await (await connect('/wait', { protocol: 0 })).next('old');
+  await (await connect('/wait', { protocol: 1 })).next('old');
   console.log('ok   strangers, bad codes and old copies of the game are turned away');
 
   // the waiting room
@@ -141,13 +141,18 @@ try {
   round.a.say([1, 2, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
   assert.equal((await round.b.next('place'))[2], 3);
   round.a.say('[1,"x"]');
+  round.b.say({ type: 'town', tick: 7, people: Array(300).fill([1, 2.5, 3.5, 0, 12]) });
+  const town = await round.a.next('town');
+  assert(town.tick === 7 && town.people.length === 300);
   round.a.say({ type: 'parked', time: 1.5 });
   await round.a.next('refused');
   if (!isBuilt) {
     await sleep(1400);
     round.a.say({ type: 'parked', time: 1 });
     await round.a.next('refused');
-    console.log('ok   places are passed on; parking too early or far from the bay is refused');
+    console.log(
+      'ok   places and news of the town are passed on; parking too early or far from the bay is refused',
+    );
 
     round.a.say(inBay);
     round.b.say(inBay);
