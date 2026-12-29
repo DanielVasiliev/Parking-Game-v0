@@ -147,6 +147,7 @@ function endRun() {
     car: pick.car,
     weather: pick.weather,
     light: pick.time,
+    recording: lastDrive.text,
   });
   showCard(true);
 }

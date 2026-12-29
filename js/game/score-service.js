@@ -19,6 +19,7 @@ const PROBLEMS = {
   human: 'The check that you are a person did not go through. Try again.',
   ticket: 'This drive is too old to post. Drive again and post right after.',
   run: 'This result was not accepted.',
+  replay: 'This replay is no longer in the top 10.',
   slow: 'Too many tries. Wait a minute and try again.',
 };
 
@@ -51,6 +52,9 @@ async function ask(path, body) {
 const askTicket = async (board, player) => (await ask('/start', { board, player })).ticket;
 
 const askTop = async (board) => (await ask(`/top?board=${board}`)).top;
+
+/** A drive from the list: { data, car, weather, light }. */
+const askReplay = (id) => ask(`/replay?id=${encodeURIComponent(id)}`);
 
 /** Gives { rank, best, top }. */
 const postScore = (result) => ask('/score', result);
@@ -102,4 +106,4 @@ async function proveHuman(box) {
   });
 }
 
-export { PROBLEMS, askTicket, askTop, boardOf, explain, postScore, proveHuman };
+export { PROBLEMS, askReplay, askTicket, askTop, boardOf, explain, postScore, proveHuman };

@@ -2,6 +2,7 @@
 //   POST /start  { board, player }                -> { ticket }       when a drive begins
 //   POST /score  { ticket, name, parts, time, ... } -> { rank, best, top } when a player posts a result
 //   GET  /top?board=home-1                        -> { top }
+//   GET  /replay?id=...                           -> { data, car, weather, light } a drive from the top 10
 // Secrets: TICKET_KEY signs tickets, TURNSTILE_SECRET checks the human check. Neither belongs in the repository.
 
 // A board is one version of one route. When a route or its scoring changes, add a new board
@@ -19,6 +20,9 @@ const BOARDS = {
 const WEATHER = ['clear', 'fog', 'rain', 'snow'];
 const LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
+const DEVICES = ['phone', 'tablet', 'computer'];
+const LONGEST_REPLAY = 100000; // characters, about 10 minutes; js/game/recording.js knows it too
+const LONGEST_BODY = LONGEST_REPLAY + 5000;
 const TICKET_LIFE = 60 * 60 * 1000;
 const SLACK = 1; // a drive is posted within the hour; clocks may differ by a second
 const RUDE =
@@ -160,7 +164,9 @@ const origins = (env) => env.ORIGINS.split(',');
 const top = async (env, board) =>
   (
     await env.DB.prepare(
-      'SELECT name, score, time FROM scores WHERE board = ? ORDER BY score DESC, time, at LIMIT 10',
+      `SELECT s.name, s.score, s.time, s.device, r.id AS replay, r.mark FROM scores s
+      LEFT JOIN replays r ON r.id = s.replay
+      WHERE s.board = ? ORDER BY s.score DESC, s.time, s.at LIMIT 10`,
     )
       .bind(board)
       .all()
@@ -177,7 +183,7 @@ async function limit(env, request, what) {
 
 async function body(request) {
   const raw = await request.text();
-  if (raw.length > 5000) {
+  if (raw.length > LONGEST_BODY) {
     refuse(413, 'run');
   }
 
@@ -189,6 +195,29 @@ async function body(request) {
   } catch {}
 
   refuse(400, 'run');
+}
+
+// A score counts without a replay too, so one that makes no sense is left out and not refused. What
+// is in it is checked by the game that plays it (js/game/recording.js).
+function cleanReplay(replay) {
+  const { data, mark } = replay && typeof replay === 'object' ? replay : {};
+  const isGood =
+    typeof data === 'string' &&
+    data.length > 0 &&
+    data.length <= LONGEST_REPLAY &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(data) &&
+    typeof mark === 'string' &&
+    /^[0-9a-f]{8}$/.test(mark);
+  return isGood ? { id: crypto.randomUUID(), data, mark } : { id: null, data: null, mark: null };
+}
+
+async function replayOf(env, id) {
+  const found = await env.DB.prepare(
+    'SELECT r.data, s.car, s.weather, s.light FROM replays r JOIN scores s ON s.board = r.board AND s.replay = r.id WHERE r.id = ?',
+  )
+    .bind(id)
+    .first();
+  return found ?? refuse(404, 'replay');
 }
 
 async function start(request, env) {
@@ -228,10 +257,12 @@ async function post(request, env) {
   const p = b.parts;
   const score = p.park + p.clean + p.time + p.smooth;
   const time = Math.round(b.time * 100) / 100;
-  const [, , mine] = await env.DB.batch([
+  const replay = cleanReplay(b.replay);
+  const device = DEVICES.includes(b.device) ? b.device : null;
+  const results = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)
-      ON CONFLICT (board, player) DO UPDATE SET score = excluded.score, park = excluded.park, clean = excluded.clean, quick = excluded.quick, smooth = excluded.smooth, time = excluded.time, car = excluded.car, weather = excluded.weather, light = excluded.light, at = excluded.at
+      `INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at, device, replay) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
+      ON CONFLICT (board, player) DO UPDATE SET score = excluded.score, park = excluded.park, clean = excluded.clean, quick = excluded.quick, smooth = excluded.smooth, time = excluded.time, car = excluded.car, weather = excluded.weather, light = excluded.light, at = excluded.at, device = excluded.device, replay = excluded.replay
       WHERE excluded.score > scores.score OR (excluded.score = scores.score AND excluded.time < scores.time)`,
     ).bind(
       board,
@@ -247,18 +278,28 @@ async function post(request, env) {
       b.weather,
       b.light,
       now,
+      device,
+      replay.id,
     ),
     env.DB.prepare('UPDATE scores SET name = ?3 WHERE board = ?1 AND player = ?2').bind(
       board,
       player,
       name,
     ),
+    // The replay is kept only if this run became the player's best, and only while it is in the top 10.
+    env.DB.prepare(
+      'INSERT INTO replays (id, board, mark, data) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM scores WHERE board = ?2 AND player = ?5 AND replay = ?1)',
+    ).bind(replay.id, board, replay.mark, replay.data, player),
+    env.DB.prepare(
+      `DELETE FROM replays WHERE board = ?1 AND id NOT IN (SELECT replay FROM
+      (SELECT replay FROM scores WHERE board = ?1 ORDER BY score DESC, time, at LIMIT 10) WHERE replay IS NOT NULL)`,
+    ).bind(board),
     env.DB.prepare(
       `SELECT m.score, m.time, (SELECT COUNT(*) FROM scores s WHERE s.board = m.board AND (s.score > m.score OR (s.score = m.score AND (s.time < m.time OR (s.time = m.time AND s.at < m.at)))))+1 AS rank
       FROM scores m WHERE m.board = ? AND m.player = ?`,
     ).bind(board, player),
   ]);
-  const { rank, ...best } = mine.results[0];
+  const { rank, ...best } = results.at(-1).results[0];
   return { rank, best, top: await top(env, board) };
 }
 
@@ -308,6 +349,10 @@ export default {
         }
 
         return Response.json({ top: await top(env, board) }, { headers });
+      }
+
+      if (route === 'GET /replay') {
+        return Response.json(await replayOf(env, url.searchParams.get('id') ?? ''), { headers });
       }
 
       refuse(404, 'page');

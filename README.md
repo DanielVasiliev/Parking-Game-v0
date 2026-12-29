@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Top 10 replays
 - Replays
 - Soft city hum
 - People react to honks
 - City in the background
-- Livelier street voices
 
 <!-- /latest -->
 
@@ -118,11 +118,12 @@ All of them at once: `sh test/all.sh`
 or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
 your change disturbed: an extra throw of the dice is enough.
 
-Four more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+Five more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
 
     node test/page.js             # plays a run with keys and buttons, from the start screen to the score
     node test/unsaved-score.js    # asks before a top 10 score is lost
     node test/replay.js           # watches a replay and compares it with the drive
+    node test/top-ten-replays.js  # posts a drive and watches it from the top 10
     node test/compare.js          # after tidying up: is the game still the same as on main?
 
 The last one plays four scenes in both versions and compares every shape in the town, every movement and sound, and
@@ -142,7 +143,8 @@ else. A minute takes about 10 KB. `js/game/film-cameras.js` looks for places to 
 GitHub Pages only serves files, so scores live in a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a
 D1 database: `server/worker.js` and `server/schema.sql`. It keeps each player's best run under a nickname and checks that a result
 is possible: a signed start time, points that fit the driving time, and Turnstile's check for robots. A browser game cannot rule
-out cheating completely. Test it with `cd server && npm install && npm test`.
+out cheating completely. The drives of the ten best runs on each board are kept too, for the replays.
+`js/game/route-mark.js` notices when the streets on the way have changed, and the game then hides older replays by itself. Test it with `cd server && npm install && npm test`.
 
 The service's address and the public Turnstile key are at the top of `js/game/score-service.js`. With an empty address the game hides the
 top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Cloudflare and never in this repository.

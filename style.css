@@ -534,12 +534,15 @@ legend {
 .top li,
 .heads {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 62px 44px;
-  gap: 10px;
-  padding: 7px 8px;
+  grid-template-columns: 20px minmax(0, 1fr) 56px 42px 34px;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+  padding: 2px 4px 2px 8px;
   border-radius: 8px;
 }
 .heads {
+  min-height: 0;
   font-size: 14px;
   padding-block: 0 5px;
 }
@@ -553,6 +556,33 @@ legend {
 .top li.me {
   background: var(--gold);
   color: #2b211a;
+}
+.top .play {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: #fbf1dc22;
+  color: inherit;
+}
+.top .me .play {
+  background: #2b211a2e;
+}
+.top .play:disabled {
+  opacity: 0.4;
+}
+.top .play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+/* a replay can't be seen behind the question */
+.unsaved .play {
+  visibility: hidden;
 }
 .top b {
   font-weight: 500;

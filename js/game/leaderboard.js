@@ -1,8 +1,13 @@
 // The shared top 10 on the cards: asks for a nickname after a drive, shows the list, and asks
 // before a top 10 score is lost. score-service.js talks to the service.
 
+import { CARS, TIMES, WEATHER } from '../driving/cars.js';
+import { LONGEST_TEXT, fromText } from './recording.js';
+import { watch } from './replay.js';
+import { routeMark } from './route-mark.js';
 import {
   PROBLEMS,
+  askReplay,
   askTicket,
   askTop,
   boardOf,
@@ -10,6 +15,7 @@ import {
   postScore,
   proveHuman,
 } from './score-service.js';
+import { game, scenarioOf } from './state.js';
 
 const KEY = 'parking-board';
 const PLACES = 10;
@@ -46,6 +52,44 @@ function element(tag, settings = {}, ...inside) {
 /** Whether this scenario has a leaderboard here. */
 const on = (scenarioId) => !!boardOf(scenarioId);
 
+const TRIANGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>';
+
+/** A button that shows the drive behind a score, or an empty place if there is nothing to show. */
+function playButton({ name, score, replay, mark }) {
+  // Older scores have no recording, and in some the streets were different.
+  if (!replay || mark !== routeMark(game.scenario)) {
+    return element('span');
+  }
+
+  const button = element('button', { type: 'button', className: 'play', innerHTML: TRIANGLE });
+  button.setAttribute('aria-label', `Watch the drive of ${name}`);
+  button.addEventListener('click', async (event) => {
+    event.stopPropagation(); // the card would take it as Drive
+    const list = button.closest('.top');
+    list.querySelector('.note')?.remove();
+    button.disabled = true;
+    try {
+      const { data, car, weather, light: time } = await askReplay(replay);
+      if (!button.isConnected || game.mode === 'replay') {
+        return; // gone on, or another one was quicker
+      }
+
+      const pick = { car, weather, time };
+      if (scenarioOf(car) !== game.scenario || !WEATHER[weather] || !TIMES[time] || !CARS[car]) {
+        throw new Error('replay');
+      }
+
+      watch({ recording: fromText(data), pick, title: `${name} · ${score}` });
+    } catch (error) {
+      const textContent = PROBLEMS[error.message] || 'This replay cannot be shown right now.';
+      list.append(element('p', { className: 'note', role: 'status', textContent }));
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
 /** The top 10 as a list, with the player's own rank marked. */
 function topList(top, rank) {
   if (!top.length) {
@@ -55,21 +99,23 @@ function topList(top, rank) {
     });
   }
 
-  const titles = ['', 'Name', 'Time', 'Score'].map((textContent) =>
+  const titles = ['', 'Name', 'Time', 'Score', ''].map((textContent) =>
     element('span', { textContent }),
   );
   const head = element('div', { className: 'heads' }, ...titles);
   head.setAttribute('aria-hidden', 'true');
-  const rows = top.map(({ name, score, time }, i) =>
-    element(
+  const rows = top.map((entry, i) => {
+    const { name, score, time } = entry;
+    return element(
       'li',
       { className: i + 1 === rank ? 'me' : '' },
       element('span', { textContent: i + 1 }),
       element('b', { textContent: name }),
       element('span', { textContent: `${time.toFixed(1)} s` }),
       element('strong', { textContent: score }),
-    ),
-  );
+      playButton(entry),
+    );
+  });
   return element('div', { className: 'top' }, head, element('ol', {}, ...rows));
 }
 
@@ -184,7 +230,8 @@ function offer(card, scenarioId, result) {
 }
 
 async function post(result, name, ticketPromise, checkBox) {
-  const { parts, time, car, weather, light } = result;
+  const { parts, time, car, weather, light, recording } = result;
+  const isShort = recording?.length <= LONGEST_TEXT;
   return postScore({
     ticket: await ticketPromise,
     name,
@@ -193,6 +240,7 @@ async function post(result, name, ticketPromise, checkBox) {
     car,
     weather,
     light,
+    replay: isShort ? { data: recording, mark: routeMark(game.scenario) } : undefined,
     human: await proveHuman(checkBox),
   });
 }
