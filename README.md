@@ -8,11 +8,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Hanging mirrors
 - Broken headlights
 - Cracked windows
 - Bent doors
 - Dented front and back
-- People open and shut doors
 
 <!-- /latest -->
 

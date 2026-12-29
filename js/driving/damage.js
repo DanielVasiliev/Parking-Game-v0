@@ -15,6 +15,8 @@ const LIMITS = {
   right: [0.3, 1.5, 3.5],
   leftDoor: [0.5, 1.5, 3],
   rightDoor: [0.5, 1.5, 3],
+  leftMirror: [0.5, 1.5, 3],
+  rightMirror: [0.5, 1.5, 3],
   windscreen: [3, 4.5, 6.5],
   rearWindow: [3, 4.5, 6],
   leftWindows: [2, 3, 4.5],
@@ -39,6 +41,7 @@ const MOST_BLOWS = 60;
 const WALL_TO_MIDDLE = 0.45; // see placeOnSide
 const LAMP_AT = 0.36; // of the width of the car, to the side of its middle
 const LAMP_FEELS = 1.1; // metres
+const MIRROR_FEELS = 1; // metres: beside a wall it always gets caught
 const DOOR_FEELS = 1.3; // metres: a hit this far from the door leaves it alone
 
 // Things that reach no higher than the bonnet. Everything else dents the whole height.
@@ -113,6 +116,8 @@ class Damage {
     this.wear(GLASS[part], contact.speed * (isLow ? LOW_SHAKES : 1), contact);
     if (isSide) {
       this.wear(`${part}Door`, contact.speed * this.shareOfDoor(place), contact);
+      const caught = isLow ? Math.max(0, 1 - Math.abs(z - this.door[0]) / MIRROR_FEELS) : 1;
+      this.wear(`${part}Mirror`, contact.speed * caught, contact);
     } else {
       this.wear(`left${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, -1), contact);
       this.wear(`right${LAMPS[part]}`, contact.speed * this.shareOfLamp(part, place, 1), contact);

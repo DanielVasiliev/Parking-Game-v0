@@ -1,10 +1,12 @@
 // Shows on the player's car what driving/damage.js says: dents and scratches where it was hit, a
-// bumper that comes off at one end, doors that don't shut any more, cracked windows and broken lamps.
+// bumper that comes off at one end, doors that don't shut any more, cracked windows, broken lamps
+// and mirrors that hang on their cables.
 
 import { Dent, bend } from './bending.js';
 import { cutAlong, refine } from './cutting.js';
-import { cutOf, doorOf, takeOutDoor } from './doors.js';
+import { cutOf, doorOf, isOnDoor, takeOutDoor } from './doors.js';
 import { HangingPart } from './hanging-part.js';
+import { makeMirrors, withMirrors } from './mirrors.js';
 import { piecesOf, takeOut } from './pieces.js';
 import { Shards } from './shards.js';
 import { Windows } from './windows.js';
@@ -20,13 +22,13 @@ const DOOR_PARTS = ['paint', 'glass', 'chrome', 'trim'];
 
 /** Makes the parts of a car, see car-parts.js, fine enough to bend, and cuts out its doors. */
 function readyToBend(parts, spec) {
-  const ready = { ...parts };
+  const ready = { ...parts, chrome: withMirrors(parts.chrome, spec) };
   const door = cutOf(spec);
   for (const [name, longest] of Object.entries(LONGEST_EDGE)) {
-    if (parts[name]) {
+    if (ready[name]) {
       const isCut = door && name === 'paint';
       ready[name] = refine(
-        isCut ? cutAlong(parts[name], door, spec.width / 2) : parts[name],
+        isCut ? cutAlong(ready[name], door, spec.width / 2) : ready[name],
         longest,
       );
     }
@@ -68,6 +70,11 @@ class CarDamage {
       ]),
     );
     this.bumpers = findBumpers(pieces.chrome, spec, this.bounds);
+    this.mirrors = makeMirrors(this.meshes(), pieces, spec, model.cloth);
+    for (const { group } of Object.values(this.mirrors)) {
+      body.add(group);
+    }
+
     this.doors = {
       left: doorOf(pieces, paint.geometry, spec, -1),
       right: doorOf(pieces, paint.geometry, spec, 1),
@@ -100,6 +107,10 @@ class CarDamage {
     }
 
     const broken = [...this.windows.show(levels, blows), ...this.model.lamps.show(levels)];
+    for (const [side, mirror] of Object.entries(this.mirrors)) {
+      broken.push(...mirror.show(levels[`${side}Mirror`]));
+    }
+
     for (const pane of broken) {
       this.scatterGlass(pane, car);
     }
@@ -108,6 +119,10 @@ class CarDamage {
     const shake = car.accel[1] * 0.5 + car.accel[0] * 0.15 + car.accel[2] * 0.15;
     for (const part of Object.values(this.hanging)) {
       part?.swing(dt, shake);
+    }
+
+    for (const mirror of Object.values(this.mirrors)) {
+      mirror.swing(dt, shake);
     }
 
     return broken.reduce((total, { count = SHARDS }) => total + count, 0);
@@ -180,6 +195,11 @@ class CarDamage {
       window.name = 'glass';
       window.add(model.window);
       parts.push(window);
+    }
+
+    const mirror = this.mirrors[side < 0 ? 'left' : 'right'];
+    if (mirror && isOnDoor(spec, mirror.foot)) {
+      parts.push(mirror.group);
     }
 
     const hinge = [(side * spec.width) / 2, 0.6, spec.look.door[0]];
