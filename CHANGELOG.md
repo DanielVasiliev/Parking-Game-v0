@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 154 · Up to 5 agents at once
+
+- The README now says that at most 5 agents work on the game in parallel. It was 4 until today.
+- Nothing in the game itself changes.
+
 ## 153 · How the game was built
 
 - The README now says how the game was built: through the Claude Code app with Claude Opus 5.6, in 4 days, with at most 4 agents working on the game in parallel, and 854 million tokens so far.

@@ -2,7 +2,7 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 4 agents
+Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 5 agents
 working on the game in parallel. 854 million tokens so far.
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Up to 5 agents at once
 - How the game was built
 - Round traffic signs
 - 1960s traffic lights
 - Steady view from inside
-- Token count updated
 
 <!-- /latest -->
 
