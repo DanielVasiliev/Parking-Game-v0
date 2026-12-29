@@ -67,6 +67,7 @@ changes how a drive goes.
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
 | change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |
+| add or move a round traffic sign | `PLACES` in `js/town/round-signs.js`; what is on it is in `js/scenery/round-sign-boards.js` |
 | change the traffic lights | `signals` in `js/town/town.js` for where they stand, `js/scenery/signal-lamps.js` for their look and color, `switchLights` in `js/traffic/traffic.js` for when they change |
 | change how other drivers behave | `js/traffic/rider.js`; for the horn `js/traffic/horns.js` |
 | make something louder or quieter | the file of that sound in `js/sound/`; for the city in the background `LOUDNESS` in `ambience.js` |

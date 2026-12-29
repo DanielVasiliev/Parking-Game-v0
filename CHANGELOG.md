@@ -3,6 +3,11 @@
 One section per version, newest first. The number is the one on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 152 · Round traffic signs
+
+- Round enamel signs with a red rim now hang on the walls, as in Italy in the 1960s. Three narrow lanes are closed to trucks, handcarts and horse carts, and the main street has a limit of 40.
+- They only set the scene: nobody loses points for them. The top 10, your best runs and all replays stay.
+
 ## 151 · 1960s traffic lights
 
 - The traffic lights now look like Italian ones of the time: rounded yellow boxes on a plain post, long visors, ribbed glass with the bulb glowing behind it, a large red lamp and a blue-green one.

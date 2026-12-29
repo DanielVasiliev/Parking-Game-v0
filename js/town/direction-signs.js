@@ -171,4 +171,4 @@ function placeSigns(city, lamps = []) {
   return CORNERS.map((corner) => placeSign(city, lamps, busy, corner));
 }
 
-export { TEXT, placeSigns, routeTo };
+export { TEXT, isFlat, isHiddenBy, meetingPoint, placeSigns, routeTo, wallToTheRight };

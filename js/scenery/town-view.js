@@ -10,6 +10,7 @@ import { withSurface } from '../picture/surfaces.js';
 import { Visibility } from '../picture/visibility.js';
 import { placeSigns } from '../town/direction-signs.js';
 import { listHouses } from '../town/house-fronts.js';
+import { placeRoundSigns } from '../town/round-signs.js';
 import { moveBreeze } from './breeze.js';
 import { makeDirectionBoards } from './direction-boards.js';
 import { FallingWeather, RainRings } from './falling-weather.js';
@@ -28,6 +29,7 @@ import { Grove } from './plants.js';
 import { Potholes, cutTrench, earthMaterial } from './potholes.js';
 import { makeRoadClosures } from './road-closures.js';
 import { RoadPaint, sewerCaps } from './road-marks.js';
+import { makeRoundSigns } from './round-sign-boards.js';
 import { makeScaffolding } from './scaffolding.js';
 import { makeShops } from './shops/shops.js';
 import { Sidewalks } from './sidewalks.js';
@@ -268,7 +270,9 @@ class TownView {
     });
     root.add(...city.sites.map((site) => makeScaffolding(city, site, material)));
     const lamps = lights.filter((light) => !light.shop);
-    root.add(...makeDirectionBoards(placeSigns(city, lamps), city, material));
+    const boards = placeSigns(city, lamps);
+    root.add(...makeDirectionBoards(boards, city, material));
+    root.add(...makeRoundSigns(placeRoundSigns(city, lamps, boards), city, material));
     this.addIfAny(makeTrench(city, this.earth));
     for (const flag of def.flags || []) {
       this.addIfAny(makeFlag(city, flag, material, ownDice));

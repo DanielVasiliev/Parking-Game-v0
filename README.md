@@ -10,11 +10,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Round traffic signs
 - 1960s traffic lights
 - Steady view from inside
 - Token count updated
 - Natural arms at the wheel
-- Route follows you off course
 
 <!-- /latest -->
 
