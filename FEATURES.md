@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 308 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 312 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (164 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (167 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (25)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (35)
+16. [The town](#16-the-town) (37)
 17. [Weather and time of day](#17-weather-and-time-of-day) (10)
 18. [Picture](#18-picture) (12)
 19. [Sound](#19-sound) (16)
@@ -309,6 +309,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.34 Winery.** On the last street of the delivery, before the market: barrels, a grape press and straw bottles behind an open wooden gate, and a green branch over it. **Test:** `doors`
 - **16.35 People at work in the shops.** The mechanic tightens a wheel, looks through the tool trolley and files a part, the smith heats iron and hammers it, the baker fetches loaves. Each of the 24 trades has a round of its own, with tools in hand. **Test:** `shop-workers`
 - **16.36 Gas station.** On the square in front of the bank: a kiosk with an attendant and shelves of oil cans, a roof over the pumps for super and normal, a small one that mixes fuel for scooters, air and water, and a tall sign with the prices beside the main street. Cars fit through on both sides of the pumps, and hitting them stops the car. The lamps are on at night. **Test:** `gas-station`
+- **16.37 Hydrants, mailboxes and phone booths.** 26 cast-iron hydrants along the streets, 16 red mailboxes with two slots on the walls, and 8 phone booths of metal and glass on the squares, lit at night. They stop a car, and people walk round them. **Test:** `street-services`
 
 ## 17. Weather and time of day
 

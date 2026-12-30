@@ -141,13 +141,16 @@ You are not counted, and neither are the women at the windows and the people who
 | Washing lines across streets and yards | 51 |
 | Café and trattoria chairs outside | 34 |
 | Trash cans | 32 |
+| Fire hydrants | 26 |
 | Crates | 25 |
 | Benches | 24 |
 | Tables outside | 17 |
 | Bollards | 17 |
 | Oil drums | 16 |
+| Mailboxes | 16 |
 | Trees | 13 |
 | Cats | 8 |
+| Phone booths | 8 |
 
 ## Useless ratios
 

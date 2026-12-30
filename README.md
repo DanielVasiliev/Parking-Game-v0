@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Hydrants, mailboxes, phone booths
 - Gas station
 - Delivery trucks at shops
 - Light beams and mist
 - Two more traffic lights
-- People keep to the side
 
 <!-- /latest -->
 
@@ -223,7 +223,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `traffic/` | other drivers and the rules of the street: `traffic.js` runs all of it, `rider.js` is one driver, `detour.js` gets round what is in the way, `horns.js`, `turn-signals.js`, the parking officer, the railcar |
 | `people/` | `person.js` says what is known of somebody; `reactions.js`, `making-room.js` and `disbelief.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js` puts it together from `town-things.js`, `town-people.js`, `driving-lines.js` and others), where people go in (`doors.js`), and what follows from that: `city.js` puts together the ground (`ground.js`), the walls, what a car can hit (`obstacles.js`) and the shortest ways (`street-net.js`) |
-| `scenery/` | builds the town you see. `town-view.js` calls the others: the houses (`houses/`), the shops with all that is in them (`shops/`), the special buildings and the train (`landmarks/`), the police, fire station and medical center (`public-buildings/`), the gas station (`gas-station/`), the market, plants, water |
+| `scenery/` | builds the town you see. `town-view.js` calls the others: the houses (`houses/`), the shops with all that is in them (`shops/`), the special buildings and the train (`landmarks/`), the police, fire station and medical center (`public-buildings/`), the gas station (`gas-station/`), the hydrants, mailboxes and phone booths (`street-services/`), the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |
 | `sound/` | `sound.js` is what the game calls; `audio.js` has what all sounds share. One file for each kind: the engine, noises (tyres, road, rain, knocks), thumps, horns, voices, the railway, the church bell, the city in the background. `hearing.js` is what the street does to a sound |
 
