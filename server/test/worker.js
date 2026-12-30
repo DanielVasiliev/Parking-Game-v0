@@ -86,14 +86,58 @@ try {
     ['Bjørn O.', 'Anna'],
   );
   assert.ok(!JSON.stringify(r.top).includes(B), 'player ids stay private');
-  // a worse run keeps the best score but takes the new name, a better one replaces it
+  // a worse run keeps the best score, a better one replaces it
   r = await call(
     '/score',
-    run(A, { name: 'Anna B', parts: { park: 20, clean: 10, time: 20, smooth: 5 } }),
+    run(A, { name: 'ANNA', parts: { park: 20, clean: 10, time: 20, smooth: 5 } }),
   );
-  assert.deepEqual([r.best.score, r.rank, r.top[1].name, r.top.length], [97, 2, 'Anna B', 2]);
+  assert.deepEqual([r.best.score, r.rank, r.top[1].name, r.top.length], [97, 2, 'ANNA', 2]);
   r = await call('/score', run(A, { parts: { park: 40, clean: 30, time: 20, smooth: 10 } }));
   assert.deepEqual([r.best.score, r.rank], [100, 1]);
+  // another nickname on the same device gets a line of its own, with its own best run
+  r = await call('/score', run(A, { name: 'Steering', time: 59 }));
+  assert.deepEqual([r.best, r.rank, r.top.length], [{ score: 97, time: 59 }, 3, 3]);
+  assert.deepEqual(
+    r.top.map((x) => x.name),
+    ['Anna', 'Bjørn O.', 'Steering'],
+  );
+  r = await call('/score', run(A, { name: 'STEERING', time: 58 }));
+  assert.deepEqual(
+    [r.best.time, r.top.length, r.top[2].name],
+    [58, 3, 'STEERING'],
+    'same nickname',
+  );
+  assert.ok(!JSON.stringify(r).includes(A), 'player ids stay private');
+  // a row from before version 170, which has the player's id alone
+  const old = randomUUID();
+  await db
+    .prepare(
+      `INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at, replay)
+      VALUES ('delivery-1', ?, 'Danny', 82, 23, 30, 20, 9, 50, 'van65', 'clear', 'noon', 1, 'old')`,
+    )
+    .bind(old)
+    .run();
+  await db.prepare("INSERT INTO replays VALUES ('old', 'delivery-1', '0123abcd', 'QUJD')").run();
+  const rounds = (name, time) =>
+    call('/score', run(old, { ticket: ticket(old, 90, 'delivery-1'), car: 'van65', name, time }));
+  r = await rounds('Other', 55);
+  assert.deepEqual(
+    r.top.map((x) => [x.name, x.score, x.replay]),
+    [
+      ['Other', 97, null],
+      ['Danny', 82, 'old'],
+    ],
+    'the old row stays as it was',
+  );
+  r = await rounds('danny', 54);
+  assert.deepEqual(
+    r.top.map((x) => [x.name, x.score, x.time]),
+    [
+      ['danny', 97, 54],
+      ['Other', 97, 55],
+    ],
+    'its own nickname goes on in it',
+  );
   // things that must be turned away
   await refused('another key', run(A, { ticket: ticket(A, 90, 'home-1', 'guess') }), 400, 'ticket');
   await refused('changed ticket', run(A, { ticket: ticket(A).replace(A, B) }), 400, 'ticket');

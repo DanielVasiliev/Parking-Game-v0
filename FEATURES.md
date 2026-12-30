@@ -368,7 +368,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **21.1 Top 10 screen.** Name, time and score for the best ten, one list per job. Opened from the start screen. **Test:** `server`
 - **21.2 Posting a score.** A nickname box on the result card. The nickname is remembered. **Test:** `server`
 - **21.3 Place in the list.** After posting, the player's place is shown and their row is highlighted. **Test:** `server`
-- **21.4 Best run per player.** Only a player's best run stays in the list. Equal scores are ordered by time. **Test:** `server`
+- **21.4 One line per nickname.** Each nickname keeps its own best run. Another nickname on the same device gets a line of its own. Equal scores are ordered by time. **Test:** `server`
 - **21.5 Nickname check.** 2 to 16 characters, no rude words. **Test:** `server`
 - **21.6 Result check.** A signed start time, and points that have to fit the driving time and the job. **Test:** `server`
 - **21.7 Robot check.** Cloudflare Turnstile, shown only when needed. **Test:** `server`

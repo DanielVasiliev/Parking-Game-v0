@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- One line per nickname
 - Town in numbers
 - People hang on window bars
 - Car interior behind the driver
 - Head turns into corners again
-- License added
 
 <!-- /latest -->
 
@@ -160,7 +160,7 @@ else. A minute takes about 10 KB. `js/game/film-cameras.js` looks for places to 
 ## The shared top 10
 
 GitHub Pages only serves files, so scores live in a small [Cloudflare Worker](https://developers.cloudflare.com/workers/) with a
-D1 database: `server/worker.js` and `server/schema.sql`. It keeps each player's best run under a nickname and checks that a result
+D1 database: `server/worker.js` and `server/schema.sql`. It keeps the best run of each nickname a player uses and checks that a result
 is possible: a signed start time, points that fit the driving time, and Turnstile's check for robots. A browser game cannot rule
 out cheating completely. The drives of the ten best runs on each board are kept too, for the replays.
 `js/game/route-mark.js` notices when the streets on the way have changed, and the game then hides older replays by itself. Test it with `cd server && npm install && npm test`.

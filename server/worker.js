@@ -221,6 +221,16 @@ async function replayOf(env, id) {
   return found ?? refuse(404, 'replay');
 }
 
+// Each nickname a player uses has its own row. Rows from before version 170 have the player's id alone:
+// such a row belongs to the nickname it has, so that nickname goes on in it.
+async function rowOf(env, board, player, name) {
+  const nickname = name.toLowerCase();
+  const older = await env.DB.prepare('SELECT name FROM scores WHERE board = ? AND player = ?')
+    .bind(board, player)
+    .first();
+  return older?.name.toLowerCase() === nickname ? player : `${player}|${nickname}`;
+}
+
 async function start(request, env) {
   await limit(env, request, 'start');
   const { board, player } = await body(request);
@@ -260,6 +270,7 @@ async function post(request, env) {
   const time = Math.round(b.time * 100) / 100;
   const replay = cleanReplay(b.replay);
   const device = DEVICES.includes(b.device) ? b.device : null;
+  const row = await rowOf(env, board, player, name);
   const results = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO scores (board, player, name, score, park, clean, quick, smooth, time, car, weather, light, at, device, replay) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
@@ -267,7 +278,7 @@ async function post(request, env) {
       WHERE excluded.score > scores.score OR (excluded.score = scores.score AND excluded.time < scores.time)`,
     ).bind(
       board,
-      player,
+      row,
       name,
       score,
       p.park,
@@ -282,15 +293,16 @@ async function post(request, env) {
       device,
       replay.id,
     ),
+    // the spelling, as in "anna" and "Anna", is always the latest
     env.DB.prepare('UPDATE scores SET name = ?3 WHERE board = ?1 AND player = ?2').bind(
       board,
-      player,
+      row,
       name,
     ),
-    // The replay is kept only if this run became the player's best, and only while it is in the top 10.
+    // The replay is kept only if this run became the nickname's best, and only while it is in the top 10.
     env.DB.prepare(
       'INSERT INTO replays (id, board, mark, data) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM scores WHERE board = ?2 AND player = ?5 AND replay = ?1)',
-    ).bind(replay.id, board, replay.mark, replay.data, player),
+    ).bind(replay.id, board, replay.mark, replay.data, row),
     env.DB.prepare(
       `DELETE FROM replays WHERE board = ?1 AND id NOT IN (SELECT replay FROM
       (SELECT replay FROM scores WHERE board = ?1 ORDER BY score DESC, time, at LIMIT 10) WHERE replay IS NOT NULL)`,
@@ -298,7 +310,7 @@ async function post(request, env) {
     env.DB.prepare(
       `SELECT m.score, m.time, (SELECT COUNT(*) FROM scores s WHERE s.board = m.board AND (s.score > m.score OR (s.score = m.score AND (s.time < m.time OR (s.time = m.time AND s.at < m.at)))))+1 AS rank
       FROM scores m WHERE m.board = ? AND m.player = ?`,
-    ).bind(board, player),
+    ).bind(board, row),
   ]);
   const { rank, ...best } = results.at(-1).results[0];
   return { rank, best, top: await top(env, board) };

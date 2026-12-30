@@ -1,4 +1,5 @@
--- One row per player and board: that player's best run. "player" is a random id made in the player's browser and is never sent back out.
+-- One row per board, player and nickname: the best run under that nickname. "player" is a random id made in the player's browser, then "|"
+-- and the nickname in small letters. Rows from before version 170 have only the id. It is never sent back out.
 CREATE TABLE IF NOT EXISTS scores (
   board TEXT NOT NULL,
   player TEXT NOT NULL,

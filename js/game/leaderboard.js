@@ -20,7 +20,8 @@ import { game, scenarioOf } from './state.js';
 const KEY = 'parking-board';
 const PLACES = 10;
 
-// Who plays on this device, kept in the browser. "best" is the best saved run on each board.
+// Who plays on this device, kept in the browser. "best" is, for each board, the best
+// run saved under the nickname used there last.
 const me = { player: '', name: '', best: {}, ...readSaved() };
 let ticket = null; // a promise of the signed start time of this drive
 let latestOffer = 0;
@@ -165,7 +166,9 @@ const isBetter = (a, b) => a.score > b.score || (a.score === b.score && a.time <
 
 /** The place this result would take in the top 10, or null if it would not get in. */
 async function placeOf(board, result) {
-  if (me.best[board] && !isBetter(result, me.best[board])) {
+  const best = me.best[board];
+  const isSameName = (best?.name ?? me.name) === me.name; // before version 170 it had no name
+  if (best && isSameName && !isBetter(result, best)) {
     return null;
   }
 
@@ -273,7 +276,7 @@ async function post(result, name, ticketPromise, checkBox) {
 /** The score is saved. */
 function remember(board, name, { score, time }) {
   me.name = name;
-  me.best[board] = { score, time };
+  me.best[board] = { name, score, time };
   saveMe();
   unsaved = null;
 }
@@ -281,7 +284,7 @@ function remember(board, name, { score, time }) {
 function rankAndList({ rank, best, top }, total) {
   const isOlderRun = best.score > total;
   const textContent = isOlderRun
-    ? `You are number ${rank} with your best score, ${best.score}.`
+    ? `You are number ${rank} with the best score of this nickname, ${best.score}.`
     : `You are number ${rank}.`;
   return [element('p', { textContent }), topList(top, rank)];
 }
