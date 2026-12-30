@@ -92,7 +92,7 @@ class TownView {
     this.sky.addTo(this.root);
     this.lamplight = new Lamplight(this.root, this.lights, this.conditions);
     this.addFallingWeather();
-    this.showSignals('red', 'green');
+    this.showSignals([{ own: 'red', cross: 'green' }]);
     yield 0.95;
     yield* this.sortBySight();
     this.movingDoors = new MovingDoors(this.root, this.shopLeaves, this.houseDoors);
@@ -334,9 +334,9 @@ class TownView {
     this.root.add(...this.signalLamps.groups);
   }
 
-  /** What the lights show the player and the main street: "red", "green" or "yellow". */
-  showSignals(own, cross) {
-    this.signalLamps.show(own, cross);
+  /** What the lights show at each crossing, see signal-lamps.js. */
+  showSignals(lights) {
+    this.signalLamps.show(lights);
   }
 
   addFallingWeather() {

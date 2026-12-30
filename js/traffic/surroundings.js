@@ -112,7 +112,7 @@ function distanceToCrossingPlayer(rider, player) {
     !player ||
     Math.abs(player.speed) < 1 ||
     rider.pace > 5 ||
-    (rider.lightAt && Math.abs(rider.lightAt - rider.along) < 16) ||
+    (rider.lightAt && !rider.lightCrossing && Math.abs(rider.lightAt - rider.along) < 16) ||
     Math.hypot(player.position[0] - obstacle.x, player.position[2] - obstacle.z) > 14
   ) {
     return NEVER;

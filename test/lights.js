@@ -1,7 +1,10 @@
 // node test/lights.js : the traffic lights show yellow beside green before every red, and the two
-// streets never have green together.
+// streets never have green together. At the two other crossings drivers stop for red and get across,
+// and a drive from before those had lights is replayed without them.
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
+import { Vehicle } from '../js/driving/vehicle.js';
+import { fromText, Recording, toText } from '../js/game/recording.js';
 import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
@@ -67,6 +70,79 @@ for (const isDriving of [true, false]) {
     );
   }
 }
+
+// ---------- the other crossings
+
+const SECONDS = 150;
+const DT = 1 / 100;
+
+/** Lets the town live with the player standing at the start, and notes who passes which light, and when. */
+function watchTown({ isOld }) {
+  const { city: town, start } = SCENARIOS[0];
+  const city = makeCity(town, WEATHER.clear);
+  const player = new Vehicle(CARS.city65, city, start.x, start.z, start.heading);
+  const traffic = new Traffic(city, CARS, dice(11));
+  if (isOld) {
+    traffic.leaveOutTownLights();
+  }
+
+  const run = { time: 0, wait: 9, green: GREEN_AFTER, go: true };
+  const seen = { passed: [0, 0], onRed: 0, waited: 0, clashes: 0 };
+  const before = new Map();
+  for (let i = 0; i < SECONDS / DT; i++) {
+    run.time += DT;
+    traffic.step(DT, player, run);
+    seen.clashes += traffic.townLights.filter(
+      ({ own, cross }) => own !== 'red' && cross !== 'red',
+    ).length;
+    for (const rider of traffic.riders) {
+      const { along, held, lightAt, lightCrossing, obstacle } = rider;
+      const last = before.get(rider);
+      const isAcross = lightCrossing && along + obstacle.hz > lightAt + 0.3;
+      if (isAcross && last && !last.isAcross && last.lightCrossing === lightCrossing) {
+        seen.passed[lightCrossing - 1]++;
+        seen.onRed += traffic.isGreen(rider) ? 0 : 1;
+      }
+
+      seen.waited += held && lightCrossing && !last?.held ? 1 : 0;
+      before.set(rider, { held, isAcross, lightCrossing });
+    }
+  }
+
+  return { ...seen, posts: city.obstacles.filter(({ crossing }) => crossing).length, traffic };
+}
+
+const now = watchTown({ isOld: false });
+check(!now.clashes, 'other crossings: the two streets never have green together');
+check(
+  now.passed.every((count) => count > 4) && now.waited > 4,
+  `${now.passed.join(' and ')} drivers got across in ${SECONDS} s, ${now.waited} waited for red`,
+);
+check(!now.onRed, `${now.onRed} of them went on red`);
+check(now.traffic.allLights.length === 3 && now.posts === 4, 'three crossings have lights');
+
+const old = watchTown({ isOld: true });
+check(
+  old.traffic.allLights.length === 1 && !old.posts && !old.waited,
+  'without them nobody waits there and the posts are gone',
+);
+
+const recording = new Recording({ seed: 7, green: 5 });
+const still = { steer: 0, throttle: 0, brake: 1, hold: true, direction: 1, heading: 0 };
+Object.assign(still, { position: [0, 0, 0] });
+for (let step = 0; step < 100; step++) {
+  recording.before(still);
+  recording.after(still);
+}
+
+recording.finish(still);
+const text = toText(recording);
+const asFormat = (format) => btoa(String.fromCharCode(format * 2) + atob(text).slice(1));
+check(fromText(text).hasTownLights, 'a new drive is replayed with the lights');
+check(
+  !fromText(asFormat(5)).hasTownLights && fromText(asFormat(5)).peopleKeepAside,
+  'one from before is replayed without them',
+);
 
 console.log(failures ? `${failures} failed` : 'all passed');
 process.exit(failures ? 1 : 0);

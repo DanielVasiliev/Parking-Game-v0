@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Two more traffic lights
 - People keep to the side
 - People shake their heads
 - One line per nickname
 - Town in numbers
-- People hang on window bars
 
 <!-- /latest -->
 

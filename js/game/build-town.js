@@ -174,6 +174,10 @@ function addTrafficAndPeople() {
   game.traffic = new Traffic(city, CARS, dice(luck.seed), { keepsAside });
   game.traffic.areCrashesMinded = luck.areCrashesMinded !== false;
   game.traffic.canHangOn = luck.canHangOn !== false;
+  if (luck.hasTownLights === false) {
+    game.traffic.leaveOutTownLights();
+  }
+
   if (town.isDark) {
     game.traffic.startNight(luck.shopsShutAtNight !== false);
   }
@@ -328,7 +332,7 @@ function startOver() {
   $('tyres').classList.toggle('three', !!car.spec.threeWheels);
   resetControls();
   restartCamera();
-  town.showSignals('red', 'green');
+  town.showSignals(game.traffic.allLights);
   applyView();
   const route = Object.assign(new Line(scenario.path), { meets: trafficPlan.meets });
   game.turnSignals = new SignalHabit(route);

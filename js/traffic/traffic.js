@@ -27,6 +27,7 @@ import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
 import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
+import { lightsAt } from './town-lights.js';
 
 const YELLOW = 3; // seconds that yellow shows beside green
 const YELLOW_BEFORE = 8; // metres before the player is through the crossing for the first time
@@ -57,6 +58,7 @@ class Traffic {
     this.later = []; // what will be said or honked, see horns.js
     this.ownLight = 'red'; // what the lights show the player: red, green, or yellow beside green
     this.crossLight = 'green'; // and the main street
+    this.townLights = []; // the same for each of the other crossings: { own, cross }
 
     this.lines = {};
     for (const name in plan.lines) {
@@ -68,8 +70,14 @@ class Traffic {
       this.lights[name] = plan.lights[name].map((light) => ({
         place: this.lines[name].nearest(light.at),
         isOwn: !!light.own,
+        across: light.across, // these three only at the other crossings
+        crossing: light.crossing,
+        isMain: light.isMain,
       }));
     }
+
+    this.crossings = city.def.crossings || [];
+    this.switchTownLights();
 
     this.riders = [];
     plan.riders.forEach((known, i) => this.addRider(newRider(this, known, i, cars[known.type])));
@@ -107,6 +115,25 @@ class Traffic {
     if (areShopsShut) {
       this.errands.shutShops();
     }
+  }
+
+  /**
+   * For replays of drives from before the other crossings had lights: nobody stops there, and the
+   * posts are gone. Call it before the first step.
+   */
+  leaveOutTownLights() {
+    const { lights } = this;
+    this.crossings = [];
+    this.townLights = [];
+    for (const name in lights) {
+      lights[name] = lights[name].filter(({ crossing }) => !crossing);
+      if (!lights[name].length) {
+        delete lights[name];
+      }
+    }
+
+    const { obstacles } = this.city;
+    obstacles.splice(0, obstacles.length, ...obstacles.filter(({ crossing }) => !crossing));
   }
 
   addRider(rider) {
@@ -242,6 +269,7 @@ class Traffic {
     this.time += dt;
     this.player = player;
     this.switchLights(player, run);
+    this.switchTownLights();
     const looks = this.steps++ % LOOK_EVERY === 0;
     for (const rider of this.riders) {
       stepRider(this, rider, dt, this.carNear(rider.obstacle), run, looks);
@@ -307,14 +335,28 @@ class Traffic {
     this.crossLight = this.crossGreen ? (isCrossEnding ? 'yellow' : 'green') : 'red';
   }
 
+  switchTownLights() {
+    this.townLights = this.crossings.map((crossing) => lightsAt(crossing, this.time));
+  }
+
+  /** What every light shows, the crossing at the start first: a list of { own, cross }. */
+  get allLights() {
+    return [{ own: this.ownLight, cross: this.crossLight }, ...this.townLights];
+  }
+
   // ---------- for the riders
 
   /** Whether the next light of a rider is green. */
   isGreen(rider) {
+    if (rider.lightCrossing) {
+      const lights = this.townLights[rider.lightCrossing - 1];
+      return lights?.[rider.lightIsMain ? 'cross' : 'own'] !== 'red';
+    }
+
     return rider.lightIsOwn ? this.ownGreen : this.crossGreen;
   }
 
-  /** Sets rider.lightAt: where the next light on its way stands, or 0. */
+  /** Sets rider.lightAt, where the next light on its way stands, or 0, and which one that is. */
   findNextLight(rider) {
     const lights = this.lights[rider.lineName];
     if (!lights) {
@@ -332,6 +374,9 @@ class Traffic {
         nearest = left;
         rider.lightAt = along + hz + left;
         rider.lightIsOwn = light.isOwn;
+        rider.lightCrossing = light.crossing;
+        rider.lightIsMain = light.isMain;
+        rider.lightAcross = light.across;
       }
     }
   }

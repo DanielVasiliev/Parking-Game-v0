@@ -64,7 +64,7 @@ function step(testDriver) {
   traffic.step(STEP, car, run);
   keepTownsAlike(STEP);
   run.struck = traffic.struck;
-  game.town.showSignals(traffic.ownLight, traffic.crossLight);
+  game.town.showSignals(traffic.allLights);
   gestures.isHonking = isHornPressed();
   gestures.step(STEP, car);
   keepHonking(STEP);

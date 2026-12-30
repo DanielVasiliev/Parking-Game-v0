@@ -177,11 +177,9 @@ class DirectionBoards {
   addSign(sign) {
     const { city } = this;
     const { boards, n, to, x, z } = sign;
-    const isAtLights = city.def.signals.some(
-      (signal) => Math.hypot(signal.x - x, signal.z - z) < 4,
-    );
-    const bottom =
-      city.ground(x + n[0] * 0.6, z + n[1] * 0.6) + (isAtLights ? LOWEST_AT_LIGHTS : LOWEST);
+    const light = city.def.signals.find((signal) => Math.hypot(signal.x - x, signal.z - z) < 4);
+    const lowest = light ? (light.signsFrom ?? LOWEST_AT_LIGHTS) : LOWEST;
+    const bottom = city.ground(x + n[0] * 0.6, z + n[1] * 0.6) + lowest;
     // out of the wall, up, and away from the reader
     const pointAt = (out, up, away = 0) => [
       x + n[0] * out + to[0] * away,

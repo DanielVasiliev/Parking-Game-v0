@@ -12,6 +12,7 @@ import { howFarAlong, lengthOf, partOf } from './curves.js';
 import { STOP_LINES } from './driving-lines.js';
 import { zebras } from './road-surface.js';
 import { bow, junctions, path, ways } from './street-plan.js';
+import { laterStops } from './town-lights.js';
 
 const LINE = 0.15; // width of a line
 const DASH = 2; // metres long, with as much space behind it
@@ -114,6 +115,18 @@ const stopLines = [
   stopLine(fromWest, false, 'worn', 0.35),
   stopLine(fromEast, true, 'flaked', 0.35),
 ];
+
+// At the other crossings, square to the lane, just ahead of where they stand.
+const LATER_COATS = ['worn', 'faded', 'flaked', 'worn', 'faded'];
+const laterStopLines = laterStops.map(({ lane, x, z }, i) => {
+  const { heading, width } = lane;
+  return {
+    kind: 'stop',
+    x: x + 0.4 * Math.sin(heading) + lane.right * Math.cos(heading),
+    z: z - 0.4 * Math.cos(heading) + lane.right * Math.sin(heading),
+    ...{ heading, width, length: STOP_LINE, coat: LATER_COATS[i], wear: 0.35 },
+  };
+});
 
 // ---------- middle lines
 
@@ -256,6 +269,7 @@ const spaces = [
 export const markings = [
   ...crossings.flatMap(zebraStripes),
   ...stopLines,
+  ...laterStopLines,
   ...middleLines,
   ...marginLines,
   ...spaces,
