@@ -37,6 +37,7 @@ import { makeShops } from './shops/shops.js';
 import { Sidewalks } from './sidewalks.js';
 import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
+import { StreetServices } from './street-services/street-services.js';
 import { StreetThings } from './street-things.js';
 import { makeTrench } from './trench.js';
 import { hangAcrossAlley, hangAtHouse } from './washing-lines.js';
@@ -316,6 +317,8 @@ class TownView {
 
     this.streetThings.addShadows();
     this.addGasStation();
+    this.streetServices = new StreetServices(city, { isDark, material });
+    root.add(...this.streetServices.objects);
     yield 0.93;
   }
 
@@ -415,6 +418,7 @@ class TownView {
   restore(city) {
     this.city = city;
     this.streetThings.restore(city);
+    this.streetServices.show(city.services.length > 0);
   }
 
   /**

@@ -21,6 +21,7 @@ import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
 import { addDeliveries } from '../town/deliveries.js';
+import { addStreetServices } from '../town/street-services.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
 import { SignalHabit } from '../traffic/turn-signals.js';
@@ -72,6 +73,10 @@ function* build() {
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
   if (luck.hasDeliveries !== false) {
     addDeliveries(game.city, luck.seed, TIMES[pick.time].dark);
+  }
+
+  if (luck.hasStreetServices !== false) {
+    addStreetServices(game.city);
   }
 
   if (conditions !== builtFor || game.town?.used) {

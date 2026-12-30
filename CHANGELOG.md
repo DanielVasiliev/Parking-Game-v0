@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 177 · Hydrants, mailboxes, phone booths
+
+- 26 cast-iron fire hydrants stand along the streets, all over town.
+- 16 red mailboxes hang on the walls. As in Italy at the time, each has two slots: one for letters within the town, one for everywhere else.
+- 8 phone booths of metal and glass stand on the squares, with a telephone for tokens, a dial and directories inside. They are lit at night.
+- All of them are solid: they stop your car, and what you damage goes on the bill for the city. People walk round them.
+- None is in the way on the two marked routes, in front of a door or in front of a window.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed without them.
+
 ## 176 · Gas station
 
 - There is a gas station on the square in front of the bank: a glass kiosk under a flat roof with a red edge, a pump each for super and normal, and a small one that mixes fuel and oil for scooters.

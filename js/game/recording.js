@@ -16,7 +16,8 @@ const PEOPLE_MIND_CRASHES = 4;
 const PEOPLE_KEEP_ASIDE = 5; // people walk at the sides of the streets
 const TOWN_LIGHTS = 6; // at more crossings than the one at the start
 const DELIVERIES = 7; // trucks beside shops
-const FORMAT = DELIVERIES;
+const STREET_SERVICES = 8; // hydrants, mailboxes and phone booths
+const FORMAT = STREET_SERVICES;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -254,6 +255,7 @@ function fromText(text) {
     peopleKeepAside: format >= PEOPLE_KEEP_ASIDE,
     hasTownLights: format >= TOWN_LIGHTS,
     hasDeliveries: format >= DELIVERIES,
+    hasStreetServices: format >= STREET_SERVICES,
   };
   return { seed, green: green / 1000, steps, events, samples, controls, ...town };
 }

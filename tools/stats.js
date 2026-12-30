@@ -13,6 +13,7 @@ import { CHANCE, places, TRUCKS } from '../js/town/deliveries.js';
 import { listDoors } from '../js/town/doors.js';
 import { NARROW, groundFloor, listHouses } from '../js/town/house-fronts.js';
 import { isOpenAtNight } from '../js/town/opening-hours.js';
+import { services } from '../js/town/street-services.js';
 import { bow, path, squares, ways } from '../js/town/street-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -80,6 +81,12 @@ const THINGS = [
   ['bollard', 'Bollards'],
   ['drum', 'Oil drums'],
   ['cat', 'Cats'],
+];
+
+const SERVICES = [
+  ['hydrant', 'Fire hydrants'],
+  ['mailbox', 'Mailboxes'],
+  ['booth', 'Phone booths'],
 ];
 
 const { city: town } = SCENARIOS[0];
@@ -398,7 +405,10 @@ ${table(
 
 ${table(
   ['What', 'How many'],
-  THINGS.map(([type, name]) => [name, ofType(town.props, type)]).sort((a, b) => b[1] - a[1]),
+  [
+    ...THINGS.map(([type, name]) => [name, ofType(town.props, type)]),
+    ...SERVICES.map(([kind, name]) => [name, count(services, (one) => one.kind === kind)]),
+  ].sort((a, b) => b[1] - a[1]),
 )}
 
 ## Useless ratios
