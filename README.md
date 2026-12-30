@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Car interior behind the driver
 - Head turns into corners again
 - License added
 - Shops close at night
 - Shop workers at work
-- No lights inside the car
 
 <!-- /latest -->
 
