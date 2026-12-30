@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 167 · Car interior behind the driver
+
+- When you reverse in the driver's seat view, the small car now has a proper inside behind you: a rear bench in brown leather, side panels, a shelf, a lined roof and rubber round the windows. Before, you saw bare metal, the backs of the lamps and the street through the gaps.
+- The rear seat also shows through the windows from outside, and gives way when the car is hit from behind.
+- The pickup has a clean panel round its rear window.
+- Driving, the top 10, your best runs and all replays stay as they were.
+
 ## 166 · Head turns into corners again
 
 - From the driver's seat, the view turns into bends again and comes back with the steering wheel. In version 150 it had almost stopped turning.

@@ -32,6 +32,11 @@ function carMaterials({ look: { model } = {} } = {}) {
     }),
     trim: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.35 }),
     seats: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }),
+    cabin: new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.85,
+      envMapIntensity: 0.4, // the sky does not get in
+    }),
     head: new T.MeshStandardMaterial({
       color: '#fff7dc',
       emissive: '#ffe9b0',

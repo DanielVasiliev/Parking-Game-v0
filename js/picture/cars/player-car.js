@@ -90,7 +90,7 @@ class PlayerCar {
       if (parts[name]) {
         const mesh = new T.Mesh(parts[name], this.materials[name]);
         mesh.castShadow = CASTS_SHADOW.includes(name);
-        mesh.receiveShadow = name === 'paint';
+        mesh.receiveShadow = name === 'paint' || name === 'cabin';
         mesh.name = name;
         this.body.add(mesh);
       }

@@ -77,6 +77,7 @@ changes how a drive goes.
 | make paint and chrome more or less shiny | `GLOSS` in `js/picture/gloss.js` |
 | change the cameras | `js/game/camera.js`; for replays `js/game/film-cameras.js`; when the view from the driver's seat turns, `js/game/seat-look.js` |
 | change the online match | `js/game/match.js`; how the other car moves is in `js/driving/rival-car.js`, how the two towns stay the same in `js/traffic/same-town.js`, who wins in `server/match.js` |
+| change the rear seat, side panels or roof lining you see in reverse | `tools/cabins.py`, then run it: it writes them into the car models |
 | change what a crash does to the car | `js/driving/damage.js` for how hard a hit has to be, `js/picture/cars/car-damage.js` for what you see |
 | change the numbers under the score | `js/game/drive-stats.js`; what broken things cost is in `js/game/city-bill.js` |
 | change the start screen or Settings | `js/game/start-menu.js`, and the end of `style.css` |

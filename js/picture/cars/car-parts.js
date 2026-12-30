@@ -1,5 +1,5 @@
 // The shapes of a car, one for each material: paint, glass, chrome, trim, lamps, tail lights and
-// seats.
+// seats, and "cabin": the back of the inside, for the player (tools/cabins.py).
 
 import { Shapes } from '../shapes.js';
 import { FRONT, REAR, axlesOf } from './axles.js';
@@ -7,7 +7,7 @@ import { modelParts } from './car-files.js';
 import { addSeats, addSimpleDashboard, seatOf } from './car-inside.js';
 import { drawnBody, drawnWheel } from './drawn-body.js';
 
-const PARTS = ['paint', 'glass', 'chrome', 'trim', 'head', 'tail', 'seats'];
+const PARTS = ['paint', 'glass', 'chrome', 'trim', 'head', 'tail', 'seats', 'cabin'];
 
 /**
  * { paint, glass, … }, with "start" and "end" of the bodywork and the places of both "axles". Level
