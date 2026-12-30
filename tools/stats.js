@@ -313,6 +313,7 @@ ${table(
   [
     ['Landmarks', landmarks.join(', '), landmarks.length],
     ['Public buildings', publicBuildings.join(', '), publicBuildings.length],
+    ['Gas stations', 'in front of the bank', town.gasStation ? 1 : 0],
   ],
 )}
 

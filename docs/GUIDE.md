@@ -68,6 +68,7 @@ changes how a drive goes.
 | change where delivery trucks stop, how often, or what they bring | `js/town/deliveries.js`; what the trucks look like is in `js/picture/cars/truck-kinds.js` |
 | change which shops are open at night | `js/town/opening-hours.js` |
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
+| move or change the gas station | `js/town/gas-station.js` for where it stands and what stops a car, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when they see a crash | `js/people/disbelief.js`; the gestures are in `disbelief-poses.js` |

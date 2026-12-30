@@ -266,6 +266,9 @@
 <rect x="-23.75" y="-25" width="47.5" height="50" transform="translate(1637.8 324.1) rotate(-105.0)" fill="#b9774a" stroke="#4a3b2c" stroke-width="3"/>
 <text x="1637.8" y="309.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">Medical</text>
 <text x="1637.8" y="327.1" font-size="15" text-anchor="middle" font-weight="bold" fill="#fff6df">center</text>
+<rect x="-13" y="-7.5" width="26" height="15" transform="translate(771.6 807.6) rotate(-10.9)" fill="#b9774a" stroke="#4a3b2c" stroke-width="2.5"/>
+<rect x="-11" y="-1.85" width="22" height="3.7" transform="translate(776.4 832.4) rotate(-10.9)" fill="#b9774a" stroke="#4a3b2c" stroke-width="2.5"/>
+<text x="778.0" y="858" font-size="15" text-anchor="middle" font-weight="bold" fill="#4a3b2c">Gas station</text>
 <polyline points="1176.1,604.4 1190.7,586.6" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="1169.5,599.0 1184.1,581.2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>
 <polyline points="1163.0,593.6 1177.6,575.8" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#a08a68" stroke-width="2.5"/>

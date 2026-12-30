@@ -7,6 +7,7 @@
 import { easeBetween } from '../numbers.js';
 import { howFarAlong } from './curves.js';
 import * as Driving from './driving-lines.js';
+import { gasStation } from './gas-station.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
@@ -94,6 +95,7 @@ export const Town = {
   station,
   shops: [...shops, ...laterShops],
   publicBuildings,
+  gasStation,
   parked,
   props,
   surfaces,

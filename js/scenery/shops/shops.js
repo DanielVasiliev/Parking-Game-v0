@@ -12,6 +12,7 @@ import { BOARD_HEIGHT, addFront, doorShape, doorStart } from './shop-front.js';
 import { SHOPS } from './shop-kinds.js';
 import { makeRoom, roomMaterial } from './shop-room.js';
 import { SIGN_SHAPE, shutPicture, signPicture, signRow } from './shop-signs.js';
+import { SHOP_WORK } from './shop-work.js';
 import { ShopWorker, litPeopleMaterial } from './shop-workers.js';
 
 const T = THREE;
@@ -146,8 +147,9 @@ class ShopRow {
     }
 
     this.workerMaterial ??= litPeopleMaterial(this.isDark);
+    const who = { look: SHOPS[shop.kind].keeper, tasks: SHOP_WORK[shop.kind](shop.w) };
     const options = { material: this.workerMaterial, toolMaterial: this.roomMaterial };
-    const worker = new ShopWorker(shop, toTown, options);
+    const worker = new ShopWorker(who, toTown, options);
     this.workers.push(worker);
     this.root.add(worker.root);
   }

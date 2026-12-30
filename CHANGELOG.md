@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 176 · Gas station
+
+- There is a gas station on the square in front of the bank: a glass kiosk under a flat roof with a red edge, a pump each for super and normal, and a small one that mixes fuel and oil for scooters.
+- An attendant works at the counter between shelves of oil cans. Outside are a column with air and water, and a tall sign with the prices in lire that you see from the main street.
+- You can drive through on both sides of the pumps. Hit them, the kiosk or the sign, and the car stops.
+- At night the lamps under the roof and the signs are on.
+- It is on the map too. Neither job leads past it: driving, points, the top 10, your best runs and all replays stay.
+
 ## 175 · Delivery trucks at shops
 
 - Delivery trucks now stop beside the shops: a bread van, a truck with crates of fruit and vegetables, a meat and fish truck, a wine truck with barrels and demijohns, and a truck with a canvas cover for the workshops.

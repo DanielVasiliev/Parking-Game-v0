@@ -4,20 +4,21 @@
 import { Figure, frozenShape } from '../../people/figure.js';
 import { peopleMaterial } from '../../people/looks.js';
 import { ShopDay } from './shop-day.js';
-import { SHOPS } from './shop-kinds.js';
 import { shopTool } from './shop-tools.js';
-import { SHOP_WORK } from './shop-work.js';
 
 const T = THREE;
 const MOVES_WITHIN = 30; // metres from the camera
 const CLOSE_UP = 11; // the detailed figures
 const FAR_LEVEL = 1;
 
-/** Somebody who works in a shop. "toTown" moves from the shop's own space to the town. */
+/**
+ * Somebody who works in a shop: "look" is one of LOOKS in js/people/looks.js and "tasks" are those
+ * of shop-work.js. "toTown" moves from the shop's own space to the town.
+ */
 class ShopWorker {
-  constructor({ kind, w: width }, toTown, { material, toolMaterial }) {
-    this.look = SHOPS[kind].keeper;
-    this.day = new ShopDay(SHOP_WORK[kind](width));
+  constructor({ look, tasks }, toTown, { material, toolMaterial }) {
+    this.look = look;
+    this.day = new ShopDay(tasks);
     this.material = material;
     this.toolMaterial = toolMaterial;
     this.time = 0; // seconds since somebody came near
