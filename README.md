@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People shake their heads
 - One line per nickname
 - Town in numbers
 - People hang on window bars
 - Car interior behind the driver
-- Head turns into corners again
 
 <!-- /latest -->
 
@@ -110,6 +110,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/road-markings.js  # stop lines are where cars stop, crossings lead somewhere, lines end before side streets
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
+    node test/disbelief.js    # people who see a crash walk away, look back and make gestures, then go on as before
     node test/making-room.js  # people back off to the walls as the car comes closer, and take fright when it nearly hits them
     node test/hanging-on.js   # some with a barred window close by hang on to it, the car goes by below, and they climb down
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
@@ -217,7 +218,7 @@ know nothing of pictures, so the tests can run them without a browser.
 | `game/` | the game itself. `game.js` starts it and runs the main loop, `state.js` holds what is going on, `build-town.js` puts everything in place, `drive.js` moves it, `draw.js` shows it. Also the controls, cameras, instruments, start screen and result card, the score, the replays, the shared top 10, the online match and the map |
 | `driving/` | the cars, weather and times of day (`cars.js`), how a car drives (`vehicle.js`, `engine.js`), what happens after a hit (`crash.js` and the `crash-` files; `simple-sliding.js` until the crash library has loaded), loose boxes, spilt goods, how the driver is thrown about |
 | `traffic/` | other drivers and the rules of the street: `traffic.js` runs all of it, `rider.js` is one driver, `detour.js` gets round what is in the way, `horns.js`, `turn-signals.js`, the parking officer, the railcar |
-| `people/` | `person.js` says what is known of somebody; `reactions.js` and `making-room.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
+| `people/` | `person.js` says what is known of somebody; `reactions.js`, `making-room.js` and `disbelief.js` are what cars do to them, `errands.js` where they are going, `standing.js` and the files it names their poses, `falling.js` the rag doll; `crowd.js` draws everyone. Also the driver and the driver's gestures, who goes in and out of houses, the women at the windows |
 | `town/` | the town as plain data: the streets (`street-plan.js`), the houses between them (`house-blocks.js`, made by `tools/blocks.js`), what stands and moves in it (`town.js` puts it together from `town-things.js`, `town-people.js`, `driving-lines.js` and others), where people go in (`doors.js`), and what follows from that: `city.js` puts together the ground (`ground.js`), the walls, what a car can hit (`obstacles.js`) and the shortest ways (`street-net.js`) |
 | `scenery/` | builds the town you see. `town-view.js` calls the others: the houses (`houses/`), the shops with all that is in them (`shops/`), the special buildings and the train (`landmarks/`), the police, fire station and medical center (`public-buildings/`), the market, plants, water |
 | `picture/` | materials and light, reflections, the film look, the cars' bodies, smoke and splashes, and what can be left out because it is hidden |

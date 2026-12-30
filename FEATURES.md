@@ -18,7 +18,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (6)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (20)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (20)
+13. [People on foot](#13-people-on-foot) (23)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (35)
@@ -233,6 +233,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.19 Fright.** With the car about to hit them, people turn sideways and curl up with a knee and both arms raised, spread their arms down along the wall, or lean back with both hands on their chest. They hold that pose, without turning after the car. **Test:** `making-room`
 - **13.20 A fall from fright.** One in ten grabs their chest and falls flat on their back, then gets up slowly. **Test:** `making-room`
 - **13.21 Hanging on to window bars.** At the last moment, about two in three of those with a barred window within reach and free hands grab the bars and pull their feet up on the sill. The car goes by below without hitting them, then they climb down. **Test:** `hanging-on`
+- **13.22 Walking away from a crash.** Whoever sees the player damage the car, somebody's property or a person, and is within 10 metres, walks away and keeps looking back at the car. **Test:** `disbelief`
+- **13.23 Disbelief.** From 10 metres on they turn to the car, point at it, put a hand on their head and throw both hands outwards from the temples. Then they go back to what they were doing. **Test:** `disbelief`
 
 ## 14. Other traffic
 

@@ -4,6 +4,7 @@
 // Each kind of value has a way to write it and a way to read it back. What comes in is from the
 // internet: reading throws an error when something can't be true.
 
+import { GESTURES } from '../people/disbelief.js';
 import { isStage } from '../people/doing.js';
 import { Line } from './line.js';
 
@@ -141,6 +142,21 @@ const WARY = partsOf({
   ),
 });
 
+/** See disbelief.js. */
+const DISMAY = partsOf({
+  gesture: oneOf(GESTURES),
+  trail: listOf(spot, 1, MOST_SPOTS),
+  ...all('at way', spot),
+  ...all('isLeaving isGoingHome isCrossing', flag),
+  ...all(
+    'delay time patience gestureFor arms twist shoulder untilWay stuckFor onRoadFor homeFace',
+    number,
+  ),
+});
+const DISMAY_NEEDS = 'gesture trail at delay time patience gestureFor arms twist onRoadFor'.split(
+  ' ',
+);
+
 /** The line that somebody of the rally walks on: the ring, or a way back to it. */
 const rallyLine = {
   write: (line, town) =>
@@ -162,6 +178,7 @@ const PERSON = partsOf({
   bag: oneOf(['bag', 'bread', 'box', 'flowers', 'suitcase']),
   plan: PLAN,
   wary: WARY,
+  dismay: DISMAY,
   line: rallyLine,
   luck,
   ...all('saw willShout struck away once', flag),
@@ -206,6 +223,10 @@ function readPerson(data, town, person) {
   if (state.wary) {
     demand(state.wary.away && state.wary.home?.length === 3);
     demand(!state.wary.hang || (state.wary.hang.window && state.wary.hang.up >= 0));
+  }
+
+  if (state.dismay) {
+    demand(DISMAY_NEEDS.every((name) => state.dismay[name] !== undefined));
   }
 
   return { ...state, pose: state.pose ?? '', act: state.act ?? '', bag: state.bag ?? '' };

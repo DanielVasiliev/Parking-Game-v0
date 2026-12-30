@@ -171,6 +171,7 @@ function addTrafficAndPeople() {
   }
 
   game.traffic = new Traffic(city, CARS, dice(luck.seed));
+  game.traffic.areCrashesMinded = luck.areCrashesMinded !== false;
   game.traffic.canHangOn = luck.canHangOn !== false;
   if (town.isDark) {
     game.traffic.startNight(luck.shopsShutAtNight !== false);

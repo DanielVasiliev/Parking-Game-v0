@@ -18,6 +18,7 @@
 //   sore            1 after a fall; wears off while they walk
 //   wary            the car is near and on their mind, see making-room.js. "drift" is the direction
 //                   they then walk in, seen from where they face, with steps "shortened" that much
+//   dismay          they saw the player crash, see disbelief.js
 //   struck          they were hit (counts once)
 
 const SIZES = [0.99, 1.03, 0.94, 1.01, 0.93, 1.05, 0.9, 1.02, 1, 0.95]; // by "look"

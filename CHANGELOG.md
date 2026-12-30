@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 171 · People shake their heads
+
+- When you damage the car, somebody's property or hit a person, the people who see it mind. Before, they went on as if nothing had happened.
+- Whoever is within 10 metres walks away and keeps looking back at the car.
+- From 10 metres on they turn to the car and point at it, put a hand on their head in disbelief, or move both hands outwards from the temples: what is that driver doing? Then they go back to what they were doing.
+- People on a chair stay seated and only use their arms. With a bag in one hand they use the other. Whoever has a shovel or a poster in their hands only looks.
+- In Multiplayer, people whom the other player hits no longer jump to another place when they fall.
+- It costs no points. The top 10, your best runs and all replays stay. Drives from before this version are replayed without the new reactions.
+
 ## 170 · One line per nickname
 
 - In the top 10, each nickname now has its own line with its own best run. Before, a new nickname on the same device took over the line of the one before.

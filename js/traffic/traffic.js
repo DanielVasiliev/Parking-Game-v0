@@ -12,6 +12,7 @@
 // cars is nearer.
 
 import { dice } from '../numbers.js';
+import { watchForCrashes } from '../people/disbelief.js';
 import { Errands } from '../people/errands.js';
 import { HouseVisits } from '../people/house-visits.js';
 import { newPerson } from '../people/person.js';
@@ -37,6 +38,8 @@ class Traffic {
     this.random = random; // for drivers and reactions
     this.chance = dice(4711); // for errands and small things that don't change the traffic
     this.localChance = dice(60623); // for the people of the shacks
+    this.dismayChance = dice(90121); // for people who see a crash
+    this.areCrashesMinded = true; // false only for replays of drives from before people did
     this.barredWindows = listBarredWindows(city);
     this.canHangOn = true; // to those windows; false only for replays of drives from before that
     this.time = 0;
@@ -249,6 +252,7 @@ class Traffic {
       this.houseVisits?.step(dt, player);
     }
 
+    watchForCrashes(this, player);
     stepPeople(this, dt, run);
     sendWhatIsDue(this);
   }
