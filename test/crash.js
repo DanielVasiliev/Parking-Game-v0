@@ -5,6 +5,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import * as Physics from '../js/driving/vehicle.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { places, truckObstacle, TRUCKS } from '../js/town/deliveries.js';
 
 const dt = 1 / 300;
 let bad = 0;
@@ -103,6 +104,19 @@ const check = (ok, text) => {
         `${wk}: parked car hit at ${kmh} km/h moves ${r.moved.toFixed(2)} m, turns ${(Math.asin(Math.sin(o.a - o.parked.heading)) * 57.3).toFixed(0)} deg, rests after ${r.still.toFixed(1)} s, height off ${(r.pose.p[1] - c.ground(o.x, o.z)).toFixed(2)}, ${(r.ms * 1000).toFixed(0)} us/ms-of-play, slowest ${r.top.toFixed(1)} ms`,
       );
     }
+  }
+
+  for (const type of Object.keys(TRUCKS)) {
+    const c = fresh();
+    const place = places.find(({ shop }) => shop === 'macelleria');
+    const o = truckObstacle({ ...place, type, paint: '#fff' });
+    c.obstacles.push(o);
+    const r = ram(o, c, 28);
+    const up = 1 - 2 * (r.pose.q[0] ** 2 + r.pose.q[2] ** 2);
+    check(
+      r.car.hits.length && r.moved > 0.02 && r.moved < 2 && r.still && up > 0.97,
+      `delivery truck (${type}) hit at 28 km/h moves ${r.moved.toFixed(2)} m and stays on its wheels, rests after ${r.still.toFixed(1)} s`,
+    );
   }
 
   for (const kind of ['pot', 'table', 'scooter']) {

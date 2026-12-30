@@ -45,6 +45,7 @@ const game = {
 
   // Other things you see.
   parkedCars: null,
+  deliveryTrucks: null,
   crowd: null,
   exhaust: null,
   mistyAir: null, // beams of light and mist, see misty-air.js

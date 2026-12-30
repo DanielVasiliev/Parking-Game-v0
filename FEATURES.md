@@ -248,6 +248,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **14.6 Impatient drivers.** They honk, then shout, when held up or cut off.
 - **14.7 Steering, signals and lights.** Their front wheels steer, they blink before turns, and lights are on at night. **Test:** `town`, `signals`
 - **14.8 Drivers inside.** Someone sits at every wheel and is thrown about in a crash.
+- **14.9 Delivery trucks.** Five kinds stop beside shops: bread, fruit and vegetables, meat and fish, wine, and one with a canvas cover for the workshops. Each of 24 places has one in about every third drive, at night only where it is open. They are heavy and solid, block no door, lane or marked route, and a replay has the same ones again. **Test:** `deliveries`, `crash`
 
 ## 15. Events and characters
 

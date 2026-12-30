@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 175 · Delivery trucks at shops
+
+- Delivery trucks now stop beside the shops: a bread van, a truck with crates of fruit and vegetables, a meat and fish truck, a wine truck with barrels and demijohns, and a truck with a canvas cover for the workshops.
+- They are not always there. Each drive has others, about 8 on average, at 24 places all over town. Each brings what the shop needs.
+- At night only the places that are open get a delivery.
+- They are solid and heavy: they dent your car, and a hard hit pushes them. People walk round them, and other drivers pass as before.
+- None stands in the way on the two marked routes, so both jobs are as quick as before.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed without the trucks.
+
 ## 174 · Light beams and mist
 
 - At night in fog and rain, the light of headlights and street lamps hangs in the air as soft cones. In fog they are stronger than in rain. A broken headlight has no beam, and a cracked one a weaker one.
