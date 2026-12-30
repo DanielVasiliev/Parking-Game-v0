@@ -280,6 +280,15 @@ out.push(
     `rx="5" fill="#5f7d62" stroke="${ink}" stroke-width="2"`,
   ),
 );
+out.push(
+  text(
+    X(tram.x) - 48,
+    +Z(tram.z) - 12,
+    'Tram',
+    15,
+    `text-anchor="middle" font-weight="bold" fill="${ink}"`,
+  ),
+);
 
 // the gas station: the kiosk and the pumps
 for (const { a, hx, hz, x, z } of c.gasStation.solids.slice(0, 2)) {

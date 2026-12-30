@@ -26,7 +26,7 @@ const $ = (id) => document.getElementById(id);
 // ---------- the map: time stands still while it is open, except in an online match
 const townMap = new TownMap($('chart').querySelector('canvas'));
 const isMapOpen = () => !$('chart').hidden;
-const drawMap = () => townMap.show(game.city, game.scenario, game.car, game.rival?.car);
+const drawMap = () => townMap.show(game);
 
 function openMap() {
   if (game.mode !== 'drive' || game.loading) {

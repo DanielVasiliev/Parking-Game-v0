@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 184 · Tram on the map
+
+- The map behind the map button now shows the tram at the western end of the main street: its track, its stop, its name, and the tram itself in green, where it is at that moment.
+- Before, there were only two very thin rails without a name.
+- The map in the README names the tram too.
+- Only the maps change: driving, points, the top 10, your best runs and all replays stay.
+
 ## 183 · Mail vans
 
 - Three small red mail vans of the "Poste e Telecomunicazioni" now drive rounds through the town by day, with 14 stops in all.
