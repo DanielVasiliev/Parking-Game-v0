@@ -230,6 +230,7 @@ const byModel = (cars) =>
 const PEOPLE_IN_TRAM = 7; // see js/scenery/tram/tram-car.js
 // Everybody belongs to the first group that fits.
 const GROUPS = [
+  ['Gas station workers', ({ routine }) => routine],
   ['Protesters in front of the bank', ({ holds }) => holds],
   ['Passengers and the guard at the station', ({ rail }) => rail],
   ['Guests at tables outside', ({ pose }) => pose === 'sit'],

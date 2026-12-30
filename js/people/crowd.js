@@ -9,7 +9,7 @@ import { gloss } from '../picture/gloss.js';
 import { withSurface } from '../picture/surfaces.js';
 import { scooter } from '../scenery/street-furniture.js';
 import { signalAt } from '../traffic/turn-signals.js';
-import { belongingsOf, makeGlass, makeShovel, thing } from './belongings.js';
+import { BROOM, belongingsOf, makeBroom, makeGlass, makeShovel, thing } from './belongings.js';
 import { bicycleShape } from './bicycle.js';
 import { Figure, HAND } from './figure.js';
 import { riding } from './in-vehicles.js';
@@ -51,8 +51,9 @@ class Crowd {
     this.vehicles = traffic.riders.map((rider) =>
       rider.spec ? this.addCar(rider, isDark) : this.addTwoWheels(rider),
     );
-    this.figures = new Map(); // these three by person
+    this.figures = new Map(); // these four by person
     this.shovels = new Map();
+    this.brooms = new Map();
     this.glasses = new Map();
     this.doors = doors;
     this.handsOnDoors = new HandsOnDoors(doors);
@@ -165,6 +166,10 @@ class Crowd {
       this.drawShovel(person, figure);
     }
 
+    if (person.tool === 'broom') {
+      this.drawBroom(person, figure);
+    }
+
     if (person.toast) {
       this.drawGlass(person, figure, distance < GLASSES);
     }
@@ -204,6 +209,49 @@ class Crowd {
       const z = (right.z + left.z) / 2;
       shovel.position.set(x, this.ground(x, z) + SHOVEL_LENGTH, z);
       shovel.rotation.set(0, -person.face + 2.8, 0);
+    }
+  }
+
+  /** In both hands at work, in one on the way, and on the ground when they have other worries. */
+  drawBroom(person, figure) {
+    if (!this.brooms.has(person)) {
+      const mesh = makeBroom(this.material);
+      this.root.add(mesh);
+      this.brooms.set(person, { mesh, isDropped: false });
+    }
+
+    const broom = this.brooms.get(person);
+    const { mesh } = broom;
+    const { act, anger, dismay, doll, face, wary } = person;
+    if (doll || wary || anger || dismay) {
+      if (!broom.isDropped) {
+        broom.isDropped = true;
+        const { x, z } = mesh.position;
+        mesh.position.set(x, this.ground(x, z) + 0.05, z);
+        mesh.rotation.set(Math.PI / 2, 0, face, 'XYZ');
+      }
+
+      return;
+    }
+
+    broom.isDropped = false;
+    const right = new T.Vector3(...figure.handPlace(LIMB.rightForearm));
+    const left = new T.Vector3(...figure.handPlace(LIMB.leftForearm));
+    const up = new T.Vector3(0, 1, 0);
+    if (act === 'sweep') {
+      // the stick runs through both hands down to the ground
+      const stick = right.clone().sub(left).normalize();
+      const low = right.y - this.ground(right.x, right.z);
+      const below = low / Math.max(0.3, stick.y); // metres from the right hand to the bristles
+      mesh.position.copy(right).addScaledVector(stick, BROOM - below);
+      mesh.quaternion.setFromUnitVectors(up, stick);
+      mesh.rotateY(-face);
+    } else {
+      const isResting = act === 'rest';
+      const hand = isResting ? right.add(left).multiplyScalar(0.5) : right;
+      const lift = isResting ? 0 : 0.14;
+      mesh.position.set(hand.x, this.ground(hand.x, hand.z) + BROOM + lift, hand.z);
+      mesh.rotation.set(0, -face, 0);
     }
   }
 

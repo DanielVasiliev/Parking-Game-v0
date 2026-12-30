@@ -17,6 +17,7 @@ const turnedShape = (outline, sides) =>
     sides,
   );
 
+const BROOM = 1.5; // metres long
 const FRUIT = ['#c8732c', '#7f9a4a', '#b5483a'];
 const PETALS = ['#c9474f', '#e2b83f', '#e9e0d2', '#d8808c'];
 const LEAF = '#5f7d45';
@@ -140,6 +141,33 @@ const THINGS = {
       .disc(0, HAND - 0.02, -0.075, 0.014, 0.12, '#6e5638', 'y', 8);
   },
 
+  // of cloth, with a peak: goes with overalls
+  cap(parts) {
+    const crown = turnedShape(
+      [
+        [0.102, 0],
+        [0.108, 0.03],
+        [0.106, 0.062],
+        [0.08, 0.08],
+        [0, 0.084],
+      ],
+      20,
+    ).scale(0.9, 1, 1.12);
+    const peak = new T.CylinderGeometry(0.1, 0.1, 0.01, 18, 1, false, Math.PI / 2, Math.PI);
+    parts
+      .madeOf('cloth')
+      .add(crown, '#8c3324', at(0, 0.19, -0.012, 0.06))
+      .add(peak.scale(0.85, 1, 0.78), '#6f2a1e', at(0, 0.194, -0.1, -0.12))
+      .madeOf();
+  },
+
+  rag(parts) {
+    parts
+      .madeOf('cloth')
+      .box(0, HAND - 0.045, -0.035, 0.15, 0.13, 0.022, '#c9bfa6')
+      .madeOf();
+  },
+
   // a mason's hat, folded from yesterday's news
   paperHat(parts) {
     const hat = new T.CylinderGeometry(0.001, 0.115, 0.11, 4, 1);
@@ -152,6 +180,7 @@ const LIMB_FOR = {
   pad: LIMB.leftForearm,
   hawk: LIMB.leftForearm,
   helmet: LIMB.head,
+  cap: LIMB.head,
   paperHat: LIMB.head,
 }; // everything else is in the right hand
 
@@ -175,10 +204,14 @@ const thing = (name, material) => ({
 });
 
 /** The names of everything somebody has on them right now. Small things only show near by. */
-function belongingsOf({ act, bag, doll, officer }, isNear) {
+function belongingsOf({ act, bag, cap, doll, officer }, isNear) {
   const names = [];
   if (officer) {
     names.push('helmet');
+  }
+
+  if (cap) {
+    names.push('cap');
   }
 
   if (act === 'dig' || act === 'trowel') {
@@ -201,6 +234,10 @@ function belongingsOf({ act, bag, doll, officer }, isNear) {
     names.push(bag);
   }
 
+  if (act === 'wipe') {
+    names.push('rag');
+  }
+
   if (officer && (act === 'write' || act === 'place')) {
     names.push('pad');
   }
@@ -212,7 +249,7 @@ function belongingsOf({ act, bag, doll, officer }, isNear) {
   return names;
 }
 
-// ---------- a shovel and a glass, which don't hang on a limb
+// ---------- a shovel, a broom and a glass, which don't hang on a limb
 
 /** The origin is where the right hand is; the blade is at the lower end. */
 function shovelShape() {
@@ -248,6 +285,31 @@ function insideOut(sheet) {
 
 function makeShovel(material) {
   const mesh = new T.Mesh((shapes.shovel ??= shovelShape()), material);
+  mesh.userData.shared = true;
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** The origin is at the upper end; the bristles are at the lower one, "BROOM" metres below. */
+function broomShape() {
+  const twigs = new T.CylinderGeometry(0.03, 0.15, 0.36, 12, 1).scale(1, 1, 0.42);
+  return new Shapes()
+    .madeOf('wood')
+    .add(
+      new T.CylinderGeometry(0.013, 0.013, BROOM - 0.3, 8),
+      '#a07c4e',
+      at(0, 0.15 - BROOM / 2, 0),
+    )
+    .madeOf('cloth')
+    .add(twigs, '#a8853f', at(0, 0.18 - BROOM, 0))
+    .madeOf('none')
+    .disc(0, 0.33 - BROOM, 0, 0.032, 0.07, '#7a2f22', 'y', 10)
+    .madeOf()
+    .geometry();
+}
+
+function makeBroom(material) {
+  const mesh = new T.Mesh((shapes.broom ??= broomShape()), material);
   mesh.userData.shared = true;
   mesh.castShadow = true;
   return mesh;
@@ -312,4 +374,4 @@ function makeGlass() {
   return group;
 }
 
-export { belongingsOf, makeGlass, makeShovel, thing };
+export { BROOM, belongingsOf, makeBroom, makeGlass, makeShovel, thing };

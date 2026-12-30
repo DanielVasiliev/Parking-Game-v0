@@ -199,6 +199,10 @@ function addTrafficAndPeople() {
     game.traffic.leaveOutTownLights();
   }
 
+  if (luck.hasStationWorkers === false) {
+    game.traffic.leaveOutWorkers();
+  }
+
   if (town.isDark) {
     game.traffic.startNight(luck.shopsShutAtNight !== false);
   }

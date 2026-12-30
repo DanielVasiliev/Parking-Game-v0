@@ -1,15 +1,17 @@
 // What is painted on the roads, as in an Italian town of the 1960s: zebra crossings, stop lines and
 // a broken middle line on the two main streets, a broken yellow line where the main street runs
-// along an open square, and a few parking spaces. The lanes have none. It is only a picture: no
+// along an open square, the lanes of the gas station, and a few parking spaces. The lanes have none. It is only a picture: no
 // driver and nobody on foot looks at it.
 //
 // Each strip has a middle (x, z), a heading, a width across that and a length along it, in metres.
 // "coat" is the state the paint is in, one of COATS in js/scenery/road-paint.js, and "wear" says
-// how much is gone before any car has driven over it, from 0 to 1.
+// how much is gone before any car has driven over it, from 0 to 1. "isTip" makes it a triangle that
+// points along its heading.
 
 import { dice } from '../numbers.js';
-import { howFarAlong, lengthOf, partOf } from './curves.js';
+import { beside, howFarAlong, lengthOf, partOf } from './curves.js';
 import { STOP_LINES } from './driving-lines.js';
+import { LANE as STATION_LANE, gasStation } from './gas-station.js';
 import { zebras } from './road-surface.js';
 import { bow, junctions, path, ways } from './street-plan.js';
 import { laterStops } from './town-lights.js';
@@ -221,6 +223,50 @@ const middleLines = [
   ...solidLine(sarti, howFarAlong(sarti, [127.8, ownStop.z + 0.4]), -1),
 ];
 
+// ---------- the lanes of the gas station: a line at each edge, an arrow, and where to stop
+
+const { laneIn, laneOut } = gasStation;
+const LANE_EDGE = STATION_LANE / 2 - 0.16;
+const ON_STREET = 2.4; // metres of each lane that lie on the tar of the main street
+const EDGE_PIECE = 1.2; // metres; short, because the lanes bend
+
+const isAtStationLane = ({ x, z }) =>
+  [laneIn, laneOut].some((lane) =>
+    lane.some(([laneX, laneZ]) => Math.hypot(x - laneX, z - laneZ) < STATION_LANE / 2 + 0.6),
+  );
+
+function laneEdges(lane, from, to) {
+  return [-1, 1].flatMap((side) => {
+    const edge = beside(lane, side * LANE_EDGE);
+    const pieces = Math.floor((to - from) / EDGE_PIECE);
+    return Array.from({ length: pieces }, (_, i) =>
+      strip(edge, from + i * EDGE_PIECE, from + (i + 1) * EDGE_PIECE, {
+        ...{ kind: 'lane', coat: side < 0 ? 'worn' : 'flaked', wear: 0.2 + chance() * 0.25 },
+      }),
+    );
+  });
+}
+
+/** An arrow that ends so many metres along a lane. */
+function arrow(lane, end) {
+  const paint = { kind: 'arrow', coat: 'worn', wear: 0.18 };
+  return [
+    strip(lane, end - 2.3, end - 0.95, { ...paint, width: 0.18 }),
+    strip(lane, end - 0.95, end, { ...paint, width: 0.7, isTip: true }),
+  ];
+}
+
+const lengthOut = lengthOf(laneOut);
+const stationLanes = [
+  ...laneEdges(laneIn, ON_STREET, lengthOf(laneIn)),
+  ...laneEdges(laneOut, 0, lengthOut - ON_STREET),
+  ...arrow(laneIn, 7.4),
+  ...arrow(laneOut, 6.2),
+  strip(laneOut, lengthOut - ON_STREET - 0.35, lengthOut - ON_STREET, {
+    ...{ kind: 'lane', width: STATION_LANE - 0.5, coat: 'worn', wear: 0.3 },
+  }),
+];
+
 // ---------- the yellow line at the edge of the road along a square
 
 // Streets run on beside these: from, to, and the side (-1 left, 1 right).
@@ -242,7 +288,7 @@ const marginLines = ALONG_SQUARES.flatMap(([start, end, side]) => {
     });
     block.x += Math.cos(block.heading) * MARGIN.offset * side;
     block.z += Math.sin(block.heading) * MARGIN.offset * side;
-    if (!isAtZebra(block, 1.5)) {
+    if (!isAtZebra(block, 1.5) && !isAtStationLane(block)) {
       blocks.push(block);
     }
   }
@@ -271,6 +317,7 @@ export const markings = [
   ...stopLines,
   ...laterStopLines,
   ...middleLines,
+  ...stationLanes,
   ...marginLines,
   ...spaces,
 ];

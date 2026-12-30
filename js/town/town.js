@@ -7,7 +7,8 @@
 import { easeBetween } from '../numbers.js';
 import { howFarAlong } from './curves.js';
 import * as Driving from './driving-lines.js';
-import { gasStation } from './gas-station.js';
+import { solidPoles } from './cables.js';
+import { gasStation, stationWorkers } from './gas-station.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
@@ -98,6 +99,7 @@ export const Town = {
   shops: [...shops, ...laterShops],
   publicBuildings,
   gasStation,
+  poles: solidPoles,
   tramLine,
   trainingGround,
   parked,
@@ -123,6 +125,7 @@ export const Town = {
     rally,
     people,
     locals: [...edgePeople, ...closurePeople],
+    workers: stationWorkers,
     meets: Object.values(path).flatMap((line) => [line[0], line.at(-1)]),
   },
   // Someone in uniform rides in from the market, stops by the parked cars and writes them up.
