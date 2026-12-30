@@ -69,7 +69,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
 - **3.6 Route on the map.** A red line along the whole route.
 - **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
-- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station and market, in the local language. The tax office appears when zoomed in.
+- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station, football ground and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
 
@@ -312,6 +312,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.37 Hydrants, mailboxes and phone booths.** 26 cast-iron hydrants along the streets, 16 red mailboxes with two slots on the walls, and 8 phone booths of metal and glass on the squares, lit at night. They stop a car, and people walk round them. **Test:** `street-services`
 - **16.38 Tram.** At the road works in the west: a two-tone green tram of the kind built from 1927 on, with a driver, a conductor and people inside. When you come near, people get in at the rear, it rings its bell and backs away round the bend; later it returns and others get out. Rails in cobbles, overhead wires on cables between the houses and on poles, and a stop with a sign. Lit at night. **Test:** `tram`
 - **16.39 Barbers.** Two in the better streets, on the way home past the church square and in the upper town: a striped pole, a chair of enamel and leather, marble, mirrors and cologne, and a barber in a white jacket who cuts hair. Two among the shacks: a kitchen chair, a broken mirror and a razor sharpened on a strap, open to the street. Each has a customer in the chair and one who waits. **Test:** `shop-workers`, `doors`
+- **16.40 Football ground.** Among the shacks in the south, at the end of the street that runs down from the start: a pitch of bare earth behind a wire fence, with goals, a hut to change in and a chained gate that stops the car. By day eleven youths practice shots at goal, passes, a run round bricks and keeping the ball in the air, and a coach watches. At night it is empty. **Test:** `training-ground`
 
 ## 17. Weather and time of day
 

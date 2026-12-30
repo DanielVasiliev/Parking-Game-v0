@@ -10,6 +10,7 @@ import { SCENARIOS } from '../js/town/city.js';
 import { isInside } from '../js/town/curves.js';
 import * as Plan from '../js/town/street-plan.js';
 import { PLAN as P, stationFrame } from '../js/town/station-plan.js';
+import { BACK, PITCH, placeOnGround } from '../js/town/training-ground.js';
 import { GAUGE, STOP, TRAM, atTrack, tramPose } from '../js/town/tram-line.js';
 
 const sc = SCENARIOS[0];
@@ -294,6 +295,36 @@ out.push(
     `text-anchor="middle" font-weight="bold" fill="${ink}"`,
   ),
 );
+
+// the football ground among the shacks: the earth, the lines and its name below
+{
+  const { far, left, near, right } = PITCH;
+  const corners = [
+    [left, near],
+    [right, near],
+    [right, far],
+    [left, far],
+  ];
+  const half = [
+    [0, near],
+    [0, far],
+  ];
+  out.push(poly(c.trainingGround.area, `fill="#c9ab7c" stroke="${ink}" stroke-width="2"`));
+  for (const line of [corners, half]) {
+    out.push(poly(line.map(placeOnGround), 'fill="none" stroke="#fff8e8" stroke-width="2"'));
+  }
+
+  const [x, z] = placeOnGround([0, BACK]);
+  out.push(
+    text(
+      X(x),
+      +Z(z) + 22,
+      'Football ground',
+      15,
+      `text-anchor="middle" font-weight="bold" fill="${ink}"`,
+    ),
+  );
+}
 
 for (const q of c.stairs) {
   const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]);

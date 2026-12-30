@@ -39,6 +39,7 @@ import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
 import { StreetServices } from './street-services/street-services.js';
 import { StreetThings } from './street-things.js';
+import { TrainingGround } from './training-ground/training-ground.js';
 import { TramCar } from './tram/tram-car.js';
 import { makeTramLine } from './tram/tram-line-things.js';
 import { makeTrench } from './trench.js';
@@ -326,6 +327,7 @@ class TownView {
     this.streetServices = new StreetServices(city, { isDark, material });
     root.add(...this.streetServices.objects);
     this.addTramLine();
+    this.addTrainingGround();
     yield 0.93;
   }
 
@@ -345,6 +347,15 @@ class TownView {
       root.add(...makeTramLine(city, { isDark, material }));
       this.tram = new TramCar(city, conditions, isDark);
       root.add(this.tram.root);
+    }
+  }
+
+  addTrainingGround() {
+    const { city, conditions, houseMaterials, material, root } = this;
+    if (city.def.trainingGround) {
+      const options = { conditions, material, materials: houseMaterials };
+      this.trainingGround = new TrainingGround(city, options);
+      root.add(...this.trainingGround.objects);
     }
   }
 
@@ -399,7 +410,10 @@ class TownView {
   update(time, player, camera) {
     const { city } = this;
     this.visibility.look(camera.x, camera.z);
-    this.moveShopWorkers(time, camera);
+    const dt = clamp(time - (this.lastTime ?? time), 0, 0.2);
+    this.lastTime = time;
+    this.shopWorkers.forEach((worker) => worker.update(dt, camera));
+    this.trainingGround?.update(dt, camera);
     this.potholes.cutNearest(player.x, player.z);
     const isHigh = camera.y - city.smooth(camera.x, camera.z) > BIRDS_EYE;
     for (const arch of this.arches) {
@@ -420,14 +434,6 @@ class TownView {
     this.rings?.update(time, camera, Math.atan2(camera.x - player.x, camera.z - player.z));
     this.lamplight.update(player);
     this.streetThings.update();
-  }
-
-  moveShopWorkers(time, camera) {
-    const dt = clamp(time - (this.lastTime ?? time), 0, 0.2);
-    this.lastTime = time;
-    for (const worker of this.shopWorkers) {
-      worker.update(dt, camera);
-    }
   }
 
   /** The same town for another run: all that was knocked over stands in its place again. */
@@ -456,6 +462,7 @@ class TownView {
     });
     this.sky.sun.shadow.map?.dispose();
     this.shopWorkers.forEach((worker) => worker.dispose());
+    this.trainingGround?.dispose();
     return () => {
       for (const material of materials) {
         material.dispose();

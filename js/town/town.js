@@ -32,6 +32,7 @@ import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
 import { things } from './town-things.js';
+import { trainingGround } from './training-ground.js';
 
 const station = landmarks.find((landmark) => landmark.kind === 'station');
 
@@ -98,6 +99,7 @@ export const Town = {
   publicBuildings,
   gasStation,
   tramLine,
+  trainingGround,
   parked,
   props,
   surfaces,

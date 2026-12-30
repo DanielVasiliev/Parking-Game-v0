@@ -72,6 +72,7 @@ changes how a drive goes.
 | move or change the gas station | `js/town/gas-station.js` for where it stands and what stops a car, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
 | move or change the tram | `js/town/tram-line.js` for its track, wires and stop, `js/traffic/tram.js` for what it and its passengers do, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
 | add or move a hydrant, a mailbox or a phone booth | `PLACES` in `js/town/street-services.js`; what they look like is in `js/scenery/street-services/` |
+| change the football ground or what the youths practice | `js/town/training-ground.js` for where it lies, `js/scenery/training-ground/` for its look; the practice is in `drills.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when they see a crash | `js/people/disbelief.js`; the gestures are in `disbelief-poses.js` |
