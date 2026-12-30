@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 166 · Head turns into corners again
+
+- From the driver's seat, the view turns into bends again and comes back with the steering wheel. In version 150 it had almost stopped turning.
+- It starts only once the wheel is turned more than a quarter of the way, so taps and small corrections leave it at rest. The further the wheel, the further the view, up to 24 degrees.
+- However fast the wheel is turned, the view moves softly.
+
 ## 165 · License added
 
 - The game now has a license, the PolyForm Noncommercial License 1.0.0: anyone may play, copy, change and share it, but not make money with it. Whoever passes it on has to keep the credit line with it.

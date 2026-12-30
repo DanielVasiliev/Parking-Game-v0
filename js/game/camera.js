@@ -75,7 +75,7 @@ function lookFromSeat(dt) {
   const { spec } = car;
   const { ahead, look, nod, side, tilt } = carModel.jolt;
   const isReversing = car.direction < 0;
-  seatLook.update(dt, car.heading, isReversing, carModel.jolt.limp);
+  seatLook.update(dt, car.steer, isReversing, carModel.jolt.limp);
   const { angle, shake } = seatLook;
 
   const carTurn = new THREE.Quaternion(...car.rotation);
