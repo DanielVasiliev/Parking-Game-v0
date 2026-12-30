@@ -8,12 +8,13 @@
 
 const STEPS_PER_SAMPLE = 20; // of the 300 steps in a second
 const STEPS_PER_CONTROL = 5; // pedals and wheel hold still that long, a sixtieth of a second
-const FORMAT = 4; // raise it when old recordings can't be read any more
-// The same, but from before the shops shut at night, before people hung on to window bars,
-// and before they minded crashes.
-const FORMAT_WITH_OPEN_SHOPS = 1;
-const FORMAT_WITHOUT_HANGING = 2;
-const FORMAT_WITH_CALM_PEOPLE = 3;
+// Raise the format when people or drivers do something new, so that older drives are replayed with
+// the town of their time. Each number is the first format with that change.
+const SHOPS_SHUT_AT_NIGHT = 2;
+const PEOPLE_HANG_ON = 3; // to window bars
+const PEOPLE_MIND_CRASHES = 4;
+const PEOPLE_KEEP_ASIDE = 5; // people walk at the sides of the streets
+const FORMAT = PEOPLE_KEEP_ASIDE;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -195,7 +196,7 @@ function fromText(text) {
   };
 
   const format = next();
-  insist(Number.isInteger(format) && format >= FORMAT_WITH_OPEN_SHOPS && format <= FORMAT);
+  insist(Number.isInteger(format) && format >= 1 && format <= FORMAT);
   const [seed, green, steps, eventCount, sampleCount] = [next(), next(), next(), next(), next()];
   insist(seed > 0 && green >= 0 && steps > 0 && eventCount >= 0);
   insist(sampleCount === Math.floor(steps / STEPS_PER_SAMPLE) + 2);
@@ -244,11 +245,13 @@ function fromText(text) {
 
   insist(place === bytes.length);
   insist(samples.every(({ x, z }) => Math.abs(x) < 10000 && Math.abs(z) < 10000));
-  const shopsShutAtNight = format > FORMAT_WITH_OPEN_SHOPS;
-  const canHangOn = format > FORMAT_WITHOUT_HANGING;
-  const areCrashesMinded = format > FORMAT_WITH_CALM_PEOPLE;
-  const drive = { seed, green: green / 1000, steps, events, samples, controls };
-  return { ...drive, shopsShutAtNight, canHangOn, areCrashesMinded };
+  const town = {
+    shopsShutAtNight: format >= SHOPS_SHUT_AT_NIGHT,
+    canHangOn: format >= PEOPLE_HANG_ON,
+    areCrashesMinded: format >= PEOPLE_MIND_CRASHES,
+    peopleKeepAside: format >= PEOPLE_KEEP_ASIDE,
+  };
+  return { seed, green: green / 1000, steps, events, samples, controls, ...town };
 }
 
 // ---------- playing it back

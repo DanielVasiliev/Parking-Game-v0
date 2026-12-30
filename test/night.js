@@ -103,6 +103,12 @@ function testRecordings() {
     fromText(text).canHangOn && !before.canHangOn && before.shopsShutAtNight,
     'and one from before people hung on to window bars is replayed without that',
   );
+
+  const middle = fromText(btoa(String.fromCharCode(8) + bytes.slice(1)));
+  check(
+    fromText(text).peopleKeepAside && !middle.peopleKeepAside && middle.areCrashesMinded,
+    'and one from before people kept to the side has them in the middle of the street',
+  );
 }
 
 testVisits();

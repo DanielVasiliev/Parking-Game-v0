@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People keep to the side
 - People shake their heads
 - One line per nickname
 - Town in numbers
 - People hang on window bars
-- Car interior behind the driver
 
 <!-- /latest -->
 
@@ -116,6 +116,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
+    node test/road-sides.js   # people walk at the sides of the streets and move over early for the car
     node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather
     node test/scooter.js      # parked scooters tip, slide, bend and can be driven over

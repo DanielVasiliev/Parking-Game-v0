@@ -170,7 +170,8 @@ function addTrafficAndPeople() {
     game.crowd.dispose();
   }
 
-  game.traffic = new Traffic(city, CARS, dice(luck.seed));
+  const keepsAside = luck.peopleKeepAside !== false; // see game/recording.js
+  game.traffic = new Traffic(city, CARS, dice(luck.seed), { keepsAside });
   game.traffic.areCrashesMinded = luck.areCrashesMinded !== false;
   game.traffic.canHangOn = luck.canHangOn !== false;
   if (town.isDark) {

@@ -32,9 +32,14 @@ const YELLOW = 3; // seconds that yellow shows beside green
 const YELLOW_BEFORE = 8; // metres before the player is through the crossing for the first time
 
 class Traffic {
-  constructor(city, cars, random = Math.random) {
+  /**
+   * "keepsAside" is false only for replays of drives from before people on foot kept to the sides of
+   * the streets.
+   */
+  constructor(city, cars, random = Math.random, { keepsAside = true } = {}) {
     const plan = city.def.traffic;
     this.city = city;
+    this.keepsAside = keepsAside;
     this.random = random; // for drivers and reactions
     this.chance = dice(4711); // for errands and small things that don't change the traffic
     this.localChance = dice(60623); // for the people of the shacks

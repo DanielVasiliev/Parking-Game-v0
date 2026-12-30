@@ -24,7 +24,9 @@ import { makePlaces } from './places.js';
 import { followWay } from './walking.js';
 import { WalkingMap } from './walking-map.js';
 
-const maps = new WeakMap(); // by town, because drawing one takes a while
+// By town, because drawing one takes a while. Old replays need a map of their own.
+const maps = new WeakMap();
+const mapsOfOldReplays = new WeakMap();
 
 const POOR_QUARTER_Z = 225; // it begins here and goes on to the south
 
@@ -33,11 +35,13 @@ class Errands {
     const { city } = traffic;
     this.traffic = traffic;
     this.city = city;
-    if (!maps.has(city.def)) {
-      maps.set(city.def, new WalkingMap(city, traffic.lines));
+    this.keepsAside = traffic.keepsAside;
+    const known = this.keepsAside ? maps : mapsOfOldReplays;
+    if (!known.has(city.def)) {
+      known.set(city.def, new WalkingMap(city, traffic.lines, this.keepsAside));
     }
 
-    this.map = maps.get(city.def);
+    this.map = known.get(city.def);
     this.places = makePlaces(city, this.map);
     this.isWet = city.weather === 'Rain' || city.weather === 'Snow';
     this.queue = []; // who waits for their way to be found
