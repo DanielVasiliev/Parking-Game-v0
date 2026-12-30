@@ -1,6 +1,7 @@
 // How people on foot react to cars. They make room for the player if they notice in time, see
 // making-room.js. Whoever is hit tumbles (falling.js), lies
-// still for a moment, gets up slowly and goes on, a little sore. The horn upsets them.
+// still for a moment, gets up slowly and goes on, a little sore. The horn upsets them, and so does
+// what the car does to others, see disbelief.js.
 //
 // Added to a person (see person.js):
 //   notice, untilLook   how aware they are of the car, and seconds until they look again. "notice"
@@ -17,6 +18,7 @@
 
 import { clamp, wrapAngle } from '../numbers.js';
 import { Line } from '../traffic/line.js';
+import { feelDismay, seeCrash, showDismay } from './disbelief.js';
 import { stride } from './gait.js';
 import { isOutOfReach } from './hanging-on.js';
 import { feel, forget, makeRoom } from './making-room.js';
@@ -73,11 +75,17 @@ function stepPerson(traffic, person, dt, player, run, rollingCars) {
   watchCar(traffic, person, dt, player, at);
   feel(traffic, person, dt, player);
   if (person.doll) {
+    person.dismay = null;
     return; // fell over with fright
   }
 
   complainAboutCloseCall(traffic, person, dt, at);
-  if (!makeRoom(traffic, person, dt) && !showAnger(traffic, person, dt, player)) {
+  feelDismay(traffic, person, dt, player);
+  const isBusyWithCar =
+    makeRoom(traffic, person, dt) ||
+    showAnger(traffic, person, dt, player) ||
+    showDismay(traffic, person, dt);
+  if (!isBusyWithCar) {
     carryOn(traffic, person, dt, player, run, at);
   }
 }
@@ -127,6 +135,7 @@ function hitByPlayer(traffic, person, player, at) {
 
   const loss = (PERSON_MASS / (player.spec.mass + PERSON_MASS)) * 0.8;
   knockDown(traffic, person, [velocity[0], velocity[2]], undefined, player === traffic.rival);
+  seeCrash(traffic, player, person);
   velocity[0] *= 1 - loss;
   velocity[2] *= 1 - loss;
   angularVelocity[0] += at.cos * speed * 0.02 * at.direction;
@@ -168,6 +177,7 @@ function hitByRollingCars(traffic, person, rollingCars) {
 function knockDown(traffic, person, push, pose, isByRival = false) {
   const { loose } = traffic.city;
   forget(person);
+  person.dismay = null;
   if (!person.struck) {
     person.struck = true;
     traffic.struck += isByRival ? 0 : 1;

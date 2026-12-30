@@ -2,6 +2,7 @@
 // other files knows how. Falling and getting up are in falling.js.
 
 import { ease } from '../numbers.js';
+import { withDismay } from './disbelief-poses.js';
 import { withFright } from './fright.js';
 import { walking } from './gait.js';
 import { riding } from './in-vehicles.js';
@@ -13,7 +14,8 @@ import { waiting } from './waiting.js';
 
 function standing(person, city) {
   const calm = bodyPose(person, city);
-  const pose = person.wary && !person.doll ? withFright(person, calm, city) : calm;
+  const wary = person.wary && !person.doll ? withFright(person, calm, city) : calm;
+  const pose = person.dismay && !person.doll ? withDismay(person, wary, city) : wary;
   return person.holds && !person.doll ? withHeldThing(person, pose) : pose;
 }
 

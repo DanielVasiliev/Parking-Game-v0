@@ -415,14 +415,14 @@ function faceCar(person, dt, bearing) {
   }
 }
 
-/** One step in any direction, whichever way the body faces. */
-function stepTowards(traffic, person, dt, way, speed) {
+/** One step in any direction, whichever way the body faces. "mood" remembers the last "way". */
+function stepTowards(traffic, person, dt, way, speed, mood = person.wary) {
   person.pace = approach(person.pace, way ? speed : 0, dt * 5);
   if (way) {
-    person.wary.way = way;
+    mood.way = way;
   }
 
-  const [wx, wz] = person.wary.way ?? [Math.sin(person.face), -Math.cos(person.face)];
+  const [wx, wz] = mood.way ?? [Math.sin(person.face), -Math.cos(person.face)];
   person.drift = wrapAngle(Math.atan2(wx, -wz) - person.face);
   person.vx = wx * person.pace;
   person.vz = wz * person.pace;
@@ -570,4 +570,4 @@ function makeRoom(traffic, person, dt) {
   return true;
 }
 
-export { feel, forget, hearHorn, makeRoom };
+export { canStepBack, feel, forget, hearHorn, isBlocked, makeRoom, stepTowards };

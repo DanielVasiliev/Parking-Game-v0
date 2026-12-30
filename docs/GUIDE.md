@@ -67,6 +67,7 @@ changes how a drive goes.
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
+| change what people do when they see a crash | `js/people/disbelief.js`; the gestures are in `disbelief-poses.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
 | change who hangs on to window bars, and how | `js/people/hanging-on.js`, the pose is in `hanging-pose.js`; `js/town/barred-windows.js` lists the windows |
 | change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |

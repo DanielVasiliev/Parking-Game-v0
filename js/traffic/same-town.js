@@ -276,8 +276,10 @@ class SameTown {
         traffic.people.includes(person) &&
         !(this.steps - entry.fellAt < FELL_LATELY * 300)
       ) {
+        // They fall where they are and slide over: put there at once, they could end up inside a car.
+        const shift = { x: x - person.x, z: z - person.z, left: TICK };
         knockDown(traffic, person, [vx, vz], undefined, true);
-        person.doll.shift(x - person.x, z - person.z);
+        entry.shift = shift;
       }
 
       return false;
