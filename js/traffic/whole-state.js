@@ -32,6 +32,14 @@ const luck = {
     return data;
   },
 };
+/** The number of a crossing with lights, see traffic.js. */
+const crossing = {
+  write: (value) => value,
+  read(data) {
+    demand(Number.isInteger(data) && data > 0 && data < 100);
+    return data;
+  },
+};
 const flag = { write: (value) => (value ? 1 : undefined), read: (data) => data === 1 };
 const oneOf = (words) => ({
   write: (value) => value || undefined,
@@ -198,9 +206,10 @@ const RIDER = partsOf({
     ...all('offset backLeft backCurve room untilPlan untilCheck stalled tries farthest', number),
   }),
   luck,
-  ...all('gone lightIsOwn held parked ready', flag),
+  lightCrossing: crossing,
+  ...all('gone lightIsOwn lightIsMain held parked ready', flag),
   ...all(
-    'along trip rolled pace wanted speed lightAt gap jammed stuck dazed dazeLasts wait waitedAtGreen gaveWayFor steer curve annoyed hornAt quietFor timesAnnoyed repliesAfter',
+    'along trip rolled pace wanted speed lightAt lightAcross gap jammed stuck dazed dazeLasts wait waitedAtGreen gaveWayFor steer curve annoyed hornAt quietFor timesAnnoyed repliesAfter',
     number,
   ),
 });

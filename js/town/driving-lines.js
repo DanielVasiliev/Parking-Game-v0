@@ -5,6 +5,7 @@ import { easeBetween } from '../numbers.js';
 import { beside, howFarAlong, joinLines, lengthOf, partOf, withPointEvery } from './curves.js';
 import { EAST } from './directions.js';
 import { bow, junctions, path, ways } from './street-plan.js';
+import { laterStops } from './town-lights.js';
 
 // Too narrow for two: everyone goes the same way.
 const ONE_WAY = new Set(['campana', 'forno', 'monte']);
@@ -272,7 +273,8 @@ const lines = {
   ]),
 };
 
-// Where they stop for red, and the heading of who stops there. "own" is the player's street.
+// Where they stop for red, and the heading of who stops there. "own" is the player's street. Those
+// of the other crossings are in town-lights.js.
 const STOP_LINES = [
   { x: 118.9, z: 177.6, heading: EAST },
   { x: 135.4, z: 172.8, heading: -EAST },
@@ -281,14 +283,19 @@ const STOP_LINES = [
 
 function stopsOn(line) {
   const stops = [];
-  for (const stop of STOP_LINES) {
+  for (const stop of [...STOP_LINES, ...laterStops]) {
     const along = howFarAlong(line, [stop.x, stop.z]);
     const piece = partOf(line, along, along + 1);
     const [x, z] = piece[0];
     const [nextX, nextZ] = piece.at(-1);
     const heading = Math.atan2(nextX - x, z - nextZ);
     if (Math.hypot(x - stop.x, z - stop.z) < 1.6 && Math.cos(heading - stop.heading) > 0.7) {
-      stops.push({ at: [x, z], ...(stop.own ? { own: true } : {}) });
+      const { across, crossing, isMain, own } = stop;
+      stops.push({
+        at: [x, z],
+        ...(own ? { own: true } : {}),
+        ...(crossing ? { across, crossing, isMain: !!isMain } : {}),
+      });
     }
   }
 

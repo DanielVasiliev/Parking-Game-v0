@@ -26,6 +26,7 @@ import {
   ways,
 } from './street-plan.js';
 import * as Terrain from './terrain.js';
+import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
 import { things } from './town-things.js';
@@ -243,8 +244,8 @@ export const Town = {
   ],
 
   // The lights: posts, each with a head for every street it serves. "facing" is the way a head looks;
-  // those with "isCross" are for the main street, the others for the player. Then the z of the
-  // player's crossing, and its middle.
+  // those with "isCross" are for the main street, the others for the player. Those of the other
+  // crossings are in town-lights.js. Then the z of the player's crossing, and its middle.
   signals: [
     {
       x: 131.6,
@@ -257,9 +258,11 @@ export const Town = {
       heads: [{ facing: [-0.12, 1] }, { facing: [1, 0.12], isCross: true }],
       isLater: true,
     },
+    ...laterSignals,
   ],
   through: 171,
   cross: [129.6, 176],
+  crossings, // the others with lights
 
   // what closes the main street at both ends, and whether a place lies behind that: no errands
   // there

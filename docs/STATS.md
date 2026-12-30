@@ -67,7 +67,7 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 | of these, corners where three streets meet | 11 |
 | of these, corners where four or more meet | 7 |
 | of these, squares that three or more streets open onto | 4 |
-| Intersections with traffic lights | 1 |
+| Intersections with traffic lights | 3 |
 | Potholes | 19 |
 | Potholes per kilometer | 6.9 |
 | Sewer caps | 26 |

@@ -14,6 +14,8 @@
 //   detour        set while it drives off its line
 //   lightAt, lightIsOwn, held   the place of the next light on its line, whether that is the one of
 //                 the player's street, and whether it waits there
+//   lightCrossing, lightIsMain, lightAcross   for a light at another crossing: the number of that,
+//                 whether it is for the busier street, and metres to the far side
 //   gap           free road ahead; "jammed" and "stuck" are seconds without getting on
 //   gone, dazed   knocked off its line, and for how long it has been standing since
 //   wait          seconds after the player's green light until it sets off, 0 when it has
@@ -236,7 +238,8 @@ function lookAhead(traffic, rider, dt, player, run) {
   rider.wanted = Math.min(rider.speed / (1 + bend * 1.6), stopsInTime);
   let blocker = distance < 4 || rider.pace > 2.2 ? who : null;
   if (rider.held && traffic.isGreen(rider)) {
-    const [crossX, crossZ] = traffic.city.def.cross;
+    const { cross, crossings } = traffic.city.def;
+    const [crossX, crossZ] = crossings[rider.lightCrossing - 1]?.middle ?? cross;
     if (Math.hypot(player.position[0] - crossX, player.position[2] - crossZ) < 9) {
       blocker = player;
     }
@@ -302,7 +305,8 @@ function keepsCrossingFree(traffic, rider, player) {
 /** Whether the far side of the crossing is taken. */
 function isCrossingFull(traffic, rider, player) {
   const { obstacle } = rider;
-  const spots = [9, 11, 13].map((distance) => rider.line.at(rider.lightAt + distance));
+  const across = rider.lightAcross ?? 9;
+  const spots = [0, 2, 4].map((more) => rider.line.at(rider.lightAt + across + more));
   return circlesNear(traffic, spots[1], 4, { self: obstacle, player }).some((circle) => {
     const other = traffic.riders.find((rider) => rider.obstacle === circle.who);
     const drivesOn = other && !other.gone && other.pace > 1;

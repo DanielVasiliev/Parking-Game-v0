@@ -126,9 +126,10 @@ const scaffold = (site) => ({
  * a car, and nobody in town changes their way for it. "isLater" keeps it out of the crash library,
  * where one more thing changes how all others tumble. So older replays still fit.
  */
-const laterPost = ({ x, z }) => ({
+const laterPost = ({ crossing, x, z }) => ({
   x,
   z,
+  crossing,
   hx: HALF_SIZE.pole[0],
   hz: HALF_SIZE.pole[1],
   a: 0,

@@ -179,14 +179,14 @@ class SignalLamps {
   }
 
   /** A post with its heads. */
-  makeSignal({ heads, x, z }) {
+  makeSignal({ crossing = 0, heads, x, z }) {
     const shapes = new Shapes().madeOf('metal');
     const top = POST_TOP + HEIGHT * 0.8;
     shapes.disc(0, top / 2, 0, 0.05, top, POST_PAINT, 'y', 14);
     shapes.disc(0, 0.03, 0, 0.11, 0.06, POST_PAINT, 'y', 14);
     const group = new T.Group().add(new T.Mesh(shapes.geometry(), this.material));
     group.position.set(x, this.city.ground(x, z), z);
-    heads.forEach((head) => group.add(this.makeHead(head)));
+    heads.forEach((head) => group.add(this.makeHead({ ...head, crossing })));
     return group;
   }
 
@@ -220,7 +220,7 @@ class SignalLamps {
   }
 
   /** One lamp: the glass, with the inside of the visor and the shine in the air as its parts. */
-  makeLamp({ beam, glow, name, radius }, up, { facing, isCross }) {
+  makeLamp({ beam, glow, name, radius }, up, { crossing, facing, isCross }) {
     const glass = new T.Mesh(
       new T.CircleGeometry(radius, 24),
       new T.MeshBasicMaterial({ map: pictures.glass[name].off }),
@@ -243,24 +243,42 @@ class SignalLamps {
     shine.position.set(0, 0, 0.06);
     shine.scale.setScalar((this.isDark ? 9 : 5.7) * radius);
     glass.add(visor, shine);
-    this.lamps.push({ beam, facing, glass, glow, isCross, isLit: false, name, shine, visor });
+    this.lamps.push({
+      beam,
+      crossing,
+      facing,
+      glass,
+      glow,
+      isCross,
+      isLit: false,
+      name,
+      shine,
+      visor,
+    });
     return glass;
   }
 
   /**
-   * What the player sees and what the main street sees: "red", "green", or "yellow", which is
-   * yellow beside green.
+   * For each crossing, the one at the start first, what the player's or side street sees ("own") and
+   * what the main street sees ("cross"): "red", "green", or "yellow", which is yellow beside green.
+   * A crossing that is not in the list has no lights: its posts are hidden.
    */
-  show(own, cross) {
-    const shown = `${own} ${cross}`;
+  show(lights) {
+    const shown = lights.map(({ own, cross }) => `${own} ${cross}`).join();
     if (shown === this.shown) {
       return;
     }
 
     this.shown = shown;
+    this.city.def.signals.forEach(({ crossing = 0 }, i) => {
+      for (const part of this.groups[i].children) {
+        part.visible = crossing < lights.length;
+      }
+    });
     for (const lamp of this.lamps) {
-      const { glass, glow, isCross, name, shine, visor } = lamp;
-      lamp.isLit = BURNING[isCross ? cross : own].includes(name);
+      const { crossing, glass, glow, isCross, name, shine, visor } = lamp;
+      const light = lights[crossing]?.[isCross ? 'cross' : 'own'];
+      lamp.isLit = !!light && BURNING[light].includes(name);
       glass.material.map = pictures.glass[name][lamp.isLit ? 'on' : 'off'];
       glass.material.color.setScalar(lamp.isLit ? 1.4 : this.isDark ? 0.3 : 1);
       visor.material.color.set(lamp.isLit ? glow : '#4a3a1c');

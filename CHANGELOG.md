@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 173 · Two more traffic lights
+
+- Two more crossings have traffic lights: the eastern end of the main street, and the four-way on the street south of the start.
+- Each has two posts with a yellow head for each street, and worn stop lines on the road. Drivers wait there for green and keep the crossing free.
+- Neither is on the way home or on the delivery, so both jobs are as quick as before. Running a red light there costs no points.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed without the new lights.
+
 ## 172 · People keep to the side
 
 - In streets without a sidewalk, people now walk along the houses. Before, they spent more than half of their walk in the middle of the street, between the two lanes.

@@ -5,6 +5,7 @@ import { WEATHER } from '../js/driving/cars.js';
 import { SCENARIOS, makeCity } from '../js/town/city.js';
 import { howFarAlong, isInside, partOf } from '../js/town/curves.js';
 import { STOP_LINES, lights } from '../js/town/driving-lines.js';
+import { laterStops } from '../js/town/town-lights.js';
 import { path, squares, ways } from '../js/town/street-plan.js';
 
 const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
@@ -42,7 +43,10 @@ outside.slice(0, 9).forEach((mark) => console.log('      ', JSON.stringify(mark)
 
 const stops = ofKind('stop');
 const real = Object.values(lights).flat();
-check(stops.length === STOP_LINES.length, `${stops.length} stop lines, one for each place to wait`);
+check(
+  stops.length === STOP_LINES.length + laterStops.length,
+  `${stops.length} stop lines, one for each place to wait`,
+);
 for (const stop of stops) {
   const nearest = Math.min(...real.map(({ at: [x, z] }) => apart(stop, { x, z })));
   check(nearest < 1, `cars stop ${nearest.toFixed(2)} m from the middle of a stop line`);
