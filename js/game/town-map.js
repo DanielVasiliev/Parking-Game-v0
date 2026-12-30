@@ -115,6 +115,7 @@ function drawTown(town, sidewalks) {
   town.stairs.forEach((stairs) => drawStairs(context, stairs));
   const sights = [...town.landmarks, ...town.publicBuildings];
   sights.forEach((sight) => drawLandmark(context, sight));
+  drawGasStation(context, town.gasStation);
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');
   }
@@ -191,6 +192,13 @@ function drawLandmark(context, { kind, x, z, w: width, n: [frontX, frontZ] }) {
       length: depth,
     };
     drawBox(context, box, LANDMARK, INK);
+  }
+}
+
+/** The kiosk and the pumps. */
+function drawGasStation(context, { solids: [kiosk, pumps] }) {
+  for (const { x, z, hx, hz, a } of [kiosk, pumps]) {
+    drawBox(context, { x, z, heading: a, width: hx * 2, length: hz * 2 }, LANDMARK, INK);
   }
 }
 
@@ -431,6 +439,8 @@ class TownMap {
     const market = Plan.squares.mercato;
     const middleX = market.reduce((sum, [x]) => sum + x, 0) / market.length;
     write('Mercato', middleX, 206);
+    const { x, z } = this.town.gasStation;
+    write('Benzina', x, z + 9);
   }
 
   drawCar(car, color) {

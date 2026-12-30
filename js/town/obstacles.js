@@ -122,20 +122,14 @@ const scaffold = (site) => ({
 });
 
 /**
- * A traffic light that came later than the first replays. It counts as a piece of wall: that stops
- * a car, and nobody in town changes their way for it. "isLater" keeps it out of the crash library,
- * where one more thing changes how all others tumble. So older replays still fit.
+ * Something that came later than the first replays. It counts as a piece of wall: that stops a car,
+ * and nobody in town changes their way for it. "isLater" keeps it out of the crash library, where
+ * one more thing changes how all others tumble. So older replays still fit.
  */
-const laterPost = ({ crossing, x, z }) => ({
-  x,
-  z,
-  crossing,
-  hx: HALF_SIZE.pole[0],
-  hz: HALF_SIZE.pole[1],
-  a: 0,
-  kind: 'wall',
-  isLater: true,
-});
+const laterThing = (box) => ({ ...box, kind: 'wall', isLater: true });
+
+const laterPost = ({ crossing, x, z }) =>
+  laterThing({ x, z, crossing, hx: HALF_SIZE.pole[0], hz: HALF_SIZE.pole[1], a: 0 });
 
 function listObstacles(town, walls, sites) {
   const has = (sizes) => (thing) => thing.type in sizes;
@@ -146,6 +140,7 @@ function listObstacles(town, walls, sites) {
     ...(town.shut || []).filter(has(CLOSURE_HALF_SIZE)).map(closure),
     ...sites.map(scaffold),
     ...(town.signals || []).filter(({ isLater }) => isLater).map(laterPost),
+    ...(town.gasStation?.solids || []).map(laterThing),
   ];
 }
 

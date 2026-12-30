@@ -15,6 +15,7 @@ import { moveBreeze } from './breeze.js';
 import { makeDirectionBoards } from './direction-boards.js';
 import { FallingWeather, RainRings } from './falling-weather.js';
 import { makeFlag } from './flag.js';
+import { GasStation } from './gas-station/gas-station.js';
 import { buildHouses } from './houses/house-rows.js';
 import { buildHouseOverStreet } from './houses/house-over-street.js';
 import { buildTenements } from './houses/tenements.js';
@@ -314,7 +315,18 @@ class TownView {
     }
 
     this.streetThings.addShadows();
+    this.addGasStation();
     yield 0.93;
+  }
+
+  /** After the signs on the walls: they look for lamps, and would hang elsewhere with these. */
+  addGasStation() {
+    const { city, isDark, lights, material, root } = this;
+    if (city.def.gasStation) {
+      this.gasStation = new GasStation(city, { isDark, lights, material });
+      this.shopWorkers.push(...this.gasStation.workers);
+      root.add(...this.gasStation.objects);
+    }
   }
 
   addIfAny(object) {
@@ -376,6 +388,7 @@ class TownView {
       arch.root.visible = !(isHigh && arch.near(player.x, player.z) < 11);
     }
 
+    this.gasStation?.update(player, isHigh);
     shaderValues.uClock.value = wind.uAir.value = time;
     for (const move of this.movements) {
       move(time);

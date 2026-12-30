@@ -258,6 +258,21 @@ for (const l of [...c.landmarks, ...c.publicBuildings]) {
   }
 }
 
+// the gas station: the kiosk and the pumps
+for (const { a, hx, hz, x, z } of c.gasStation.solids.slice(0, 2)) {
+  out.push(box(x, z, a, hx * 2, hz * 2, `fill="#b9774a" stroke="${ink}" stroke-width="2.5"`));
+}
+
+out.push(
+  text(
+    X(c.gasStation.x + 1),
+    +Z(c.gasStation.z) + 43,
+    'Gas station',
+    15,
+    `text-anchor="middle" font-weight="bold" fill="${ink}"`,
+  ),
+);
+
 for (const q of c.stairs) {
   const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]);
   const u = [(q.b[0] - q.a[0]) / L, (q.b[1] - q.a[1]) / L];

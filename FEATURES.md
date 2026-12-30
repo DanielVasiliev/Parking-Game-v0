@@ -69,7 +69,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
 - **3.6 Route on the map.** A red line along the whole route.
 - **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
-- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center and market, in the local language. The tax office appears when zoomed in.
+- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
 
@@ -308,6 +308,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.33 Garage in the upper town.** Where the way home turns down to the small square: a red car up on the lift behind an open shutter, a workbench and tools. **Test:** `doors`
 - **16.34 Winery.** On the last street of the delivery, before the market: barrels, a grape press and straw bottles behind an open wooden gate, and a green branch over it. **Test:** `doors`
 - **16.35 People at work in the shops.** The mechanic tightens a wheel, looks through the tool trolley and files a part, the smith heats iron and hammers it, the baker fetches loaves. Each of the 24 trades has a round of its own, with tools in hand. **Test:** `shop-workers`
+- **16.36 Gas station.** On the square in front of the bank: a kiosk with an attendant and shelves of oil cans, a roof over the pumps for super and normal, a small one that mixes fuel for scooters, air and water, and a tall sign with the prices beside the main street. Cars fit through on both sides of the pumps, and hitting them stops the car. The lamps are on at night. **Test:** `gas-station`
 
 ## 17. Weather and time of day
 
@@ -320,7 +321,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **17.7 Wind.** Leaves, washing and flags move in gusts, stronger in rain and snow.
 - **17.8 Puddles.** Nine potholes hold water in dry weather too, with ripples when a wheel goes through.
 - **17.9 Splashes.** Wheels of all cars throw up water and mist.
-- **17.10 Closing time.** At night shops and workshops are dark and empty, with shutters down or a "CHIUSO" plate, and nobody sells at the market. The trattoria, the osteria, the bars, police, fire station and medical center stay open. **Test:** `night`
+- **17.10 Closing time.** At night shops and workshops are dark and empty, with shutters down or a "CHIUSO" plate, and nobody sells at the market. The trattoria, the osteria, the bars, police, fire station, medical center and gas station stay open. **Test:** `night`
 
 ## 18. Picture
 
