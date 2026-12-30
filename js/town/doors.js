@@ -10,8 +10,16 @@ import { HALF_SIZE } from './obstacles.js';
 
 const CLEAR = 1.25; // metres to keep free in front of a door
 
-// Workshops and the winery, open over their whole width.
-const WORKSHOPS = new Set(['officina', 'gommista', 'falegname', 'fabbro', 'garage', 'cantina']);
+// Workshops, the winery and the barbers of the poor quarter, open over their whole width.
+const WORKSHOPS = new Set([
+  'officina',
+  'gommista',
+  'falegname',
+  'fabbro',
+  'garage',
+  'cantina',
+  'barbiere',
+]);
 
 // The ways into the big buildings: metres to the right of the middle, and half the width.
 const LANDMARK_DOORS = {

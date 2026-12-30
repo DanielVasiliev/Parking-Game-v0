@@ -284,7 +284,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.9 Church.** Coloured glass windows that glow at night, carved saints and a bell tower.
 - **16.10 Tax office, bank and theatre.** Three large buildings, each with a front of its own.
 - **16.11 Station building.** Waiting room, ticket window, clock, platform and fence.
-- **16.12 Shops.** 59 shops of 24 trades, each with a sign, a furnished room and someone at work. Workshops, the garage and the winery stand open, the others have glass fronts.
+- **16.12 Shops.** 64 shops of 26 trades, each with a sign, a furnished room and someone at work. Workshops, the garage, the winery and the barbers among the shacks stand open, the others have glass fronts.
 - **16.13 Opening doors.** People push doors open with a hand on the handle and pull them shut on the way out. Shop doors, house doors and the plank doors of the huts swing inwards, and people walk on into the dark hall behind. The brass knob and the iron knocker of a house door swing along with it. **Test:** `open-doors`
 - **16.14 Market.** 16 stalls with eight kinds of goods under striped cloth, on the southern half of the square. The main street goes round it in a bow, and an island with trees, benches and stone posts lies between them.
 - **16.15 Fountain.** Falling water, rings on the surface and reflections.
@@ -307,10 +307,11 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.32 Police, fire station and medical center.** The police beside the theatre with a car in front, the fire station on the market square with an engine behind its open gate and a tower for the hoses, and the medical center on the small square by the home parking spot. People go in and out. **Test:** `doors`
 - **16.33 Garage in the upper town.** Where the way home turns down to the small square: a red car up on the lift behind an open shutter, a workbench and tools. **Test:** `doors`
 - **16.34 Winery.** On the last street of the delivery, before the market: barrels, a grape press and straw bottles behind an open wooden gate, and a green branch over it. **Test:** `doors`
-- **16.35 People at work in the shops.** The mechanic tightens a wheel, looks through the tool trolley and files a part, the smith heats iron and hammers it, the baker fetches loaves. Each of the 24 trades has a round of its own, with tools in hand. **Test:** `shop-workers`
+- **16.35 People at work in the shops.** The mechanic tightens a wheel, looks through the tool trolley and files a part, the smith heats iron and hammers it, the baker fetches loaves. Each of the 26 trades has a round of its own, with tools in hand. **Test:** `shop-workers`
 - **16.36 Gas station.** On the square in front of the bank: a kiosk with an attendant and shelves of oil cans, a roof over the pumps for super and normal, a small one that mixes fuel for scooters, air and water, and a tall sign with the prices beside the main street. Cars fit through on both sides of the pumps, and hitting them stops the car. The lamps are on at night. **Test:** `gas-station`
 - **16.37 Hydrants, mailboxes and phone booths.** 26 cast-iron hydrants along the streets, 16 red mailboxes with two slots on the walls, and 8 phone booths of metal and glass on the squares, lit at night. They stop a car, and people walk round them. **Test:** `street-services`
 - **16.38 Tram.** At the road works in the west: a two-tone green tram of the kind built from 1927 on, with a driver, a conductor and people inside. When you come near, people get in at the rear, it rings its bell and backs away round the bend; later it returns and others get out. Rails in cobbles, overhead wires on cables between the houses and on poles, and a stop with a sign. Lit at night. **Test:** `tram`
+- **16.39 Barbers.** Two in the better streets, on the way home past the church square and in the upper town: a striped pole, a chair of enamel and leather, marble, mirrors and cologne, and a barber in a white jacket who cuts hair. Two among the shacks: a kitchen chair, a broken mirror and a razor sharpened on a strap, open to the street. Each has a customer in the chair and one who waits. **Test:** `shop-workers`, `doors`
 
 ## 17. Weather and time of day
 

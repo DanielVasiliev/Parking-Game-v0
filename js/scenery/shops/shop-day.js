@@ -37,7 +37,10 @@ function blow(time, each) {
 // What a hand does on the spot: how far it is from its place after so many seconds, as [to the
 // right, up, ahead] in metres.
 const MOTIONS = {
+  comb: (time) => [0, 0.04 * Math.sin(time * 2.2), -0.03 * Math.sin(time * 2.2)],
   chop: (time) => [0, 0.17 * blow(time, 0.62), 0],
+  dab: (time) => [0.05 * Math.cos(time * 5), 0.03 * Math.sin(time * 5), 0],
+  dust: (time) => [0.06 * Math.sin(time * 7), 0, 0.03 * Math.cos(time * 7)],
   file: (time) => [0, 0, 0.1 * Math.sin(time * 5)],
   hammer: (time) => [0, 0.3 * blow(time, 0.95), -0.08 * blow(time, 0.95)],
   knead: (time) => [0, 0.03 * Math.cos(time * 3.4), 0.08 * Math.sin(time * 3.4)],
@@ -45,8 +48,12 @@ const MOTIONS = {
   rub: (time) => [0.1 * Math.sin(time * 4.6), 0, 0.05 * Math.cos(time * 4.6)],
   saw: (time) => [0, -0.05 * Math.sin(time * 5.4), 0.12 * Math.sin(time * 5.4)],
   shake: (time) => [0, 0.03 * Math.sin(time * 6), 0],
+  shave: (time) => [0, 0.04 - 0.07 * ease((time / 1.3) % 1), 0.02 * Math.sin(time * 0.8)],
+  show: (time) => [0.05 * Math.sin(time * 1.8), 0, 0],
   slice: (time) => [0.13 * Math.sin(time * 3.2), 0, 0],
+  snip: (time) => [0.012 * Math.sin(time * 13), 0.05 * Math.sin(time * 1.7), 0],
   stir: (time) => [0.09 * Math.cos(time * 2.9), 0, 0.07 * Math.sin(time * 2.9)],
+  strop: (time) => [0, 0.13 * Math.sin(time * 4.4), 0],
   tap: (time) => [0, 0.1 * blow(time, 0.5), 0],
   turn: (time) => [0.02 * Math.cos(time * 2.4), 0.09 * Math.sin(time * 2.4), 0],
 };

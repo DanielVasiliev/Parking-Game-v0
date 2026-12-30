@@ -20,6 +20,12 @@ const LOOKS = [
   { figure: 4, dye: '#7d9cb0' },
   { figure: 5, dye: '#566a94', isOfficer: true },
 ];
+// Those who only work in a shop. They have names, so that the number of LOOKS stays as it is: who in
+// the street looks like whom depends on it. "jacket" brightens the cloth above the hips.
+const STAFF_LOOKS = {
+  barber: { figure: 5, dye: '#77757c', jacket: [2.5, 2.9, 3.5] },
+};
+const HIPS = 0.8; // metres above the ground
 const SKIN = [0.86, 0.71, 0.6]; // a little warmer than in the picture
 const UNIFORM_TROUSERS = [1.6, 1.75, 1.9];
 
@@ -75,11 +81,15 @@ function readShape(file, start, level) {
 }
 
 /** Colours for a look: the dye, warmer skin, and shade under chins, arms and hems. */
-function dyed(shape, { dye = '#ffffff', isOfficer }) {
+function dyed(shape, { dye = '#ffffff', isOfficer, jacket }) {
   const { r, g, b } = new T.Color(dye);
   const { cloth } = shape.userData;
   const { normal, position } = shape.attributes;
-  const colours = new Uint8Array(cloth.length * 4).fill(255);
+  // Whole bytes can only darken the picture.
+  const colours = jacket
+    ? new Float32Array(cloth.length * 4).fill(1)
+    : new Uint8Array(cloth.length * 4).fill(255);
+  const full = jacket ? 1 : 255;
   cloth.forEach((isCloth, i) => {
     const y = position.getY(i);
     const isAtSide = Math.abs(position.getX(i)) > 0.13;
@@ -91,9 +101,9 @@ function dyed(shape, { dye = '#ffffff', isOfficer }) {
       (isNeck ? 0.72 : 1) *
       (isUnderArm ? 0.9 : 1);
     const plain = isTrousers ? UNIFORM_TROUSERS : SKIN;
-    const colour = isCloth ? [r, g, b] : plain;
+    const colour = isCloth ? (jacket && y > HIPS ? jacket : [r, g, b]) : plain;
     colours.set(
-      colour.map((value) => value * light * 255),
+      colour.map((value) => value * light * full),
       i * 4,
     );
   });
@@ -122,11 +132,13 @@ async function load() {
       sex,
       shapes: levels.map((level) => readShape(file, start, level)),
     }));
-    const looks = LOOKS.map((look) => {
+    const dress = (look) => {
       const { joints, sex, shapes } = figures[look.figure];
       return { joints, sex, levels: shapes.map((shape) => dyed(shape, look)) };
-    });
-    loaded = { picture, looks };
+    };
+
+    const staff = Object.entries(STAFF_LOOKS).map(([name, look]) => [name, dress(look)]);
+    loaded = { picture, looks: LOOKS.map(dress), staff: Object.fromEntries(staff) };
   } catch (error) {
     console.warn('People missing:', error);
   }
@@ -134,8 +146,11 @@ async function load() {
 
 const areLoaded = () => !!loaded;
 
-/** { joints, levels, sex } of a look: any number will do, they start again after the last one. */
-const lookOf = (look) => loaded.looks[look % LOOKS.length];
+/**
+ * { joints, levels, sex } of a look: any number will do, they start again after the last one. Or a
+ * name from STAFF_LOOKS.
+ */
+const lookOf = (look) => loaded.staff[look] ?? loaded.looks[look % LOOKS.length];
 
 const picture = () => loaded.picture;
 

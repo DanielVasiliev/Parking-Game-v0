@@ -1,9 +1,10 @@
 // What the people in the shops have in their hands. Everything is built in the space of a forearm,
-// as in js/people/belongings.js: it hangs down along -y with the hand at HAND. While somebody works
+// as in js/people/belongings.js, apart from what customers wear at the barber's. It hangs down along -y with the hand at HAND. While somebody works
 // the forearm points ahead, so that -y is ahead and -z is up.
 
 import { HAND } from '../../people/figure.js';
 import { LIMB } from '../../people/skeleton.js';
+import { drapedCloth } from './barber-shapes.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
 
 const T = THREE;
@@ -50,6 +51,21 @@ const TOOLS = {
       .box(0, HAND - 0.04, 0.045, 0.045, 0.15, 0.03, '#2a2420');
   },
 
+  /** The sheet over somebody whose hair is cut. This one and the towel are built from the pelvis. */
+  cape(parts) {
+    const RINGS = [
+      [0.56, 0, 0.075, 0.075],
+      [0.51, 0, 0.14, 0.115],
+      [0.45, 0.01, 0.255, 0.165],
+      [0.32, 0.05, 0.31, 0.21],
+      [0.18, 0.13, 0.32, 0.3],
+      [0.1, 0.2, 0.33, 0.38],
+      [-0.06, 0.23, 0.33, 0.41],
+      [-0.26, 0.24, 0.34, 0.42],
+    ];
+    parts.madeOf('cloth').add(drapedCloth(RINGS), '#f2efe6').madeOf();
+  },
+
   cleaver(parts) {
     shaft(parts, -0.05, 0.08, 0.014, HANDLE);
     parts.madeOf('metal');
@@ -62,6 +78,10 @@ const TOOLS = {
       .box(0, HAND - 0.05, 0.03, 0.15, 0.13, 0.025, LINEN)
       .box(0.05, HAND - 0.02, 0.05, 0.06, 0.09, 0.05, '#b9b29c', 0.3)
       .madeOf();
+  },
+
+  comb(parts) {
+    parts.box(0, HAND - 0.1, 0, 0.006, 0.17, 0.03, '#2a2420');
   },
 
   cup(parts) {
@@ -98,6 +118,21 @@ const TOOLS = {
     }
   },
 
+  /** On cheeks and chin, built from the neck. */
+  foam(parts) {
+    for (const [x, y, z, size] of [
+      [0, 0.045, -0.125, 0.032],
+      [0.03, 0.05, -0.11, 0.032],
+      [-0.03, 0.05, -0.11, 0.032],
+      [0.052, 0.08, -0.06, 0.028],
+      [-0.052, 0.08, -0.06, 0.028],
+      [0.022, 0.1, -0.105, 0.016],
+      [-0.022, 0.1, -0.105, 0.016],
+    ]) {
+      parts.ball(x, y, z, size, '#f6f4ec');
+    }
+  },
+
   fruit(parts) {
     parts.ball(0, HAND - 0.05, -0.05, 0.043, '#b8402c');
   },
@@ -110,6 +145,13 @@ const TOOLS = {
     shaft(parts, -0.06, 0.3, 0.013, HANDLE);
     parts.madeOf('metal');
     headOf(parts, 0.29, [0.045, 0.045, 0.13], DARK_STEEL).madeOf();
+  },
+
+  handMirror(parts) {
+    parts
+      .disc(0, HAND - 0.02, 0, 0.012, 0.12, HANDLE, 'y', 8)
+      .disc(0, HAND - 0.19, 0, 0.1, 0.014, HANDLE, 'z', 20)
+      .disc(0, HAND - 0.19, 0, 0.088, 0.02, '#b9c8ca', 'z', 20);
   },
 
   /** An iron bar in tongs, red at the end. */
@@ -164,6 +206,40 @@ const TOOLS = {
       .box(-0.05, HAND - 0.12, 0, 0.2, 0.016, 0.057, '#ead2b8');
   },
 
+  mug(parts) {
+    upright(parts, -0.03, 0.042, 0.08, '#e4e0d2');
+    upright(parts, -0.075, 0.036, 0.02, '#f6f4ec');
+  },
+
+  neckBrush(parts) {
+    parts
+      .madeOf('wood')
+      .disc(0, HAND - 0.02, 0, 0.018, 0.09, HANDLE, 'y', 8)
+      .madeOf()
+      .disc(0, HAND - 0.11, 0, 0.034, 0.1, '#d9cdb0', 'y', 12);
+  },
+
+  /** Open, between both hands: this is the right one, and the left one holds the other edge. */
+  newspaper(parts) {
+    const PRINT = '#8d897e';
+    parts.madeOf('paper');
+    for (const [side, turn] of [
+      [-0.1, 0.16],
+      [-0.3, -0.16],
+    ]) {
+      const sheet = placeAt(side, HAND - 0.03, -0.06, 0, 0, turn);
+      parts.add(new T.BoxGeometry(0.21, 0.004, 0.5), '#d6d0bd', sheet);
+      for (let row = 0; row < 9; row++) {
+        const height = row === 0 ? 0.045 : 0.016;
+        const line = new T.BoxGeometry(0.17, 0.0075, height);
+        const place = sheet.clone().multiply(placeAt(0, 0, -0.2 + row * 0.05));
+        parts.add(line, row === 0 ? '#3a3833' : PRINT, place);
+      }
+    }
+
+    parts.madeOf();
+  },
+
   openBook(parts) {
     for (const side of [-1, 1]) {
       const page = new T.BoxGeometry(0.15, 0.2, 0.016);
@@ -207,6 +283,15 @@ const TOOLS = {
     upright(parts, -0.045, 0.13, 0.012, '#dcd5c2');
   },
 
+  /** Open, with the blade across the hand's direction. */
+  razor(parts) {
+    parts
+      .box(0.0, HAND - 0.03, 0.03, 0.012, 0.03, 0.13, '#2a2420')
+      .madeOf('metal')
+      .box(0, HAND - 0.1, -0.02, 0.004, 0.13, 0.024, '#c9ccc8')
+      .madeOf();
+  },
+
   redBag(parts) {
     parts
       .box(0, HAND - 0.03, -0.03, 0.14, 0.085, 0.22, '#c8141a')
@@ -246,6 +331,13 @@ const TOOLS = {
       .madeOf();
   },
 
+  shavingBrush(parts) {
+    parts
+      .disc(0, HAND - 0.02, 0, 0.015, 0.07, '#7a4a24', 'y', 10)
+      .disc(0, HAND - 0.08, 0, 0.02, 0.06, '#d9cdb0', 'y', 10)
+      .ball(0, HAND - 0.115, 0, 0.024, '#f6f4ec');
+  },
+
   shoe(parts) {
     parts
       .box(0, HAND - 0.09, 0, 0.08, 0.26, 0.05, '#3a2418')
@@ -262,6 +354,18 @@ const TOOLS = {
     upright(parts, -0.03, 0.05, 0.14, '#a83a2c');
   },
 
+  /** Round the neck of somebody who is shaved. */
+  towel(parts) {
+    const RINGS = [
+      [0.55, 0, 0.08, 0.08],
+      [0.5, 0, 0.14, 0.11],
+      [0.44, 0.01, 0.2, 0.16],
+      [0.34, 0.02, 0.19, 0.175],
+      [0.22, 0.03, 0.17, 0.185],
+    ];
+    parts.madeOf('cloth').add(drapedCloth(RINGS), '#d8d2bf').madeOf();
+  },
+
   wine(parts) {
     upright(parts, -0.045, 0.03, 0.1, '#6a1d26');
     upright(parts, -0.11, 0.031, 0.035, '#b9c6bf');
@@ -276,18 +380,35 @@ const TOOLS = {
   },
 };
 
+// Most things are in a hand, these are worn.
+const WORN_ON = { cape: LIMB.pelvis, foam: LIMB.head, towel: LIMB.pelvis };
+
 const shapes = new Map(); // of the tools that were needed so far
+
+/** Lamps don't light these things, so folds only show when they are painted on. */
+function shadeFolds({ attributes: { color, normal } }) {
+  for (let i = 0; i < color.count; i++) {
+    const towardsLight = 0.75 * normal.getY(i) - 0.5 * normal.getZ(i) + 0.4 * normal.getX(i);
+    const light = 0.72 + 0.33 * towardsLight;
+    color.setXYZ(i, color.getX(i) * light, color.getY(i) * light, color.getZ(i) * light);
+  }
+}
 
 /** One thing for Figure.carry. */
 const shopTool = (name, material) => ({
   name,
-  limb: name.endsWith('InLeft') ? LIMB.leftForearm : LIMB.rightForearm,
+  limb: WORN_ON[name] ?? (name.endsWith('InLeft') ? LIMB.leftForearm : LIMB.rightForearm),
   make() {
     const kind = name.replace('InLeft', '');
     if (!shapes.has(kind)) {
       const parts = new Shapes();
       TOOLS[kind](parts);
-      shapes.set(kind, new Shapes().join(parts.geometry(), SHADED).geometry());
+      const shape = parts.geometry();
+      if (kind in WORN_ON) {
+        shadeFolds(shape);
+      }
+
+      shapes.set(kind, new Shapes().join(shape, SHADED).geometry());
     }
 
     const mesh = new T.Mesh(shapes.get(kind), material);

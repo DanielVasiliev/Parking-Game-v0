@@ -7,9 +7,9 @@ by hand: run the script again after a change to the town.
 
 | What | How many |
 |---|---:|
-| Businesses | 60 |
+| Businesses | 64 |
 | Homes (estimate, [see below](#houses)) | about 1,720 |
-| People by day (NPCs) | 200 |
+| People by day (NPCs) | 212 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
@@ -23,6 +23,7 @@ by hand: run the script again after a change to the town.
 | Café | Bar | 7 |
 | Grocer | Alimentari | 6 |
 | Bakery | Forno | 4 |
+| Barber | Barbiere | 4 |
 | Bookshop | Libri | 4 |
 | Car workshop | Officina | 4 |
 | Tailor | Sartoria | 4 |
@@ -43,7 +44,7 @@ by hand: run the script again after a change to the town.
 | Garage | Garage | 1 |
 | Tavern | Osteria | 1 |
 | Winery | Cantina | 1 |
-| **23 kinds** | **all** | **60** |
+| **24 kinds** | **all** | **64** |
 
 On top of that, the market has 16 stalls. At night 12 businesses stay open: the cafés, the trattorias and the tavern.
 
@@ -81,13 +82,13 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 | What | How many |
 |---|---:|
 | Homes in the houses along the streets (estimate) | 1,585 |
-| Shacks along the southern edge | 133 |
+| Shacks along the southern edge | 131 |
 | Homes in the tenements behind them (estimate, not in the total) | 167 |
 | House doors | 1,260 |
 | Gates | 103 |
 | Courtyards | 13 |
-| Windows on the streets | 4,644 |
-| Windows with bars on the ground floor | 490 |
+| Windows on the streets | 4,636 |
+| Windows with bars on the ground floor | 485 |
 | Lanterns on the houses | 374 |
 | Blocks of houses | 25 |
 
@@ -106,11 +107,12 @@ floor, and one for each shack.
 | Protesters in front of the bank | 11 |
 | Passengers at the tram stop | 4 |
 | Driver, conductor and passengers in the tram | 7 |
-| Shopkeepers, waiters and craftsmen | 60 |
+| Shopkeepers, waiters and craftsmen | 64 |
+| Customers at the barbers | 8 |
 | Drivers of cars | 18 |
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
-| **Everybody by day** | **200** |
+| **Everybody by day** | **212** |
 | Everybody at night | 144 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
@@ -159,8 +161,8 @@ You are not counted, and neither are the women at the windows and the people who
 
 | What | How many |
 |---|---:|
-| Homes per business | 29 |
+| Homes per business | 27 |
 | Homes per car | 42 |
-| Meters of road per business | 46 |
+| Meters of road per business | 43 |
 | Meters of road per moving car | 154 |
 | Potted plants per cat | 12 |

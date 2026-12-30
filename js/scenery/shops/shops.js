@@ -10,6 +10,7 @@ import { Shapes, placeAt } from '../../picture/shapes.js';
 import { withSurface } from '../../picture/surfaces.js';
 import { BOARD_HEIGHT, addFront, doorShape, doorStart } from './shop-front.js';
 import { SHOPS } from './shop-kinds.js';
+import { customersOf } from './shop-customers.js';
 import { makeRoom, roomMaterial } from './shop-room.js';
 import { SIGN_SHAPE, shutPicture, signPicture, signRow } from './shop-signs.js';
 import { SHOP_WORK } from './shop-work.js';
@@ -23,7 +24,7 @@ class ShopRow {
     this.isDark = isDark;
     this.root = new T.Group();
     this.doors = []; // { x, z, hinge, way } for moving-doors.js
-    this.workers = []; // see shop-workers.js
+    this.workers = []; // and customers, see shop-workers.js
     this.fronts = new Shapes();
     this.windows = [];
     this.signs = { positions: [], uvs: [] };
@@ -74,7 +75,7 @@ class ShopRow {
 
     this.addSign(kind, width, toTown);
     if (!isShut) {
-      this.addWorker(shop, toTown);
+      this.addPeople(shop, toTown);
     }
   }
 
@@ -140,18 +141,20 @@ class ShopRow {
     }
   }
 
-  /** Somebody who serves or works there. */
-  addWorker(shop, toTown) {
+  /** Somebody who serves or works there, and customers who sit. */
+  addPeople(shop, toTown) {
     if (!areLoaded()) {
       return;
     }
 
     this.workerMaterial ??= litPeopleMaterial(this.isDark);
-    const who = { look: SHOPS[shop.kind].keeper, tasks: SHOP_WORK[shop.kind](shop.w) };
+    const keeper = { look: SHOPS[shop.kind].keeper, tasks: SHOP_WORK[shop.kind](shop.w) };
     const options = { material: this.workerMaterial, toolMaterial: this.roomMaterial };
-    const worker = new ShopWorker(who, toTown, options);
-    this.workers.push(worker);
-    this.root.add(worker.root);
+    for (const who of [keeper, ...customersOf(shop.kind, shop.w)]) {
+      const worker = new ShopWorker(who, toTown, options);
+      this.workers.push(worker);
+      this.root.add(worker.root);
+    }
   }
 
   /** Adds what the shops share. */

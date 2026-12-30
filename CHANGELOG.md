@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 179 · Barbers
+
+- Four barbers have opened, and the money in their streets shows.
+- In the better streets there are two with a striped pole at the door: a white jacket, a chair of enamel and leather, gold-framed mirrors, a marble shelf and rows of cologne. One is on the way home, just past the church square. The other is in the upper town.
+- Among the shacks in the south there are two that are open to the street: a kitchen chair, a broken mirror, towels on a string, and a sign painted by hand.
+- They work: one cuts hair with scissors and comb and holds up a mirror to show the neck, the other lathers a chin, sharpens the razor on a strap and shaves. Someone is always waiting for his turn.
+- At night they are shut.
+- They are on the map too. Driving, points, the top 10, your best runs and all replays stay.
+
 ## 178 · Tram
 
 - A tram stops at the western end of the main street, behind the road works: 13 m long, in two greens, with a bow on the roof that slides along the wire. Trams like it ran in Rome from 1927 on.

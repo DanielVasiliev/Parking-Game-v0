@@ -7,6 +7,7 @@
 import { groundFloor, listHouses, pointOn } from './house-fronts.js';
 import { styleOf } from './house-styles.js';
 
+const BARBERS = new Set(['salone', 'barbiere']);
 const IN_FRONT = 0.3; // metres: where the houses measure the height of the street
 
 const hasNoBars = (city, house) =>
@@ -33,10 +34,20 @@ function listBarredWindows(city) {
     placesIn.set(city.def, findPlaces(city));
   }
 
-  return placesIn.get(city.def).map((place) => {
+  return withHeights(city, placesIn.get(city.def));
+}
+
+/** The same as it was before the barbers moved in, for replays of older drives. */
+function listWindowsBeforeBarbers(city) {
+  const shops = (city.def.shops || []).filter(({ kind }) => !BARBERS.has(kind));
+  const before = Object.create(city, { def: { value: { ...city.def, shops } } });
+  return withHeights(city, findPlaces(before));
+}
+
+const withHeights = (city, places) =>
+  places.map((place) => {
     const { n, x, z } = place;
     return { ...place, y: city.ground(x + n[0] * IN_FRONT, z + n[1] * IN_FRONT) };
   });
-}
 
-export { listBarredWindows };
+export { BARBERS, listBarredWindows, listWindowsBeforeBarbers };

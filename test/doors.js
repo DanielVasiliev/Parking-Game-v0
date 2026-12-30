@@ -3,6 +3,7 @@
 
 import { WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { BARBERS, listBarredWindows, listWindowsBeforeBarbers } from '../js/town/barred-windows.js';
 import { blocksDoor, listDoors, LOOSE } from '../js/town/doors.js';
 import { groundFloor, listHouses } from '../js/town/house-fronts.js';
 
@@ -65,10 +66,34 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   // and those that only took windows left the house door beside them alone
   const beside = SCENARIOS[0].city.shops.filter((shop) => shop.isLater && !shop.houseDoor);
   const hasHouseDoor = ({ w, x, z }) =>
-    doors.some((d) => d.kind === 'door' && Math.hypot(d.x - x, d.z - z) < w / 2 + 1.6);
+    doors.some((d) => d.kind === 'door' && Math.hypot(d.x - x, d.z - z) < w / 2 + 3.2);
   check(
-    beside.length === 2 && beside.every(hasHouseDoor),
+    beside.length === 6 && beside.every(hasHouseDoor),
     `${beside.map((shop) => shop.kind).join(', ')} beside a house door that is still there`,
+  );
+}
+
+{
+  // the barbers came later: replays of older drives need the same house doors and, for those, all
+  // windows that people could hold on to
+  const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
+  const shops = city.def.shops.filter(({ kind }) => !BARBERS.has(kind));
+  const before = Object.create(city, { def: { value: { ...city.def, shops } } });
+  const houseDoors = (town) =>
+    JSON.stringify(
+      listDoors(town)
+        .filter(({ shop }) => !shop)
+        .map(({ kind, x, z }) => [kind, x, z]),
+    );
+  check(
+    city.def.shops.length - shops.length === 4 && houseDoors(city) === houseDoors(before),
+    'four barbers moved in, and every house door is where it was',
+  );
+  const [now, then] = [listBarredWindows(city), listWindowsBeforeBarbers(city)];
+  const isAmong = (list, { x, z }) => list.some((other) => other.x === x && other.z === z);
+  check(
+    now.length < then.length && now.every((window) => isAmong(then, window)),
+    `${then.length - now.length} windows with bars made room, and older drives still have them`,
   );
 }
 

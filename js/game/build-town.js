@@ -191,6 +191,10 @@ function addTrafficAndPeople() {
   game.traffic = new Traffic(city, CARS, dice(luck.seed), { keepsAside });
   game.traffic.areCrashesMinded = luck.areCrashesMinded !== false;
   game.traffic.canHangOn = luck.canHangOn !== false;
+  if (luck.hasBarbers === false) {
+    game.traffic.leaveOutBarbers();
+  }
+
   if (luck.hasTownLights === false) {
     game.traffic.leaveOutTownLights();
   }

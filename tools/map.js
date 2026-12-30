@@ -55,6 +55,8 @@ const SHOP = {
   osteria: 'Tavern',
   romazza: 'Coffee',
   daggia: 'Coffee gear',
+  salone: 'Barber',
+  barbiere: 'Barber',
 };
 const ink = '#4a3b2c';
 const road = '#e9dcbc';
