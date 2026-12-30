@@ -1,6 +1,8 @@
 // What can be seen from a place in the streets. Houses hide most of the town, so whatever stands
 // behind them is not drawn.
 
+import { isOnTrainingGround } from '../town/training-ground.js';
+
 const T = THREE;
 const CELL = 8; // metres; the town is divided into squares of this size
 const MARGIN = 3; // cells around the town
@@ -33,7 +35,8 @@ class Visibility {
     const houses = new Uint8Array(this.width * this.height);
     for (let z = 0; z < this.height; z++) {
       for (let x = 0; x < this.width; x++) {
-        const isHouse = city.inside(this.left + x + 0.5, this.top + z + 0.5);
+        const place = [this.left + x + 0.5, this.top + z + 0.5];
+        const isHouse = city.inside(...place) && !isOnTrainingGround(city, ...place);
         houses[x + z * this.width] = isHouse ? 1 : 0;
       }
     }

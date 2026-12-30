@@ -3,6 +3,7 @@
 
 import { clamp } from '../numbers.js';
 import * as Plan from '../town/street-plan.js';
+import { PITCH, placeOnGround } from '../town/training-ground.js';
 import { GAUGE, atTrack } from '../town/tram-line.js';
 
 const INK = '#4a3b2c';
@@ -11,6 +12,8 @@ const PAPER = '#efe4ca';
 const HOUSE = '#cf9f6e';
 const HOUSE_EDGE = '#8d6440';
 const LANDMARK = '#b06a40';
+const TRAINING_EARTH = '#c9ab7c';
+const CHALK = 'rgba(255,250,236,.85)';
 const LEAF_EDGE = '#5c6b3e';
 const ROUTE = '#a8402f';
 const ROUTE_EDGE = '#fff6df';
@@ -118,6 +121,7 @@ function drawTown(town, sidewalks) {
   sights.forEach((sight) => drawLandmark(context, sight));
   drawGasStation(context, town.gasStation);
   drawTramTrack(context, town.tramLine);
+  drawTrainingGround(context, town.trainingGround);
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');
   }
@@ -214,6 +218,29 @@ function drawTramTrack(context, { track }) {
 function drawGasStation(context, { solids: [kiosk, pumps] }) {
   for (const { x, z, hx, hz, a } of [kiosk, pumps]) {
     drawBox(context, { x, z, heading: a, width: hx * 2, length: hz * 2 }, LANDMARK, INK);
+  }
+}
+
+/** The earth inside the fence, and the lines of the pitch. */
+function drawTrainingGround(context, { area }) {
+  const { far, left, near, right } = PITCH;
+  const middle = (left + right) / 2;
+  drawArea(context, area, TRAINING_EARTH);
+  const lines = [
+    [
+      [left, near],
+      [right, near],
+      [right, far],
+      [left, far],
+      [left, near],
+    ],
+    [
+      [middle, near],
+      [middle, far],
+    ],
+  ];
+  for (const line of lines) {
+    drawLine(context, line.map(placeOnGround), 0.4, CHALK);
   }
 }
 
@@ -454,8 +481,9 @@ class TownMap {
     const market = Plan.squares.mercato;
     const middleX = market.reduce((sum, [x]) => sum + x, 0) / market.length;
     write('Mercato', middleX, 206);
-    const { x, z } = this.town.gasStation;
-    write('Benzina', x, z + 9);
+    const { gasStation, trainingGround } = this.town;
+    write('Benzina', gasStation.x, gasStation.z + 9);
+    write('Campo', ...trainingGround.middle);
   }
 
   drawCar(car, color) {

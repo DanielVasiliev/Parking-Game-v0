@@ -47,9 +47,12 @@ const makeRig = (bones, joints) =>
   );
 
 class Figure {
-  /** "isIndoors": without the shadows on the ground. */
+  /**
+   * "look" is a number, see looks.js, or { joints, levels } of somebody in other clothes.
+   * "isIndoors": without the shadows on the ground.
+   */
   constructor(root, look, { isIndoors = false } = {}) {
-    const { joints, levels } = lookOf(look);
+    const { joints, levels } = typeof look === 'object' ? look : lookOf(look);
     this.root = root;
     this.joints = joints;
     this.pose = null; // the last one it was shown in

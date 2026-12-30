@@ -3,7 +3,7 @@
 // back, shows in the gaps.
 
 import { dice } from '../../numbers.js';
-import { lengthOf, partOf } from '../../town/curves.js';
+import { isInside, lengthOf, partOf } from '../../town/curves.js';
 
 const MARGIN = 0.3; // metres between two of them
 const NEAR_ROW = { behind: 14.6, floors: (chance) => 3 + Math.floor(chance() * chance() * 3.6) };
@@ -43,6 +43,23 @@ function isBehind({ w, x, z }, landmark) {
   return along < landmark.w / 2 + 16 + w / 2 && out < 12 && out > -48;
 }
 
+/** Where the training ground is now. */
+function isInTheWay(lot, ground) {
+  const corners = cornersOf(lot, 1);
+  const middle = [0, 1].map((axis) => (corners[0][axis] + corners[2][axis]) / 2);
+  const isTaken = ([x, z]) => isInside(ground.area, x, z);
+  const isInHouse = ([x, z]) => isInside(corners, x, z);
+  return [...corners, middle].some(isTaken) || ground.area.some(isInHouse);
+}
+
+/** The houses that stood there look over its far wall now. */
+function moveBehind(lot, ground) {
+  while (isInTheWay(lot, ground)) {
+    lot.x -= Math.sin(ground.turn) * 0.5;
+    lot.z -= Math.cos(ground.turn) * 0.5;
+  }
+}
+
 /** One house beside a line, "from" metres along it. */
 function lotBeside(city, { line, side, wide }, from, { behind, floors }, chance) {
   const length = lengthOf(line);
@@ -77,7 +94,7 @@ function lotBeside(city, { line, side, wide }, from, { behind, floors }, chance)
  * looks, its width and depth, and the floors above the ground floor.
  */
 function findTenementLots(city) {
-  const { backs = [], landmarks = [] } = city.def;
+  const { backs = [], landmarks = [], trainingGround } = city.def;
   const lots = [];
   const chance = dice(8111);
   for (const isFar of [false, true]) {
@@ -98,6 +115,11 @@ function findTenementLots(city) {
         from += lot.w * 0.92 + gap + (isFar ? 7 + chance() * 12 : 0);
       }
     }
+  }
+
+  // Only now, so that all others stay as they were.
+  if (trainingGround) {
+    lots.forEach((lot) => moveBehind(lot, trainingGround));
   }
 
   return lots;

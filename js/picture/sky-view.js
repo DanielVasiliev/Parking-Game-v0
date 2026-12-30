@@ -2,6 +2,7 @@
 // shaders make narrow streets darker with it, and wet stones mirror the houses.
 
 import { isInCourtyard } from '../town/courtyards.js';
+import { isOnTrainingGround } from '../town/training-ground.js';
 import { shaderValues } from './shader-values.js';
 
 const T = THREE;
@@ -29,7 +30,8 @@ class SkyMap {
     this.forEachCell((column, row, cell) => {
       const x = west + (column + 0.5) * CELL;
       const z = north + (row + 0.5) * CELL;
-      this.isHouse[cell] = city.inside(x, z) && !isInCourtyard(city, x, z);
+      this.isHouse[cell] =
+        city.inside(x, z) && !isInCourtyard(city, x, z) && !isOnTrainingGround(city, x, z);
     });
   }
 

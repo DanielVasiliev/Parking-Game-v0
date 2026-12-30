@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 180 · Football ground in the slums
+
+- Among the shacks in the south there is now a small football ground: bare earth with chalk lines, two goals with nets, a hut to change in and a wire fence. Take the street that runs south from the start, and it is at the end.
+- Youths practice there by day. Three take turns shooting at a goalkeeper, two pass the ball, three dribble round bricks, one keeps the ball in the air and one has a rest. The coach walks about, points and claps.
+- The gate is chained, so the car can't get in. At night nobody is there.
+- It is on the map too. It takes the place of a row of shacks, and their walls stop the car exactly where they did before: driving, points, the top 10, your best runs and all replays stay.
+
 ## 179 · Barbers
 
 - Four barbers have opened, and the money in their streets shows.

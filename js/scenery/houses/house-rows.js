@@ -36,7 +36,9 @@ function* buildHouses(town, houses, materials) {
     const skins = Object.fromEntries(MATERIALS.map((material) => [material, new Skin()]));
     for (const plot of neighbours) {
       const house = new House(surroundings, plot, skins);
-      if (plot.publicKind) {
+      if (town.city.def.trainingGround?.isFence(plot.wall)) {
+        addLanternOnly(house);
+      } else if (plot.publicKind) {
         yield* buildPublicBuilding(house);
       } else {
         buildHouse(house);
@@ -92,6 +94,13 @@ function buildHouse(house) {
   addWallClutter(house);
   addSignsOfPoverty(house);
   addClimbingPlant(house);
+  if (house.plot.hasLamp) {
+    addLantern(house);
+  }
+}
+
+/** The training ground took the place of this house: only the lantern still stands. */
+function addLanternOnly(house) {
   if (house.plot.hasLamp) {
     addLantern(house);
   }
