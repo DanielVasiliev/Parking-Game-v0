@@ -2,6 +2,7 @@
 
 import { beside, lengthOf, partOf, softCurve } from './curves.js';
 import { EAST } from './directions.js';
+import { forecourt } from './gas-station.js';
 import { bow, island, path, placeOn, ways } from './street-plan.js';
 
 // The main street in one piece, from one end of the map to the other: round the tree on the
@@ -59,6 +60,7 @@ const underTheBalcony = placeOn('casa', 0.62, 1.6);
 /** Rectangles have x0 to z1, ellipses a middle and the radii r. The rest of the town is cobbles. */
 const surfaces = [
   tar,
+  ...forecourt,
   { type: 'gravel', x0: 90, x1: 133.6, z0: 246.4, z1: 268 },
   { type: 'gravel', x: 114.4, z: 88.4, r: [2.6, 3.4] },
   { type: 'gravel', x: underTheBalcony.x, z: underTheBalcony.z, r: [1.7, 3.4] },

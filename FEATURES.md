@@ -313,6 +313,9 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.38 Tram.** At the road works in the west: a two-tone green tram of the kind built from 1927 on, with a driver, a conductor and people inside. When you come near, people get in at the rear, it rings its bell and backs away round the bend; later it returns and others get out. Rails in cobbles, overhead wires on cables between the houses and on poles, and a stop with a sign. Lit at night. **Test:** `tram`
 - **16.39 Barbers.** Two in the better streets, on the way home past the church square and in the upper town: a striped pole, a chair of enamel and leather, marble, mirrors and cologne, and a barber in a white jacket who cuts hair. Two among the shacks: a kitchen chair, a broken mirror and a razor sharpened on a strap, open to the street. Each has a customer in the chair and one who waits. **Test:** `shop-workers`, `doors`
 - **16.40 Football ground.** Among the shacks in the south, at the end of the street that runs down from the start: a pitch of bare earth behind a wire fence, with goals, a hut to change in and a chained gate that stops the car. By day eleven youths practice shots at goal, passes, a run round bricks and keeping the ball in the air, and a coach watches. At night it is empty. **Test:** `training-ground`
+- **16.41 Lanes to the gas station.** A tarred lane in from the main street and one out to it, with worn edges, arrows, a line to stop at and a small sign each. **Test:** `gas-station`
+- **16.42 Gas station workers.** One wipes the pumps, looks out for customers and chats at the counter, one sweeps. They dodge the car, fall when hit, and go back to work. **Test:** `gas-station`
+- **16.43 Electric cables.** Overhead cables on irons with insulators, from house to house across the main street in several places, and on two wooden poles to the gas station. **Test:** `cables`
 
 ## 17. Weather and time of day
 

@@ -6,12 +6,12 @@ import { boxAround } from './place-grid.js';
 const isInBox = (box, x, z) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ;
 
 // A tarred street is a strip along a line, cut into pieces with four corners.
-function tarPiecesOf({ path, wide }) {
+function tarPiecesOf({ isLater, path, wide }) {
   const left = beside(path, -wide / 2);
   const right = beside(path, wide / 2);
   return left.slice(1).map((nextLeft, i) => {
     const poly = [left[i], nextLeft, right[i + 1], right[i]];
-    return { poly, ...boxAround(poly) };
+    return { poly, isLater, ...boxAround(poly) };
   });
 }
 
@@ -23,6 +23,9 @@ const isInEllipse = (area, x, z) =>
 /**
  * "materialAt" is what a wheel touches, "floorAt" the same without tar and without the loose gravel
  * lying on top (the round heaps), "tarPieces" the tarred streets for whoever draws them.
+ *
+ * Tar with "isLater" came after the first replays. People on foot find their way as if it were not
+ * there ("isTarredStreet"), otherwise they would take other ways and older replays would not fit.
  */
 export function layOutSurfaces(surfaces, grid) {
   const tarPieces = surfaces.filter((area) => area.path).flatMap(tarPiecesOf);
@@ -30,10 +33,10 @@ export function layOutSurfaces(surfaces, grid) {
   const areas = surfaces.filter((area) => !area.path);
   const rectangles = areas.filter((area) => !area.r);
 
-  const isTarred = (x, z) =>
-    tarNear[grid.squareAt(x, z)].some(
-      (piece) => isInBox(piece, x, z) && isInside(piece.poly, x, z),
-    );
+  const isIn = (piece, x, z) => isInBox(piece, x, z) && isInside(piece.poly, x, z);
+  const tarAt = (x, z) => tarNear[grid.squareAt(x, z)];
+  const isTarred = (x, z) => tarAt(x, z).some((piece) => isIn(piece, x, z));
+  const isTarredStreet = (x, z) => tarAt(x, z).some((piece) => !piece.isLater && isIn(piece, x, z));
   const floorAt = (x, z) => rectangles.find((area) => isInRectangle(area, x, z))?.type ?? 'cobble';
   const materialAt = (x, z) => {
     if (isTarred(x, z)) {
@@ -44,5 +47,5 @@ export function layOutSurfaces(surfaces, grid) {
     return area?.type ?? 'cobble';
   };
 
-  return { tarPieces, isTarred, floorAt, materialAt };
+  return { tarPieces, isTarred, isTarredStreet, floorAt, materialAt };
 }

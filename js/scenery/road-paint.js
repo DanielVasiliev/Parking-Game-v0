@@ -47,7 +47,7 @@ function rowsOf(size) {
 }
 
 function addStrip(skin, city, traffic, floor, strip) {
-  const { coat, heading, isYellow, length, wear, width } = strip;
+  const { coat, heading, isTip, isYellow, length, wear } = strip;
   const cos = Math.cos(heading);
   const sin = Math.sin(heading);
   const near = traffic.filter(
@@ -55,11 +55,13 @@ function addStrip(skin, city, traffic, floor, strip) {
   );
   const normal = slopeNormal(city, strip.x, strip.z);
   const size = TEXTURE_SIZE[floor];
-  const columns = rowsOf(width);
+  const columns = rowsOf(strip.width);
   const rows = rowsOf(length);
   const first = skin.count;
   for (const forward of rows) {
-    for (const right of columns) {
+    const width = strip.width * (isTip ? 0.5 - forward / length : 1);
+    for (const column of columns) {
+      const right = (column / strip.width) * width;
       const x = strip.x + right * cos + forward * sin;
       const z = strip.z + right * sin - forward * cos;
       skin.addPoint({

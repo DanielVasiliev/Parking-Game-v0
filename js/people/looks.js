@@ -20,6 +20,13 @@ const LOOKS = [
   { figure: 4, dye: '#7d9cb0' },
   { figure: 5, dye: '#566a94', isOfficer: true },
 ];
+// What people wear who work in the street. These have numbers of their own, from UNIFORM on, so that everybody else
+// keeps their clothes when one is added.
+const UNIFORM = 1000;
+const UNIFORMS = [
+  { figure: 3, dye: '#e6dcc4' },
+  { figure: 3, dye: '#5a7391' },
+];
 // Those who only work in a shop. They have names, so that the number of LOOKS stays as it is: who in
 // the street looks like whom depends on it. "jacket" brightens the cloth above the hips.
 const STAFF_LOOKS = {
@@ -138,7 +145,12 @@ async function load() {
     };
 
     const staff = Object.entries(STAFF_LOOKS).map(([name, look]) => [name, dress(look)]);
-    loaded = { picture, looks: LOOKS.map(dress), staff: Object.fromEntries(staff) };
+    loaded = {
+      picture,
+      looks: LOOKS.map(dress),
+      uniforms: UNIFORMS.map(dress),
+      staff: Object.fromEntries(staff),
+    };
   } catch (error) {
     console.warn('People missing:', error);
   }
@@ -150,7 +162,9 @@ const areLoaded = () => !!loaded;
  * { joints, levels, sex } of a look: any number will do, they start again after the last one. Or a
  * name from STAFF_LOOKS.
  */
-const lookOf = (look) => loaded.staff[look] ?? loaded.looks[look % LOOKS.length];
+const lookOf = (look) =>
+  loaded.staff[look] ??
+  (look >= UNIFORM ? loaded.uniforms[look - UNIFORM] : loaded.looks[look % LOOKS.length]);
 
 const picture = () => loaded.picture;
 

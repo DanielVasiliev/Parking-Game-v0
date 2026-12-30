@@ -12,6 +12,7 @@ import { placeSigns } from '../town/direction-signs.js';
 import { listHouses } from '../town/house-fronts.js';
 import { placeRoundSigns } from '../town/round-signs.js';
 import { moveBreeze } from './breeze.js';
+import { makeCables } from './cables.js';
 import { makeDirectionBoards } from './direction-boards.js';
 import { FallingWeather, RainRings } from './falling-weather.js';
 import { makeFlag } from './flag.js';
@@ -324,6 +325,9 @@ class TownView {
 
     this.streetThings.addShadows();
     this.addGasStation();
+    this.root.add(
+      ...makeCables(this.city, listHouses(this.city), this.material, this.gasStation?.feedAt),
+    );
     this.streetServices = new StreetServices(city, { isDark, material });
     root.add(...this.streetServices.objects);
     this.addTramLine();

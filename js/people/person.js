@@ -3,6 +3,7 @@
 //
 //   x, z, face      where they are and which way they look; "floor" is the height of the floor when
 //                   they are indoors or up on a scaffold, otherwise empty
+//   cap, tool       what they wear and hold at work, see belongings.js
 //   look            which figure they are (clothes, hair, voice), see crowd.js
 //   size            how tall, compared with the average
 //   state           stay, walk, wait, down (fallen), ride (in a saddle)
@@ -11,6 +12,7 @@
 //   phase           where the feet are within a stride
 //   clock           seconds, for small movements like breathing
 //   line, along, direction   a path they walk to and fro on, how far along it, and which way
+//   routine         what they do all day at one place, see routine.js
 //   plan            where they are going, see errands.js
 //   quick, wits     how fast they move and notice things, compared with the average
 //   notice, saw, react       how aware they are of the car, see reactions.js

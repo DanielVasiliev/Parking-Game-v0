@@ -9,7 +9,7 @@ by hand: run the script again after a change to the town.
 |---|---:|
 | Businesses | 64 |
 | Homes (estimate, [see below](#houses)) | about 1,720 |
-| People by day (NPCs) | 212 |
+| People by day (NPCs) | 214 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
@@ -106,6 +106,7 @@ floor, and one for each shack.
 | Guests at tables outside | 19 |
 | Passengers and the guard at the station | 9 |
 | Protesters in front of the bank | 11 |
+| Gas station workers | 2 |
 | Passengers at the tram stop | 4 |
 | Driver, conductor and passengers in the tram | 7 |
 | Shopkeepers, waiters and craftsmen | 64 |
@@ -113,8 +114,8 @@ floor, and one for each shack.
 | Drivers of cars | 18 |
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
-| **Everybody by day** | **212** |
-| Everybody at night | 144 |
+| **Everybody by day** | **214** |
+| Everybody at night | 146 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
 

@@ -180,6 +180,34 @@ const ACTS = {
     rightFoot: 0.2,
   }),
 
+  // a broom in both hands, to and fro
+  sweep({ breath, glance, look, time }) {
+    const stroke = Math.sin(time * 2.6 + look);
+    const follow = Math.sin(time * 2.6 + look - 0.5);
+    return {
+      chest: [-0.2 + breath, stroke * 0.3, 0],
+      head: [-0.14, glance - stroke * 0.18, 0],
+      leftArm: [0.5 + stroke * 0.1, -0.35 + follow * 0.25, 0],
+      leftForearm: 0.42,
+      rightArm: [0.42, 0.35 + stroke * 0.12, 0],
+      rightForearm: 1.5,
+    };
+  },
+
+  // circles with a rag on whatever they stand in front of
+  wipe({ breath, glance, look, time }) {
+    const round = time * 3.1 + look;
+    const lower = Math.sin(time * 0.35) * 0.25;
+    return {
+      chest: [-0.14 - lower * 0.35 + breath, Math.sin(round) * 0.05, 0],
+      head: [-0.08 - lower * 0.4, glance, 0],
+      leftArm: [0.1, 0.1, -0.08],
+      leftForearm: 0.35,
+      rightArm: [1.05 - lower + Math.sin(round) * 0.14, 0.12 + Math.cos(round) * 0.2, 0.04],
+      rightForearm: 0.72 - Math.sin(round) * 0.12,
+    };
+  },
+
   // mortar from the board in the left hand, then long strokes up the wall
   trowel({ breath, look, time }) {
     const round = (time * 0.22 + look * 0.3) % 1;
@@ -218,6 +246,8 @@ const ACTS = {
     leftForearm: 0.4,
   }),
 };
+
+ACTS.rest = ACTS.lean; // on a broom, which they let go of when a car comes
 
 function bagArm({ act, bag }) {
   if (!bag || act === 'door') {

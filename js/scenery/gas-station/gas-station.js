@@ -9,6 +9,7 @@ import {
   AIR,
   ISLAND,
   KIOSK,
+  LANE_SIGNS,
   POSTS,
   SIGN,
   gasStation,
@@ -17,6 +18,7 @@ import {
 import { roomMaterial } from '../shops/shop-room.js';
 import { ShopWorker, litPeopleMaterial } from '../shops/shop-workers.js';
 import { PETROL, addPumps } from './petrol-pumps.js';
+import { addLaneSigns } from './lane-signs.js';
 import { CEILING, addKiosk } from './station-kiosk.js';
 import {
   BLUE,
@@ -41,7 +43,7 @@ const LAMPS = [
   [2.2, 1.7],
 ]; // under the roof, as [to the right, out]
 const STANDS_BEHIND_COUNTER = { x: -1.2, z: -1.62 };
-const KEEPER = 3; // of LOOKS in js/people/looks.js
+const KEEPER = 1; // of LOOKS in js/people/looks.js
 
 /** What the man at the counter does all day, as in js/scenery/shops/shop-work.js. */
 const TASKS = [
@@ -114,6 +116,7 @@ class GasStation {
     this.addIsland(station);
     this.addAirAndWater(station);
     this.addTallSign(station);
+    addLaneSigns(station, (place) => this.groundAt(place));
     const room = new T.Mesh(inside.geometry(), roomMaterial(this.isDark));
     this.root.add(this.meshOf(shapes), room, ...station.signs, this.glassOf(station.glass));
   }
@@ -288,6 +291,12 @@ class GasStation {
     return letters;
   }
 
+  /** Where the electric cable comes in, on the roof at the back. */
+  get feedAt() {
+    const place = new T.Vector3(1.4 - ROOF.width / 2, CEILING + ROOF.thick + 0.3, ROOF.back + 0.5);
+    return this.root.localToWorld(place).toArray();
+  }
+
   lightOf([x, out]) {
     const at = (up, further) => this.root.localToWorld(new T.Vector3(x, up, further)).toArray();
     const { turn } = gasStation;
@@ -321,6 +330,7 @@ class GasStation {
       ...[-1.6, 0, 1.6].map((x) => patch([x, ISLAND.out], 2.6, 1.3)),
       patch(AIR, 0.9, 0.9),
       patch(SIGN, 0.8, 0.8),
+      ...Object.values(LANE_SIGNS).map((place) => patch(place, 0.5, 0.5)),
     ];
     const stains = [
       patch([-1.2, 1.9], 0.7, 1.1),

@@ -24,6 +24,7 @@ import { isOutOfReach } from './hanging-on.js';
 import { feel, forget, makeRoom } from './making-room.js';
 import { standing } from './standing.js';
 import { placeOnLine, rejoin, walkBack } from './rally.js';
+import { resumeRoutine, stepRoutine } from './routine.js';
 import { turnTowards } from './walking.js';
 
 const LOOK_TIME = 0.06; // seconds between two looks
@@ -223,6 +224,11 @@ function resume(traffic, person) {
   person.vx = person.vz = 0;
   if (person.rally) {
     walkBack(person);
+    return;
+  }
+
+  if (person.routine) {
+    resumeRoutine(person);
     return;
   }
 
@@ -462,6 +468,10 @@ function carryOn(traffic, person, dt, player, run, at) {
   if (person.state === 'stay') {
     if (person.turnBackTo !== undefined && turnTowards(person, person.turnBackTo, dt, 2.5) < 0.03) {
       person.turnBackTo = undefined;
+    }
+
+    if (person.routine && person.turnBackTo === undefined) {
+      stepRoutine(person, dt);
     }
 
     return;

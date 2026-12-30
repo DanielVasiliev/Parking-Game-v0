@@ -18,6 +18,7 @@ import { HouseVisits } from '../people/house-visits.js';
 import { newPerson } from '../people/person.js';
 import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
+import { startRoutine } from '../people/routine.js';
 import { makeParties, stepParties } from '../people/toasts.js';
 import { listBarredWindows, listWindowsBeforeBarbers } from '../town/barred-windows.js';
 import { findPlace, followLine } from './detour.js';
@@ -107,6 +108,8 @@ class Traffic {
     if (city.def.tramLine) {
       this.tram = new Tram(this, city.def.tramLine);
     }
+
+    this.addWorkers(plan.workers || []);
   }
 
   // ---------- setting up
@@ -246,6 +249,25 @@ class Traffic {
         faceAlong(person, path);
       }
     });
+  }
+
+  /** Those who work at one place all day. They come last and with their own dice, too. */
+  addWorkers(workers) {
+    const chance = dice(38183);
+    this.workers = workers.map((known, i) => {
+      const { around, stops, ...others } = known;
+      const [{ act, face, x, z }] = stops;
+      const routine = startRoutine({ around, stops });
+      const place = { x, z, face, act, state: 'stay', phase: i, line: null };
+      return newPerson({ ...others, ...place, routine }, chance);
+    });
+    this.people.push(...this.workers);
+  }
+
+  /** For replays of drives from before they were there. Call it before the first step. */
+  leaveOutWorkers() {
+    this.people = this.people.filter(({ routine }) => !routine);
+    this.workers = [];
   }
 
   /**

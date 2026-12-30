@@ -78,7 +78,10 @@ export function layGround(town, weather, grid) {
   }));
   const isSnowy = weather.name === 'Snow';
   const isRainy = weather.name === 'Rain';
-  const { tarPieces, isTarred, floorAt, materialAt } = layOutSurfaces(town.surfaces, grid);
+  const { tarPieces, isTarred, isTarredStreet, floorAt, materialAt } = layOutSurfaces(
+    town.surfaces,
+    grid,
+  );
   const { walks, broken, walkAt, brokenAt, raisedBy } = laySidewalks(town, grid);
   const sunkenNear = grid.sort(sunken, (patch) => patch);
   const lumps = []; // people lying on the road, kept up to date by js/driving/crash.js
@@ -186,6 +189,7 @@ export function layGround(town, weather, grid) {
     materialAt,
     floorAt,
     isTarred,
+    isTarredStreet,
     tarPieces,
     stairs,
     stairsAt,

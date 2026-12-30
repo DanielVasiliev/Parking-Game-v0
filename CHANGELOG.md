@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 181 · Gas station workers, lanes and electric cables
+
+- Two people in overalls and red caps now work outside at the gas station. One wipes the pumps, looks out for customers and has a word with the man at the counter, the other sweeps and leans on the broom.
+- They mind your car like everybody else: they step aside, take fright, complain and tumble. The broom goes down, and afterwards they pick it up and go back to work.
+- Two tarred lanes lead in from the main street and out again, with worn white edges, arrows and a line to stop at, and the ground around the pumps is tarred. Signs show the way in and out.
+- Overhead electric cables hang across the main street in several places, from irons with white insulators on the houses. Two wooden poles bring them to the gas station. The poles are solid.
+- Neither job leads past the station: the ways, points, the top 10, your best runs and all replays stay. Drives from before this version are replayed without the workers.
+
 ## 180 · Football ground in the slums
 
 - Among the shacks in the south there is now a small football ground: bare earth with chalk lines, two goals with nets, a hut to change in and a wire fence. Take the street that runs south from the start, and it is at the end.

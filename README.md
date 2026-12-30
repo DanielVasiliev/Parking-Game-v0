@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Gas station workers, lanes and electric cables
 - Football ground in the slums
 - Barbers
 - Tram
 - Hydrants, mailboxes, phone booths
-- Gas station
 
 <!-- /latest -->
 
