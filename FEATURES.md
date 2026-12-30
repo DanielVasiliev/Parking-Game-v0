@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 312 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 321 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (167 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (175 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -249,6 +249,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **14.7 Steering, signals and lights.** Their front wheels steer, they blink before turns, and lights are on at night. **Test:** `town`, `signals`
 - **14.8 Drivers inside.** Someone sits at every wheel and is thrown about in a crash.
 - **14.9 Delivery trucks.** Five kinds stop beside shops: bread, fruit and vegetables, meat and fish, wine, and one with a canvas cover for the workshops. Each of 24 places has one in about every third drive, at night only where it is open. They are heavy and solid, block no door, lane or marked route, and a replay has the same ones again. **Test:** `deliveries`, `crash`
+- **14.10 Mail vans.** Three small red vans drive rounds of their own by day, with 14 stops at the curb. At each the van signals and pulls over, two wheels on the sidewalk where the street is narrow, so that others can pass. The postman, in a gray uniform with a cap and a bag, gets out at the sliding door, puts letters in at a house door or a mailbox, gets back in, and the van waits for a gap. Knocked over or pushed, they carry on. No stop is near a marked route. **Test:** `mail-vans`, `rival`
 
 ## 15. Events and characters
 

@@ -5,6 +5,7 @@ import { contactShadow } from '../contact-shadows.js';
 import { shaderValues } from '../shader-values.js';
 import { withSurface } from '../surfaces.js';
 import { platesMesh } from './number-plates.js';
+import { standOnWheels, wheelPlace } from './on-four-wheels.js';
 import { buildTruck } from './truck-kinds.js';
 
 const T = THREE;
@@ -202,21 +203,13 @@ class DeliveryTrucks {
   }
 
   /** With all four wheels on the ground: two of them may be up on the sidewalk. */
-  placeOnRoad(root, { a: heading, hx, x, z }) {
-    const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
-    const across = hx - WHEEL_INSET;
+  placeOnRoad(root, obstacle) {
+    const across = obstacle.hx - WHEEL_INSET;
     const heightAt = (right, ahead) =>
-      this.city.ground(
-        x + cos * across * right + sin * AXLE * ahead,
-        z + sin * across * right - cos * AXLE * ahead,
-      );
-    const [frontLeft, frontRight] = [heightAt(-1, 1), heightAt(1, 1)];
-    const [backLeft, backRight] = [heightAt(-1, -1), heightAt(1, -1)];
-    const climb = (frontLeft + frontRight - backLeft - backRight) / (4 * AXLE);
-    const lean = (frontRight + backRight - frontLeft - backLeft) / (4 * across);
-    const height = (frontLeft + frontRight + backLeft + backRight) / 4;
-    root.position.set(x, height, z);
-    root.rotation.set(Math.atan(climb), -heading, Math.atan(lean), 'YXZ');
+      this.city.ground(...wheelPlace(obstacle, right * across, ahead * AXLE));
+    const { climb, height, lean } = standOnWheels(heightAt, across, AXLE);
+    root.position.set(obstacle.x, height, obstacle.z);
+    root.rotation.set(climb, -obstacle.a, lean, 'YXZ');
   }
 
   /** "sees" tells whether a place is in view of the "eye". */

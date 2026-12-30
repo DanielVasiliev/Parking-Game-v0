@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 183 · Mail vans
+
+- Three small red mail vans of the "Poste e Telecomunicazioni" now drive rounds through the town by day, with 14 stops in all.
+- At each stop the van signals and pulls over to the curb. In narrow streets two wheels go up on the sidewalk, so that everybody else can pass.
+- The postman slides the side door open, gets out with a handful of letters, puts them in at a house door or a mailbox, gets back in and waits for a gap in the traffic.
+- The vans are solid. Push one or knock a postman over, and they pull themselves together and carry on with the round.
+- None stops near the two marked routes, so both jobs are as quick as before. At night there is no mail.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed without the vans.
+
 ## 182 · Electricians on a lift truck
 
 - A truck of the electricity company stands on the open space in front of the theatre. Its arm reaches over the sidewalk, and two electricians up in the basket work on the cables over the main street. A third one stands at the levers on the truck.

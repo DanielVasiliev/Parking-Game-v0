@@ -415,4 +415,4 @@ const delivery = joinLines([
   ],
 ]);
 
-export { STOP_LINES, bay, delivery, home, lane, lights, lines, riders, shop };
+export { STOP_LINES, bay, delivery, home, lane, lights, lines, riders, shop, stopsOn };

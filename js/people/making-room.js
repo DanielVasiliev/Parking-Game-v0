@@ -35,7 +35,7 @@ const WALL_NEAR = 1.3; // metres to a wall at one's back
 const FLAT = 0.17; // metres from the wall to the middle of a flattened body
 const FALLS = 0.1; // share of the frightened who fall over
 const CLUTCH = 0.55; // seconds they hold their chest before that
-const BUSY = ['trowel', 'dig', 'lean', 'write', 'place', 'door'];
+const BUSY = ['trowel', 'dig', 'lean', 'write', 'place', 'post', 'door'];
 
 const approach = (value, goal, step) => value + clamp(goal - value, -step, step);
 

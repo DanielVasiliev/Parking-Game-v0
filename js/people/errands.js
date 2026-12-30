@@ -21,6 +21,7 @@ import { isOpenAtNight } from '../town/opening-hours.js';
 import { chat, doErrand, swingLeg } from './doing.js';
 import { stride } from './gait.js';
 import { makePlaces } from './places.js';
+import { choosePostmansPlace, hasStraightWay } from './postman.js';
 import { followWay } from './walking.js';
 import { WalkingMap } from './walking-map.js';
 
@@ -100,6 +101,10 @@ class Errands {
       return this.chooseForOfficer(person);
     }
 
+    if (person.postman) {
+      return choosePostmansPlace(person);
+    }
+
     const list = [];
     let sum = 0;
     for (const place of this.places) {
@@ -161,7 +166,7 @@ class Errands {
       case 'home':
         return bag ? 6 : 0.5;
       default:
-        return 0; // the officer's places
+        return 0; // the places of the officer and the postmen
     }
   }
 
@@ -479,6 +484,9 @@ class Errands {
       place.user = person;
       plan.phase = 'plan';
       plan.time = 0;
+      if (person.postman && hasStraightWay(this, person, this.spotFor(place))) {
+        this.setOut(person, [[person.x, person.z], this.spotFor(place)]);
+      }
     } else {
       plan.time = 1.5;
       plan.recent = plan.recent.slice(0, 2);

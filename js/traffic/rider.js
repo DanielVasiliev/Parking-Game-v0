@@ -20,6 +20,7 @@
 //   gone, dazed   knocked off its line, and for how long it has been standing since
 //   wait          seconds after the player's green light until it sets off, 0 when it has
 //   duty, parked, ready   for the parking officer, see officer.js
+//   stops, postman, …   for a mail van, see mail-van.js
 
 import { clamp, wrapAngle } from '../numbers.js';
 import { riding } from '../people/in-vehicles.js';
@@ -27,6 +28,7 @@ import { newPerson } from '../people/person.js';
 import { knockDown, resume } from '../people/reactions.js';
 import { findPlace, followLine, startDetour, stepDetour } from './detour.js';
 import { loseTemper } from './horns.js';
+import { pullUp, waitAtStop } from './mail-van.js';
 import { arrive, rideOn } from './officer.js';
 import { circlesNear, distanceToCrossingPlayer, gapAhead, reachInto } from './surroundings.js';
 
@@ -56,7 +58,7 @@ function newRider(traffic, known, index, spec) {
     rolled: 0,
     stuck: 0,
     gone: false,
-    dazeLasts: 3.6 + traffic.random() * 2.5,
+    dazeLasts: 3.6 + traffic.diceFor(known)() * 2.5,
     patience: (index * 0.7) % 2.8,
     driver: DRIVER_LOOKS[index % 11],
   };
@@ -85,7 +87,11 @@ const twoWheelObstacle = (type) => ({ a: 0, kind: type, driven: true, ...TWO_WHE
 /** One step of time. "looks" is true every few steps, when riders look around. */
 function stepRider(traffic, rider, dt, player, run, looks) {
   const { obstacle } = rider;
-  if (rider.parked) {
+  if (rider.parked && rider.stops) {
+    if (!waitAtStop(traffic, rider, dt)) {
+      return;
+    }
+  } else if (rider.parked) {
     // its rider is on foot
     rider.gone = !!obstacle.gone;
     if (!rider.ready || rider.gone) {
@@ -231,6 +237,10 @@ function lookAhead(traffic, rider, dt, player, run) {
 
   const bend = sharpnessAhead(rider);
   if (rider.duty && arrive(traffic, rider, run)) {
+    return false;
+  }
+
+  if (rider.stops && pullUp(rider)) {
     return false;
   }
 

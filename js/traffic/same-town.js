@@ -56,7 +56,7 @@ class SameTown {
     this.send = send;
     const { city, errands, lines, rally, riders } = traffic;
     const onFoot = traffic.people.filter((person) => !person.rail);
-    const onWheels = riders.map(({ person }) => person).filter(Boolean);
+    const onWheels = riders.map(({ person, postman }) => person ?? postman).filter(Boolean);
     this.people = [...onFoot, ...onWheels].map((person) => ({ who: person, kind: 'person' }));
     this.riders = riders.map((rider) => ({ who: rider, kind: 'rider' }));
     this.things = city.obstacles
@@ -169,9 +169,12 @@ class SameTown {
     this.send(message);
   }
 
-  /** The scooter that belongs to somebody, if any. */
+  /** The scooter or mail van that belongs to somebody, if any. */
   seatOf(person) {
-    return this.traffic.riders.find((rider) => rider.person === person)?.obstacle;
+    return (
+      person.ride?.obstacle ??
+      this.traffic.riders.find((rider) => rider.person === person)?.obstacle
+    );
   }
 
   /** The numbers of things that are not as they were at the start. */

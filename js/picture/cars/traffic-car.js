@@ -19,9 +19,9 @@ const SIMPLE = 1; // the level of detail
 const kits = {};
 
 /** Everything that all cars of a kind share. */
-function kitFor(spec) {
+function kitFor(spec, makeParts) {
   if (!kits[spec.name]) {
-    const parts = carParts(spec, SIMPLE);
+    const parts = makeParts(spec, SIMPLE);
     const rearAxle = new Shapes();
     for (const side of [-1, 1]) {
       const wheel = wheelShape(spec, SIMPLE, side);
@@ -42,10 +42,10 @@ function kitFor(spec) {
 }
 
 class TrafficCar {
-  /** "look" says who drives, null for an empty car. */
-  constructor(spec, paint, isDark, look = 0) {
+  /** "look" says who drives, null for an empty car. "makeParts" builds the shapes, see car-parts.js. */
+  constructor(spec, paint, isDark, look = 0, makeParts = carParts) {
     this.spec = spec;
-    this.kit = kitFor(spec);
+    this.kit = kitFor(spec, makeParts);
     this.group = new T.Group();
     this.wiperShift = look * 0.37;
     this.addBodywork(paint, isDark);
@@ -96,6 +96,7 @@ class TrafficCar {
       addLampGlow(this.group, parts.tail, 'tail')(false, [{ material: tail }]);
     }
 
+    this.paint = paint;
     const own = { ...materials, paint, head, tail };
     for (const name of PARTS) {
       if (parts[name]) {

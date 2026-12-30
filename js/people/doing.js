@@ -7,6 +7,7 @@
 //   ownPace       how fast they walk while they are busy, instead of following a way
 
 import { clamp, ease } from '../numbers.js';
+import { VAN_FLOOR, doorwayOf, goAboard, howFarInside, isUsable } from './postman.js';
 import { turnTowards } from './walking.js';
 
 /** What they carry home from each kind of shop. */
@@ -22,6 +23,7 @@ const BUYS = {
   friggitoria: 'bag',
 };
 
+const POSTING = 3.4; // seconds at a letterbox
 const TALK_TURN = 2.2; // seconds that one of the two talks
 const BESIDE = 0.72; // metres from the middle of the scooter to who stands next to it
 
@@ -35,6 +37,8 @@ const DOING = {
   ride: walkUpToScooter,
   beat: watchTheStreet,
   ticket: writeTicket,
+  letterbox: postLetters,
+  van: getInOrOut,
 };
 
 function doErrand(errands, person, dt) {
@@ -236,6 +240,59 @@ function writeTicket(errands, person, dt) {
   }
 }
 
+// ---------- the postmen, see postman.js
+
+/** A few letters through the slot, one after the other. */
+function postLetters(errands, person, dt) {
+  const { plan } = person;
+  plan.ownPace = 0;
+  const off = turnTowards(person, plan.place.face, dt, 2.8);
+  person.act = off < 0.3 ? 'post' : '';
+  if (plan.time > POSTING) {
+    person.act = '';
+    person.hasDelivered = true;
+    errands.finish(person, 0.2);
+  }
+}
+
+function getInOrOut(errands, person, dt) {
+  const { plan, ride } = person;
+  const { inside, outside } = doorwayOf(ride);
+  plan.ownPace = 0;
+  if (plan.stage === 'gets out') {
+    if (walkStraight(person, outside, dt, 0.8)) {
+      person.floor = null;
+      errands.think(person, 0.1);
+    } else {
+      stepUp(errands, person);
+    }
+
+    return;
+  }
+
+  if (plan.stage === 'gets in') {
+    stepUp(errands, person);
+    if (walkStraight(person, inside, dt, 0.8)) {
+      goAboard(errands.traffic, person);
+    }
+
+    return;
+  }
+
+  const isElsewhere = Math.hypot(outside[0] - person.x, outside[1] - person.z) > 0.6;
+  if (isElsewhere || !isUsable(ride)) {
+    errands.finish(person, 0.5); // somebody has pushed the van
+  } else if (turnTowards(person, plan.place.face, dt, 2.8) < 0.3 || plan.time > 3) {
+    changeStage(plan, 'gets in');
+  }
+}
+
+/** The floor of the van is a step above the street. */
+function stepUp({ city }, person) {
+  const part = howFarInside(person);
+  person.floor = city.ground(person.x, person.z) + VAN_FLOOR * ease(part);
+}
+
 // ---------- shops and houses
 
 /** The stages of a visit, in this order. Only shops have the walk to the counter and back. */
@@ -413,6 +470,8 @@ const isStage = (type, stage) => {
     case 'seat':
     case 'bench':
       return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);
+    case 'van':
+      return ['arrives', 'gets in', 'gets out'].includes(stage);
     default:
       return Object.hasOwn(DOING, type) && ['arrives', 'puts it there'].includes(stage);
   }
