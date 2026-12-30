@@ -1,0 +1,156 @@
+# The town in numbers
+
+For nerds. Written by `node tools/stats.js`, which counts all of this in the data the game builds the town from. Do not change it
+by hand: run the script again after a change to the town.
+
+## At a glance
+
+| What | How many |
+|---|---:|
+| Businesses | 60 |
+| Homes (estimate, [see below](#houses)) | about 1,720 |
+| People by day (NPCs) | 189 |
+| Landmarks | 8 |
+| Roads for cars | 2.77 km |
+| Intersections | 22 |
+| Cars driving | 18 |
+| Cars parked | 23 |
+
+## Businesses
+
+| Business | On the sign | How many |
+|---|---|---:|
+| Café | Bar | 7 |
+| Grocer | Alimentari | 6 |
+| Bakery | Forno | 4 |
+| Bookshop | Libri | 4 |
+| Car workshop | Officina | 4 |
+| Tailor | Sartoria | 4 |
+| Trattoria | Trattoria | 4 |
+| Carpenter | Falegname | 3 |
+| Florist | Fiori | 3 |
+| Wine and oil | Vino e olio | 3 |
+| Blacksmith | Fabbro | 2 |
+| Butcher | Macelleria | 2 |
+| Fruit and vegetables | Frutta e verdura | 2 |
+| Shoe shop | Calzature | 2 |
+| Tire shop | Gommista | 2 |
+| Bread and pasta shop | Pane e pasta | 1 |
+| Coffee machine shop | Daggia | 1 |
+| Coffee shop | Romazza | 1 |
+| Fishmonger | Pescheria | 1 |
+| Fry shop | Friggitoria | 1 |
+| Garage | Garage | 1 |
+| Tavern | Osteria | 1 |
+| Winery | Cantina | 1 |
+| **23 kinds** | **all** | **60** |
+
+On top of that, the market has 16 stalls. At night 12 businesses stay open: the cafés, the trattorias and the tavern.
+
+## Landmarks and public buildings
+
+| What | Which | How many |
+|---|---|---:|
+| Landmarks | church, monastery, tax office, bank, theatre, railway station, wall fountain, fountain on its square | 8 |
+| Public buildings | police station, fire station, medical center | 3 |
+
+## Streets
+
+| What | How much |
+|---|---:|
+| Roads for cars, along the middle | 2.77 km (2,766 m) |
+| Main street, from one end to the other | 515 m |
+| Alleys for people on foot | 360 m |
+| Streets for cars | 25 |
+| Alleys for people on foot | 6 |
+| Intersections | 22 |
+| of these, corners where three streets meet | 11 |
+| of these, corners where four or more meet | 7 |
+| of these, squares that three or more streets open onto | 4 |
+| Intersections with traffic lights | 1 |
+| Potholes | 19 |
+| Potholes per kilometer | 6.9 |
+| Sewer caps | 26 |
+| Steps on the street of stairs | 30 |
+| Highest street above the lowest | 5.6 m |
+| Size of the map | 490 × 322 m |
+
+## Houses
+
+| What | How many |
+|---|---:|
+| Homes in the houses along the streets (estimate) | 1,585 |
+| Shacks along the southern edge | 133 |
+| Homes in the tenements behind them (estimate, not in the total) | 167 |
+| House doors | 1,260 |
+| Gates | 103 |
+| Courtyards | 13 |
+| Windows on the streets | 4,644 |
+| Windows with bars on the ground floor | 490 |
+| Lanterns on the houses | 374 |
+| Blocks of houses | 25 |
+
+The game builds house fronts, not apartments, so homes are an estimate: one for every 8 meters of front on every floor above the ground
+floor, and one for each shack.
+
+## People
+
+| Who | How many |
+|---|---:|
+| People walking or standing in the streets | 55 |
+| Masons and road workers | 7 |
+| Market sellers | 3 |
+| Guests at tables outside | 19 |
+| Passengers and the guard at the station | 9 |
+| Protesters in front of the bank | 11 |
+| Shopkeepers, waiters and craftsmen | 60 |
+| Drivers of cars | 18 |
+| Riders of scooters and bicycles | 6 |
+| Parking officer | 1 |
+| **Everybody by day** | **189** |
+| Everybody at night | 133 |
+
+You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
+
+## Vehicles
+
+| What | How many |
+|---|---:|
+| Cars driving (12 small runabouts, 6 saloons) | 18 |
+| Cars parked (14 small runabouts, 9 saloons) | 23 |
+| of these, police cars | 1 |
+| Scooters on the road, with the parking officer | 5 |
+| Scooters parked | 14 |
+| Bicycles on the road | 2 |
+| Bicycles parked | 17 |
+| Buses, crashed | 1 |
+| Cars, crashed | 1 |
+| Railcars | 1 |
+| Loops that the traffic drives | 10 |
+| Length of all loops | 4.97 km |
+
+## Things in the street
+
+| What | How many |
+|---|---:|
+| Potted plants | 93 |
+| Washing lines across streets and yards | 51 |
+| Café and trattoria chairs outside | 34 |
+| Trash cans | 32 |
+| Crates | 25 |
+| Benches | 24 |
+| Tables outside | 17 |
+| Bollards | 17 |
+| Oil drums | 16 |
+| Trees | 13 |
+| Cats | 8 |
+
+## Useless ratios
+
+| What | How many |
+|---|---:|
+| Homes per business | 29 |
+| Homes per car | 42 |
+| Meters of road per business | 46 |
+| Meters of road per moving car | 154 |
+| Potted plants per cat | 12 |

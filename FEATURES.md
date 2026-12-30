@@ -1,6 +1,6 @@
 # Features
 
-Everything the game does today that can be tested: 300 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 301 features in 23 groups. Things that were removed are not listed.
 
 Where an entry ends with **Test:**, an automatic test covers it, at least in part (153 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
@@ -27,7 +27,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 19. [Sound](#19-sound) (16)
 20. [Start screen and loading](#20-start-screen-and-loading) (9)
 21. [Shared top 10](#21-shared-top-10) (13)
-22. [Behind the scenes](#22-behind-the-scenes) (7)
+22. [Behind the scenes](#22-behind-the-scenes) (8)
 23. [Multiplayer](#23-multiplayer) (10)
 
 ## 1. Runs and scoring
@@ -388,6 +388,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **22.5 Map picture.** `tools/map.js` draws the README map from the game's data.
 - **22.6 Zip package.** `tools/package.sh` packs the game for any web host.
 - **22.7 Model, texture and sound tools.** Scripts in `tools/` that made the cars, people, surfaces, engines, horns, bells and voices.
+- **22.8 Town in numbers.** `tools/stats.js` counts shops, homes, streets, people, cars and more, and writes the tables in `docs/STATS.md`.
 
 ## 23. Multiplayer
 

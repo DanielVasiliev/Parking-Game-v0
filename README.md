@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Town in numbers
 - People hang on window bars
 - Car interior behind the driver
 - Head turns into corners again
 - License added
-- Shops close at night
 
 <!-- /latest -->
 
@@ -54,9 +54,12 @@ The marked routes are 310 and 285 meters long. You can also ignore them and driv
 5 minutes. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket. The map
 button opens the town with your car on it.
 
+How many shops, homes, people, cars, potholes and cats there are: [the town in numbers](docs/STATS.md), a page of tables for nerds.
+
 The map is drawn from the game's own street data with `node tools/map.js` (needs `npm install playwright` for the picture). The
 streets and squares are written down in `js/town/street-plan.js`. After changing it, run `npm install polygon-clipping` once and then
-`node tools/blocks.js`, which cuts the houses out between the streets and writes `js/town/house-blocks.js`. Then draw the map again.
+`node tools/blocks.js`, which cuts the houses out between the streets and writes `js/town/house-blocks.js`. Then draw the map again,
+and run `node tools/stats.js` (after `npm install`) to count the town again.
 
 ## Run it
 

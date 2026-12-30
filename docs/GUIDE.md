@@ -94,7 +94,9 @@ changes how a drive goes.
 3. Did you only tidy up? Then `node test/compare.js` has to say that nothing changed: it compares every shape, movement, sound and
    picture with the version on `main`.
 4. Did you mean to change how drives go? Record them anew: `node test/recorded-drives.js --record`.
-5. Add a section to `CHANGELOG.md`, and update the line in `FEATURES.md` if a feature changed.
+5. Did you add or take away streets, shops, people, cars or things in the street? Then `node tools/stats.js` counts
+   [the town in numbers](STATS.md) again.
+6. Add a section to `CHANGELOG.md`, and update the line in `FEATURES.md` if a feature changed.
 
 ## How the code is written
 
