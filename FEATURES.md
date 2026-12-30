@@ -99,7 +99,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **5.1 Follow camera.** Behind the car, swinging round gently as it turns.
 - **5.2 Camera clear of walls.** Moves closer and higher when a house is in the way.
 - **5.3 Camera near the bay.** Rises to show the parking spot.
-- **5.4 Driver's seat camera.** Rests while you steer. Only at a sharp corner, once the car itself swings round, it turns gently into the bend and back. A crash still shakes it. **Test:** `seat-look`
+- **5.4 Driver's seat camera.** Follows the steering wheel into a bend and back, softly, once the wheel is turned more than a quarter of the way. Taps and small corrections leave it at rest. A crash still shakes it. **Test:** `seat-look`
 - **5.5 Looking back.** In reverse, the driver's seat camera looks out of the back.
 - **5.6 High camera.** Looks down on the car. The room over the arch is hidden when the car is under it.
 - **5.7 Camera button.** Switches between the three. C on a keyboard. **Test:** `page`
