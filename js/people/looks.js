@@ -26,6 +26,10 @@ const UNIFORM = 1000;
 const UNIFORMS = [
   { figure: 3, dye: '#e6dcc4' },
   { figure: 3, dye: '#5a7391' },
+  // the electricity company
+  { figure: 3, dye: '#a8743c' },
+  { figure: 1, dye: '#a8743c' },
+  { figure: 3, dye: '#d9cba6' },
 ];
 // Those who only work in a shop. They have names, so that the number of LOOKS stays as it is: who in
 // the street looks like whom depends on it. "jacket" brightens the cloth above the hips.

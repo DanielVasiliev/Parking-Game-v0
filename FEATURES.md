@@ -316,6 +316,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.41 Lanes to the gas station.** A tarred lane in from the main street and one out to it, with worn edges, arrows, a line to stop at and a small sign each. **Test:** `gas-station`
 - **16.42 Gas station workers.** One wipes the pumps, looks out for customers and chats at the counter, one sweeps. They dodge the car, fall when hit, and go back to work. **Test:** `gas-station`
 - **16.43 Electric cables.** Overhead cables on irons with insulators, from house to house across the main street in several places, and on two wooden poles to the gas station. **Test:** `cables`
+- **16.44 Electricians on a lift truck.** In front of the theatre a truck lifts two of them in a basket up to the cables over the main street, and a third works the levers. At night the arm is folded. **Test:** `lift-truck`
 
 ## 17. Weather and time of day
 

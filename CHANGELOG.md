@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 182 · Electricians on a lift truck
+
+- A truck of the electricity company stands on the open space in front of the theatre. Its arm reaches over the sidewalk, and two electricians up in the basket work on the cables over the main street. A third one stands at the levers on the truck.
+- At night the arm is folded over the cabin, and they have gone home.
+- The truck is solid. You pass it on the delivery, about 7 metres beside your way, so it is not in your path.
+- It is only something to see: driving, points, the top 10, your best runs and all replays stay.
+
 ## 181 · Gas station workers, lanes and electric cables
 
 - Two people in overalls and red caps now work outside at the gas station. One wipes the pumps, looks out for customers and has a word with the man at the counter, the other sweeps and leans on the broom.
