@@ -2,7 +2,7 @@
 
 Everything the game does today that can be tested: 308 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (162 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (164 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -313,7 +313,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **17.1 Four times of day.** Sunrise, noon, sunset and night, each with its own sun, sky and colours.
 - **17.2 Night.** Stars, street lamps, lit windows, and lights on every car on the move.
 - **17.3 Clear.** Dry stones, with clouds in the sky.
-- **17.4 Fog.** A short view and damp stones.
+- **17.4 Fog.** A short view, damp stones and drifting mist low over the ground, lit warm near street lamps. Not on Low graphics. **Test:** `misty-air`
 - **17.5 Rain.** Falling drops, rings where they land, wet streets and water in every pothole.
 - **17.6 Snow.** Falling flakes, white ground and frozen puddles.
 - **17.7 Wind.** Leaves, washing and flags move in gusts, stronger in rain and snow.
@@ -335,6 +335,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **18.10 Graphics setting.** Auto, Low, Medium and High change sharpness, shadows, surface detail and film look.
 - **18.11 Auto graphics.** Lowers the sharpness, then the detail, when the device is too slow.
 - **18.12 Drawing only what is visible.** Whatever is hidden behind houses is not drawn, to save work.
+- **18.13 Light beams.** At night in fog and rain, headlights and street lamps throw soft cones of light into the air. Not on Low graphics. **Test:** `misty-air`
 
 ## 19. Sound
 

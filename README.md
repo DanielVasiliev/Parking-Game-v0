@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Light beams and mist
 - Two more traffic lights
 - People keep to the side
 - People shake their heads
 - One line per nickname
-- Town in numbers
 
 <!-- /latest -->
 
@@ -138,10 +138,11 @@ All of them at once: `sh test/all.sh`
 or how traffic and people behave, record them anew with `node test/recorded-drives.js --record`. If you did not, look for what
 your change disturbed: an extra throw of the dice is enough.
 
-Six more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
+Seven more tests open the real page in a browser. They need `npm install` and `npx playwright install chromium` once:
 
     node test/page.js             # plays a run with keys and buttons, from the start screen to the score
     node test/open-doors.js       # house, hut and shop doors open and shut in the picture
+    node test/misty-air.js        # beams of light and mist, in the weather they belong to
     node test/unsaved-score.js    # asks before a top 10 score is lost
     node test/replay.js           # watches a replay and compares it with the drive
     node test/top-ten-replays.js  # posts a drive and watches it from the top 10

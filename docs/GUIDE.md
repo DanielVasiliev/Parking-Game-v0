@@ -75,6 +75,8 @@ changes how a drive goes.
 | change who hangs on to window bars, and how | `js/people/hanging-on.js`, the pose is in `hanging-pose.js`; `js/town/barred-windows.js` lists the windows |
 | change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |
 | add or move a round traffic sign | `PLACES` in `js/town/round-signs.js`; what is on it is in `js/scenery/round-sign-boards.js` |
+| make the beams of light in fog and rain stronger or longer | the numbers at the top of `js/game/misty-air.js`; how they are drawn is in `js/picture/light-beams.js` |
+| make the mist on the ground thicker or higher | `SHEETS` and `THICKNESS` in `js/scenery/ground-mist.js` |
 | change the traffic lights at the start | `signals` in `js/town/town.js` for where they stand, `js/scenery/signal-lamps.js` for their look and color, `switchLights` in `js/traffic/traffic.js` for when they change |
 | change the lights at another crossing, or add one | `js/town/town-lights.js`; when they change is in `js/traffic/town-lights.js` |
 | add or move something painted on the road | `js/town/road-markings.js`; what worn paint looks like is `COLOR.paint` in `js/picture/shader-code.js`, the kinds are `COATS` in `js/scenery/road-paint.js` |

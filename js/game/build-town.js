@@ -29,6 +29,7 @@ import { draw } from './draw.js';
 import { camera, fitToWindow, levelKey, renderer, restartFrameCount, scene } from './graphics.js';
 import { DriveStats } from './drive-stats.js';
 import { Guide } from './guide.js';
+import { MistyAir, headlightsOf } from './misty-air.js';
 import { Recording } from './recording.js';
 import { RivalView } from './rival-view.js';
 import { settings } from './settings.js';
@@ -210,6 +211,11 @@ function addEffects() {
     (exhaust) => exhaust.points,
   );
   replace(
+    'mistyAir',
+    () => new MistyAir(town, city, weather),
+    (air) => air.root,
+  );
+  replace(
     'newspapers',
     () => new Newspapers(city, scenario.path, Object.values(scenario.city.traffic.lines), weather),
     (newspapers) => newspapers.mesh,
@@ -285,19 +291,16 @@ function addRival() {
 
 /** They shine from just in front of the glass: further back they would light up the inside of the car. */
 function addHeadlights(model, spec) {
-  const add = (side, brightness, angle, height) => {
-    const light = new THREE.SpotLight('#ffe2a8', brightness, 38, angle, 0.7, 1.5);
-    light.position.set(side * spec.width * 0.32, height, model.lamps.front - BEAM_GAP);
+  const headlights = headlightsOf(spec);
+  const isSingle = headlights.length === 1; // one lamp in the middle
+  for (const [x, height] of headlights) {
+    const side = Math.sign(x);
+    const angle = isSingle ? 0.58 : 0.5;
+    const light = new THREE.SpotLight('#ffe2a8', isSingle ? 95 : 60, 38, angle, 0.7, 1.5);
+    light.position.set(x, height, model.lamps.front - BEAM_GAP);
     light.target.position.set(side * 0.9, -0.5, -14);
     model.body.add(light, light.target);
     model.lamps.addBeam(side, light);
-  };
-
-  if (spec.threeWheels) {
-    add(0, 95, 0.58, 0.775); // one lamp in the middle
-  } else {
-    add(-1, 60, 0.5, 0.62);
-    add(1, 60, 0.5, 0.62);
   }
 }
 
