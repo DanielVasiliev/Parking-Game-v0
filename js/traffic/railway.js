@@ -4,10 +4,9 @@
 // town/station-plan.js.
 
 import { clamp, dice, ease, wrapAngle } from '../numbers.js';
-import { stride } from '../people/gait.js';
 import { sizeOf } from '../people/person.js';
 import { PLAN, stationFrame } from '../town/station-plan.js';
-import { Line } from './line.js';
+import { Passengers } from './passengers.js';
 
 const { doors, end, halfLength, hall, stop } = PLAN;
 
@@ -31,8 +30,9 @@ const COME_ORDER = [4, 5, 0, 7, 2, 3, 6, 1];
 const TOP_SPEED = 9;
 const ARRIVING_SPEED = 7.6;
 
-class Railway {
+class Railway extends Passengers {
   constructor(traffic, station) {
+    super(dice(90217));
     this.traffic = traffic;
     this.city = traffic.city;
     this.station = station;
@@ -43,39 +43,9 @@ class Railway {
     this.doorsOpen = 1; // 0 to 1
     this.phase = 'stand';
     this.time = 0; // seconds in this phase
-    this.chance = dice(90217);
-    this.passengers = WAITING.map((home) => this.newPerson(home, sizeOf(home.look)));
-    this.guard = this.newPerson(GUARD, sizeOf(0));
+    this.passengers = WAITING.map((home) => this.addPerson(home, sizeOf(home.look)));
+    this.guard = this.addPerson(GUARD, sizeOf(0));
     traffic.people.push(...this.passengers, this.guard);
-  }
-
-  /** "home" is an entry of WAITING: the place they come back to. */
-  newPerson(home, size) {
-    const [x, z] = this.frame.at(home.s, home.o);
-    return {
-      x,
-      z,
-      face: this.frame.heading(...home.to),
-      state: 'stay',
-      clock: this.chance() * 9,
-      phase: this.chance() * 6,
-      quick: 1,
-      wits: 1,
-      pace: 0,
-      step: 0,
-      notice: 0,
-      saw: false,
-      react: 0,
-      rest: 0,
-      direction: 1,
-      rail: true,
-      speed: 1.12 + this.chance() * 0.2,
-      look: home.look,
-      size,
-      home,
-      bag: home.bag,
-      act: home.act,
-    };
   }
 
   /** For the sound: where the engine is, how fast it goes and whether it pulls. */
@@ -145,7 +115,7 @@ class Railway {
         [door, -7.9],
         [door, -9.5],
       ];
-      this.send(person, way, () => {
+      this.sendAlong(person, way, () => {
         person.away = true;
       });
     }
@@ -218,7 +188,7 @@ class Railway {
         [hall[0], -5.9],
         [hall[0], hall[1] + 0.9],
       ];
-      this.send(person, way, () => {
+      this.sendAlong(person, way, () => {
         person.away = person.isThere = true;
       });
     }
@@ -243,7 +213,7 @@ class Railway {
         [home.s, -6.6],
         [home.s, home.o],
       ];
-      this.send(person, way, () => {
+      this.sendAlong(person, way, () => {
         person.state = 'stay';
         person.turnTo = this.frame.heading(...home.to);
         person.act = home.act;
@@ -262,74 +232,28 @@ class Railway {
 
   // ---------- the people
 
+  /** "home" is an entry of WAITING: the place they come back to. */
+  addPerson(home, size) {
+    return this.newPerson(
+      home,
+      this.frame.at(home.s, home.o),
+      this.frame.heading(...home.to),
+      size,
+    );
+  }
+
+  /** Along "places" at the station, see station-plan.js. */
+  sendAlong(person, places, whenThere) {
+    this.send(
+      person,
+      places.map((place) => this.frame.at(...place)),
+      whenThere,
+    );
+  }
+
   /** Where the door is that somebody takes, while the railcar stands. */
   doorOf(home) {
     return stop + doors[home.door];
-  }
-
-  /** Those whose turn it is now. Each comes up once. */
-  *dueToGo() {
-    for (const person of this.passengers) {
-      if (person.goesAt !== null && this.time > person.goesAt) {
-        person.goesAt = null;
-        yield person;
-      }
-    }
-  }
-
-  send(person, places, whenThere) {
-    const spots = places.map((place) => this.frame.at(...place));
-    person.line = new Line([[person.x, person.z], ...spots]);
-    person.along = 0;
-    person.state = 'walk';
-    person.act = '';
-    person.whenThere = whenThere;
-    person.away = false;
-  }
-
-  move(person, dt) {
-    person.clock += dt;
-    if (person.away) {
-      return;
-    }
-
-    if (person.state === 'walk') {
-      this.walk(person, dt);
-    } else if (person.turnTo !== undefined) {
-      const left = wrapAngle(person.turnTo - person.face);
-      person.face += clamp(left, -dt * 2.4, dt * 2.4);
-      if (Math.abs(left) < 0.03) {
-        person.turnTo = undefined;
-      }
-    }
-  }
-
-  walk(person, dt) {
-    const { line } = person;
-    const wanted = this.isBehindSomeone(person)
-      ? 0.15
-      : Math.min(person.speed, 0.35 + (line.len - person.along) * 1.6);
-    person.pace += clamp(wanted - person.pace, -dt * 3, dt * 1.8);
-    person.along = Math.min(line.len, person.along + person.pace * dt);
-    const [x, z] = line.at(person.along);
-    const [nextX, nextZ] = line.at(Math.min(line.len, person.along + 0.45));
-    if (Math.hypot(nextX - x, nextZ - z) > 0.02) {
-      const goal = Math.atan2(nextX - x, z - nextZ);
-      person.face += clamp(wrapAngle(goal - person.face), -dt * 4.2, dt * 4.2);
-    }
-
-    person.x = x;
-    person.z = z;
-    person.step = person.pace;
-    person.phase += (person.pace * dt * 2 * Math.PI) / stride(person.pace, person.size);
-    person.floor = this.floorAt(x, z);
-    if (person.along >= line.len - 0.005) {
-      person.pace = person.step = 0;
-      person.line = null;
-      const { whenThere } = person;
-      person.whenThere = null;
-      whenThere();
-    }
   }
 
   /** The height of the floor on the steps up into the railcar; null on the platform. */
@@ -341,24 +265,6 @@ class Railway {
     return part > 0
       ? this.groundHeight + platformHeight + (carFloor - platformHeight) * part
       : null;
-  }
-
-  isBehindSomeone(person) {
-    const isRightAhead = (other) => {
-      const ahead =
-        (other.x - person.x) * Math.sin(person.face) - (other.z - person.z) * Math.cos(person.face);
-      return ahead > 0.05 && ahead < 0.8;
-    };
-
-    return this.passengers.some(
-      (other) =>
-        other !== person &&
-        !other.away &&
-        other.state === 'walk' &&
-        other.along >= 0 &&
-        isRightAhead(other) &&
-        Math.hypot(other.x - person.x, other.z - person.z) < 0.85,
-    );
   }
 
   /** The guard follows the train with their eyes. */

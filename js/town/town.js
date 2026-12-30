@@ -27,6 +27,7 @@ import {
   ways,
 } from './street-plan.js';
 import * as Terrain from './terrain.js';
+import { tramLine } from './tram-line.js';
 import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
@@ -96,6 +97,7 @@ export const Town = {
   shops: [...shops, ...laterShops],
   publicBuildings,
   gasStation,
+  tramLine,
   parked,
   props,
   surfaces,

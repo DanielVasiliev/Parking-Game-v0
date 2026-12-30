@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 178 · Tram
+
+- A tram stops at the western end of the main street, behind the road works: 13 m long, in two greens, with a bow on the roof that slides along the wire. Trams like it ran in Rome from 1927 on.
+- When you come near, people get in at the rear, the bell rings and it backs away round the bend. Later it is back, others get out at the front, and the next ones come to the stop.
+- The rails lie in cobbles. The wire hangs from cables between the houses, and from poles on the square.
+- You hear its motors, its wheels and its bell. At night it is lit inside.
+- No car gets past the road works, so it is in nobody's way: driving, points, the top 10, your best runs and all replays stay.
+
 ## 177 · Hydrants, mailboxes, phone booths
 
 - 26 cast-iron fire hydrants stand along the streets, all over town.

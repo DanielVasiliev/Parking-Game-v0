@@ -19,6 +19,7 @@ import { railwayHorn, train, whistle } from './railway-sounds.js';
 import { clink, relay, shatter } from './small-sounds.js';
 import { bump, loadThumps } from './thumps.js';
 import { Voices } from './voices.js';
+import { tramBell, tramRuns } from './tram-sounds.js';
 
 let isOn = true;
 let voices = null;
@@ -70,6 +71,7 @@ const learn = (language) => voices?.learn(language);
 function quiet() {
   releaseHorn();
   train();
+  tramRuns();
   silenceBell();
   hushEngine();
   ambience?.hush();
@@ -105,6 +107,8 @@ export {
   start,
   strikeBell,
   train,
+  tramBell,
+  tramRuns,
   update,
   whistle,
 };

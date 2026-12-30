@@ -10,6 +10,7 @@ import { SCENARIOS } from '../js/town/city.js';
 import { isInside } from '../js/town/curves.js';
 import * as Plan from '../js/town/street-plan.js';
 import { PLAN as P, stationFrame } from '../js/town/station-plan.js';
+import { GAUGE, STOP, TRAM, atTrack, tramPose } from '../js/town/tram-line.js';
 
 const sc = SCENARIOS[0];
 const c = sc.city;
@@ -257,6 +258,25 @@ for (const l of [...c.landmarks, ...c.publicBuildings]) {
     );
   }
 }
+
+// the tram at its last stop, with its rails as far as the map shows the street
+const RAILS = 40; // metres
+for (const side of [-GAUGE / 2, GAUGE / 2]) {
+  const rail = Array.from({ length: RAILS }, (_, s) => atTrack(s, side));
+  out.push(line(rail, `fill="none" stroke-width="${0.25 * K}" stroke="${ink}"`));
+}
+
+const tram = tramPose(STOP);
+out.push(
+  box(
+    tram.x,
+    tram.z,
+    tram.heading,
+    TRAM.halfWidth * 2,
+    TRAM.halfLength * 2,
+    `rx="5" fill="#5f7d62" stroke="${ink}" stroke-width="2"`,
+  ),
+);
 
 // the gas station: the kiosk and the pumps
 for (const { a, hx, hz, x, z } of c.gasStation.solids.slice(0, 2)) {

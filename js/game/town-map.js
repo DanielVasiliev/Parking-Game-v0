@@ -3,6 +3,7 @@
 
 import { clamp } from '../numbers.js';
 import * as Plan from '../town/street-plan.js';
+import { GAUGE, atTrack } from '../town/tram-line.js';
 
 const INK = '#4a3b2c';
 const ROAD = '#e9dcbc';
@@ -116,6 +117,7 @@ function drawTown(town, sidewalks) {
   const sights = [...town.landmarks, ...town.publicBuildings];
   sights.forEach((sight) => drawLandmark(context, sight));
   drawGasStation(context, town.gasStation);
+  drawTramTrack(context, town.tramLine);
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');
   }
@@ -192,6 +194,19 @@ function drawLandmark(context, { kind, x, z, w: width, n: [frontX, frontZ] }) {
       length: depth,
     };
     drawBox(context, box, LANDMARK, INK);
+  }
+}
+
+/** Two thin rails. */
+function drawTramTrack(context, { track }) {
+  const metres = Array.from({ length: Math.floor(track.len) }, (_, i) => i);
+  for (const side of [-GAUGE / 2, GAUGE / 2]) {
+    drawLine(
+      context,
+      metres.map((s) => atTrack(s, side)),
+      0.25,
+      INK,
+    );
   }
 }
 

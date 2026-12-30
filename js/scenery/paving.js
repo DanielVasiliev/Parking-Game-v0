@@ -2,6 +2,7 @@
 // of sight are not drawn.
 
 import { photoMaterial } from '../picture/photo-material.js';
+import { atTrack } from '../town/tram-line.js';
 import { waves } from '../town/unevenness.js';
 import { spilledEarth } from './broken-kerbs.js';
 import { Skin } from './skin.js';
@@ -10,6 +11,8 @@ const T = THREE;
 const PIECE = 40; // metres
 const TEXTURE_SIZE = { cobble: 2.7, asphalt: 3.2, gravel: 1.6 }; // metres covered by one texture
 const ABOVE_COBBLES = { asphalt: 0.012, gravel: 0.018 };
+const ABOVE_TAR = 0.024;
+const COBBLED = 1.1; // metres to either side of the middle of a tram track
 const TREAD_JOINT = 0.2; // metres; how wide the stone edge of a step is
 const SQUARE = [
   [0, 0],
@@ -249,6 +252,24 @@ class Paving {
         }
 
         skin.addQuadTriangles(first);
+      }
+    }
+  }
+
+  /** Cobbles between the rails of the tram and beside them, let into the tar. */
+  addTramTrack(line) {
+    const PIECES = 3; // across
+    const width = (2 * COBBLED) / PIECES;
+    for (let s = 0; s < line.track.len; s++) {
+      for (let i = 0; i < PIECES; i++) {
+        const right = COBBLED - i * width;
+        const corners = [
+          atTrack(s, right),
+          atTrack(s, right - width),
+          atTrack(s + 1, right - width),
+          atTrack(s + 1, right),
+        ];
+        this.addPatch(this.skinFor('cobble', ...corners[0]), corners, 'cobble', ABOVE_TAR);
       }
     }
   }

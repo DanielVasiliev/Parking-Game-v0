@@ -95,7 +95,8 @@ class Crowd {
     this.eye = eye;
     this.sees = sees;
     rallyThings.time += dt;
-    for (const person of traffic.people) {
+    const passengers = traffic.tram?.passengers || [];
+    for (const person of [...traffic.people, ...passengers]) {
       const pose = person.doll ? person.doll.pose : standing(person, city);
       if (person.plan && !person.away && this.distanceTo(person.x, person.z) < HANDS) {
         this.handsOnDoors.update(person, pose, dt);

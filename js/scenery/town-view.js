@@ -39,6 +39,8 @@ import { SignalLamps } from './signal-lamps.js';
 import { Sky } from './sky.js';
 import { StreetServices } from './street-services/street-services.js';
 import { StreetThings } from './street-things.js';
+import { TramCar } from './tram/tram-car.js';
+import { makeTramLine } from './tram/tram-line-things.js';
 import { makeTrench } from './trench.js';
 import { hangAcrossAlley, hangAtHouse } from './washing-lines.js';
 import { wind } from './wind.js';
@@ -124,6 +126,10 @@ class TownView {
     paving.addGravel();
     paving.addStairs();
     paving.addSpilledEarth();
+    if (city.def.tramLine) {
+      paving.addTramTrack(city.def.tramLine);
+    }
+
     root.add(...paving.meshes(conditions));
     yield 0.14;
     const stones = [uneven('#a69e8f', random), uneven('#90887a', random)];
@@ -319,6 +325,7 @@ class TownView {
     this.addGasStation();
     this.streetServices = new StreetServices(city, { isDark, material });
     root.add(...this.streetServices.objects);
+    this.addTramLine();
     yield 0.93;
   }
 
@@ -329,6 +336,15 @@ class TownView {
       this.gasStation = new GasStation(city, { isDark, lights, material });
       this.shopWorkers.push(...this.gasStation.workers);
       root.add(...this.gasStation.objects);
+    }
+  }
+
+  addTramLine() {
+    const { city, conditions, isDark, material, root } = this;
+    if (city.def.tramLine) {
+      root.add(...makeTramLine(city, { isDark, material }));
+      this.tram = new TramCar(city, conditions, isDark);
+      root.add(this.tram.root);
     }
   }
 

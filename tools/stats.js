@@ -224,6 +224,7 @@ const byModel = (cars) =>
     .map((words) => words.join(' '))
     .join(', ');
 
+const PEOPLE_IN_TRAM = 7; // see js/scenery/tram/tram-car.js
 // Everybody belongs to the first group that fits.
 const GROUPS = [
   ['Protesters in front of the bank', ({ holds }) => holds],
@@ -243,6 +244,8 @@ const groups = GROUPS.map(([name, fits], i) => [
 const onWheels = traffic.riders.length;
 const people = [
   ...groups,
+  ['Passengers at the tram stop', traffic.tram.passengers.length],
+  ['Driver, conductor and passengers in the tram', PEOPLE_IN_TRAM],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
@@ -250,7 +253,11 @@ const people = [
 ];
 const everybody = sum(people, ([, amount]) => amount);
 const everybodyAtNight =
-  night.people.length + onWheels + count(town.shops, ({ kind }) => isOpenAtNight(kind));
+  night.people.length +
+  traffic.tram.passengers.length +
+  PEOPLE_IN_TRAM +
+  onWheels +
+  count(town.shops, ({ kind }) => isOpenAtNight(kind));
 const loops = Object.entries(town.traffic.lines).filter(([name]) =>
   town.traffic.riders.some(({ line }) => line === name),
 );
@@ -396,6 +403,7 @@ ${table(
     ['Buses, crashed', ofType(town.shut, 'bus')],
     ['Cars, crashed', ofType(town.shut, 'wreck')],
     ['Railcars', town.station ? 1 : 0],
+    ['Trams', town.tramLine ? 1 : 0],
     ['Loops that the traffic drives', loops.length],
     ['Length of all loops', kilometres(sum(loops, ([, line]) => lengthOf(line)))],
   ],
