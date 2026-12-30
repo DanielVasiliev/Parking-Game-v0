@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 172 · People keep to the side
+
+- In streets without a sidewalk, people now walk along the houses. Before, they spent more than half of their walk in the middle of the street, between the two lanes.
+- They mostly take the side where the cars come towards them, as one does on a road, so more of them see you coming.
+- When people who walk towards you see the car, they move over early and walk on at the side while you pass. Very close to the car they still back off to the wall as before.
+- Whoever has their back to the car still doesn't see it, so the horn is there for them.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed with the people of that time.
+
 ## 171 · People shake their heads
 
 - When you damage the car, somebody's property or hit a person, the people who see it mind. Before, they went on as if nothing had happened.

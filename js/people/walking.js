@@ -1,8 +1,10 @@
 // How people walk along the way that was found for them: they turn like a body does, keep right when
-// somebody comes, go round things, stop at the kerb and look both ways before they cross.
+// somebody comes, move over for the player's car, go round things, stop at the kerb and look both ways
+// before they cross.
 //
 // Used in person.plan, besides what errands.js lists:
 //   sidestep, wantedSidestep   metres they walk beside their way, right is plus
+//   movesOver     whether they are making room for the player's car at the moment
 //   paceLimit     what the things ahead allow, in m/s
 //   untilSense    seconds until they look at what is ahead again
 //   atKerbFor     seconds they have been waiting for a gap in the traffic
@@ -15,6 +17,12 @@ import { clamp, wrapAngle } from '../numbers.js';
 const SENSE_TIME = 0.05; // seconds between two looks ahead
 const NO_LIMIT = 9;
 
+// Making room for the player's car while they walk on. Closer than that see making-room.js.
+const ROOM_FOR_CAR = 2; // metres between them and the side of the car
+const SEEN_FROM = 34; // metres to the bumper at which they begin to move over
+const SEEN_BEFORE = 9; // seconds before it is here
+const FARTHEST_ASIDE = 4; // metres beside their way
+
 /** Turns somebody the way a body does: it takes a moment to start and to stop. Gives what is left. */
 function turnTowards(person, heading, dt, most = 3.4) {
   const left = wrapAngle(heading - person.face);
@@ -23,6 +31,8 @@ function turnTowards(person, heading, dt, most = 3.4) {
   person.face += person.turnRate * dt;
   return Math.abs(left);
 }
+
+const metresToAim = ({ pace }) => 0.55 + pace * 0.45;
 
 /** Steers along the way. Gives how fast they would like to go. */
 function followWay(errands, person, dt, player) {
@@ -43,12 +53,13 @@ function followWay(errands, person, dt, player) {
   }
 
   // Look a little ahead along the way and steer for that point.
-  const [aimX, aimZ] = spotAhead(person, 0.55 + person.pace * 0.45);
+  const [aimX, aimZ] = spotAhead(person, metresToAim(person));
   const apartX = aimX - person.x;
   const apartZ = aimZ - person.z;
   const distance = Math.hypot(apartX, apartZ) || 1;
   const change = (plan.wantedSidestep || 0) - plan.sidestep;
-  plan.sidestep += clamp(change, -dt * 0.9, dt * 0.9);
+  const most = dt * (plan.movesOver ? 1.8 : 0.9);
+  plan.sidestep += clamp(change, -most, most);
   const part = isLast ? Math.min(1, left / 1.2) : 1; // no more sidestep at the end
   const goX = apartX - (apartZ / distance) * plan.sidestep * part;
   const goZ = apartZ + (apartX / distance) * plan.sidestep * part;
@@ -153,6 +164,10 @@ function senseAhead(errands, person, ahead, left, player) {
   }
 
   goRoundThings(view);
+  if (errands.keepsAside) {
+    moveOver(view, player);
+  }
+
   stopAtPlayersCar(view, player);
   if (!lookBothWays(view, player)) {
     return;
@@ -314,6 +329,67 @@ function goRoundThings(view) {
   }
 }
 
+/**
+ * They see the car come up the street: they move over to the houses in good time and walk on there.
+ * Whoever is crossing in front of it walks faster.
+ */
+function moveOver(view, player) {
+  const { person } = view;
+  const { plan } = person;
+  plan.movesOver = false;
+  if (
+    !player ||
+    !person.saw ||
+    person.wary?.side ||
+    person.wary?.hang ||
+    plan.scripted ||
+    view.sidestep
+  ) {
+    return; // or going round something at the moment
+  }
+
+  const { length, width } = player.spec;
+  const pace = Math.abs(player.speed);
+  const direction = Math.sign(player.speed);
+  const sin = Math.sin(player.heading);
+  const cos = Math.cos(player.heading);
+  const apartX = person.x - player.position[0];
+  const apartZ = person.z - player.position[2];
+  const inFront = (apartX * sin - apartZ * cos) * direction - length / 2;
+  const across = apartX * cos + apartZ * sin;
+  const missing = ROOM_FOR_CAR - (Math.abs(across) - width / 2);
+  const isComing =
+    pace > 0.5 && inFront > -length && inFront < Math.min(SEEN_FROM, pace * SEEN_BEFORE + 3);
+  if (!isComing || missing < -1) {
+    return;
+  }
+
+  // The way they go, not the way they look at the moment: they may be on their way to the side.
+  const [from, to] = plan.way.slice(plan.next - 1);
+  const distance = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const ahead = [(to[0] - from[0]) / distance, (to[1] - from[1]) / distance];
+  const right = [-ahead[1], ahead[0]];
+  const toTheirRight = (right[0] * cos + right[1] * sin) * (Math.sign(across) || 1);
+  if (Math.abs(toTheirRight) < 0.6) {
+    person.hurryFor = missing > 0 ? Math.max(person.hurryFor || 0, 0.3) : person.hurryFor;
+    return;
+  }
+
+  // Once there is enough room, or a wall beside them, they walk straight on until the car has gone by.
+  const side = Math.sign(toTheirRight);
+  let step = clamp(missing, -1, 1.5);
+  while (step > -0.6 && !hasRoom({ ...view, ahead, right }, side * (step + 0.1))) {
+    step -= 0.15;
+  }
+
+  // They steer for a spot not far ahead, so the farther from their way, the more it takes to stay there.
+  const besideWay = (person.x - from[0]) * right[0] + (person.z - from[1]) * right[1];
+  const goal = Math.max(0, side * besideWay + step);
+  const steepness = Math.hypot(1, goal / metresToAim(person));
+  view.sidestep = side * Math.min(goal * steepness, FARTHEST_ASIDE);
+  plan.movesOver = true;
+}
+
 function stopAtPlayersCar(view, player) {
   if (!player) {
     return;
@@ -350,7 +426,8 @@ function lookBothWays(view, player) {
   const { map } = errands;
   const { plan } = person;
   const isWalkingOnRoad = map.isRoad(person.x, person.z);
-  const toRoad = isWalkingOnRoad || plan.scripted ? null : metresToRoad(map, person);
+  const staysBesideRoad = plan.scripted || plan.movesOver;
+  const toRoad = isWalkingOnRoad || staysBesideRoad ? null : metresToRoad(map, person);
   person.peek = 0; // how far they turn the head to look for cars
   if (toRoad === null) {
     plan.atKerbFor = 0;

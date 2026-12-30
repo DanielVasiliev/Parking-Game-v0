@@ -217,7 +217,8 @@ const check = (ok, text) => {
       `stops at the square at ${square.toFixed(1)} s and gives tickets there: ${tickets.map((q) => q[0].toFixed(0) + ' s').join(', ')}`,
     );
     check(
-      arrived > 20 && arrived < 32 && parked && parked < 36,
+      // a little later when somebody crosses in front of the scooter
+      arrived > 20 && arrived < 34 && parked && parked < 40,
       `the officer comes round the corner at ${arrived.toFixed(1)} s, stops at ${parked.toFixed(1)} s`,
     );
     check(

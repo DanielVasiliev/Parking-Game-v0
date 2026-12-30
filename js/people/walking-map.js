@@ -1,14 +1,21 @@
 // The town as a walking map: what a step costs in each half metre of it. Sidewalks and house fronts
-// are easy going, carriageways are not, zebra crossings are fine, and 0 is a wall. findWay() looks
-// for the cheapest way, which is not always the shortest one.
+// are easy going, carriageways are not, zebra crossings are fine, and 0 is a wall. In streets without
+// a sidewalk that goes for the strip along the houses and for the middle. findWay() looks for the
+// cheapest way, which is not always the shortest one.
 
 import { clamp } from '../numbers.js';
+import { withPointEvery } from '../town/curves.js';
 
 const CELL = 0.5; // metres
 const EVERYWHERE = 1e9;
 
 const COST = { sidewalk: 10, square: 13, zebra: 14, lane: 40, asphalt: 46 };
 const BESIDE_WALL = 3; // extra: people keep half a step away from walls
+const SIDE = 1.3; // metres from the houses that people keep to where there is no sidewalk
+// Like people in the country, they rather walk towards the cars than with a car at their back. That
+// many times dearer is the side where cars come from behind.
+const WITH_TRAFFIC = 2.2;
+const ALLEY_MIDDLE = 24; // cost: in an alley only the player drives, so it matters less there
 
 /** Cells to look at next, the most promising first. */
 class Queue {
@@ -75,7 +82,8 @@ class Queue {
 }
 
 class WalkingMap {
-  constructor(city, lines) {
+  /** "keepsAside" is false only for replays of drives from when people walked in the middle. */
+  constructor(city, lines, keepsAside = true) {
     const [west, north, east, south] = city.def.bounds;
     this.city = city;
     this.west = west;
@@ -85,7 +93,12 @@ class WalkingMap {
     const size = this.width * this.height;
     this.cost = new Uint8Array(size);
     this.road = new Uint8Array(size); // 1 where cars drive
+    this.flow = new Map(); // at the sides of streets: cell to the direction [x, z] of the cars beside it
     this.measure(this.findLanes(lines));
+    if (keepsAside) {
+      (city.def.streets || []).forEach((street) => this.avoidMiddle(street));
+    }
+
     this.closeCorners(city.def.blocks);
     (city.def.zebras || []).forEach((zebra) => this.addZebra(zebra));
     this.avoidWalls();
@@ -149,6 +162,51 @@ class WalkingMap {
         }
       }
     }
+  }
+
+  /** All of a street but a strip along the houses is for cars, also what is between two lanes. */
+  avoidMiddle({ line, wide, foot: isAlley }) {
+    const { cost, road } = this;
+    const reach = wide / 2 - SIDE;
+    const cells = Math.ceil(wide / 2 / CELL);
+    const spots = withPointEvery(line, CELL);
+    spots.forEach(([x, z], place) => {
+      const [toX, toZ] = spots[Math.min(place + 1, spots.length - 1)];
+      const [fromX, fromZ] = spots[Math.max(place - 1, 0)];
+      const length = Math.hypot(toX - fromX, toZ - fromZ) || 1;
+      const onward = [(toX - fromX) / length, (toZ - fromZ) / length];
+      for (let j = -cells; j <= cells; j++) {
+        for (let i = -cells; i <= cells; i++) {
+          const cell = this.cellAt(x + i * CELL, z + j * CELL);
+          const [cellX, cellZ] = this.spotOf(cell);
+          const distance = Math.hypot(cellX - x, cellZ - z);
+          if (cost[cell] !== COST.square || distance >= wide / 2) {
+            continue;
+          }
+
+          if (distance < reach) {
+            cost[cell] = isAlley ? ALLEY_MIDDLE : COST.lane;
+            road[cell] = isAlley ? 0 : 1;
+          } else if (!isAlley) {
+            // cars drive on the right
+            const isRight = (cellZ - z) * onward[0] - (cellX - x) * onward[1] > 0;
+            this.flow.set(cell, isRight ? onward : [-onward[0], -onward[1]]);
+          }
+        }
+      }
+    });
+    for (const cell of this.flow.keys()) {
+      if (road[cell]) {
+        this.flow.delete(cell);
+      }
+    }
+  }
+
+  /** What a cell costs somebody who walks in the direction [x, z], of length 1. */
+  costTowards(cell, x, z) {
+    const flow = this.flow.get(cell);
+    const isWithTraffic = flow && flow[0] * x + flow[1] * z > 0.5;
+    return this.cost[cell] * (isWithTraffic ? WITH_TRAFFIC : 1);
   }
 
   /** Looks for walls at the middle of each cell and of its four edges. */
@@ -401,8 +459,10 @@ class WalkingMap {
           continue; // not through the corner of something
         }
 
-        const step = ((cost[cell] + cost[next]) / 2) * (isDiagonal ? 1.414 : 1);
-        visit(next, costFromStart[cell] + step);
+        const length = isDiagonal ? 1.414 : 1;
+        const here = this.costTowards(cell, i / length, j / length);
+        const there = this.costTowards(next, i / length, j / length);
+        visit(next, costFromStart[cell] + ((here + there) / 2) * length);
       }
     }
   }
@@ -456,7 +516,8 @@ class WalkingMap {
         return EVERYWHERE;
       }
 
-      sum += this.cost[cell] * (i && i < steps ? 1 : 0.5);
+      const cost = this.costTowards(cell, (toX - fromX) / length, (toZ - fromZ) / length);
+      sum += cost * (i && i < steps ? 1 : 0.5);
     }
 
     return ((sum / steps) * length) / CELL;

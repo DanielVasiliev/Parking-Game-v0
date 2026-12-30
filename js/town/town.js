@@ -99,6 +99,7 @@ export const Town = {
   zebras,
   markings,
   backs,
+  streets: Object.keys(ways).map((name) => ({ line: path[name], ...ways[name] })), // for people on foot
   walks: [platform(station), ...islandWalks, ...walks],
   stairs: [steps],
 

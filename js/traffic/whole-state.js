@@ -116,7 +116,7 @@ const PLAN = partsOf({
   spot: partsOf(all('x z', number)),
   mark: spot,
   with: memberOf(({ people }) => people),
-  ...all('scripted talksFirst', flag),
+  ...all('scripted talksFirst movesOver', flag),
   ...all(
     'time next lasts ownPace sidestep wantedSidestep paceLimit untilSense atKerbFor waitedFor stuck wedged sinceMet lastTurn caughtFor sinceMark',
     number,

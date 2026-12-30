@@ -109,6 +109,10 @@ const isComing = (car) => car.pace > 0.5 && !car.isPast && car.front < 15;
 const isTight = (car) =>
   isComing(car) && car.beside < ROOM && (car.secondsLeft < NOTICED || car.gap < 3);
 
+/** Walkers who move over by themselves, see walking.js, are left to it while there is time. */
+const isMovingOver = ({ plan, wary }, car) =>
+  plan?.phase === 'go' && plan.movesOver && !wary && car.secondsLeft > 1.6 && car.gap > 4;
+
 const isAboutToHit = (car) =>
   car.pace > 0.3 &&
   !car.isPast &&
@@ -310,7 +314,7 @@ function feel(traffic, person, dt, player) {
   }
 
   const car = look(person, player);
-  if (person.saw && isTight(car) && isInView(person, car)) {
+  if (person.saw && isTight(car) && isInView(person, car) && !isMovingOver(person, car)) {
     if (!person.wary && chance(traffic, person) < 0.25) {
       traffic.yell(person, person.look, 'slow', 0.5);
     }
