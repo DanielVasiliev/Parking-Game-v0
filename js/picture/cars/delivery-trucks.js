@@ -121,6 +121,12 @@ function makeMaterials(isSnowy) {
   };
 }
 
+/** The materials of all trucks: { metal, trim, glass }. */
+function truckMaterials() {
+  const isSnowy = shaderValues.uSnowy.value > 0;
+  return (materialsFor[isSnowy] ??= makeMaterials(isSnowy));
+}
+
 function wordsMaterial(type) {
   wordMaterials[type] ??= new T.MeshStandardMaterial({
     map: drawWords(type),
@@ -137,8 +143,7 @@ class DeliveryTrucks {
   constructor(city) {
     this.city = city;
     this.group = new T.Group();
-    const isSnowy = shaderValues.uSnowy.value > 0;
-    this.materials = materialsFor[isSnowy] ??= makeMaterials(isSnowy);
+    this.materials = truckMaterials();
     this.plates = []; // the only shapes that are not shared
     this.trucks = city.deliveries.map((obstacle, i) => ({
       obstacle,
@@ -229,4 +234,4 @@ class DeliveryTrucks {
   }
 }
 
-export { DeliveryTrucks, kitFor };
+export { DeliveryTrucks, kitFor, truckMaterials };

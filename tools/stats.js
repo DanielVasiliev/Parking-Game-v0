@@ -252,6 +252,7 @@ const people = [
   ['Driver, conductor and passengers in the tram', PEOPLE_IN_TRAM],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
   ['Customers at the barbers', sum(town.shops, ({ kind, w }) => customersOf(kind, w).length)],
+  ['Electricians on the lift truck', town.liftTruck.crew],
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
   ['Parking officer', officers],

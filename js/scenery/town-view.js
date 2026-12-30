@@ -23,6 +23,7 @@ import { buildTenements } from './houses/tenements.js';
 import { Lamplight } from './lamplight.js';
 import { makeLandmark } from './landmarks/landmark.js';
 import { Railcar } from './landmarks/railcar.js';
+import { LiftTruck } from './lift-truck.js';
 import { makeLitter } from './litter.js';
 import { MovingDoors } from './moving-doors.js';
 import { ParkingBay } from './parking-bay.js';
@@ -325,9 +326,7 @@ class TownView {
 
     this.streetThings.addShadows();
     this.addGasStation();
-    this.root.add(
-      ...makeCables(this.city, listHouses(this.city), this.material, this.gasStation?.feedAt),
-    );
+    this.addCables();
     this.streetServices = new StreetServices(city, { isDark, material });
     root.add(...this.streetServices.objects);
     this.addTramLine();
@@ -360,6 +359,17 @@ class TownView {
       const options = { conditions, material, materials: houseMaterials };
       this.trainingGround = new TrainingGround(city, options);
       root.add(...this.trainingGround.objects);
+    }
+  }
+
+  addCables() {
+    const { city, isDark, material, root } = this;
+    const houses = listHouses(city);
+    root.add(...makeCables(city, houses, material, this.gasStation?.feedAt));
+    if (city.def.liftTruck) {
+      const liftTruck = new LiftTruck(city, houses, { isDark, material });
+      this.shopWorkers.push(...liftTruck.workers);
+      root.add(...liftTruck.objects);
     }
   }
 

@@ -652,4 +652,4 @@ function buildTruck(type, spec, color) {
   };
 }
 
-export { buildTruck };
+export { addBoards, addFlatCab, addFrame, buildTruck };

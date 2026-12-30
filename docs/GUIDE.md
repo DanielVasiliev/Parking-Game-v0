@@ -71,6 +71,7 @@ changes how a drive goes.
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
 | move or change the gas station | `js/town/gas-station.js` for where it stands, its lanes, what stops a car and what the workers do, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
 | hang electric cables somewhere, or move a pole | `js/town/cables.js`; the look is in `js/scenery/cables.js` |
+| move the electricians' lift truck | `js/town/lift-truck.js`: where it stands, and where along which cables the basket hangs; the look and what they do are in `js/scenery/lift-truck.js` |
 | give somebody a day's work at one place | a list of stops as in `stationWorkers` in `js/town/gas-station.js`; `js/people/routine.js` walks them through it, and work clothes are `UNIFORMS` in `js/people/looks.js` |
 | move or change the tram | `js/town/tram-line.js` for its track, wires and stop, `js/traffic/tram.js` for what it and its passengers do, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
 | add or move a hydrant, a mailbox or a phone booth | `PLACES` in `js/town/street-services.js`; what they look like is in `js/scenery/street-services/` |

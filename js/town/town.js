@@ -9,6 +9,7 @@ import { howFarAlong } from './curves.js';
 import * as Driving from './driving-lines.js';
 import { solidPoles } from './cables.js';
 import { gasStation, stationWorkers } from './gas-station.js';
+import { liftTruck } from './lift-truck.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
@@ -102,6 +103,7 @@ export const Town = {
   poles: solidPoles,
   tramLine,
   trainingGround,
+  liftTruck,
   parked,
   props,
   surfaces,
