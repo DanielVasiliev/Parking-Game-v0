@@ -22,6 +22,22 @@ const FRUIT = ['#c8732c', '#7f9a4a', '#b5483a'];
 const PETALS = ['#c9474f', '#e2b83f', '#e9e0d2', '#d8808c'];
 const LEAF = '#5f7d45';
 
+// The strap of the postman's bag, from the joint of the chest: over the shoulder to the hip.
+const STRAP_FRONT = [
+  [0.1, 0.36, -0.03],
+  [0.07, 0.3, -0.11],
+  [-0.02, 0.17, -0.145],
+  [-0.13, 0.02, -0.125],
+  [-0.21, -0.09, -0.06],
+];
+const STRAP_BACK = [
+  [0.1, 0.36, -0.03],
+  [0.09, 0.3, 0.09],
+  [0, 0.17, 0.125],
+  [-0.13, 0.02, 0.11],
+  [-0.21, -0.09, 0.08],
+];
+
 // Each adds its parts to a Shapes.
 const THINGS = {
   bag(parts) {
@@ -126,6 +142,71 @@ const THINGS = {
       .madeOf();
   },
 
+  // the postman's, with a badge over the peak
+  postmanCap(parts) {
+    const crown = turnedShape(
+      [
+        [0.104, 0],
+        [0.106, 0.042],
+        [0.137, 0.07],
+        [0.134, 0.084],
+        [0.06, 0.099],
+        [0, 0.101],
+      ],
+      26,
+    ).scale(0.95, 1, 1.14);
+    const peak = new T.CylinderGeometry(0.115, 0.122, 0.008, 18, 1, false, 2.05, 2.18);
+    parts
+      .madeOf('cloth')
+      .add(crown, '#3b414c', at(0, 0.166, -0.012, 0.05))
+      .madeOf('plain')
+      .add(peak.scale(0.9, 1, 1.3), '#1a1918', at(0, 0.17, -0.028, 0.24))
+      .disc(0, 0.206, -0.136, 0.015, 0.008, '#c2a052', 'z', 12)
+      .madeOf();
+  },
+
+  // on the left hip, with its strap over the right shoulder
+  satchel(parts) {
+    const leather = '#5b3c26';
+    parts
+      .madeOf('cloth')
+      .box(-0.225, -0.2, 0.02, 0.11, 0.24, 0.32, leather)
+      .box(-0.285, -0.16, 0.02, 0.012, 0.18, 0.325, '#6b482e')
+      .box(-0.293, -0.25, 0.02, 0.008, 0.03, 0.03, '#b49a5e')
+      .box(-0.225, -0.07, 0.02, 0.05, 0.05, 0.2, '#e0d8c2');
+    for (const [points, isBack] of [
+      [STRAP_FRONT, false],
+      [STRAP_BACK, true],
+    ]) {
+      points.slice(1).forEach((point, i) => {
+        const from = new T.Vector3(...points[i]);
+        const way = new T.Vector3(...point).sub(from);
+        const middle = from.addScaledVector(way, 0.5);
+        const strip = new T.BoxGeometry(0.034, way.length() + 0.012, 0.008);
+        const up = new T.Vector3(0, 1, 0);
+        const turn = new T.Quaternion().setFromUnitVectors(up, way.normalize());
+        parts.add(
+          strip,
+          isBack ? '#53361f' : leather,
+          new T.Matrix4().compose(middle, turn, new T.Vector3(1, 1, 1)),
+        );
+      });
+    }
+
+    parts.madeOf();
+  },
+
+  letters(parts) {
+    [0, 1, 2].forEach((i) => {
+      const paper = ['#e9e2cf', '#dccfae', '#efe9da'][i];
+      parts.box(0.004 * i, HAND - 0.02 + i * 0.006, -0.05, 0.012, 0.11, 0.17, paper, 0.05 * i);
+    });
+  },
+
+  letter(parts) {
+    parts.box(0, HAND - 0.01, -0.07, 0.004, 0.1, 0.16, '#efe9da');
+  },
+
   // a board with mortar on it
   hawk(parts) {
     const mortar = new T.SphereGeometry(0.09, 8, 5).scale(1.2, 0.5, 1);
@@ -181,6 +262,9 @@ const LIMB_FOR = {
   hawk: LIMB.leftForearm,
   helmet: LIMB.head,
   cap: LIMB.head,
+  letters: LIMB.leftForearm,
+  postmanCap: LIMB.head,
+  satchel: LIMB.chest,
   paperHat: LIMB.head,
 }; // everything else is in the right hand
 
@@ -204,7 +288,7 @@ const thing = (name, material) => ({
 });
 
 /** The names of everything somebody has on them right now. Small things only show near by. */
-function belongingsOf({ act, bag, cap, doll, officer }, isNear) {
+function belongingsOf({ act, bag, cap, doll, hasDelivered, officer, postman }, isNear) {
   const names = [];
   if (officer) {
     names.push('helmet');
@@ -212,6 +296,10 @@ function belongingsOf({ act, bag, cap, doll, officer }, isNear) {
 
   if (cap) {
     names.push('cap');
+  }
+
+  if (postman) {
+    names.push('postmanCap', 'satchel');
   }
 
   if (act === 'dig' || act === 'trowel') {
@@ -236,6 +324,14 @@ function belongingsOf({ act, bag, cap, doll, officer }, isNear) {
 
   if (act === 'wipe') {
     names.push('rag');
+  }
+
+  if (postman && !hasDelivered) {
+    names.push('letters');
+  }
+
+  if (act === 'post') {
+    names.push('letter');
   }
 
   if (officer && (act === 'write' || act === 'place')) {

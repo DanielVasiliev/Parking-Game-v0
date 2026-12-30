@@ -6,11 +6,26 @@ import { withDismay } from './disbelief-poses.js';
 import { withFright } from './fright.js';
 import { walking } from './gait.js';
 import { riding } from './in-vehicles.js';
+import { howLow } from './postman.js';
 import { withHeldThing } from './rally-poses.js';
 import { sitting, sittingDown } from './sitting.js';
-import { LIMB, restingHeight } from './skeleton.js';
+import { LIMB, restingHeight, turnsOf } from './skeleton.js';
 import { allBetween, combine, facing, turnBy } from './turns.js';
 import { waiting } from './waiting.js';
+
+// How a postman gets through the low door of the van.
+const STOOPED = {
+  chest: -1.1,
+  head: 0.45,
+  leftArm: [0.75, 0, -0.1],
+  leftForearm: 0.9,
+  rightArm: [0.9, 0, 0.1],
+  rightForearm: 0.6,
+  leftThigh: 1.35,
+  leftCalf: -1.75,
+  rightThigh: 0.9,
+  rightCalf: -1.65,
+};
 
 function standing(person, city) {
   const calm = bodyPose(person, city);
@@ -68,6 +83,11 @@ function onFeet(person, ground) {
   if (idle > 0) {
     const still = waiting(person, facing(face));
     turns = turns ? allBetween(turns, still, idle) : still;
+  }
+
+  if (person.postman && person.floor != null) {
+    const stooped = turnsOf(facing(face), STOOPED);
+    turns = allBetween(turns, stooped, ease(howLow(person)));
   }
 
   return { root: [x, restingHeight(x, z, turns, person.size || 1, ground), z], turns };

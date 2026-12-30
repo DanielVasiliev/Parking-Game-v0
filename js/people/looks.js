@@ -30,6 +30,8 @@ const UNIFORMS = [
   { figure: 3, dye: '#a8743c' },
   { figure: 1, dye: '#a8743c' },
   { figure: 3, dye: '#d9cba6' },
+  { figure: 5, dye: '#9db2ec' }, // postmen, see traffic/mail-van.js
+  { figure: 1, dye: '#8d99ab' },
 ];
 // Those who only work in a shop. They have names, so that the number of LOOKS stays as it is: who in
 // the street looks like whom depends on it. "jacket" brightens the cloth above the hips.

@@ -2,7 +2,7 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 5 agents
+Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 6 agents
 working on the game in parallel. 854 million tokens so far.
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Mail vans
 - Electricians on a lift truck
 - Gas station workers, lanes and electric cables
 - Football ground in the slums
 - Barbers
-- Tram
 
 <!-- /latest -->
 
@@ -119,6 +119,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
     node test/deliveries.js   # delivery trucks beside shops block nobody, and older replays go without them
+    node test/mail-vans.js    # mail vans stop at the curb, the postmen bring the mail, and nobody is in anybody's way
     node test/road-sides.js   # people walk at the sides of the streets and move over early for the car
     node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather

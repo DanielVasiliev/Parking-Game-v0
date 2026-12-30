@@ -2,12 +2,14 @@
 // ride. figure.js draws one person; standing.js, in-vehicles.js and falling.js say how they stand,
 // sit and fall.
 
+import { MailVan } from '../picture/cars/mail-van.js';
 import { TrafficCar } from '../picture/cars/traffic-car.js';
 import { Shapes } from '../picture/shapes.js';
 import { contactShadows } from '../picture/contact-shadows.js';
 import { gloss } from '../picture/gloss.js';
 import { withSurface } from '../picture/surfaces.js';
 import { scooter } from '../scenery/street-furniture.js';
+import { signalAtStop } from '../traffic/mail-van.js';
 import { signalAt } from '../traffic/turn-signals.js';
 import { BROOM, belongingsOf, makeBroom, makeGlass, makeShovel, thing } from './belongings.js';
 import { bicycleShape } from './bicycle.js';
@@ -73,7 +75,9 @@ class Crowd {
   }
 
   addCar(rider, isDark) {
-    const car = new TrafficCar(rider.spec, rider.paint, isDark, rider.driver);
+    const car = rider.stops
+      ? new MailVan(rider, isDark)
+      : new TrafficCar(rider.spec, rider.paint, isDark, rider.driver);
     this.root.add(car.group);
     return { rider, car };
   }
@@ -282,6 +286,10 @@ class Crowd {
     const { along, gone, line, obstacle, rolled, steer, wait } = rider;
     const { hz, x, z } = obstacle;
     const isSeen = this.sees(x, z);
+    if (rider.postman?.state === 'ride') {
+      this.figures.get(rider.postman)?.hide(); // now the driver in the van is drawn instead
+    }
+
     car.group.visible = isSeen;
     car.update(
       this.city,
@@ -291,7 +299,8 @@ class Crowd {
       isSeen && this.distanceTo(x, z) < MOVING_PARTS,
       steer,
     );
-    car.signal(dt, gone || wait || !isSeen ? 0 : signalAt(line, along, hz));
+    const side = (rider.stops && signalAtStop(rider)) || signalAt(line, along, hz);
+    car.signal(dt, gone || wait || !isSeen ? 0 : side);
   }
 
   drawTwoWheels({ group, rider }) {

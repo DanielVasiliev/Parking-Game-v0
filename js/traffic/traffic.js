@@ -24,6 +24,7 @@ import { listBarredWindows, listWindowsBeforeBarbers } from '../town/barred-wind
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
+import { newMailVan } from './mail-van.js';
 import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
 import { Tram } from './tram.js';
@@ -63,19 +64,9 @@ class Traffic {
     this.townLights = []; // the same for each of the other crossings: { own, cross }
 
     this.lines = {};
-    for (const name in plan.lines) {
-      this.lines[name] = Object.assign(new Line(plan.lines[name]), { meets: plan.meets });
-    }
-
     this.lights = {};
-    for (const name in plan.lights) {
-      this.lights[name] = plan.lights[name].map((light) => ({
-        place: this.lines[name].nearest(light.at),
-        isOwn: !!light.own,
-        across: light.across, // these three only at the other crossings
-        crossing: light.crossing,
-        isMain: light.isMain,
-      }));
+    for (const name in plan.lines) {
+      this.addLine(name, plan.lines[name], plan.lights[name]);
     }
 
     this.crossings = city.def.crossings || [];
@@ -114,6 +105,21 @@ class Traffic {
 
   // ---------- setting up
 
+  /** A way through the town, and the lights on it. */
+  addLine(name, points, lights = []) {
+    const line = Object.assign(new Line(points), { meets: this.city.def.traffic.meets });
+    this.lines[name] = line;
+    if (lights.length) {
+      this.lights[name] = lights.map((light) => ({
+        place: line.nearest(light.at),
+        isOwn: !!light.own,
+        across: light.across, // these three only at the other crossings
+        crossing: light.crossing,
+        isMain: light.isMain,
+      }));
+    }
+  }
+
   /**
    * For a drive at night. Call it before the first step. The masons are gone in every drive at night;
    * "areShopsShut" is false only for replays of drives from before the shops shut.
@@ -150,6 +156,22 @@ class Traffic {
 
     const { obstacles } = this.city;
     obstacles.splice(0, obstacles.length, ...obstacles.filter(({ crossing }) => !crossing));
+  }
+
+  /**
+   * The mail vans and their postmen come after everybody else and have dice of their own. Call it
+   * before the first step. Not at night, and not for replays of drives from before there were any.
+   */
+  addMail() {
+    this.city.def.mailRounds.forEach((round, i) => {
+      const { lights, line, name } = round;
+      this.addLine(name, line, lights);
+      const rider = newMailVan(this, round, i);
+      this.addRider(rider);
+      this.errands.places.push(...rider.stops.map(({ place }) => place));
+      this.errands.enlist(rider.postman);
+      rider.postman.state = 'ride';
+    });
   }
 
   addRider(rider) {
@@ -276,7 +298,11 @@ class Traffic {
    */
   startMatch(rival) {
     this.rival = rival;
-    const everybody = [...this.people, ...this.riders, ...this.riders.map(({ person }) => person)];
+    const everybody = [
+      ...this.people,
+      ...this.riders,
+      ...this.riders.map(({ person, postman }) => person ?? postman),
+    ];
     for (const somebody of everybody) {
       if (somebody && !somebody.rail) {
         somebody.luck = 1 + Math.floor(this.random() * 2147483645);

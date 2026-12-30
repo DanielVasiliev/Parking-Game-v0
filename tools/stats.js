@@ -256,6 +256,7 @@ const people = [
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
   ['Parking officer', officers],
+  ['Postmen in their vans', town.mailRounds.length],
 ];
 const everybody = sum(people, ([, amount]) => amount);
 const everybodyAtNight =
@@ -404,6 +405,8 @@ ${table(
     ['Kinds of delivery trucks', Object.keys(TRUCKS).length],
     ['Places beside shops where one may stand', places.length],
     ['Trucks there in a drive by day, on average', Math.round(places.length * CHANCE)],
+    ['Mail vans, by day', town.mailRounds.length],
+    ['Stops where they bring the mail', sum(town.mailRounds, ({ stops }) => stops.length)],
     ['Scooters parked', ofType(town.props, 'scooter')],
     ['Bicycles on the road', ofType(traffic.riders, 'bike')],
     ['Bicycles parked', ofType(town.props, 'bicycle')],

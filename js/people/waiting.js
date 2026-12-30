@@ -236,6 +236,19 @@ const ACTS = {
     };
   },
 
+  // letters from the left hand into the slot, one after the other
+  post({ time }) {
+    const reach = ease(Math.sin(time * 3.2) * 0.9 + 0.5);
+    return {
+      chest: [-0.05 - reach * 0.08, 0.12 * reach, 0],
+      head: [-0.22 + reach * 0.12, -0.12 + reach * 0.12, 0],
+      leftArm: [0.38, -0.38, -0.05],
+      leftForearm: 1.5,
+      rightArm: [0.45 + reach * 0.65, 0.4 - reach * 0.35, 0.05],
+      rightForearm: 1.5 - reach * 0.85,
+    };
+  },
+
   // puts the ticket on the windscreen
   place: () => ({
     chest: [-0.5, 0.1, 0],

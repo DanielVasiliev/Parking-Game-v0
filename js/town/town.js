@@ -13,6 +13,7 @@ import { liftTruck } from './lift-truck.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
+import { mailRounds } from './mail-rounds.js';
 import { markings } from './road-markings.js';
 import { islandWalks, surfaces, zebras } from './road-surface.js';
 import { backs, edgePeople, edgeThings, isAtEdge } from './southern-edge.js';
@@ -100,6 +101,7 @@ export const Town = {
   shops: [...shops, ...laterShops],
   publicBuildings,
   gasStation,
+  mailRounds,
   poles: solidPoles,
   tramLine,
   trainingGround,

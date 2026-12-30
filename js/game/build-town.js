@@ -205,6 +205,8 @@ function addTrafficAndPeople() {
 
   if (town.isDark) {
     game.traffic.startNight(luck.shopsShutAtNight !== false);
+  } else if (luck.hasMail !== false) {
+    game.traffic.addMail();
   }
 
   game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);

@@ -93,21 +93,23 @@ const partsOf = (parts) => ({
 const all = (names, kind) => Object.fromEntries(names.split(' ').map((name) => [name, kind]));
 const spot = listOf(number, 2, 3);
 const place = memberOf(({ places }) => places);
-const TYPES = 'shop window home seat bench fountain ticket beat ride'.split(' ');
+const TYPES = 'shop window home seat bench fountain ticket beat ride letterbox van'.split(' ');
 
-/** The officer's scooter is a place that is made up on the spot, see errands.js. */
+/** The officer's scooter and a mail van are places that are made up on the spot, see errands.js. */
+const VEHICLES = ['ride', 'van'];
 const placeOrRide = {
   write: (value, town) =>
-    value.type === 'ride'
-      ? [value.x, value.z, value.face].map(number.write)
+    VEHICLES.includes(value.type)
+      ? [...[value.x, value.z, value.face].map(number.write), VEHICLES.indexOf(value.type)]
       : place.write(value, town),
   read(data, town) {
     if (!Array.isArray(data)) {
       return place.read(data, town);
     }
 
-    const [x, z, face] = listOf(number, 3, 3).read(data);
-    return { type: 'ride', x, z, face };
+    const [x, z, face, vehicle] = listOf(number, 4, 4).read(data);
+    demand(VEHICLES[vehicle]);
+    return { type: VEHICLES[vehicle], x, z, face };
   },
 };
 
@@ -182,14 +184,14 @@ const rallyLine = {
 const PERSON = partsOf({
   state: oneOf(['stay', 'walk', 'wait', 'ride']),
   pose: oneOf(['sit']),
-  act: oneOf('door place write dig lean trowel talk listen look drink'.split(' ')),
+  act: oneOf('door place post write dig lean trowel talk listen look drink'.split(' ')),
   bag: oneOf(['bag', 'bread', 'box', 'flowers', 'suitcase']),
   plan: PLAN,
   wary: WARY,
   dismay: DISMAY,
   line: rallyLine,
   luck,
-  ...all('saw willShout struck away once', flag),
+  ...all('saw willShout struck away once hasDelivered', flag),
   ...all(
     'x z face vx vz pace step speed phase clock along direction rest notice react untilLook glance safeFor scoldAgainIn heardFor hurryFor angryFor angerDelay keptWalking anger gestureKind timesAnnoyed turnBackTo sore drift shortened turnRate sit mount floor stop rejoinAt peek',
     number,
@@ -209,7 +211,7 @@ const RIDER = partsOf({
   lightCrossing: crossing,
   ...all('gone lightIsOwn lightIsMain held parked ready', flag),
   ...all(
-    'along trip rolled pace wanted speed lightAt lightAcross gap jammed stuck dazed dazeLasts wait waitedAtGreen gaveWayFor steer curve annoyed hornAt quietFor timesAnnoyed repliesAfter',
+    'along trip rolled pace wanted speed lightAt lightAcross gap jammed stuck dazed dazeLasts wait waitedAtGreen gaveWayFor steer curve annoyed hornAt quietFor timesAnnoyed repliesAfter served restsFor readyFor',
     number,
   ),
 });
@@ -261,7 +263,7 @@ function checkPlan(plan, person) {
   demand(!/mount/.test(phase) || (person.ride && (from || phase === 'dismount')));
   demand(!/sits|gets up/.test(stage) || from);
   demand(stage !== 'to the counter' || counter);
-  demand(plan.place?.type !== 'ride' || person.ride);
+  demand(!VEHICLES.includes(plan.place?.type) || person.ride);
 }
 
 const writeRider = (rider, town) => [RIDER.write(rider, town), VEHICLE.write(rider.obstacle, town)];
@@ -276,6 +278,7 @@ function readRider(data, town, rider) {
   demand(state.along !== undefined && state.pace !== undefined && state.speed && state.luck);
   demand(at.x !== undefined && at.z !== undefined && at.a !== undefined);
   demand(!state.detour || rider.obstacle.body);
+  demand(!rider.stops || rider.stops[state.served]);
   return { state: { ...state, line: lines[state.lineName] }, at };
 }
 

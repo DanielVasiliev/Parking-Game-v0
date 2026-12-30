@@ -7,6 +7,8 @@
 //   ticket     beside a parked car that will get one, and beat, where the officer stands
 //              ("stop" is the officer's first or second stop, "post" the spot to wait at)
 //
+//   letterbox  a door or mailbox where a postman brings the mail, see mail-rounds.js
+//
 //   n          the way the wall looks, for places with a door; "floor" is the height inside,
 //              "open" how far the door is open, and "wanted" says that somebody is at it
 //   obstacle   the chair, bench or car that belongs to it: no use when that is gone

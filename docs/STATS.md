@@ -9,7 +9,7 @@ by hand: run the script again after a change to the town.
 |---|---:|
 | Businesses | 64 |
 | Homes (estimate, [see below](#houses)) | about 1,720 |
-| People by day (NPCs) | 217 |
+| People by day (NPCs) | 220 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
@@ -115,7 +115,8 @@ floor, and one for each shack.
 | Drivers of cars | 18 |
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
-| **Everybody by day** | **217** |
+| Postmen in their vans | 3 |
+| **Everybody by day** | **220** |
 | Everybody at night | 146 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
@@ -131,6 +132,8 @@ You are not counted, and neither are the women at the windows and the people who
 | Kinds of delivery trucks | 5 |
 | Places beside shops where one may stand | 24 |
 | Trucks there in a drive by day, on average | 8 |
+| Mail vans, by day | 3 |
+| Stops where they bring the mail | 14 |
 | Scooters parked | 14 |
 | Bicycles on the road | 2 |
 | Bicycles parked | 17 |

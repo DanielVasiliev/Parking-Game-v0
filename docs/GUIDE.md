@@ -67,6 +67,7 @@ changes how a drive goes.
 | change what the people in the shops do | `js/scenery/shops/shop-work.js`, a list of tasks for each trade; what they hold is in `shop-tools.js` |
 | change the barbers, or who sits in their chairs | `js/scenery/shops/barber-work.js`, `rooms-of-barbers.js` and `shop-customers.js` |
 | change where delivery trucks stop, how often, or what they bring | `js/town/deliveries.js`; what the trucks look like is in `js/picture/cars/truck-kinds.js` |
+| change where the mail vans go and stop | `ROUNDS` in `js/town/mail-rounds.js`; how they drive is in `js/traffic/mail-van.js`, the postmen are in `js/people/postman.js`, the look of the van is in `js/picture/cars/mail-van-parts.js` |
 | change which shops are open at night | `js/town/opening-hours.js` |
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
 | move or change the gas station | `js/town/gas-station.js` for where it stands, its lanes, what stops a car and what the workers do, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
