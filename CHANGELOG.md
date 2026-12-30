@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 168 · People hang on window bars
+
+- When your car is about to hit somebody and a window with bars is close by, some people now run to it, grab the bars and pull their feet up on the sill. The car goes by below them, then they climb down again.
+- About two in three of those who can reach a window in time try it. People with something in their hands don't, and the others take fright as before.
+- Nobody who hangs there is hit, so it costs no points. They count as scared in the stats.
+- The top 10, your best runs and all replays stay. Drives from before this version are replayed without it.
+
 ## 167 · Car interior behind the driver
 
 - When you reverse in the driver's seat view, the small car now has a proper inside behind you: a rear bench in brown leather, side panels, a shelf, a lined roof and rubber round the windows. Before, you saw bare metal, the backs of the lamps and the street through the gaps.

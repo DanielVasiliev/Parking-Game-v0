@@ -146,11 +146,13 @@ function reach(upper, lower, ahead, below) {
 }
 
 export {
+  CALF,
   HANGS_ON,
   HEIGHT,
   JOINTS,
   LIMB,
   LIMBS,
+  THIGH,
   UPPER_ARM,
   jointPlaces,
   jointTurns,

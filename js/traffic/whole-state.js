@@ -122,11 +122,19 @@ const PLAN = partsOf({
   ),
 });
 
+/** See hanging-on.js. */
+const HANG = partsOf({
+  window: memberOf(({ barredWindows }) => barredWindows),
+  isLettingGo: flag,
+  ...all('up time glance', number),
+});
+
 /** See making-room.js. */
 const WARY = partsOf({
   kind: oneOf(['curl', 'grab', 'heart', 'faint']),
   ...all('away home way', spot),
-  ...all('isGoingHome hasHeard isFlat', flag),
+  hang: HANG,
+  ...all('isGoingHome hasHeard hasThoughtOfBars isFlat', flag),
   ...all(
     'lean fear flat time side pause behind start neck shock clutch scaredFace sideOfCar patience',
     number,
@@ -197,6 +205,7 @@ function readPerson(data, town, person) {
 
   if (state.wary) {
     demand(state.wary.away && state.wary.home?.length === 3);
+    demand(!state.wary.hang || (state.wary.hang.window && state.wary.hang.up >= 0));
   }
 
   return { ...state, pose: state.pose ?? '', act: state.act ?? '', bag: state.bag ?? '' };

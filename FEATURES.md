@@ -232,6 +232,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut. **Test:** `sills`
 - **13.19 Fright.** With the car about to hit them, people turn sideways and curl up with a knee and both arms raised, spread their arms down along the wall, or lean back with both hands on their chest. They hold that pose, without turning after the car. **Test:** `making-room`
 - **13.20 A fall from fright.** One in ten grabs their chest and falls flat on their back, then gets up slowly. **Test:** `making-room`
+- **13.21 Hanging on to window bars.** At the last moment, about two in three of those with a barred window within reach and free hands grab the bars and pull their feet up on the sill. The car goes by below without hitting them, then they climb down. **Test:** `hanging-on`
 
 ## 14. Other traffic
 

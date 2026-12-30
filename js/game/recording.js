@@ -8,8 +8,10 @@
 
 const STEPS_PER_SAMPLE = 20; // of the 300 steps in a second
 const STEPS_PER_CONTROL = 5; // pedals and wheel hold still that long, a sixtieth of a second
-const FORMAT = 2; // raise it when old recordings can't be read any more
-const FORMAT_WITH_OPEN_SHOPS = 1; // the same, but from before the shops shut at night
+const FORMAT = 3; // raise it when old recordings can't be read any more
+// The same, but from before the shops shut at night, and before people hung on to window bars.
+const FORMAT_WITH_OPEN_SHOPS = 1;
+const FORMAT_WITHOUT_HANGING = 2;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -191,7 +193,7 @@ function fromText(text) {
   };
 
   const format = next();
-  insist(format === FORMAT || format === FORMAT_WITH_OPEN_SHOPS);
+  insist([FORMAT, FORMAT_WITHOUT_HANGING, FORMAT_WITH_OPEN_SHOPS].includes(format));
   const [seed, green, steps, eventCount, sampleCount] = [next(), next(), next(), next(), next()];
   insist(seed > 0 && green >= 0 && steps > 0 && eventCount >= 0);
   insist(sampleCount === Math.floor(steps / STEPS_PER_SAMPLE) + 2);
@@ -240,8 +242,10 @@ function fromText(text) {
 
   insist(place === bytes.length);
   insist(samples.every(({ x, z }) => Math.abs(x) < 10000 && Math.abs(z) < 10000));
-  const shopsShutAtNight = format === FORMAT;
-  return { seed, green: green / 1000, steps, events, samples, controls, shopsShutAtNight };
+  const shopsShutAtNight = format > FORMAT_WITH_OPEN_SHOPS;
+  const canHangOn = format > FORMAT_WITHOUT_HANGING;
+  const drive = { seed, green: green / 1000, steps, events, samples, controls };
+  return { ...drive, shopsShutAtNight, canHangOn };
 }
 
 // ---------- playing it back

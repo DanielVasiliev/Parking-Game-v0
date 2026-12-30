@@ -18,6 +18,7 @@
 import { clamp, wrapAngle } from '../numbers.js';
 import { Line } from '../traffic/line.js';
 import { stride } from './gait.js';
+import { isOutOfReach } from './hanging-on.js';
 import { feel, forget, makeRoom } from './making-room.js';
 import { standing } from './standing.js';
 import { placeOnLine, rejoin, walkBack } from './rally.js';
@@ -58,7 +59,7 @@ function stepSomebody(traffic, person, dt, run, rollingCars = []) {
 function stepPerson(traffic, person, dt, player, run, rollingCars) {
   const at = whereFrom(player, person);
   const isUpright = !person.doll || person.doll.isOnFeet;
-  if (isUpright) {
+  if (isUpright && !isOutOfReach(person)) {
     hitByPlayer(traffic, person, player, at);
     hitByRollingCars(traffic, person, rollingCars);
   }

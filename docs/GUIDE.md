@@ -68,6 +68,7 @@ changes how a drive goes.
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
+| change who hangs on to window bars, and how | `js/people/hanging-on.js`, the pose is in `hanging-pose.js`; `js/town/barred-windows.js` lists the windows |
 | change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |
 | add or move a round traffic sign | `PLACES` in `js/town/round-signs.js`; what is on it is in `js/scenery/round-sign-boards.js` |
 | change the traffic lights | `signals` in `js/town/town.js` for where they stand, `js/scenery/signal-lamps.js` for their look and color, `switchLights` in `js/traffic/traffic.js` for when they change |

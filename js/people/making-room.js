@@ -4,13 +4,15 @@
 //
 // When the car is about to hit them, a hand's width or two away, fear takes over: they curl up
 // sideways with a knee to the chest and the hands on the face, spread their arms and grab the wall,
-// or put both hands on the heart. One in ten falls over backwards.
+// or put both hands on the heart. One in ten falls over backwards. Just before that, some of those
+// who have a barred window close by hang on to it, see hanging-on.js.
 //
 // Whoever has their back to the car knows nothing of all this until the driver honks: see "watchCar"
 // in reactions.js. No graphics: the poses are in fright.js.
 
 import { clamp, wrapAngle } from '../numbers.js';
 import { stride } from './gait.js';
+import { considerBars, hangOn } from './hanging-on.js';
 import { standing } from './standing.js';
 import { turnTowards } from './walking.js';
 
@@ -322,6 +324,11 @@ function feel(traffic, person, dt, player) {
   }
 
   wary.car = car;
+  if (wary.hang) {
+    person.heardFor = person.peek = 0;
+    return; // busy with that
+  }
+
   wary.time = isComing(car) && wary.time > 0 ? Math.max(wary.time, 0.8) : wary.time - dt;
   const isWary = wary.time > 0;
   if (isWary) {
@@ -329,14 +336,20 @@ function feel(traffic, person, dt, player) {
     person.peek = 0;
   }
 
+  if (isWary && person.saw && canStepBack(person)) {
+    considerBars(traffic, person, car, (place) => look(place, player), isBlocked);
+    if (wary.hang) {
+      countAsScared(traffic, person, player);
+      traffic.yell(person, person.look, 'warn', 0.1);
+      return;
+    }
+  }
+
   const isAfraid = isWary && isAboutToHit(car);
   if (isAfraid && !wary.kind) {
     wary.kind = chooseFright(traffic, person);
     holdStill(person);
-    if (player !== traffic.rival) {
-      traffic.scared.add(person);
-    }
-
+    countAsScared(traffic, person, player);
     if (chance(traffic, person) < 0.8) {
       const mood = wary.kind === 'faint' || wary.kind === 'heart' ? 'shock' : 'warn';
       traffic.yell(person, person.look, mood, 0.1);
@@ -366,6 +379,13 @@ function feel(traffic, person, dt, player) {
 
   if (!isWary && !wary.fear && !wary.lean && !wary.flat && !wary.isGoingHome) {
     endReaction(person);
+  }
+}
+
+/** For the numbers after the drive. What the other player does in a match is not counted here. */
+function countAsScared(traffic, person, player) {
+  if (player !== traffic.rival) {
+    traffic.scared.add(person);
   }
 }
 
@@ -493,6 +513,11 @@ function makeRoom(traffic, person, dt) {
   const { wary } = person;
   if (!wary) {
     return false;
+  }
+
+  if (wary.hang) {
+    hangOn(person, dt);
+    return true;
   }
 
   if (wary.isGoingHome) {
