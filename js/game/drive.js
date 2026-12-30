@@ -137,6 +137,9 @@ function playEvent(event) {
     case 'railhorn':
       Sound.railwayHorn(event);
       break;
+    case 'trambell':
+      Sound.tramBell(event);
+      break;
     case 'chant':
       Sound.chant(event, event.many ? null : sexOf(event.look));
       break;
@@ -277,6 +280,7 @@ function updateSounds(dt) {
   Sound.listen(camera, city, cabin, game.pick, at);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.railway?.heard());
+  Sound.tramRuns(traffic.tram?.heard());
   const struckBell = hourBell.step(dt, car.position[0], car.position[2]);
   const bellDistance = hourBell.distance(car.position[0], car.position[2]);
   Sound.followBell(bellDistance);

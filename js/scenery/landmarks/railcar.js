@@ -142,6 +142,7 @@ class Railcar {
   }
 }
 
+/** Paint, grime, cabin and glass; the tram has the same. */
 function makeMaterials(isDark, isWet) {
   const paint = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -466,4 +467,4 @@ function makeDoorLeaf() {
   return leaf.geometry();
 }
 
-export { Railcar };
+export { Railcar, makeMaterials };

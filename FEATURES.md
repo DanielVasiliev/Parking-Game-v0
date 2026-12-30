@@ -310,6 +310,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.35 People at work in the shops.** The mechanic tightens a wheel, looks through the tool trolley and files a part, the smith heats iron and hammers it, the baker fetches loaves. Each of the 24 trades has a round of its own, with tools in hand. **Test:** `shop-workers`
 - **16.36 Gas station.** On the square in front of the bank: a kiosk with an attendant and shelves of oil cans, a roof over the pumps for super and normal, a small one that mixes fuel for scooters, air and water, and a tall sign with the prices beside the main street. Cars fit through on both sides of the pumps, and hitting them stops the car. The lamps are on at night. **Test:** `gas-station`
 - **16.37 Hydrants, mailboxes and phone booths.** 26 cast-iron hydrants along the streets, 16 red mailboxes with two slots on the walls, and 8 phone booths of metal and glass on the squares, lit at night. They stop a car, and people walk round them. **Test:** `street-services`
+- **16.38 Tram.** At the road works in the west: a two-tone green tram of the kind built from 1927 on, with a driver, a conductor and people inside. When you come near, people get in at the rear, it rings its bell and backs away round the bend; later it returns and others get out. Rails in cobbles, overhead wires on cables between the houses and on poles, and a stop with a sign. Lit at night. **Test:** `tram`
 
 ## 17. Weather and time of day
 
@@ -358,6 +359,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.14 Voices from inside the car.** Softer through the open window, dull when it is shut in rain and snow.
 - **19.15 City in the background.** A soft, even hum like a distant highway, and light rain when it rains. **Test:** `ambience`
 - **19.16 More background sounds, switched off.** Swifts, crickets, dogs, market, bars, workshops and fountain can be added one by one with `SWITCHED_ON` in `js/sound/ambience.js`. **Test:** `ambience`
+- **19.17 Tram sounds.** Motors that hum higher with speed, wheels on the rails, and the bell before it leaves and when it comes.
 
 ## 20. Start screen and loading
 

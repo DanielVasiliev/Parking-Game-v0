@@ -25,6 +25,7 @@ import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
 import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
+import { Tram } from './tram.js';
 import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
 import { lightsAt } from './town-lights.js';
@@ -101,6 +102,10 @@ class Traffic {
 
     if (station) {
       this.railway = new Railway(this, station);
+    }
+
+    if (city.def.tramLine) {
+      this.tram = new Tram(this, city.def.tramLine);
     }
   }
 
@@ -279,6 +284,7 @@ class Traffic {
     stepParties(this, dt);
     this.rally?.step(dt);
     this.railway?.step(dt, this.rival ? this.carNear(this.city.def.station) : player);
+    this.tram?.step(dt, this.rival ? this.carNear(this.tram.place) : player);
     if (!this.rival) {
       // Who comes out of which door depends on where the player looks, so in a match it would be
       // somebody else on each phone.
