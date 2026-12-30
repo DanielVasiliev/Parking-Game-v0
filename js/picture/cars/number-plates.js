@@ -72,10 +72,11 @@ function drawNumbers() {
 /** The plates of a car in one mesh, or null for a body that has no place for them. */
 function numberPlates(spec, number) {
   const plates = modelParts(spec.look.model) && PLATES[spec.look.model];
-  if (!plates) {
-    return null;
-  }
+  return plates ? platesMesh(plates, axlesOf(spec)[FRONT], number) : null;
+}
 
+/** "plates" as in PLATES, with their z measured from "start". */
+function platesMesh(plates, start, number) {
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -85,7 +86,7 @@ function numberPlates(spec, number) {
     const first = positions.length / 3;
     const sin = Math.sin(lean);
     const cos = Math.cos(lean);
-    const middle = axlesOf(spec)[FRONT] + z;
+    const middle = start + z;
     const [left, right] = PART_OF_PICTURE[lines];
     for (const [across, up] of CORNERS) {
       positions.push(
@@ -110,4 +111,4 @@ function numberPlates(spec, number) {
   return mesh;
 }
 
-export { numberPlates };
+export { numberPlates, platesMesh };

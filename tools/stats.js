@@ -9,6 +9,7 @@ import { clamp, dice } from '../js/numbers.js';
 import { listBarredWindows } from '../js/town/barred-windows.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { howFarAlong, lengthOf, partOf } from '../js/town/curves.js';
+import { CHANCE, places, TRUCKS } from '../js/town/deliveries.js';
 import { listDoors } from '../js/town/doors.js';
 import { NARROW, groundFloor, listHouses } from '../js/town/house-fronts.js';
 import { isOpenAtNight } from '../js/town/opening-hours.js';
@@ -378,6 +379,9 @@ ${table(
     [`Cars parked (${byModel(town.parked)})`, count(town.parked, isCar)],
     ['of these, police cars', count(town.parked, ({ isPolice }) => isPolice)],
     ['Scooters on the road, with the parking officer', ofType(traffic.riders, 'scooter')],
+    ['Kinds of delivery trucks', Object.keys(TRUCKS).length],
+    ['Places beside shops where one may stand', places.length],
+    ['Trucks there in a drive by day, on average', Math.round(places.length * CHANCE)],
     ['Scooters parked', ofType(town.props, 'scooter')],
     ['Bicycles on the road', ofType(traffic.riders, 'bike')],
     ['Bicycles parked', ofType(town.props, 'bicycle')],

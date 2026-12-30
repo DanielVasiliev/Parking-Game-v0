@@ -9,6 +9,7 @@ import { Vehicle } from '../driving/vehicle.js';
 import { Crowd } from '../people/crowd.js';
 import { Temper } from '../people/driver-gestures.js';
 import { WindowLifeView } from '../people/window-life-view.js';
+import { DeliveryTrucks, kitFor } from '../picture/cars/delivery-trucks.js';
 import { ParkedCars } from '../picture/cars/parked-cars.js';
 import { PlayerCar } from '../picture/cars/player-car.js';
 import { Exhaust } from '../picture/exhaust.js';
@@ -19,6 +20,7 @@ import { TownView } from '../scenery/town-view.js';
 import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
+import { addDeliveries } from '../town/deliveries.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
 import { SignalHabit } from '../traffic/turn-signals.js';
@@ -68,8 +70,17 @@ function* build() {
   luck = game.watching?.recording ?? game.match?.luck ?? throwDice();
   game.city?.loose?.free();
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
+  if (luck.hasDeliveries !== false) {
+    addDeliveries(game.city, luck.seed, TIMES[pick.time].dark);
+  }
+
   if (conditions !== builtFor || game.town?.used) {
     yield* buildScenery(conditions);
+  }
+
+  for (const { parked } of game.city.deliveries) {
+    yield 0.97;
+    kitFor(parked.type, parked.paint);
   }
 
   if (game.guide) {
@@ -200,6 +211,11 @@ function addEffects() {
     scene.add(meshOf(game[name]));
   };
 
+  replace(
+    'deliveryTrucks',
+    () => new DeliveryTrucks(city),
+    (trucks) => trucks.group,
+  );
   game.windowLife?.dispose();
   game.windowLife = new WindowLifeView(scene, city, town.windowPlaces, {
     isWet: weather === 'rain' || weather === 'snow',

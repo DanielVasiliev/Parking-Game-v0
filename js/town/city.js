@@ -36,6 +36,7 @@ function makeCity(def, weather) {
     courts,
     sites,
     obstacles: listObstacles(def, walls, sites),
+    deliveries: [], // trucks beside shops, see deliveries.js
     random: dice,
     noise: waves,
   };

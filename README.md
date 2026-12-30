@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Delivery trucks at shops
 - Light beams and mist
 - Two more traffic lights
 - People keep to the side
 - People shake their heads
-- One line per nickname
 
 <!-- /latest -->
 
@@ -116,6 +116,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
+    node test/deliveries.js   # delivery trucks beside shops block nobody, and older replays go without them
     node test/road-sides.js   # people walk at the sides of the streets and move over early for the car
     node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather

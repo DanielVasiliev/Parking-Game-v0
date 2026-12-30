@@ -120,6 +120,9 @@ You are not counted, and neither are the women at the windows and the people who
 | Cars parked (14 small runabouts, 9 saloons) | 23 |
 | of these, police cars | 1 |
 | Scooters on the road, with the parking officer | 5 |
+| Kinds of delivery trucks | 5 |
+| Places beside shops where one may stand | 24 |
+| Trucks there in a drive by day, on average | 8 |
 | Scooters parked | 14 |
 | Bicycles on the road | 2 |
 | Bicycles parked | 17 |
