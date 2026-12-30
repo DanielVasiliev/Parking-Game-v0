@@ -47,6 +47,7 @@ const game = {
   parkedCars: null,
   crowd: null,
   exhaust: null,
+  mistyAir: null, // beams of light and mist, see misty-air.js
   splashes: null,
   newspapers: null,
   windowLife: null,

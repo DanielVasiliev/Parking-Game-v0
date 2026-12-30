@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 174 · Light beams and mist
+
+- At night in fog and rain, the light of headlights and street lamps hangs in the air as soft cones. In fog they are stronger than in rain. A broken headlight has no beam, and a cracked one a weaker one.
+- In fog, by day too, thicker mist lies low over the cobbles and drifts. Near street lamps it glows warm.
+- Clear weather, snow and Low graphics look as before.
+- It is only for the looks: driving, points, the top 10, your best runs and all replays stay.
+
 ## 173 · Two more traffic lights
 
 - Two more crossings have traffic lights: the eastern end of the main street, and the four-way on the street south of the start.
