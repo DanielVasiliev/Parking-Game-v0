@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 170 · One line per nickname
+
+- In the top 10, each nickname now has its own line with its own best run. Before, a new nickname on the same device took over the line of the one before.
+- Capital letters make no difference: "Anna" and "anna" share a line.
+- The scores in the top 10 and their replays stay as they were.
+
 ## 169 · Town in numbers
 
 - A new page, [docs/STATS.md](https://github.com/DanielVasiliev/Parking-Game-v0/blob/main/docs/STATS.md), counts the town: businesses of each kind, homes, intersections, meters of road, people, cars driving and parked, landmarks, and extras such as potholes and cats. The README links to it.
