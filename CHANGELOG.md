@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 169 · Town in numbers
+
+- A new page, [docs/STATS.md](https://github.com/DanielVasiliev/Parking-Game-v0/blob/main/docs/STATS.md), counts the town: businesses of each kind, homes, intersections, meters of road, people, cars driving and parked, landmarks, and extras such as potholes and cats. The README links to it.
+- The numbers come from the game's own data. `node tools/stats.js` counts again after a change to the town.
+- Nothing in the game itself changes. The top 10, your best runs and all replays stay.
+
 ## 168 · People hang on window bars
 
 - When your car is about to hit somebody and a window with bars is close by, some people now run to it, grab the bars and pull their feet up on the sill. The car goes by below them, then they climb down again.
