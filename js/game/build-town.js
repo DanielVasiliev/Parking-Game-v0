@@ -19,6 +19,8 @@ import { TownView } from '../scenery/town-view.js';
 import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
+import { livelyTown } from '../town/liveliness.js';
+import { Town } from '../town/town.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
 import { SignalHabit } from '../traffic/turn-signals.js';
@@ -61,9 +63,17 @@ const throwDice = () => ({
 function* build() {
   const pick = game.watching?.pick ?? game.match?.pick ?? { ...settings.pick };
   game.pick = pick;
-  const conditions = pick.weather + pick.time + levelKey();
   chooseScenario(pick.car);
   const { scenario } = game;
+  const before = scenario.city;
+  scenario.city = livelyTown(settings.liveliness, () => City.makeCity(Town, WEATHER.clear));
+  if (scenario.city !== before && game.parkedCars) {
+    scene.remove(game.parkedCars.group);
+    game.parkedCars = null;
+  }
+
+  const cats = scenario.city.props.filter(({ type }) => type === 'cat').length;
+  const conditions = pick.weather + pick.time + levelKey() + cats;
   luck = game.watching?.recording ?? game.match?.luck ?? throwDice();
   game.city?.loose?.free();
   game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
@@ -73,6 +83,11 @@ function* build() {
 
   if (game.guide) {
     yield 0.98;
+  }
+
+  if (!game.parkedCars) {
+    game.parkedCars = new ParkedCars(scenario.city.parked, CARS, game.city);
+    scene.add(game.parkedCars.group);
   }
 
   resetScenery();
@@ -85,7 +100,7 @@ function* build() {
 
 function* buildScenery(conditions) {
   const { pick } = game;
-  const { city, scenario } = game;
+  const { city } = game;
   if (game.town) {
     scene.remove(game.town.root);
     leftovers.push(game.town.dispose());
@@ -113,10 +128,6 @@ function* buildScenery(conditions) {
   });
   environment = environmentMaker.fromScene(makeSurroundings(town, pick.weather), 0.03, 1, 1000);
   scene.environment = environment.texture;
-  if (!game.parkedCars) {
-    game.parkedCars = new ParkedCars(scenario.city.parked, CARS, city);
-    scene.add(game.parkedCars.group);
-  }
 }
 
 /** What shines also mirrors the street: the sky, a ring of house colours, stones below. */

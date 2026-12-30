@@ -6,6 +6,7 @@ import { rebuild } from './build-town.js';
 import { deviceUsed } from './controls.js';
 import { hideToast, toast } from './dashboard.js';
 import * as Leaderboard from './leaderboard.js';
+import { applyLiveliness, backToToday, copyMix, showLiveliness } from './liveliness-menu.js';
 import * as Bests from './personal-bests.js';
 import { fromText, toText } from './recording.js';
 import { watch } from './replay.js';
@@ -143,6 +144,15 @@ card.addEventListener('click', (event) => {
     showNews();
   } else if (action === 'settings') {
     showSettings();
+  } else if (action === 'liveliness') {
+    showLiveliness();
+  } else if (action === 'lively-today') {
+    backToToday();
+  } else if (action === 'lively-copy') {
+    copyMix();
+  } else if (action === 'lively-done') {
+    showMenu();
+    applyLiveliness();
   } else if (action === 'done') {
     showMenu();
   } else if (action === 'replay') {

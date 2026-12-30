@@ -102,6 +102,7 @@ function showMenu() {
       ${bestRunsHtml()}
       <div class="acts">
         ${Match.isOn() ? '<button data-match="find">Multiplayer</button>' : ''}
+        <button data-do="liveliness">Liveliness</button>
         <button class="go" data-do="drive">Drive</button>
       </div>
     </div>`;

@@ -8,6 +8,7 @@ const { car, weather, time } = game.scenario;
 const settings = {
   pick: { car, weather, time },
   bests: {}, // see personal-bests.js
+  liveliness: {}, // how many people, cars and so on, see town/liveliness.js; empty is as usual
   mute: false,
   level: 'auto', // see LEVELS in graphics.js
   // or 'off', see frame-counter.js. Not "frameCounter": version 145 saved that as 'off' for everybody.
