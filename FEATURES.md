@@ -1,6 +1,6 @@
 # Features
 
-Everything the game does today that can be tested: 321 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 322 features in 23 groups. Things that were removed are not listed.
 
 Where an entry ends with **Test:**, an automatic test covers it, at least in part (175 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
@@ -8,7 +8,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 1. [Runs and scoring](#1-runs-and-scoring) (17)
 2. [Routes and guidance](#2-routes-and-guidance) (7)
-3. [Map](#3-map) (10)
+3. [Map](#3-map) (11)
 4. [Controls and display](#4-controls-and-display) (18)
 5. [Cameras](#5-cameras) (12)
 6. [Driving physics](#6-driving-physics) (21)
@@ -69,9 +69,10 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
 - **3.6 Route on the map.** A red line along the whole route.
 - **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
-- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station, football ground and market, in the local language. The tax office appears when zoomed in.
+- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station, tram, football ground and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
+- **3.11 Tram on the map.** Its track as a dark line with ties, a dot at the stop, and the tram in green where it is right now. Once it has left town it is off the map.
 
 ## 4. Controls and display
 

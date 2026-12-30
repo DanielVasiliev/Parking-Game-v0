@@ -4,7 +4,7 @@
 import { clamp } from '../numbers.js';
 import * as Plan from '../town/street-plan.js';
 import { PITCH, placeOnGround } from '../town/training-ground.js';
-import { GAUGE, atTrack } from '../town/tram-line.js';
+import { STOP_SIGN, TRAM, atTrack } from '../town/tram-line.js';
 
 const INK = '#4a3b2c';
 const ROAD = '#e9dcbc';
@@ -19,6 +19,7 @@ const ROUTE = '#a8402f';
 const ROUTE_EDGE = '#fff6df';
 const CAR = '#2f5f8a';
 const RIVAL = '#5a5148';
+const TRAM_GREEN = '#4f7a4a';
 const AWNINGS = ['#5d7a52', '#a8503c', '#b98a4e', '#5f7480'];
 
 // The part of the town on the sheet, in metres.
@@ -201,17 +202,21 @@ function drawLandmark(context, { kind, x, z, w: width, n: [frontX, frontZ] }) {
   }
 }
 
-/** Two thin rails. */
+/** Drawn as on a printed map: one dark line with ties across it, and a dot at the stop. */
 function drawTramTrack(context, { track }) {
-  const metres = Array.from({ length: Math.floor(track.len) }, (_, i) => i);
-  for (const side of [-GAUGE / 2, GAUGE / 2]) {
-    drawLine(
-      context,
-      metres.map((s) => atTrack(s, side)),
-      0.25,
-      INK,
-    );
+  const metres = Array.from({ length: Math.floor(track.len) }, (_, s) => s);
+  drawLine(
+    context,
+    metres.map((s) => atTrack(s)),
+    0.7,
+    INK,
+  );
+  for (let s = 0; s < track.len; s += 3) {
+    drawLine(context, [atTrack(s, -1.3), atTrack(s, 1.3)], 0.6, INK);
   }
+
+  const [x, z] = atTrack(...STOP_SIGN);
+  drawDisc(context, { x, z }, 1.3, ROUTE_EDGE, INK);
 }
 
 /** The kiosk and the pumps. */
@@ -373,7 +378,7 @@ class TownMap {
   }
 
   /** Opens the map around the car. "rival" is the other one in an online match. */
-  show(city, scenario, car, rival) {
+  show({ city, scenario, car, traffic, rival }) {
     if (this.town !== city.def) {
       this.town = city.def;
       this.sheet = drawTown(city.def, city.walks);
@@ -381,7 +386,8 @@ class TownMap {
 
     this.scenario = scenario;
     this.car = car;
-    this.rival = rival;
+    this.rival = rival?.car;
+    this.tram = traffic.tram;
     this.fitToParent();
     this.fingers.clear();
     this.scale = clamp(Math.max(this.width, this.height) / 210, this.smallestScale, 5);
@@ -415,6 +421,7 @@ class TownMap {
     context.drawImage(this.sheet, ...this.toScreen(WEST, NORTH), WIDTH * scale, HEIGHT * scale);
     this.drawRoute();
     this.drawBay();
+    this.drawTram();
     this.drawNames();
     if (this.rival) {
       this.drawCar(this.rival, RIVAL);
@@ -456,6 +463,27 @@ class TownMap {
     context.restore();
   }
 
+  /** Where it is right now. Once it has left town it is off the map. */
+  drawTram() {
+    const { context, scale, tram } = this;
+    if (tram.phase === 'away') {
+      return;
+    }
+
+    const { x, z, heading } = tram.pose;
+    const width = Math.max(5, TRAM.halfWidth * 2 * scale);
+    const length = Math.max(16, TRAM.halfLength * 2 * scale);
+    context.save();
+    context.translate(...this.toScreen(x, z));
+    context.rotate(heading);
+    context.fillStyle = TRAM_GREEN;
+    context.fillRect(-width / 2, -length / 2, width, length);
+    context.lineWidth = 1.5;
+    context.strokeStyle = ROUTE_EDGE;
+    context.strokeRect(-width / 2, -length / 2, width, length);
+    context.restore();
+  }
+
   drawNames() {
     const { context, scale } = this;
     const size = clamp(scale * 4, 11, 17);
@@ -481,9 +509,10 @@ class TownMap {
     const market = Plan.squares.mercato;
     const middleX = market.reduce((sum, [x]) => sum + x, 0) / market.length;
     write('Mercato', middleX, 206);
-    const { gasStation, trainingGround } = this.town;
+    const { gasStation, trainingGround, tramLine } = this.town;
     write('Benzina', gasStation.x, gasStation.z + 9);
     write('Campo', ...trainingGround.middle);
+    write('Tram', tramLine.stop[0], tramLine.stop[1] - 12);
   }
 
   drawCar(car, color) {

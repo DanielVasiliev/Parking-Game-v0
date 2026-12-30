@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Tram on the map
 - Mail vans
 - Electricians on a lift truck
 - Gas station workers, lanes and electric cables
 - Football ground in the slums
-- Barbers
 
 <!-- /latest -->
 
