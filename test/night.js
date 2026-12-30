@@ -97,6 +97,12 @@ function testRecordings() {
   const bytes = atob(text); // the first byte is twice the format
   const old = btoa(String.fromCharCode(2) + bytes.slice(1));
   check(!fromText(old).shopsShutAtNight, 'an older one is replayed with the shops open');
+
+  const before = fromText(btoa(String.fromCharCode(4) + bytes.slice(1)));
+  check(
+    fromText(text).canHangOn && !before.canHangOn && before.shopsShutAtNight,
+    'and one from before people hung on to window bars is replayed without that',
+  );
 }
 
 testVisits();

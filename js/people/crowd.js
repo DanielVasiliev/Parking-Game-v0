@@ -283,9 +283,9 @@ class Crowd {
   }
 }
 
-/** On a seat or in a saddle: the feet need not touch the ground. */
-const isOffTheirFeet = ({ mount, pose, sit, state }) =>
-  (pose === 'sit' && (state === 'stay' || sit > 0.4)) || mount > 0.5;
+/** On a seat, in a saddle or hanging on to a window: the feet need not touch the ground. */
+const isOffTheirFeet = ({ mount, pose, sit, state, wary }) =>
+  wary?.hang?.up > 0 || (pose === 'sit' && (state === 'stay' || sit > 0.4)) || mount > 0.5;
 
 function scooterShape(rider) {
   const parts = new Shapes();

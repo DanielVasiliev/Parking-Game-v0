@@ -18,6 +18,7 @@ import { newPerson } from '../people/person.js';
 import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
 import { makeParties, stepParties } from '../people/toasts.js';
+import { listBarredWindows } from '../town/barred-windows.js';
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
@@ -36,6 +37,8 @@ class Traffic {
     this.random = random; // for drivers and reactions
     this.chance = dice(4711); // for errands and small things that don't change the traffic
     this.localChance = dice(60623); // for the people of the shacks
+    this.barredWindows = listBarredWindows(city);
+    this.canHangOn = true; // to those windows; false only for replays of drives from before that
     this.time = 0;
     this.steps = 0;
     this.struck = 0;

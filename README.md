@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- People hang on window bars
 - Car interior behind the driver
 - Head turns into corners again
 - License added
 - Shops close at night
-- Shop workers at work
 
 <!-- /latest -->
 
@@ -108,6 +108,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/signals.js      # who blinks when, and that a bend in the street is not a turn
     node test/horn.js         # what your horn does to people and to other drivers
     node test/making-room.js  # people back off to the walls as the car comes closer, and take fright when it nearly hits them
+    node test/hanging-on.js   # some with a barred window close by hang on to it, the car goes by below, and they climb down
     node test/toasts.js       # glasses meet, and nobody drinks in the rain
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way

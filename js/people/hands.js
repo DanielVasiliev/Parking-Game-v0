@@ -1,6 +1,6 @@
-// Puts a hand somewhere: on a glass, a pole, a shutter.
+// Puts a hand somewhere: on a glass, a pole, a shutter. Or a foot.
 
-import { LIMB, UPPER_ARM, jointPlaces } from './skeleton.js';
+import { CALF, LIMB, THIGH, UPPER_ARM, jointPlaces } from './skeleton.js';
 
 const TO_PALM = 0.3; // metres from the elbow to the middle of the hand
 
@@ -37,20 +37,52 @@ function putHand(pose, target, size, face, side = 1, elbowWay = [0.45, -1, 0]) {
   const shoulder = jointPlaces(pose.root, pose.turns, size)[arm];
   const upper = UPPER_ARM * size;
   const lower = TO_PALM * size;
-  const toTarget = target.map((value, i) => value - shoulder[i]);
+  const [out, up, ahead] = elbowWay;
+  const outside = towards(face, out * side, up, ahead);
+  const bend = bendTo(shoulder, target, upper, lower, outside);
+  if (!bend) {
+    return; // a straight arm: any elbow would do
+  }
+
+  pose.turns[arm] = pointing(bend.upperWay, bend.hinge);
+  pose.turns[arm + 2] = pointing(bend.lowerWay, bend.hinge);
+}
+
+/** The same for an ankle. The last value is where the knee goes: to the side, up and ahead. */
+function putFoot(pose, target, size, face, side, [out, up, ahead]) {
+  const thigh = side > 0 ? LIMB.rightThigh : LIMB.leftThigh;
+  const hip = jointPlaces(pose.root, pose.turns, size)[thigh];
+  const outside = towards(face, out * side, up, ahead);
+  const bend = bendTo(hip, target, THIGH * size, CALF * size, outside);
+  if (!bend) {
+    return;
+  }
+
+  const right = bend.hinge.map((value) => -value); // knees bend the other way
+  pose.turns[thigh] = pointing(bend.upperWay, right);
+  pose.turns[thigh + 2] = pointing(bend.lowerWay, right);
+}
+
+/** A direction in the world, for somebody who faces this way. */
+const towards = (face, right, up, ahead) => [
+  Math.cos(face) * right + Math.sin(face) * ahead,
+  up,
+  Math.sin(face) * right - Math.cos(face) * ahead,
+];
+
+/**
+ * Two bones from a joint to a target, bent towards "outside": the direction of each, and the axis
+ * they bend round. Null when they are stretched out.
+ */
+function bendTo(joint, target, upper, lower, outside) {
+  const toTarget = target.map((value, i) => value - joint[i]);
   const away = Math.hypot(...toTarget) || 1;
   const distance = Math.min(away, upper + lower - 0.004);
   const direction = toTarget.map((value) => value / away);
 
-  // The elbow lies beside the line from the shoulder to the hand, on the side of "outside".
+  // The elbow, or knee, lies beside the line from the joint to the target, on the side of "outside".
   const cos = (upper * upper + distance * distance - lower * lower) / (2 * upper * distance);
   const beside = upper * Math.sqrt(Math.max(0, 1 - cos * cos));
-  const [out, up, ahead] = elbowWay;
-  const outside = [
-    Math.cos(face) * out * side + Math.sin(face) * ahead,
-    up,
-    Math.sin(face) * out * side - Math.cos(face) * ahead,
-  ];
   const along = outside[0] * direction[0] + outside[1] * direction[1] + outside[2] * direction[2];
   const square = outside.map((value, i) => value - direction[i] * along);
   const squareLength = Math.hypot(...square) || 1;
@@ -63,16 +95,15 @@ function putHand(pose, target, size, face, side = 1, elbowWay = [0.45, -1, 0]) {
   const hinge = cross(upperWay, lowerWay);
   const hingeLength = Math.hypot(...hinge);
   if (hingeLength < 1e-4) {
-    return; // a straight arm: any elbow would do
+    return null;
   }
 
-  const right = hinge.map((value) => value / hingeLength);
   const lowerLength = Math.hypot(...lowerWay);
-  pose.turns[arm] = pointing(upperWay, right);
-  pose.turns[arm + 2] = pointing(
-    lowerWay.map((value) => value / lowerLength),
-    right,
-  );
+  return {
+    upperWay,
+    lowerWay: lowerWay.map((value) => value / lowerLength),
+    hinge: hinge.map((value) => value / hingeLength),
+  };
 }
 
-export { putHand };
+export { putFoot, putHand };

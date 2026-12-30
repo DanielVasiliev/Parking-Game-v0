@@ -5,8 +5,10 @@
 //   lean, flat, fear   how much of each, from 0 to 1
 //   kind               what fear does to them, one of FRIGHTS
 //   away               the direction [x, z] away from the car
+//   hang               they hang on to a window, see hanging-pose.js
 
 import { ease } from '../numbers.js';
+import { hangingOnBars } from './hanging-pose.js';
 import { putHand } from './hands.js';
 import { LIMB, jointPlaces, restingHeight, turnsOf } from './skeleton.js';
 import { between, combine, facing, turnVector } from './turns.js';
@@ -91,7 +93,7 @@ const isUpperBody = (limb) => limb > LIMB.pelvis && limb < LIMB.leftThigh;
 
 /** A pose, changed as far as the person is wary or afraid. */
 function withFright(person, pose, city) {
-  const { away, fear, flat, kind, lean } = person.wary;
+  const { away, fear, flat, hang, kind, lean } = person.wary;
   const fright = fear ? FRIGHTS[kind] : null;
   const isSeated = person.pose === 'sit';
   const mix = (from, to, part) =>
@@ -117,7 +119,8 @@ function withFright(person, pose, city) {
     root = [x, restingHeight(x, z, turns, size, ground), z];
   }
 
-  return { ...pose, root, turns };
+  const changed = { ...pose, root, turns };
+  return hang?.up ? hangingOnBars(person, changed) : changed;
 }
 
 /** The upper body turned by an angle towards a direction [x, z]. */
