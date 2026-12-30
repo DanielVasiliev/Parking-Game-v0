@@ -173,6 +173,10 @@ check(
   !fromText(asFormat(6)).hasDeliveries && fromText(asFormat(6)).hasTownLights,
   'one from before them without',
 );
+check(
+  fromText(text).hasBarbers && !fromText(asFormat(8)).hasBarbers,
+  'and one from before the barbers without those',
+);
 
 // ---------- the town goes on around them
 

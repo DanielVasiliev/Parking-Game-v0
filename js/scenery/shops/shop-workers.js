@@ -13,12 +13,12 @@ const FAR_LEVEL = 1;
 
 /**
  * Somebody who works in a shop: "look" is one of LOOKS in js/people/looks.js and "tasks" are those
- * of shop-work.js. "toTown" moves from the shop's own space to the town.
+ * of shop-work.js. A customer has a "day" instead, see shop-customers.js. "toTown" moves from the shop's own space to the town.
  */
 class ShopWorker {
-  constructor({ look, tasks }, toTown, { material, toolMaterial }) {
+  constructor({ look, tasks, day = new ShopDay(tasks) }, toTown, { material, toolMaterial }) {
     this.look = look;
-    this.day = new ShopDay(tasks);
+    this.day = day;
     this.material = material;
     this.toolMaterial = toolMaterial;
     this.time = 0; // seconds since somebody came near

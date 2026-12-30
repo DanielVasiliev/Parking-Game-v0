@@ -19,6 +19,7 @@ import { Traffic } from '../js/traffic/traffic.js';
 
 globalThis.THREE = THREE;
 const { HouseDice } = await import('../js/scenery/houses/house-dice.js');
+const { customersOf } = await import('../js/scenery/shops/shop-customers.js');
 const { sharedLook } = await import('../js/scenery/houses/house-look.js');
 const { findTenementLots } = await import('../js/scenery/houses/tenement-lots.js');
 
@@ -44,6 +45,8 @@ const BUSINESSES = {
   daggia: ['Coffee machine shop', 'Daggia'],
   fiori: ['Florist', 'Fiori'],
   sartoria: ['Tailor', 'Sartoria'],
+  salone: ['Barber', 'Barbiere'],
+  barbiere: ['Barber', 'Barbiere'],
   scarpe: ['Shoe shop', 'Calzature'],
   libri: ['Bookshop', 'Libri'],
   officina: ['Car workshop', 'Officina'],
@@ -247,6 +250,7 @@ const people = [
   ['Passengers at the tram stop', traffic.tram.passengers.length],
   ['Driver, conductor and passengers in the tram', PEOPLE_IN_TRAM],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
+  ['Customers at the barbers', sum(town.shops, ({ kind, w }) => customersOf(kind, w).length)],
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
   ['Parking officer', officers],

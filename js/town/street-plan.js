@@ -411,6 +411,43 @@ const laterShops = [
       [287.42, 119.52],
     ],
   },
+  // two barbers in the better streets, and two between the shacks
+  {
+    kind: 'salone',
+    w: 4.4,
+    along: 5.5,
+    wall: [
+      [119.54, 68.49],
+      [123.29, 60.52],
+    ],
+  },
+  {
+    kind: 'salone',
+    w: 4.4,
+    along: 6.6,
+    wall: [
+      [232.67, 108.89],
+      [235.72, 98.33],
+    ],
+  },
+  {
+    kind: 'barbiere',
+    w: 3.4,
+    along: 5,
+    wall: [
+      [81.01, 293.32],
+      [88.13, 296.47],
+    ],
+  },
+  {
+    kind: 'barbiere',
+    w: 3.4,
+    along: 4.6,
+    wall: [
+      [228.55, 298.18],
+      [234.72, 295.78],
+    ],
+  },
 ].map(({ along, houseDoor, kind, w, wall: [a, b] }) => {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const start = houseDoor || a;

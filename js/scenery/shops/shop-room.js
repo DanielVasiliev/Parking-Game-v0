@@ -5,6 +5,7 @@ import { clamp } from '../../numbers.js';
 import { textures } from '../../picture/photo-textures.js';
 import { DETAIL } from '../../picture/shader-code.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
+import * as barberRooms from './rooms-of-barbers.js';
 import * as coffeeRooms from './rooms-of-coffee.js';
 import * as eatingRooms from './rooms-to-eat-in.js';
 import * as meatRooms from './rooms-of-meat.js';
@@ -19,6 +20,7 @@ import { SHOPS } from './shop-kinds.js';
 const T = THREE;
 const DEPTH = -BACK_WALL;
 const FURNISH = {
+  ...barberRooms,
   ...coffeeRooms,
   ...eatingRooms,
   ...foodRooms,

@@ -11,11 +11,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Barbers
 - Tram
 - Hydrants, mailboxes, phone booths
 - Gas station
 - Delivery trucks at shops
-- Light beams and mist
 
 <!-- /latest -->
 

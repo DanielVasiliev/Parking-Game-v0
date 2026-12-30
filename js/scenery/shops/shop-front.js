@@ -2,6 +2,7 @@
 // along the front with 0 in the middle, and z out to the street.
 
 import { Shapes, placeAt } from '../../picture/shapes.js';
+import { barberPole } from './barber-shapes.js';
 import { ROOM_HEIGHT } from './shop-fittings.js';
 import { SHOPS } from './shop-kinds.js';
 
@@ -24,11 +25,15 @@ function addFront(shapes, width, kind, isShut) {
     if (SHOPS[kind].awning) {
       addAwning(shapes, width, SHOPS[kind].awning);
     }
+
+    if (SHOPS[kind].hasPole) {
+      barberPole(shapes, 0.06 - width / 2, 1.72, 0.24);
+    }
   }
 }
 
 /** Stone posts, the sign, and what shuts it at night: a rolled-up shutter or a wooden gate. */
-function addGate(shapes, width, { board, hasWoodenGate, woodwork }, isShut) {
+function addGate(shapes, width, { board, hasBranch, hasWoodenGate, woodwork }, isShut) {
   shapes.madeOf('stone');
   for (const side of SIDES) {
     const x = side * (width / 2 - 0.09);
@@ -41,9 +46,12 @@ function addGate(shapes, width, { board, hasWoodenGate, woodwork }, isShut) {
     .box(0, 2.75, 0.05, width + 0.12, 0.05, 0.26, woodwork);
   if (hasWoodenGate) {
     addWoodenGate(shapes, width, woodwork, isShut);
-    addBranch(shapes, 0.35 - width / 2);
   } else {
     addShutter(shapes, width, isShut);
+  }
+
+  if (hasBranch) {
+    addBranch(shapes, 0.35 - width / 2);
   }
 
   shapes

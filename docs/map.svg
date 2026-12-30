@@ -460,6 +460,14 @@
 <text x="1513.3" y="221.1" font-size="15" text-anchor="start" font-style="italic">Garage</text>
 <circle cx="1815.3" cy="658.2" r="2.75" fill="#4a3b2c"/>
 <text x="1820.8" y="664.2" font-size="15" text-anchor="start" font-style="italic">Winery</text>
+<circle cx="973.9" cy="317.6" r="2.75" fill="#4a3b2c"/>
+<text x="979.4" y="323.6" font-size="15" text-anchor="start" font-style="italic">Barber</text>
+<circle cx="1537.0" cy="512.7" r="2.75" fill="#4a3b2c"/>
+<text x="1542.5" y="518.7" font-size="15" text-anchor="start" font-style="italic">Barber</text>
+<circle cx="787.9" cy="1481.2" r="2.75" fill="#4a3b2c"/>
+<text x="787.9" y="1500.2" font-size="15" text-anchor="middle" font-style="italic">Barber</text>
+<circle cx="1524.2" cy="1487.1" r="2.75" fill="#4a3b2c"/>
+<text x="1524.2" y="1506.1" font-size="15" text-anchor="middle" font-style="italic">Barber</text>
 <path d="M1007.8 931.0L906 1029" stroke="#4a3b2c" stroke-width="1.8"/>
 <circle cx="1007.8" cy="931.0" r="2.1" fill="#4a3b2c"/>
 <text x="900.0" y="1035.0" font-size="25" text-anchor="end" font-weight="bold">Start</text>

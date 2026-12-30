@@ -19,7 +19,7 @@ import { newPerson } from '../people/person.js';
 import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
 import { makeParties, stepParties } from '../people/toasts.js';
-import { listBarredWindows } from '../town/barred-windows.js';
+import { listBarredWindows, listWindowsBeforeBarbers } from '../town/barred-windows.js';
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
@@ -120,6 +120,14 @@ class Traffic {
     if (areShopsShut) {
       this.errands.shutShops();
     }
+  }
+
+  /**
+   * For replays of drives from before the barbers moved in: people may have held on to the bars of a
+   * window that is a shop now. Call it before the first step.
+   */
+  leaveOutBarbers() {
+    this.barredWindows = listWindowsBeforeBarbers(this.city);
   }
 
   /**

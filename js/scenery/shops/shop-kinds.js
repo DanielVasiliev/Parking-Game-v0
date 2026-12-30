@@ -5,7 +5,8 @@
  * "sign" is painted on the "board" in the color "ink". "keeper" is the look of who works there
  * (see js/people/looks.js); what that person does is in shop-work.js. A workshop ("isOpen") has no window: it is open
  * to the street under a rolled-up shutter, or with "hasWoodenGate" between two leaves of wood. "detail" is written smaller beside the sign. With
- * "hasDoorCurtain" nobody can look in through the door.
+ * "hasDoorCurtain" nobody can look in through the door. "hasBranch" and "hasPole" are the old signs of
+ * those who sell wine and of barbers.
  */
 export const SHOPS = {
   trattoria: {
@@ -248,5 +249,29 @@ export const SHOPS = {
     keeper: 3,
     isOpen: true,
     hasWoodenGate: true,
+    hasBranch: true,
+  },
+  salone: {
+    sign: 'BARBIERE',
+    detail: 'PROFUMERIA',
+    ink: '#d9bd78',
+    board: '#1f3a36',
+    woodwork: '#4a2c20',
+    walls: '#cfd6c4',
+    floor: '#d6d0c2',
+    keeper: 'barber',
+    hasPole: true,
+  },
+  barbiere: {
+    sign: 'BARBIERE',
+    ink: '#7a2c22',
+    board: '#cfc3a2',
+    woodwork: '#6a5a46',
+    walls: '#b9ae94',
+    floor: '#80725e',
+    keeper: 1,
+    isOpen: true,
+    hasWoodenGate: true,
+    isPaintedByNeighbour: true,
   },
 };
