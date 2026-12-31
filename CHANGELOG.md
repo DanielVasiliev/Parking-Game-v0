@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 203 · New arms in the trailer
+
+- The trailer shows the new arms and hands of both drivers. Every scene with a driver in it is filmed again in version 200.
+- In the 🤌🏼 scene the camera stands 5 metres away with a long lens. Before, it was half a metre from the near arm, which made it look huge.
+- The parking officer's thumb lies on the notebook, and the fingers hold it from below.
+- The rain in the trailer is softer, with single drops on the street.
+- It still runs 84 seconds. Nothing in the game itself changes.
+
 ## 202 · Softer rain sound
 
 - Rain no longer hisses. The hiss was noise made by the computer, and it is gone.
