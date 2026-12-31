@@ -1,7 +1,7 @@
 // node test/recording.js : a drive on record survives being turned into text, and a car that plays
 // it back goes the same way, hits the same walls and meets the same people. Broken text is refused.
 
-import { CARS, WEATHER } from '../js/driving/cars.js';
+import { CARS, WEATHER, weatherOf } from '../js/driving/cars.js';
 import * as Crash from '../js/driving/crash.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import { Playback, Recording, fromText, momentAt, toText } from '../js/game/recording.js';
@@ -24,11 +24,15 @@ function check(passed, text) {
 }
 
 /** Drives until "seconds", into a wall if asked to, or plays a recording back. */
-function drive(scenario, weatherId, { seconds, crashAt = Infinity, recorded, heavier = 1 }) {
+function drive(
+  scenario,
+  weatherId,
+  { seconds, crashAt = Infinity, recorded, heavier = 1, firmerRain },
+) {
   const original = CARS[scenario.car];
   const spec = { ...original, mass: original.mass * heavier };
   const { start } = scenario;
-  const city = makeCity(scenario.city, WEATHER[weatherId]);
+  const city = makeCity(scenario.city, weatherOf(weatherId, firmerRain));
   Crash.start(city);
   const car = new Vehicle(spec, city, start.x, start.z, start.heading);
   const seed = 77;
@@ -90,6 +94,29 @@ function testDrive(scenario, weatherId, options) {
   return text;
 }
 
+/** A drive in the rain from before version 200 has to find the slippery roads of its time. */
+function testFormerRain(scenario) {
+  const { recording, place } = drive(scenario, 'rain', { seconds: 22, firmerRain: false });
+  const text = toText(recording);
+  check(fromText(text).hasFirmerRain, 'a new drive is replayed with the grip of today');
+  const former = fromText(btoa(String.fromCharCode(11 * 2) + atob(text).slice(1)));
+  check(!former.hasFirmerRain && former.hasMail, 'one from before the firmer rain without it');
+  const replay = (firmerRain) => drive(scenario, 'rain', { recorded: former, firmerRain });
+  const again = replay(former.hasFirmerRain);
+  const isSame = JSON.stringify(again.place) === JSON.stringify(place);
+  check(isSame, 'and it ends up in exactly the same place');
+  check(replay(true).worst > again.worst, 'which the grip of today would not do as well');
+  const { clear, rain, fog, snow } = WEATHER;
+  const isBetween = Object.keys(rain.grip).every(
+    (road) =>
+      rain.grip[road] < clear.grip[road] &&
+      rain.grip[road] < fog.grip[road] &&
+      rain.grip[road] > rain.formerGrip[road] &&
+      rain.grip[road] > snow.grip[road],
+  );
+  check(isBetween, 'rain grips better than it did and than snow, less than fog and a dry road');
+}
+
 function testBrokenText(text) {
   const isRefused = (broken) => {
     try {
@@ -119,6 +146,7 @@ Crash.useLibrary(library);
 const [home, delivery] = SCENARIOS;
 const text = testDrive(home, 'clear', { seconds: 30 });
 testDrive(delivery, 'rain', { seconds: 22, crashAt: 15 });
+testFormerRain(home);
 testBrokenText(text);
 console.log(failures ? `${failures} failed` : 'all passed');
 process.exitCode = failures ? 1 : 0;

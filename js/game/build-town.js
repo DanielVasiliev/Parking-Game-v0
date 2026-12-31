@@ -1,7 +1,7 @@
 // Builds the town for the chosen car, weather and time of day, and puts the car at the red light.
 
 import * as Cargo from '../driving/cargo.js';
-import { CARS, TIMES, WEATHER } from '../driving/cars.js';
+import { CARS, TIMES, WEATHER, weatherOf } from '../driving/cars.js';
 import * as Crash from '../driving/crash.js';
 import { Damage } from '../driving/damage.js';
 import { RivalCar } from '../driving/rival-car.js';
@@ -70,7 +70,7 @@ function* build() {
   const { scenario } = game;
   luck = game.watching?.recording ?? game.match?.luck ?? throwDice();
   game.city?.loose?.free();
-  game.city = City.makeCity(scenario.city, WEATHER[pick.weather]);
+  game.city = City.makeCity(scenario.city, weatherOf(pick.weather, luck.hasFirmerRain));
   if (luck.hasDeliveries !== false) {
     addDeliveries(game.city, luck.seed, TIMES[pick.time].dark);
   }

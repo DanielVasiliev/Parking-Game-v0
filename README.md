@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- More grip in rain
 - Thumb on top
 - A second longer over Rome
 - Hand under the pad
 - Trees and cypresses
-- Women at the windows
 
 <!-- /latest -->
 

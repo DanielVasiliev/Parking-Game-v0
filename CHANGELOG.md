@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 200 · More grip in rain
+
+- Tyres hold much better in the rain: about a third more on wet cobbles and a fifth more on wet asphalt. From 40 km/h the small car now stops on wet cobbles in about 12 metres instead of 16.
+- Rain is still the more slippery choice: on dry cobbles the same stop takes 10 metres. Clear weather, fog and snow drive as before.
+- The top 10 and your best runs stay. Replays of older drives in the rain use the grip of their time, so they look as they were driven.
+
 ## 199 · Thumb on top
 
 - The parking officer now holds the notebook as people do: the palm looks up, the fingers curl under it and the thumb lies on the sheet. Nothing of either hand goes through it, at no moment of the writing.

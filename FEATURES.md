@@ -117,7 +117,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **6.2 Suspension.** A spring and damper at every wheel, with a stop at the end of the travel. The body dips and leans. **Test:** `drive`
 - **6.3 Tyre grip.** Each tyre holds only so much force. Too much braking, gas or steering makes it slide. **Test:** `drive`
 - **6.4 Grip by surface.** Cobbles, tar, gravel, sidewalk stones and iron caps all grip differently.
-- **6.5 Grip by weather.** Every surface has its own grip in clear weather, fog, rain and snow. **Test:** `drive`
+- **6.5 Grip by weather.** Every surface has its own grip in clear weather, fog, rain and snow. Wet cobbles hold about a fifth less than dry ones. Replays of older drives in the rain keep the slippery roads of their time. **Test:** `drive`, `recording`
 - **6.6 Drag on gravel and in snow.** The wheels roll harder there.
 - **6.7 Steering geometry.** The inner front wheel turns further than the outer one. The turning circle fits each car. **Test:** `drive`
 - **6.8 Engine power.** Pulling power depends on engine speed. The car creeps when the brake is released. **Test:** `drive`
