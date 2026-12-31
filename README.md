@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Hand gesture from the wrist
 - Trailer keeps its speed
 - Trailer with a gesture
 - Trailer
 - Tram on the map
-- Mail vans
 
 <!-- /latest -->
 
