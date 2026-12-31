@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 190 · The officer's pen
+
+- When the parking officer writes a ticket, the pen is between the fingers now, and its tip touches the pad and runs along the lines. Before, it hung in the air beside the hand.
+- The pad has lines and is bound at the top, and the left hand really holds it.
+- In the trailer the officer is filmed again, and behind "Rome, the 1960s" there is more of the city, with the horizon one sees from Rome to the north: Monte Soratte, the Sabine mountains and Monte Mario.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 189 · Calmer trailer
 
 - The other driver's hand gesture in the trailer is filmed again with the new movement from the wrist, and from the side, so that it is easy to see.
