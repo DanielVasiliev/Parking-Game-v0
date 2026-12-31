@@ -9,17 +9,17 @@ working on the game in parallel. 854 million tokens so far.
 
 [![Trailer: a small white car waits at a red light in an old Roman street](docs/trailer.jpg)](https://danielvasiliev.github.io/Parking-Game-v0/trailer.mp4)
 
-Trailer, 83 seconds, with sound.
+Trailer, 84 seconds, with sound.
 
 Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- A second longer over Rome
 - Hand under the pad
 - Trees and cypresses
 - Women at the windows
 - Thumb on the rim
-- Steady hands
 
 <!-- /latest -->
 

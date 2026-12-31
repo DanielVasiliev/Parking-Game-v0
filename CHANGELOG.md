@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 198 · A second longer over Rome
+
+- Every scene of the trailer is filmed again, with the new trees and cypresses, the new faces and hair at the windows, the driver's new hands and the officer's notebook on the hand.
+- The view above Rome stays one more second, and real cypresses and umbrella pines stand between the roofs.
+- In the driving part the cars steer like in the game. They go round the bends without a jerk and roll on their springs, and the blue car next to you no longer leans to the left.
+- It runs 84 seconds. Nothing in the game itself changes.
+
 ## 197 · Hand under the pad
 
 - The parking officer's notebook lies flat on the open left hand. Before, the fingers went through it.
