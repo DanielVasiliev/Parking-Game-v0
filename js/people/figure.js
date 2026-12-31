@@ -48,11 +48,15 @@ const makeRig = (bones, joints) =>
 
 class Figure {
   /**
-   * "look" is a number, see looks.js, or { joints, levels } of somebody in other clothes.
+   * "look" is a number, see looks.js, or { joints, levels, material } of somebody in other clothes.
    * "isIndoors": without the shadows on the ground.
    */
   constructor(root, look, { isIndoors = false } = {}) {
-    const { joints, levels } = typeof look === 'object' ? look : lookOf(look);
+    const {
+      joints,
+      levels,
+      material = peopleMaterial(),
+    } = typeof look === 'object' ? look : lookOf(look);
     this.root = root;
     this.joints = joints;
     this.pose = null; // the last one it was shown in
@@ -68,7 +72,7 @@ class Figure {
     });
     this.rig = makeRig(this.bones, joints);
     this.levels = levels.map((shape) => {
-      const skin = new T.SkinnedMesh(shape, peopleMaterial());
+      const skin = new T.SkinnedMesh(shape, material);
       skin.userData.shared = true;
       skin.bind(this.rig, new T.Matrix4());
       skin.castShadow = true;

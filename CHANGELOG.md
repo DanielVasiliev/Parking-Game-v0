@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 195 · Women at the windows
+
+- The women at the windows have new faces: almond eyes with liner and lashes, arched dark brows, fuller lips, a finer nose. Each of the four has a face of her own.
+- Their black hair is made of combed strands and comes in four styles: a bun with loose locks round the face, a parting with a knot low in the nape, long hair over one shoulder, and hair swept high from a side parting, with curls pinned at the back and waves down to the shoulder.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 194 · Thumb on the rim
 
 - The driver's thumb lies along the near side of the steering wheel, as in photos of real drivers. Before, it was a short stub below the rim.

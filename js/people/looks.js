@@ -1,9 +1,9 @@
 // How people look: eight detailed figures made by tools/people.mjs, each with a near and a far
-// version, and the dye on their clothes. They all share one picture, textures/people.webp.
+// version, and the dye on their clothes. They all share one picture, textures/people.webp. The
+// women at the windows have a file and a picture of their own, made by tools/window-women.mjs.
 
 import { fetchModel } from '../picture/cars/car-files.js';
 import { withSurface } from '../picture/surfaces.js';
-import { withLongHair } from './long-hair.js';
 
 const T = THREE;
 
@@ -39,8 +39,14 @@ const UNIFORMS = [
 const STAFF_LOOKS = {
   barber: { figure: 5, dye: '#77757c', jacket: [2.5, 2.9, 3.5] },
 };
-// The women at the windows, see window-life-view.js: the same clothes as in the street, long black hair.
-const AT_WINDOWS = [2, 4, 6, 9].map((look) => ({ ...LOOKS[look], hasLongHair: true }));
+// The women at the windows, see window-life-view.js. Each has a face and a hairstyle of her own.
+const AT_WINDOWS = [
+  { figure: 0 },
+  { figure: 1, dye: '#dcb878' },
+  { figure: 2 },
+  { figure: 3, dye: '#8fb0c4' },
+];
+const HAIR_PICTURE = [512 / 1536, 0, 1024 / 1536, 512 / 1280]; // in window-women.webp
 const HIPS = 0.8; // metres above the ground
 const SKIN = [0.86, 0.71, 0.6]; // a little warmer than in the picture
 const UNIFORM_TROUSERS = [1.6, 1.75, 1.9];
@@ -135,38 +141,54 @@ function dyed(shape, { dye = '#ffffff', isOfficer, jacket }) {
   return result;
 }
 
+/** Gives the function that turns a look into { joints, levels, sex }, with the figures of a file. */
+function dresser(file) {
+  const { people, start } = readTable(file);
+  const figures = people.map(({ joints, levels, sex }) => ({
+    joints,
+    sex,
+    shapes: levels.map((level) => readShape(file, start, level)),
+  }));
+  return (look) => {
+    const { joints, sex, shapes } = figures[look.figure];
+    return { joints, sex, levels: shapes.map((shape) => dyed(shape, look)) };
+  };
+}
+
 /** Without the files the game goes on without people. */
 async function load() {
   try {
-    const [file, picture] = await Promise.all([
+    const [file, picture, atWindows] = await Promise.all([
       fetchModel('people'),
       loadPicture('textures/people.webp'),
+      loadWomen(),
     ]);
-    const { people, start } = readTable(file);
-    const figures = people.map(({ joints, levels, sex }) => ({
-      joints,
-      sex,
-      shapes: levels.map((level) => readShape(file, start, level)),
-    }));
-    const dress = (look) => {
-      const { joints, sex, shapes } = figures[look.figure];
-      const levels = shapes.map((shape, level) => {
-        const result = dyed(shape, look);
-        return look.hasLongHair ? withLongHair(result, look.figure, joints, level) : result;
-      });
-      return { joints, sex, levels };
-    };
-
+    const dress = dresser(file);
     const staff = Object.entries(STAFF_LOOKS).map(([name, look]) => [name, dress(look)]);
     loaded = {
       picture,
       looks: LOOKS.map(dress),
       uniforms: UNIFORMS.map(dress),
       staff: Object.fromEntries(staff),
-      atWindows: AT_WINDOWS.map(dress),
+      atWindows,
     };
   } catch (error) {
     console.warn('People missing:', error);
+  }
+}
+
+/** The women at the windows. Without their files nobody comes to the windows. */
+async function loadWomen() {
+  try {
+    const [file, own] = await Promise.all([
+      fetchModel('window-women'),
+      loadPicture('textures/window-women.webp'),
+    ]);
+    const shared = womenMaterial(own);
+    return AT_WINDOWS.map(dresser(file)).map((look) => ({ ...look, material: shared }));
+  } catch (error) {
+    console.warn('Women at the windows missing:', error);
+    return [];
   }
 }
 
@@ -182,18 +204,41 @@ const lookOf = (look) =>
 
 const picture = () => loaded.picture;
 
-/** The material of everybody. */
-const peopleMaterial = () =>
-  (material ??= withSurface(
+const skinMaterial = (map) =>
+  withSurface(
     new T.MeshStandardMaterial({
-      map: loaded.picture,
+      map,
       vertexColors: true,
       roughness: 0.82,
       alphaTest: 0.45,
       side: T.DoubleSide,
     }),
     'car',
-  ));
+  );
+
+/** The material of everybody. */
+const peopleMaterial = () => (material ??= skinMaterial(loaded.picture));
+
+/** The same with a sheen on the hair: the light strands shine, the dark ones between them don't. */
+function womenMaterial(map) {
+  const result = skinMaterial(map);
+  const plain = result.onBeforeCompile;
+  const [left, top, right, bottom] = HAIR_PICTURE.map((value) => value.toFixed(4));
+  result.onBeforeCompile = (shader, renderer) => {
+    plain(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+      if (vMapUv.x > ${left} && vMapUv.x < ${right} && vMapUv.y > ${top} && vMapUv.y < ${bottom}) {
+        float strand = smoothstep(.004, .05, sampledDiffuseColor.g);
+        roughnessFactor = mix(.95, .5, strand);
+      }`,
+    );
+  };
+
+  result.customProgramCacheKey = () => 'women at the windows';
+  return result;
+}
 
 /** 'm' or 'f', as the voices in sounds/ are marked. */
 const sexOf = (look) => (loaded && lookOf(look).sex === 'female' ? 'f' : 'm');
