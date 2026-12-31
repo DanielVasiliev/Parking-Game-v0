@@ -3,6 +3,16 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 193 · Steady hands
+
+- The driver's left arm rests on the door frame and the wrist is loose instead of hanging down: the hand lies between the driver and the wheel, just behind it.
+- The parking officer holds the pad 10 cm farther from the body, and the writing hand stays above it. Before, the fingers went through its upper end.
+- Women who open or close their shutters keep their hands on the side that faces the room, right up to the wood and never through it. When they open them they push, instead of coming to the window afterwards.
+- The women at the windows have long black hair that falls behind and in front of the shoulders.
+- The seats in the train no longer flicker. Cream headrests and brown backs lay in exactly the same plane.
+- The trailer shows all this.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 192 · Ahead of the officer
 
 - Whoever parks at home before the parking officer arrives gets 5 points on top of the score. The officer gets off the scooter about 31 to 38 seconds after green.

@@ -8,13 +8,13 @@ import { combine, turnBy, turnVector } from './turns.js';
 
 // Places from the joint of the forearm, which hangs down along -y. The sheet looks towards -z, a
 // little tilted: under the thumb at its lower end and on the forefinger at its upper one.
-const SHEET = { middle: [0.022, -0.378, -0.082], tilt: 0.4, width: 0.11, length: 0.16 };
+const SHEET = { middle: [0.022, -0.378, -0.082], tilt: 0.52, width: 0.11, length: 0.16 };
 // Between thumb and forefinger, on the side of the palm.
-const PEN = { tip: [-0.09, -0.373, -0.061], end: [0.022, -0.311, -0.082] };
-const LEFT_ARM = [0.34, -0.5, -0.06]; // forward, twist and sideways
-const LEFT_ELBOW = 1.28;
-const PALM_DOWN = 0.2; // radians that the right forearm turns around itself
-const ELBOW = [0.9, -0.8, 0]; // out and down, see putHand in hands.js
+const PEN = { tip: [-0.108, -0.383, -0.058], end: [0.022, -0.311, -0.082] };
+const LEFT_ARM = [0.68, -0.345, -0.02]; // forward, twist and sideways
+const LEFT_ELBOW = 0.854;
+const PALM_IN = 1.08; // radians that the right forearm turns around itself
+const ELBOW = [0.31, -0.85, 0]; // out and down, see putHand in hands.js
 
 const LINES = 5;
 const FIRST_LINE = 0.036; // metres up from the middle of the sheet
@@ -76,7 +76,7 @@ function writeOnPad({ clock = 0, face }, pose, joints) {
   // Moving the arm turns the pen, so it takes a few steps to get there.
   for (let step = 0; step < 8; step++) {
     putHand(pose, aim, 1, face, 1, ELBOW);
-    turns[forearm] = combine(turns[forearm], turnBy(0, -PALM_DOWN));
+    turns[forearm] = combine(turns[forearm], turnBy(0, PALM_IN));
     const tip = penTip(pose, joints);
     target.forEach((value, i) => (aim[i] += value - tip[i]));
   }

@@ -50,15 +50,15 @@ function progressAt(kind, time, duration) {
     case 'open':
       return {
         panes: beforeEnd(1.1, 0),
-        atSill: during(time, 0.9, 1.9) * beforeEnd(2, 0.9),
-        lean: 0.55 * during(time, 2.1, 3) * beforeEnd(2.8, 2),
-        shutters: during(time, 0.2, 2),
+        atSill: during(time, 0, 0.5) * beforeEnd(2, 0.9), // unseen, behind the shutters
+        lean: 0.55 * during(time, 0.5, 1.4) * beforeEnd(2.8, 2),
+        shutters: during(time, 0.3, 2.1),
       };
     default:
       return {
         panes: during(time, 0, 1),
-        atSill: during(time, 0.6, 1.5) * (1 - during(time, 3.1, 4.2)),
-        lean: 0.8 * during(time, 1.4, 2.1) * (1 - during(time, 2.7, 3.7)),
+        atSill: during(time, 0.6, 1.5) * (1 - during(time, 4.2, 5.2)),
+        lean: 0.8 * during(time, 1.4, 2.1) * (1 - during(time, 3.1, 4.2)),
         shutters: 1 - during(time, 2.5, 4.6),
       };
   }

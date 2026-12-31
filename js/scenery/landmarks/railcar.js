@@ -427,7 +427,7 @@ function addCabin(cabin) {
   cabin.madeOf().box(0, EAVES + 0.05, 0, 20.6, 0.04, 2.75, '#cfc3a4');
   for (const side of SIDES) {
     const middle = (FLOOR + SILL) / 2;
-    cabin.box(0, middle, side * (SIDE - 0.075), 17, SILL - FLOOR, 0.03, LINING);
+    cabin.box(0, middle, side * (SIDE - 0.115), 17, SILL - FLOOR, 0.03, LINING);
   }
 
   for (const side of SIDES) {
@@ -440,15 +440,18 @@ function addCabin(cabin) {
     cabin.box(x, 1.95, 0, 0.05, 1.5, 1.9, '#3a2d22');
   }
 
+  // No two faces lie in the same place, or they would flicker: the seat ends in front of the back,
+  // the headrest stands out all round, and all of it stays clear of the lining.
   cabin.madeOf('cloth');
   for (let bench = 0; bench < 12; bench++) {
     for (const side of SIDES) {
       const x = FIRST_BENCH + bench * BAY;
-      const back = x + (bench % 2 ? 0.28 : -0.28);
-      const z = side * 0.92;
-      cabin.box(x, FLOOR + 0.4, z, 0.5, 0.12, 0.92, '#6f4a2c');
-      cabin.box(back, FLOOR + 0.82, z, 0.08, 0.85, 0.92, '#6f4a2c');
-      cabin.box(back, FLOOR + 1.2, z, 0.1, 0.1, 0.92, '#b9a98a');
+      const way = bench % 2 ? 1 : -1; // from the seat to its back
+      const back = x + way * 0.28;
+      const z = side * 0.85;
+      cabin.box(x - way * 0.005, FLOOR + 0.4, z, 0.48, 0.12, 0.88, '#6f4a2c');
+      cabin.box(back, FLOOR + 0.8, z, 0.08, 0.84, 0.9, '#6f4a2c');
+      cabin.box(back, FLOOR + 1.22, z, 0.12, 0.12, 0.94, '#b9a98a');
     }
   }
 }

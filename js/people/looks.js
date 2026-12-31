@@ -3,6 +3,7 @@
 
 import { fetchModel } from '../picture/cars/car-files.js';
 import { withSurface } from '../picture/surfaces.js';
+import { withLongHair } from './long-hair.js';
 
 const T = THREE;
 
@@ -38,6 +39,8 @@ const UNIFORMS = [
 const STAFF_LOOKS = {
   barber: { figure: 5, dye: '#77757c', jacket: [2.5, 2.9, 3.5] },
 };
+// The women at the windows, see window-life-view.js: the same clothes as in the street, long black hair.
+const AT_WINDOWS = [2, 4, 6, 9].map((look) => ({ ...LOOKS[look], hasLongHair: true }));
 const HIPS = 0.8; // metres above the ground
 const SKIN = [0.86, 0.71, 0.6]; // a little warmer than in the picture
 const UNIFORM_TROUSERS = [1.6, 1.75, 1.9];
@@ -147,7 +150,11 @@ async function load() {
     }));
     const dress = (look) => {
       const { joints, sex, shapes } = figures[look.figure];
-      return { joints, sex, levels: shapes.map((shape) => dyed(shape, look)) };
+      const levels = shapes.map((shape, level) => {
+        const result = dyed(shape, look);
+        return look.hasLongHair ? withLongHair(result, look.figure, joints, level) : result;
+      });
+      return { joints, sex, levels };
     };
 
     const staff = Object.entries(STAFF_LOOKS).map(([name, look]) => [name, dress(look)]);
@@ -156,6 +163,7 @@ async function load() {
       looks: LOOKS.map(dress),
       uniforms: UNIFORMS.map(dress),
       staff: Object.fromEntries(staff),
+      atWindows: AT_WINDOWS.map(dress),
     };
   } catch (error) {
     console.warn('People missing:', error);
@@ -190,11 +198,8 @@ const peopleMaterial = () =>
 /** 'm' or 'f', as the voices in sounds/ are marked. */
 const sexOf = (look) => (loaded && lookOf(look).sex === 'female' ? 'f' : 'm');
 
-/** The looks of all women, without the officer's. */
-const women = () =>
-  LOOKS.flatMap(({ isOfficer }, look) =>
-    loaded && sexOf(look) === 'f' && !isOfficer ? [look] : [],
-  );
+/** The women at the windows, as Figure takes them. */
+const women = () => loaded?.atWindows ?? [];
 
 /**
  * The same for the driver whose elbow lies in the open window: what is outside the door and lower

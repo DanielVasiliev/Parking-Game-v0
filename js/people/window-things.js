@@ -95,6 +95,7 @@ function paneMeshes(place, side, material) {
 class Shutters {
   constructor(place, material) {
     this.halfWidth = place.w / 2;
+    this.leafWidth = place.w / 2 - 0.006;
     this.standOff = (place.framed ? 0.1 : 0.062) + 0.035; // from the wall when folded back
     this.group = new T.Group();
     this.hinges = [-1, 1].map((side) => {
@@ -118,16 +119,16 @@ class Shutters {
     });
   }
 
-  /** Where a hand can take hold of a leaf, "fromHinge" metres along it. */
-  gripPlace(i, angle, fromHinge, height) {
+  /** Where the hinge of a leaf is, as shutter-grip.js wants it. */
+  hingeOf(i) {
+    const { position, rotation } = this.hinges[i];
     const side = i ? 1 : -1;
-    const x = side * (this.halfWidth - fromHinge * Math.cos(angle));
-    return [x, height, -0.075 + fromHinge * Math.sin(angle)];
+    return { side, x: position.x, z: position.z, angle: rotation.y * side };
   }
 }
 
 function shutterShape(place, side) {
-  const width = place.w / 2 - 0.006;
+  const width = place.w / 2 - 0.006; // as leafWidth above
   const height = place.h - 0.025;
   const middle = (-side * width) / 2;
   const colour = `#${place.tint.getHexString()}`;
