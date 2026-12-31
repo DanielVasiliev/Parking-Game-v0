@@ -389,7 +389,8 @@ export const CARS = {
   },
 };
 
-// "grip" by road surface multiplies the tyre's own grip; "fog" is how thick the air is.
+// "grip" by road surface multiplies the tyre's own grip; "fog" is how thick the air is. "formerGrip"
+// is what rain had up to version 200, for replays of drives from then.
 export const WEATHER = {
   clear: {
     name: 'Clear',
@@ -405,9 +406,10 @@ export const WEATHER = {
   },
   rain: {
     name: 'Rain',
-    grip: { asphalt: 0.72, cobble: 0.56, pavement: 0.6, gravel: 0.52, iron: 0.3 },
+    grip: { asphalt: 0.86, cobble: 0.74, pavement: 0.76, gravel: 0.56, iron: 0.45 },
+    formerGrip: { asphalt: 0.72, cobble: 0.56, pavement: 0.6, gravel: 0.52, iron: 0.3 },
     fog: 0.01,
-    note: 'Polished wet stones, long braking',
+    note: 'Wet stones, longer braking',
   },
   snow: {
     name: 'Snow',
@@ -416,6 +418,12 @@ export const WEATHER = {
     note: 'Very little grip',
   },
 };
+
+/** The weather as it was when a drive was recorded: rain used to be more slippery. */
+export function weatherOf(id, hasFirmerRain = true) {
+  const weather = WEATHER[id];
+  return hasFirmerRain || !weather.formerGrip ? weather : { ...weather, grip: weather.formerGrip };
+}
 
 // "sun" is the direction the light comes from, "sky" and "low" the sky's colour above and at the
 // horizon, "ambient" and "ground" the light from all around and from below.

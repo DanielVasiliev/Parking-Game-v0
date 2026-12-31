@@ -8,7 +8,7 @@
 
 const STEPS_PER_SAMPLE = 20; // of the 300 steps in a second
 const STEPS_PER_CONTROL = 5; // pedals and wheel hold still that long, a sixtieth of a second
-// Raise the format when people or drivers do something new, so that older drives are replayed with
+// Raise the format when people, drivers or the grip of the roads change, so that older drives are replayed with
 // the town of their time. Each number is the first format with that change.
 const SHOPS_SHUT_AT_NIGHT = 2;
 const PEOPLE_HANG_ON = 3; // to window bars
@@ -20,7 +20,8 @@ const STREET_SERVICES = 8; // hydrants, mailboxes and phone booths
 const BARBERS = 9; // in place of some windows with bars
 const STATION_WORKERS = 10; // at the gas station
 const MAIL_VANS = 11;
-const FORMAT = MAIL_VANS;
+const FIRMER_RAIN = 12; // tyres hold better on wet roads
+const FORMAT = FIRMER_RAIN;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -262,6 +263,7 @@ function fromText(text) {
     hasBarbers: format >= BARBERS,
     hasStationWorkers: format >= STATION_WORKERS,
     hasMail: format >= MAIL_VANS,
+    hasFirmerRain: format >= FIRMER_RAIN,
   };
   return { seed, green: green / 1000, steps, events, samples, controls, ...town };
 }
