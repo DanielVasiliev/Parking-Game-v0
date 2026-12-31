@@ -64,6 +64,8 @@ class Figure {
     this.lift = 0; // metres, see liftToGround
     this.belongings = {}; // by name, see carry
     this.view = null; // see seeThrough
+    this.shapes = levels; // with the hands as they hang down
+    this.handShapes = new Map(); // see shapeHands
     this.bones = joints.map(() => {
       const bone = new T.Bone();
       bone.matrixAutoUpdate = false;
@@ -113,6 +115,19 @@ class Figure {
     for (const [name, mesh] of Object.entries(this.belongings)) {
       mesh.visible = names.includes(name);
     }
+  }
+
+  /** "bend" gives the hands another shape, (shape, joints) => shape; without it they hang down. */
+  shapeHands(bend) {
+    if (bend && !this.handShapes.has(bend)) {
+      this.handShapes.set(
+        bend,
+        this.shapes.map((shape) => bend(shape, this.joints)),
+      );
+    }
+
+    const shapes = bend ? this.handShapes.get(bend) : this.shapes;
+    this.levels.forEach((skin, i) => (skin.geometry = shapes[i]));
   }
 
   /** Seen through a doorway or not: "view" gives the material to use instead, or is null. */
@@ -201,6 +216,10 @@ class Figure {
   }
 
   dispose() {
+    for (const shapes of this.handShapes.values()) {
+      shapes.forEach((shape) => shape.dispose());
+    }
+
     this.rig.dispose();
   }
 }

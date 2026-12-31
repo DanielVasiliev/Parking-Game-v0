@@ -4,7 +4,7 @@
 import { Shapes } from '../picture/shapes.js';
 import { HAND } from './figure.js';
 import { LIMB } from './skeleton.js';
-import { PEN, SHEET } from './ticket-writing.js';
+import { PAD_TURN, PEN, SHEET } from './ticket-writing.js';
 
 const T = THREE;
 const at = (x, y, z, turnX = 0) =>
@@ -106,14 +106,18 @@ const THINGS = {
     }
   },
 
-  // of tickets, bound at the upper end; the sheet looks towards -z
+  // of tickets, bound at the upper end; it lies in the left hand as ticket-writing.js says
   pad(parts) {
-    const { length, middle, width } = SHEET;
-    const add = (wide, long, thick, colour, [right, up, below]) =>
+    const { length, middle, thick, width } = SHEET;
+    const place = new T.Matrix4()
+      .makeRotationX(PAD_TURN)
+      .multiply(new T.Matrix4().makeRotationY(HALF))
+      .setPosition(...middle);
+    const add = (wide, long, deep, colour, [right, up, below]) =>
       parts.add(
-        new T.BoxGeometry(wide, long, thick),
+        new T.BoxGeometry(wide, long, deep),
         colour,
-        at(middle[0] + right, middle[1] - up, middle[2] + below),
+        place.clone().multiply(at(-right, -up, -below)),
       );
     parts.madeOf('paper');
     add(width, length, 0.01, '#e8e0cc', [0, 0, 0.005]);
@@ -123,8 +127,8 @@ const THINGS = {
     }
 
     parts.madeOf('cloth');
-    add(width + 0.004, length + 0.004, 0.004, '#5a3a28', [0, 0, 0.012]);
-    add(width + 0.005, 0.016, 0.018, '#3a2c22', [0, length / 2 - 0.006, 0.006]);
+    add(width, length, 0.004, '#5a3a28', [0, 0, thick - 0.002]);
+    add(width + 0.002, 0.016, thick + 0.002, '#3a2c22', [0, length / 2 - 0.006, thick / 2 - 0.001]);
     parts.madeOf();
   },
 

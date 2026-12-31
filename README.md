@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Thumb on top
 - A second longer over Rome
 - Hand under the pad
 - Trees and cypresses
 - Women at the windows
-- Thumb on the rim
 
 <!-- /latest -->
 
@@ -115,7 +115,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/officer-bonus.js # points for parking before the officer comes
-    node test/ticket.js       # the officer's pen touches the pad and runs along its lines, the hand stays out of it
+    node test/ticket.js       # the officer's pen touches the pad and runs along its lines, thumb over it, fingers under it, no hand goes through it
     node test/bests.js        # which of your runs are kept as your best
     node test/lights.js       # yellow beside green before red, and never green for both streets
     node test/road-markings.js  # stop lines are where cars stop, crossings lead somewhere, lines end before side streets

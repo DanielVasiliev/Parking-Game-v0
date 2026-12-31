@@ -20,6 +20,7 @@ import { areLoaded } from './looks.js';
 import { RallyThings } from './rally-things.js';
 import { LIMB } from './skeleton.js';
 import { standing } from './standing.js';
+import { TICKET_HANDS } from './ticket-hands.js';
 import { writeOnPad } from './ticket-writing.js';
 
 const T = THREE;
@@ -165,6 +166,10 @@ class Crowd {
     const distance = this.distanceTo(x, z);
     if (person.officer && person.act === 'write' && isOnFeet && distance < SMALL_THINGS) {
       writeOnPad(person, pose, figure.joints);
+    }
+
+    if (person.officer) {
+      figure.shapeHands(isOnFeet && distance < SMALL_THINGS ? TICKET_HANDS[person.act] : null);
     }
 
     figure.show(pose, distance > CLOSE_UP ? 1 : 0, isOnFeet ? ground : null);
