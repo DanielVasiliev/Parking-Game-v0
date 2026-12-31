@@ -9,6 +9,7 @@ import { withSurface } from '../picture/surfaces.js';
 import { Figure } from './figure.js';
 import { putHand } from './hands.js';
 import { women } from './looks.js';
+import { PulledCloth } from './pulled-cloth.js';
 import { poseOf } from './skeleton.js';
 import { PER_PIECE, WindowLife, during, progressAt } from './window-life.js';
 import { Drops, Panes, Shutters, isShared, makeWateringCan } from './window-things.js';
@@ -25,6 +26,11 @@ const HANDS_READY = [
   [0.2, 0.2, 0.12],
   [-0.2, 0.2, 0.12],
 ]; // before they take the washing
+// Seconds after the turn of a piece of washing has come:
+const GRABS_AT = 0.42;
+const LETS_GO = 1.75;
+const IS_GONE = PER_PIECE + 0.6; // from the window
+const STEPS_BACK = 0.3; // metres, so that the washing has room to come in
 
 /**
  * What the woman does right now: where her hands are ([left, right], each [x, y, z] or null), and
@@ -35,9 +41,13 @@ const newPosture = (lean, down) => ({
   x: 0, // along the sill
   lean, // out of the window
   down, // how far she bends down, 0 to 1
+  back: 0, // metres that she has stepped back
   yaw: 0, // where she looks
   nod: 0,
 });
+
+/** How many metres the washing has fallen, "time" seconds after she let go of it. */
+const fallenAfter = (time) => (time > 0 ? Math.min(1.1, 1.2 * time + 3 * time * time) : 0);
 
 /** One window and what happens there. */
 class Scene {
@@ -80,6 +90,8 @@ class Scene {
     const apartZ = position.z - z;
     this.toLine = [apartX * n[1] - apartZ * n[0], position.y - y, apartX * n[0] + apartZ * n[1]];
     this.washing = piecesOn(line);
+    this.cloths = new Map(); // by piece, once she has taken hold of it
+    this.lastHeld = new Map(); // where her hands were with it
     for (const piece of this.washing) {
       piece.userData.home ??= piece.position.clone();
       piece.geometry.computeBoundingBox();
@@ -138,37 +150,70 @@ class Scene {
     }
 
     if (time >= PER_PIECE) {
-      piece.visible = false;
+      this.dropPiece(time, piece);
       return;
     }
 
     const { home, width } = piece.userData;
     const [lineX, lineY, lineZ] = this.toLine;
-    const slide = during(time, 0.45, 0.85); // along the line, to where she can reach it
-    const up = during(time, 0.85, 1.3);
-    const inside = during(time, 1.25, 1.75);
-    const reach = during(time, 0, 0.4) * (1 - during(time, 1.5, 1.8));
+    const reach = during(time, 0, GRABS_AT) * (1 - during(time, LETS_GO, PER_PIECE));
     const hangsAt = lineX + home.x + width / 2;
-    const middle = mix(hangsAt, clamp(hangsAt, -0.2, 0.2), slide) * (1 - up * 0.8);
-    const scale = 1 - 0.45 * up; // it is gathered up
-    piece.scale.set(scale, 1 - 0.55 * up, 1);
-    piece.position.set(
-      middle - lineX - (width * scale) / 2,
-      mix(0, 0.42, up) - 0.3 * inside,
-      mix(0, -lineZ + 0.13, up) - 0.62 * inside,
-    );
-
-    const y = lineY + piece.position.y;
-    const z = lineZ + piece.position.z;
-    const apart = Math.min(0.24, width * scale * 0.42);
-    posture.hands = [apart, -apart].map((side, hand) =>
-      [middle + side, y + 0.015, z].map((value, i) => mix(HANDS_READY[hand][i], value, reach)),
+    const middle = mix(hangsAt, clamp(hangsAt, -0.14, 0.14), during(time, 0.7, 1.1));
+    const up = during(time, 0.75, 1.2);
+    const inside = during(time, 1.05, LETS_GO);
+    const apart = Math.min(0.2, width * 0.36) * (1 - 0.45 * up);
+    const y = mix(lineY, 0.3, up) - 0.12 * inside;
+    // first towards the wall, so that it passes behind the pieces beside it
+    const z = mix(mix(lineZ, 0.17, during(time, GRABS_AT, 0.85)), -0.42, inside);
+    const held = [apart, -apart].map((side) => [middle + side, y, z]);
+    this.pullCloth(time, piece, held);
+    posture.hands = held.map((place, hand) =>
+      place.map((value, i) => mix(HANDS_READY[hand][i], value + (i === 1 ? 0.015 : 0), reach)),
     );
     const rise = Math.max(up, 1 - reach) * 0.8;
     posture.x = clamp(middle, -0.16, 0.16) * reach;
-    posture.lean = mix(posture.lean, 0.3, rise);
+    posture.lean = mix(posture.lean, 0.3, rise) * (1 - 0.6 * inside * reach);
     posture.down *= 1 - rise;
+    posture.back = STEPS_BACK * inside * reach;
     posture.nod = -0.25 * (1 - up);
+  }
+
+  /** It slides out of view while she reaches for the next one. */
+  dropPiece(time, piece) {
+    const cloth = this.cloths.get(piece);
+    if (cloth && time < IS_GONE) {
+      const fallen = fallenAfter(time - LETS_GO);
+      cloth.moveTo(
+        time,
+        this.lastHeld.get(piece).map(([x, y, z]) => [x, y - fallen, z]),
+      );
+    } else {
+      piece.visible = false;
+    }
+  }
+
+  /** The cloth itself. Once she has let go of it, it falls to the floor of the room. */
+  pullCloth(time, piece, held) {
+    if (time < GRABS_AT) {
+      return;
+    }
+
+    if (!this.cloths.has(piece)) {
+      const { home } = piece.userData;
+      const offset = this.toLine.map((value, i) => value + home.getComponent(i));
+      const cloth = new PulledCloth(piece, offset, this.place.w / 2);
+      cloth.grab(held);
+      cloth.time = time;
+      this.cloths.set(piece, cloth);
+      return;
+    }
+
+    this.lastHeld.set(piece, held);
+    const fallen = fallenAfter(time - LETS_GO);
+    this.cloths.get(piece).moveTo(
+      time,
+      held.map(([x, y, z]) => [x, y - fallen, z]),
+    );
   }
 
   wateringAt(time, posture) {
@@ -222,13 +267,13 @@ class Scene {
     }
   }
 
-  /** "back": how far back in the room she is, "upright": how little she leans out, 0 to 1. */
-  poseFor(time, back, upright, { down, lean, nod, x, yaw }) {
+  /** "away": how far back in the room she is, "upright": how little she leans out, 0 to 1. */
+  poseFor(time, away, upright, { back, down, lean, nod, x, yaw }) {
     const height = this.place.kind === 'water' ? 0.22 : 0.08 - 0.08 * down;
     const root = [
       x,
       height - 0.006 * Math.sin(time * 2),
-      -0.17 + 0.1 * down - 0.8 * back - 0.05 * upright,
+      -0.17 + 0.1 * down - 0.8 * away - back - 0.05 * upright,
     ];
     return poseOf(root, Math.PI, {
       tilt: -0.5 * down,
@@ -256,6 +301,7 @@ class Scene {
   /** Shows the window as it was built again. */
   restore() {
     hideBuiltIn([...this.place.glass, ...(this.place.leaves || [])], false);
+    this.cloths?.forEach((cloth) => cloth.restore());
   }
 
   dispose() {

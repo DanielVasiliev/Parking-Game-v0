@@ -10,7 +10,7 @@ import { dice, ease } from '../numbers.js';
 // Seconds until the first time and between two, each [at least, up to so much more].
 const FIRST_AFTER = [16, 10];
 const NEXT_AFTER = [30, 30];
-const PER_PIECE = 1.8; // seconds to take in one piece of washing
+const PER_PIECE = 2.2; // seconds to take in one piece of washing
 const [NEAREST, FARTHEST, BEST] = [13, 44, 26]; // metres from the car
 
 /** 0 before "from", 1 after "to", smooth between. */

@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 191 · Loose hand, soft laundry
+
+- With the elbow out of the window, the driver's forearm comes back into the car and the hand hangs down loosely from it. Before, the whole arm lay stretched along the outside.
+- The hand gesture with the fingertips together is quicker, and the wrist moves less far and turns round more sharply.
+- Washing that a woman takes in at her window moves like real cloth: it swings, falls in folds and slides over the sill. She also takes a little more time for each piece.
+- The trailer has all this, people who stroll through the streets instead of standing still, and a car that slides round a corner right past four frightened people.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 190 · The officer's pen
 
 - When the parking officer writes a ticket, the pen is between the fingers now, and its tip touches the pad and runs along the lines. Before, it hung in the air beside the hand.
