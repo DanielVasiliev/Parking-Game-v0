@@ -40,6 +40,7 @@ const HALF_SIZE = {
   pole: [0.09, 0.09],
   tree: [0.3, 0.3],
   bed: [1.6, 1.6],
+  kiosk: [1.6, 1.5],
   barrier: [0.62, 0.17],
   warning: [0.26, 0.16],
   barrow: [0.3, 0.62],

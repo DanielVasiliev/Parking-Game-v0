@@ -114,6 +114,7 @@ function holdShutter(pose, hinge, width, height, joints) {
 
     return Math.abs(nearest - TOUCH) < 0.004;
   };
+
   if (tryAt(FROM_HINGE)) {
     return;
   }

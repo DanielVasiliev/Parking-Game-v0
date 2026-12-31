@@ -1,10 +1,9 @@
-// The overhead electric cables: from house to house across the main street in a few places, and on two
-// poles to the gas station. Each run is a list of what holds it, from one end to the other. On a wall
+// The overhead electric cables: from house to house across the main street in a few places, and on a
+// pole to the gas station. Each run is a list of what holds it, from one end to the other. On a wall
 // that is the seam between two houses nearest to the place given here, where there are no windows.
 //
-// The poles are solid. Nobody on foot and no driver comes by where they stand, see test/cables.js.
+// Poles are solid. Nobody on foot and no driver comes by where they stand, see test/cables.js.
 
-import { gasStation, placeAtStation } from './gas-station.js';
 import { pointOn } from './house-fronts.js';
 
 const HEIGHT = 6.3; // metres above the ground, of the highest cable at a wall
@@ -15,27 +14,23 @@ const CABLES = 3;
 const SAG = 0.011; // of the length, in the middle
 
 const wall = (x, z) => ({ x, z });
-const pole = (place) => {
-  const [x, z] = placeAtStation(place);
-  return { x, z, isPole: true };
-};
-
-const besideStreet = pole([-3.9, 14]);
-const behindKiosk = pole([-3.6, -3.7]);
-const poles = [besideStreet, behindKiosk];
+// at the back of the western square, in front of the houses
+const stationPole = { x: 18.6, z: 172.2, isPole: true };
+const poles = [stationPole];
 
 const cableRuns = [
-  // from the west to the station and on towards the lights
+  // to the gas station
+  [wall(29.7, 180.4), wall(26.2, 179.1), stationPole],
+  // from the west along the square in front of the bank and on towards the lights
   [
     wall(29.7, 180.4),
     wall(45.5, 195.2),
     wall(63.6, 193.7),
-    besideStreet,
+    wall(75.1, 191.4),
     wall(92.8, 186.7),
     wall(101.6, 173.2),
     wall(112.4, 181.5),
   ],
-  [besideStreet, behindKiosk],
   // from the theatre to the bakery on the corner
   [
     wall(151.7, 170.5),
@@ -78,7 +73,7 @@ function holdCables(support, houses) {
   };
 }
 
-const solidPoles = poles.map(({ x, z }) => ({ x, z, hx: 0.13, hz: 0.13, a: -gasStation.turn }));
+const solidPoles = poles.map(({ x, z }) => ({ x, z, hx: 0.13, hz: 0.13, a: 0 }));
 
 export {
   APART,
@@ -86,9 +81,9 @@ export {
   OFF_WALL,
   POLE_HEIGHT,
   SAG,
-  behindKiosk,
   cableRuns,
   holdCables,
   poles,
   solidPoles,
+  stationPole,
 };

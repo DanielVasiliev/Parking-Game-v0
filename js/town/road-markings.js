@@ -227,7 +227,7 @@ const middleLines = [
 
 const { laneIn, laneOut } = gasStation;
 const LANE_EDGE = STATION_LANE / 2 - 0.16;
-const ON_STREET = 2.4; // metres of each lane that lie on the tar of the main street
+const ON_STREET = 2.4; // metres of each lane that lie on the road round the station
 const EDGE_PIECE = 1.2; // metres; short, because the lanes bend
 
 const isAtStationLane = ({ x, z }) =>
@@ -260,8 +260,9 @@ const lengthOut = lengthOf(laneOut);
 const stationLanes = [
   ...laneEdges(laneIn, ON_STREET, lengthOf(laneIn)),
   ...laneEdges(laneOut, 0, lengthOut - ON_STREET),
-  ...arrow(laneIn, 7.4),
-  ...arrow(laneOut, 6.2),
+  ...arrow(laneIn, 5.2),
+  ...arrow(laneOut, 4.2),
+  // where the lane out joins the road round the station
   strip(laneOut, lengthOut - ON_STREET - 0.35, lengthOut - ON_STREET, {
     ...{ kind: 'lane', width: STATION_LANE - 0.5, coat: 'worn', wear: 0.3 },
   }),

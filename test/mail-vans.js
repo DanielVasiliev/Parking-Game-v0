@@ -271,7 +271,7 @@ const text = toText(recording);
 const asFormat = (format) => btoa(String.fromCharCode(format * 2) + atob(text).slice(1));
 check(fromText(text).hasMail, 'a new drive is replayed with the mail vans');
 check(
-  !fromText(asFormat(10)).hasMail && fromText(asFormat(10)).hasStationWorkers,
+  !fromText(asFormat(10)).hasMail && fromText(asFormat(10)).hasBarbers,
   'one from before them without',
 );
 
