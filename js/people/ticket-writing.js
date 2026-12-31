@@ -6,15 +6,16 @@ import { putHand } from './hands.js';
 import { LIMB, jointPlaces } from './skeleton.js';
 import { combine, turnBy, turnVector } from './turns.js';
 
-// Places from the joint of the forearm, which hangs down along -y. The sheet looks towards -z, a
-// little tilted: under the thumb at its lower end and on the forefinger at its upper one.
-const SHEET = { middle: [0.022, -0.378, -0.082], tilt: 0.52, width: 0.11, length: 0.16 };
+// Places from the joint of the forearm, which hangs down along -y. The pad lies flat on the open
+// left hand, on the fingertips, the ball of the thumb and the heel of the hand; the sheet looks
+// away from the palm, towards -z.
+const SHEET = { middle: [0.018, -0.345, -0.0965], width: 0.11, length: 0.16 };
 // Between thumb and forefinger, on the side of the palm.
-const PEN = { tip: [-0.108, -0.383, -0.058], end: [0.022, -0.311, -0.082] };
-const LEFT_ARM = [0.68, -0.345, -0.02]; // forward, twist and sideways
-const LEFT_ELBOW = 0.854;
-const PALM_IN = 1.08; // radians that the right forearm turns around itself
-const ELBOW = [0.31, -0.85, 0]; // out and down, see putHand in hands.js
+const PEN = { tip: [-0.109, -0.3835, -0.0574], end: [0.022, -0.311, -0.082] };
+const LEFT_ARM = [0.864, -0.227, -0.142]; // forward, twist and sideways
+const LEFT_ELBOW = [0.735, -0.145]; // bent, and the forearm turned around itself
+const PALM_IN = 0.2; // radians that the right forearm turns around itself
+const ELBOW = [0.644, -0.775, 0]; // out and down, see putHand in hands.js
 
 const LINES = 5;
 const FIRST_LINE = 0.036; // metres up from the middle of the sheet
@@ -55,9 +56,7 @@ const penTip = (pose, joints) => placeOn(LIMB.rightForearm, PEN.tip, pose, joint
 function writingPlace(time, pose, joints) {
   const [right, up, above] = tipOnSheet(time);
   const [x, y, z] = SHEET.middle;
-  const cos = Math.cos(SHEET.tilt);
-  const sin = Math.sin(SHEET.tilt);
-  const spot = [x + right, y - up * cos + above * sin, z - up * sin - above * cos];
+  const spot = [x + right, y - up, z - above];
   return placeOn(LIMB.leftForearm, spot, pose, joints);
 }
 
@@ -69,7 +68,7 @@ function writeOnPad({ clock = 0, face }, pose, joints) {
   const { turns } = pose;
   const forearm = LIMB.rightForearm;
   turns[LIMB.leftArm] = combine(turns[LIMB.chest], turnBy(...LEFT_ARM));
-  turns[LIMB.leftForearm] = combine(turns[LIMB.leftArm], turnBy(LEFT_ELBOW));
+  turns[LIMB.leftForearm] = combine(turns[LIMB.leftArm], turnBy(...LEFT_ELBOW));
   const target = writingPlace(clock, pose, joints);
   const palm = placeOn(LIMB.rightForearm, [0, -0.3, 0], pose, joints);
   const aim = target.map((value, i) => value + palm[i] - penTip(pose, joints)[i]);

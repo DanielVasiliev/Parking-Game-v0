@@ -108,12 +108,12 @@ const THINGS = {
 
   // of tickets, bound at the upper end; the sheet looks towards -z
   pad(parts) {
-    const { length, middle, tilt, width } = SHEET;
+    const { length, middle, width } = SHEET;
     const add = (wide, long, thick, colour, [right, up, below]) =>
       parts.add(
         new T.BoxGeometry(wide, long, thick),
         colour,
-        at(...middle, tilt).multiply(at(right, -up, below)),
+        at(middle[0] + right, middle[1] - up, middle[2] + below),
       );
     parts.madeOf('paper');
     add(width, length, 0.01, '#e8e0cc', [0, 0, 0.005]);

@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Hand under the pad
 - Trees and cypresses
 - Women at the windows
 - Thumb on the rim
 - Steady hands
-- Ahead of the officer
 
 <!-- /latest -->
 

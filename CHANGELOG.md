@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 197 · Hand under the pad
+
+- The parking officer's notebook lies flat on the open left hand. Before, the fingers went through it.
+- The train's doors no longer flicker: brown and cream paint lay in the same place.
+- When a woman has nearly closed her shutters, she takes her hands off and steps back into the room. Before, her fingertips came through the closed shutters.
+- The black hair of the women at the windows no longer glitters white in the low sun, and it stands out from the dark room.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 196 · Trees and cypresses
 
 - The trees are new. Trunk, boughs and twigs grow apart as in a real tree, and no two are alike. The leaves sit on twigs with gaps between them, and the sun shines through.

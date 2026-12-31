@@ -24,8 +24,15 @@ const check = (ok, text) => {
 
 const distance = (a, b) => Math.hypot(...a.map((value, i) => value - b[i]));
 const OFFICER = 5; // the figure
-const PAD_THICK = 0.012;
+const PAD_THICK = 0.014; // with its cover
 const hand = pointsOnLimb(OFFICER, LIMB.rightForearm);
+
+/** How far a place, from the joint of the left forearm, is under the sheet or in the pad. */
+function depthInPad(place) {
+  const [x, y, z] = place.map((value, i) => value - SHEET.middle[i]);
+  const isInOutline = Math.abs(x) < SHEET.width / 2 && Math.abs(y) < SHEET.length / 2;
+  return isInOutline && z < PAD_THICK + 0.03 ? Math.max(0, z) : 0;
+}
 
 /** How deep the writing hand is in the pad, in metres, and how far the pad is from the chest. */
 function lookAtPad(officer) {
@@ -33,20 +40,13 @@ function lookAtPad(officer) {
   writeOnPad(officer, pose, hand.joints);
   const places = jointPlaces(pose.root, pose.turns, 1, hand.joints);
   const back = inverse(pose.turns[LIMB.leftForearm]);
-  const cos = Math.cos(SHEET.tilt);
-  const sin = Math.sin(SHEET.tilt);
   let deep = 0;
   for (const point of hand.points) {
     const way = turnVector(pose.turns[LIMB.rightForearm], point);
     const apart = way.map(
       (value, i) => value + places[LIMB.rightForearm][i] - places[LIMB.leftForearm][i],
     );
-    const [x, y, z] = turnVector(back, apart).map((value, i) => value - SHEET.middle[i]);
-    const above = y * sin - z * cos;
-    const isOver = Math.abs(x) < SHEET.width / 2 && Math.abs(y * cos + z * sin) < SHEET.length / 2;
-    if (isOver && above > -PAD_THICK - 0.03) {
-      deep = Math.max(deep, -above);
-    }
+    deep = Math.max(deep, depthInPad(turnVector(back, apart)));
   }
 
   const middle = turnVector(pose.turns[LIMB.leftForearm], SHEET.middle);
@@ -57,6 +57,18 @@ function lookAtPad(officer) {
   );
   return { deep, away };
 }
+
+const holding = pointsOnLimb(OFFICER, LIMB.leftForearm);
+const above = holding.points.map(([x, y, z]) => {
+  const isUnder = Math.abs(x - SHEET.middle[0]) < SHEET.width / 2;
+  const isAlong = Math.abs(y - SHEET.middle[1]) < SHEET.length / 2;
+  return isUnder && isAlong ? SHEET.middle[2] + PAD_THICK - z : -1;
+});
+const highest = Math.max(...above);
+check(
+  highest < 0.002 && highest > -0.006,
+  `the pad lies on the left hand, which comes ${(highest * 1000).toFixed(1)} mm into it`,
+);
 
 const sc = SCENARIOS[0];
 const city = makeCity(sc.city, WEATHER.clear);

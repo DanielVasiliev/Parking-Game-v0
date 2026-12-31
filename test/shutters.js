@@ -1,16 +1,26 @@
 // node test/shutters.js : the woman who opens or closes the shutters keeps her hands on the wood, on
-// the side of the room, and neither her hands nor her elbows go through it.
+// the side of the room, and no part of her goes through it, not even when they are shut.
 
-import { holdShutter, leafOf } from '../js/people/shutter-grip.js';
-import { LIMB, jointPlaces, poseOf } from '../js/people/skeleton.js';
+import { newPosture, poseAtWindow } from '../js/people/at-window.js';
+import { putHand } from '../js/people/hands.js';
+import {
+  FOLDED_BACK,
+  atShutters,
+  handsToShutters,
+  hingeAt,
+  leafOf,
+} from '../js/people/shutter-grip.js';
+import { LIMB, jointPlaces } from '../js/people/skeleton.js';
 import { turnVector } from '../js/people/turns.js';
-import { progressAt } from '../js/people/window-life.js';
+import { durationOf, progressAt } from '../js/people/window-life.js';
 import { pointsOnLimb } from './support/figure-points.js';
 
-const HEIGHT = 0.42;
-const OPEN = Math.PI - 0.09;
-const LASTS = { close: 5.4, open: 8.6 };
-const WOMAN = 4; // the figure
+const STAND_OFF = 0.097; // as Shutters has it at a window without a frame
+const WOMEN = [0, 1, 2, 3];
+const SHAPES = WOMEN.map((woman) =>
+  Object.values(LIMB).map((limb) => pointsOnLimb(woman, limb, 'window-women')),
+);
+const FOREARMS = [LIMB.leftForearm, LIMB.rightForearm];
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {
@@ -20,47 +30,62 @@ const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);
 };
 
-const arm = pointsOnLimb(WOMAN, LIMB.leftForearm);
-
-/** The woman holds the shutter to her left; "seen" takes what was found. */
-function look(kind, time, width, seen) {
-  const { atSill, lean, shutters } = progressAt(kind, time, LASTS[kind]);
-  const angle = OPEN * shutters;
-  const root = [0, 0.074, -0.17 - 0.8 * (1 - atSill) - 0.05 * (1 - lean)];
-  const pose = poseOf(root, Math.PI, { chest: [-0.06 - lean * 0.8, 0, 0], leftForearm: 0.35 });
-  const z = -0.045 + (0.097 * (1 - Math.cos(angle))) / 2;
-  const hinge = { side: 1, x: width / 2 - 0.004, z, angle };
-  const leaf = leafOf(hinge);
+/** How far the woman and her forearms are from the wood; less than 0 is in it or outside. */
+function look(kind, time, width, shape) {
+  const progress = progressAt(kind, time, durationOf({ kind }));
+  const angle = FOLDED_BACK * progress.shutters;
+  const hinges = [0, 1].map((i) => hingeAt(i, angle, width / 2, STAND_OFF));
   const leafWidth = width / 2 - 0.006;
-  holdShutter(pose, hinge, leafWidth, HEIGHT, arm.joints);
-  const joint = jointPlaces(pose.root, pose.turns, 1, arm.joints)[LIMB.leftForearm];
-  let nearest = 1;
-  for (const point of arm.points) {
-    const [px, , pz] = turnVector(pose.turns[LIMB.leftForearm], point);
-    const [along, off] = leaf.from(joint[0] + px, joint[2] + pz);
-    if (along > 0.02 && along < leafWidth) {
-      nearest = Math.min(nearest, Math.abs(off) < 0.6 ? off : 1);
-    }
+  const posture = newPosture(0.06 + progress.lean * 0.8, 0);
+  Object.assign(posture, atShutters(kind, time));
+  const pose = poseAtWindow(kind, time, progress, posture);
+  const [{ joints }] = shape;
+  if (progress.atSill > 0.5) {
+    posture.hands.forEach((hand, i) => hand && putHand(pose, hand, 1, Math.PI, i ? 1 : -1));
+    handsToShutters(pose, posture.onShutters, hinges, leafWidth, joints);
   }
 
-  seen.least = Math.min(seen.least, nearest);
-  seen.most = Math.max(seen.most, nearest);
+  const places = jointPlaces(pose.root, pose.turns, 1, joints);
+  const seen = { least: 1, hands: 1, onShutters: posture.onShutters };
+  shape.forEach(({ points }, limb) => {
+    for (const point of points) {
+      const [x, , z] = turnVector(pose.turns[limb], point).map((v, i) => v + places[limb][i]);
+      for (const hinge of hinges) {
+        const [along, off] = leafOf(hinge).from(x, z);
+        if (along > 0.02 && along < leafWidth) {
+          seen.least = Math.min(seen.least, off);
+          seen.hands = FOREARMS.includes(limb) ? Math.min(seen.hands, off) : seen.hands;
+        }
+      }
+    }
+  });
+  return seen;
 }
 
 for (const kind of ['close', 'open']) {
   for (const width of [0.8, 0.95, 1.1]) {
-    const seen = { least: 1, most: -1 };
-    const [from, to] = kind === 'close' ? [2, 4.2] : [0.7, 1.4];
-    for (let time = from; time < to; time += 0.05) {
-      look(kind, time, width, seen);
+    let least = 1;
+    let most = 0;
+    let when = 0;
+    for (const shape of SHAPES) {
+      for (let time = 0.05; time < durationOf({ kind }); time += 0.05) {
+        const seen = look(kind, time, width, shape);
+        if (seen.least < least) {
+          least = seen.least;
+          when = time;
+        }
+
+        const isHolding = seen.onShutters === 1 && time > (kind === 'close' ? 2.1 : 0.4);
+        most = isHolding ? Math.max(most, seen.hands) : most;
+      }
     }
 
-    const least = Math.round(seen.least * 1000);
-    const most = Math.round(seen.most * 1000);
+    const [nearest, farthest] = [least, most].map((value) => Math.round(value * 1000));
     check(
-      least > -6 && most < 25,
-      `${kind}, window of ${width} m: hand and arm stay ${least} to ${most} mm from the wood`,
+      nearest > -10,
+      `${kind}, window of ${width} m: she stays ${nearest} mm from the wood (at ${when.toFixed(1)} s)`,
     );
+    check(farthest < 30, `${kind}: her hands are on it, at most ${farthest} mm away`);
   }
 }
 

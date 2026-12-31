@@ -3,6 +3,7 @@
 // is one of them. The origin is the middle of the sill, x along the wall and z out of it.
 
 import { Shapes } from '../picture/shapes.js';
+import { hingeAt } from './shutter-grip.js';
 
 const T = THREE;
 const turnedAt = (x, y, z, turnX) => new T.Matrix4().makeRotationX(turnX).setPosition(x, y, z);
@@ -98,7 +99,7 @@ class Shutters {
     this.leafWidth = place.w / 2 - 0.006;
     this.standOff = (place.framed ? 0.1 : 0.062) + 0.035; // from the wall when folded back
     this.group = new T.Group();
-    this.hinges = [-1, 1].map((side) => {
+    this.leaves = [-1, 1].map((side) => {
       const hinge = new T.Group();
       const leaf = new T.Mesh(shutterShape(place, side), material);
       leaf.castShadow = true;
@@ -111,19 +112,11 @@ class Shutters {
 
   /** "angles" of the left and the right one in radians; 0 is shut. */
   turn(angles) {
-    this.hinges.forEach((hinge, i) => {
-      const side = i ? 1 : -1;
-      const out = (this.standOff * (1 - Math.cos(angles[i]))) / 2;
-      hinge.position.set(side * (this.halfWidth - 0.004), 0, -0.045 + out);
-      hinge.rotation.y = side * angles[i];
+    this.hinges = angles.map((angle, i) => hingeAt(i, angle, this.halfWidth, this.standOff));
+    this.hinges.forEach(({ angle, side, x, z }, i) => {
+      this.leaves[i].position.set(x, 0, z);
+      this.leaves[i].rotation.y = side * angle;
     });
-  }
-
-  /** Where the hinge of a leaf is, as shutter-grip.js wants it. */
-  hingeOf(i) {
-    const { position, rotation } = this.hinges[i];
-    const side = i ? 1 : -1;
-    return { side, x: position.x, z: position.z, angle: rotation.y * side };
   }
 }
 
