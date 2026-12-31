@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 200 · Natural arms and hands
+
+- The arms of both drivers, yours and the other player's, are new: one piece from the upper arm to the fingertips, with even proportions. Before, the other driver's forearm was very thick at the elbow and ended in a thin wrist.
+- The hands have knuckles, nails and creases, and every finger bends at its own joints. The fingers close round the wheel one by one, open when the hand moves along it, and pass softly from one pose to the next.
+- The elbow and the wrist keep their thickness when they bend, and the forearm twists with the hand.
+- With the arm up, the skin no longer comes through the strap of the other driver's dress.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 199 · Thumb on top
 
 - The parking officer now holds the notebook as people do: the palm looks up, the fingers curl under it and the thumb lies on the sheet. Nothing of either hand goes through it, at no moment of the writing.

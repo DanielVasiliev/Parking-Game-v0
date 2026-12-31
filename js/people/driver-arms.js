@@ -5,8 +5,9 @@
 
 import { ease } from '../numbers.js';
 import { LIMB } from './skeleton.js';
+import { turnBetween } from './driver-hands.js';
+import { between } from './finger-poses.js';
 import { holdBar, onTheWay, restInWindow } from './wheel-grip.js';
-import { LEFT_HAND } from './wrists.js';
 
 const T = THREE;
 const vector = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -17,7 +18,6 @@ const HANDLEBAR_RADIUS = 0.0185;
 const COLUMN_LEAN = 0.45; // radians
 const FOREARM_LENGTH = 1.4; // to the middle of the hand, compared with the upper arm
 const DOOR = 0.2; // metres from the driver's middle: elbows stay inside
-const BACK_OF_HAND = 0.012; // metres
 // The gesture with the fingertips together, angles in radians:
 const FOREARM_SLOPE = 0.76;
 const HAND_SLOPE = 0.7; // of the palm; the fingers are bent and point straight up then
@@ -77,6 +77,8 @@ function wheelBar(seat, side, angle, lift) {
     thumb: thumb.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     centre: centre.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     radius: WHEEL_RADIUS,
+    isWheel: true,
+    lift,
   };
 }
 
@@ -164,13 +166,14 @@ class Arm {
   }
 }
 
-/** The arm of the player's driver. It ends in a hand of driver-hands.js. */
+/** The arm of a driver whom you see from close by, with an arm and a hand of driver-hands.js. */
 class PlayersArm extends Arm {
   constructor(side, seat, joints, bones, hand) {
     super(side, seat, joints, bones);
-    const wrist = LEFT_HAND + (side < 0 ? 0 : 1);
-    this.lower = boneLength(joints, this.elbow, wrist);
-    this.wristBone = bones[wrist]; // of the figure's own hand
+    this.lower = hand.model.wrist.distanceTo(hand.model.elbow);
+    this.chestBone = bones[LIMB.chest];
+    const fromChest = joints[this.shoulder].map((value, i) => value - joints[LIMB.chest][i]);
+    this.fromChest = new T.Matrix4().makeTranslation(...fromChest);
     this.hand = hand;
   }
 
@@ -179,32 +182,50 @@ class PlayersArm extends Arm {
    * there to the open window, "gesture" comes from gesturePose.
    */
   hold(places, bar, away, gesture) {
-    const { lower, seat, side, upper } = this;
-    const bones = { upper, lower };
+    const { hand, lower, seat, side, upper } = this;
+    const bones = { upper, lower, palm: hand.model.palm };
     const shoulder = vector(...places[this.shoulder]);
     let grip = holdBar(shoulder, bar, bones, side, -seat.side);
+    let pose = away < 1 ? hand.closeRound(bar, grip) : hand.poses.rest;
     if (away > 0) {
       const rest = restInWindow(shoulder, [-seat.sill[0], seat.sill[1]], bones);
       grip = onTheWay(shoulder, grip, rest, bones, away);
+      pose = between(pose, hand.poses.rest, away);
     }
 
+    const { fingers, palm } = grip;
     const upperWay = grip.elbow.clone().sub(shoulder).normalize();
     const lowerWay = grip.wrist.clone().sub(grip.elbow).normalize();
     if (gesture) {
-      turnTo(upperWay, gesture.elbow.clone().sub(shoulder).normalize(), gesture.strength);
-      turnTo(lowerWay, gesture.forearm, gesture.strength);
+      const { strength } = gesture;
+      turnTo(upperWay, gesture.elbow.clone().sub(shoulder).normalize(), strength);
+      turnTo(lowerWay, gesture.forearm, strength);
+      const turn = turnBetween(fingers, palm, gesture.fingers, gesture.palm);
+      turn.slerp(new T.Quaternion(), 1 - strength);
+      fingers.applyQuaternion(turn);
+      palm.applyQuaternion(turn);
+      pose = between(pose, hand.poses[gesture.kind], strength);
     }
 
     const elbow = this.placeBones(shoulder, upperWay, lowerWay);
-    const wrist = elbow.addScaledVector(lowerWay, lower);
-    this.wristBone.matrix.makeScale(1e-3, 1e-3, 1e-3).setPosition(wrist); // out of sight
-    if (gesture?.strength > 0.45) {
-      wrist.addScaledVector(lowerWay, BACK_OF_HAND);
-      this.hand.show(gesture.kind, wrist, gesture.fingers, gesture.palm, lowerWay);
-    } else {
-      this.hand.closeRound(grip.fit);
-      this.hand.show(away > 0.5 ? 'rest' : 'grip', wrist, grip.fingers, grip.palm, lowerWay);
-    }
+    const wrist = elbow.clone().addScaledVector(lowerWay, lower);
+    const chest = this.chestBone.matrix.clone().multiply(this.fromChest);
+    hand.show({ chest, shoulder, elbow, wrist, fingers, palm, pose });
+  }
+
+  /** The sleeves follow the detailed arm, whose joints do not hang quite straight. */
+  placeBones(shoulder, upperWay, lowerWay) {
+    const { elbow: restUpper, wrist } = this.hand.model;
+    const elbow = shoulder.clone().addScaledVector(upperWay, this.upper);
+    const hinge = vector().crossVectors(upperWay, lowerWay);
+    const place = (bone, rest, way, joint) =>
+      bone.matrix
+        .makeRotationFromQuaternion(turnBetween(rest, TO_THE_RIGHT, way, hinge))
+        .setPosition(joint);
+    const mirrored = (rest) => vector(rest.x * this.side, rest.y, rest.z);
+    place(this.upperBone, mirrored(restUpper), upperWay, shoulder);
+    place(this.lowerBone, mirrored(wrist.clone().sub(restUpper)), lowerWay, elbow);
+    return elbow;
   }
 }
 

@@ -7,9 +7,6 @@ import { clamp } from '../numbers.js';
 const T = THREE;
 const vector = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
-// Where the middle of the bar lies in the closed hand of driver-hands.js: from the wrist along the
-// hand, and from the back of the hand into the palm (without the bar's own radius).
-const BAR = { along: 0.076, deep: 0.013 };
 const BENT_BACK = 0.35; // radians: the hand hangs on the bar, the wrist below it
 const LEAST_DISTANCE = 0.02; // that the wrist stays away from a stretched arm's end
 const DOOR = 0.2; // from the driver's middle: elbows stay inside
@@ -24,10 +21,9 @@ const OVER_THE_EDGE = 0.06; // metres that the hand is lifted between window and
 /**
  * The hand round a bar. "bar" is { point, thumb, radius }: a place on its axis and the way along
  * it in which the thumb lies. "way" is that of the forearm. Side 1 is the right hand, -1 the left.
- * "centre" is the way to the middle of a round bar, 1 / its radius long. "fit" says how the bar lies in
- * the hand, for closeRound in driver-hands.js.
+ * "palm" says where the bar lies in the closed hand, see arm-models.js.
  */
-function closeHand({ centre, point, radius, thumb }, way, side) {
+function closeHand({ point, radius, thumb }, way, side, { along, deep }) {
   const fingers = way.clone().addScaledVector(thumb, -way.dot(thumb)).normalize();
   fingers.applyAxisAngle(thumb, side * -BENT_BACK);
   const palm = vector().crossVectors(thumb, fingers).multiplyScalar(side);
@@ -36,10 +32,9 @@ function closeHand({ centre, point, radius, thumb }, way, side) {
   fingers.multiplyScalar(Math.cos(slant)).addScaledVector(thumb, Math.sin(slant));
   const wrist = point
     .clone()
-    .addScaledVector(fingers, -BAR.along)
-    .addScaledVector(palm, -BAR.deep - radius);
-  const bend = centre ? [centre.dot(fingers), -centre.dot(palm)] : [0, 0];
-  return { wrist, fingers, palm, fit: { slant, bend } };
+    .addScaledVector(fingers, -along)
+    .addScaledVector(palm, -deep - radius);
+  return { wrist, fingers, palm };
 }
 
 /** The place of the elbow between shoulder and wrist, on the side of "towards" (a direction). */
@@ -73,15 +68,15 @@ function hangElbow(shoulder, wrist, bones, side, middle) {
 }
 
 /**
- * The whole arm for a hand on a bar. "bones" are the lengths { upper, lower } from shoulder to
- * elbow to wrist, "middle" is the driver's x.
+ * The whole arm for a hand on a bar. "bones" are { upper, lower, palm }: the lengths from shoulder to
+ * elbow to wrist, and the hand. "middle" is the driver's x.
  */
 function holdBar(shoulder, bar, bones, side, middle) {
   let elbow = hangElbow(shoulder, bar.point, bones, side, middle);
   let hand;
   // The hand turns with the forearm and the forearm follows the hand, so step by step.
   for (let i = 0; i < 5; i++) {
-    hand = closeHand(bar, bar.point.clone().sub(elbow), side);
+    hand = closeHand(bar, bar.point.clone().sub(elbow), side, bones.palm);
     elbow = hangElbow(shoulder, hand.wrist, bones, side, middle);
   }
 
@@ -121,8 +116,7 @@ function onTheWay(shoulder, from, to, bones, part) {
     elbow: bendElbow(shoulder, wrist, bones, towards),
     fingers: from.fingers.clone().lerp(to.fingers, part).normalize(),
     palm: from.palm.clone().lerp(to.palm, part).normalize(),
-    fit: from.fit,
   };
 }
 
-export { BAR, MOST_SLANT, holdBar, onTheWay, restInWindow };
+export { holdBar, onTheWay, restInWindow };
