@@ -10,6 +10,10 @@ const TO_SIDE = vector(0, 0, 1); // the axis that fingers spread round
 const STEP = 0.06;
 const LEAST = -0.15; // fingers bend back a little
 const MOST = [1.45, 1.75, 1.05]; // how far each joint closes
+// How far round the bar the last joint of the thumb goes, from the back of the hand, in radians.
+const LEAST_ROUND = 1.75;
+const MOST_ROUND = 2.5;
+const STRETCHED = 0.92; // of the length of the thumb
 const PARTS = [0.3, 0.55, 0.8, 1]; // of a piece of a finger, where it may touch the bar
 
 /** The turns of a finger from its angles: how far to the side, and how much each joint is bent. */
@@ -114,43 +118,61 @@ function pointAt({ joints }, targets) {
   });
 }
 
-/** The thumb of a driver lies on the near side of the rim and points along it. */
-function thumbAlong(thumb, bar) {
-  const [root, first] = thumb.joints;
-  const nearSide = vector(0, 0, 1).addScaledVector(bar.thumb, -bar.thumb.z).normalize();
-  const onTop = (along, piece) =>
-    onBar(bar, along).addScaledVector(nearSide, bar.radius + thumb.radii[piece]);
-  const toRim = onTop(0.03, 1).sub(root).normalize();
-  const straight = first.clone().sub(root);
-  const knuckle = straight
+/** The angle between two sides of a triangle, "far" is the third side. */
+const cornerOf = (one, other, far) =>
+  Math.acos(T.MathUtils.clamp((one ** 2 + other ** 2 - far ** 2) / (2 * one * other), -1, 1));
+
+/** The knuckle of a thumb whose next joint is at "end": it stands out to where it is when at rest. */
+function knuckleTo({ joints: [root, rest] }, end, near, far) {
+  const way = end.clone().sub(root);
+  const reach = Math.min(way.length(), near + far);
+  way.normalize();
+  const outwards = rest.clone().sub(root);
+  outwards.addScaledVector(way, -outwards.dot(way)).normalize();
+  const angle = cornerOf(near, reach, far);
+  return root
     .clone()
-    .normalize()
-    .lerp(toRim, 0.5)
-    .setLength(straight.length())
-    .add(root);
-  const from = knuckle.clone().sub(bar.point).dot(bar.thumb);
-  const [, middle, last] = pieces(thumb);
-  return pointAt(thumb, [knuckle, onTop(from + middle, 1), onTop(from + middle + last, 2)]);
+    .addScaledVector(way, near * Math.cos(angle))
+    .addScaledVector(outwards, near * Math.sin(angle));
 }
 
-/** The thumb of a rider goes round below the bar. */
-function thumbRound(thumb, bar) {
-  const [root, first] = thumb.joints;
-  const below = vector(0, -1, 0).addScaledVector(bar.thumb, bar.thumb.y).normalize();
-  const beside = (along, out) =>
+/**
+ * The thumb goes round the other side of the bar, against the fingers, until its tip lies beside
+ * that of the first finger. "fingertip" is the middle of that tip and "thickness" half as thick as it.
+ */
+function thumbRound(thumb, bar, fingertip, thickness) {
+  const [root] = thumb.joints;
+  const [near, middle, last] = pieces(thumb);
+  const [, atJoint, atTip] = thumb.radii.map((radius) => bar.radius + radius);
+  const back = vector(0, 0, 1).addScaledVector(bar.thumb, -bar.thumb.z).normalize();
+  const below = vector(0, -1, 0).addScaledVector(bar.thumb, bar.thumb.y);
+  below.addScaledVector(back, -below.dot(back)).normalize();
+  const along = fingertip.clone().sub(bar.point).dot(bar.thumb) + thickness + thumb.radii[2];
+  const beside = (angle, distance) =>
     onBar(bar, along)
-      .addScaledVector(below, (1 - out) * (bar.radius + thumb.radii[1]))
-      .addScaledVector(PALM, out * (bar.radius + thumb.radii[2]));
-  const knuckle = root.clone().add(first.clone().sub(root).normalize());
-  return pointAt(thumb, [knuckle, beside(0.036, 0.35), beside(0.03, 1.2)]);
+      .addScaledVector(back, Math.cos(angle) * distance)
+      .addScaledVector(below, Math.sin(angle) * distance);
+
+  // As far round as it takes for the thumb to be nearly stretched.
+  let angle = LEAST_ROUND;
+  while (
+    angle < MOST_ROUND &&
+    beside(angle, atJoint).distanceTo(root) < STRETCHED * (near + middle)
+  ) {
+    angle += STEP;
+  }
+
+  const joint = beside(angle, atJoint);
+  const tip = beside(angle + cornerOf(atJoint, atTip, last), atTip);
+  return pointAt(thumb, [knuckleTo(thumb, joint, near, middle), joint, tip]);
 }
 
-/** The closed hand round a bar in the hand's space. "bar.isWheel" says where the thumb goes. */
+/** The closed hand round a bar in the hand's space, the thumb against the fingers. */
 function gripPose([thumb, ...others], bar) {
-  return [
-    ...(bar.isWheel ? thumbAlong : thumbRound)(thumb, bar),
-    ...others.flatMap((finger) => wrap(finger, bar)),
-  ];
+  const [first] = others;
+  const closed = others.map((finger) => wrap(finger, bar));
+  const fingertip = placesOf(first, closed[0])[3];
+  return [...thumbRound(thumb, bar, fingertip, first.radii[2]), ...closed.flat()];
 }
 
 const ofAngles = (fingers, list) =>

@@ -92,7 +92,6 @@ class DriverHand {
       thumb: way(bar.thumb),
       centre: bar.centre && way(bar.centre).multiplyScalar(bar.centre.length()),
       radius: bar.radius,
-      isWheel: bar.isWheel,
     });
     return bar.lift ? between(pose, this.poses.rest, bar.lift * LETS_GO) : pose;
   }

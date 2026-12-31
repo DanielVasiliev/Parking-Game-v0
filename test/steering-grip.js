@@ -1,5 +1,6 @@
 // node test/steering-grip.js : the driver's closed hand round the steering wheel. All the way round,
-// the fingers and the thumb lie on the rim and do not go into it, and the thumb is never behind it.
+// the fingers and the thumb lie on the rim and do not go into it, and the thumb goes round it from the
+// other side to the side that the palm looks to, until its end lies beside that of the first finger.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -16,11 +17,14 @@ const SHOULDERS = {
 };
 const RIM = 0.19; // metres
 const COLUMN_LEAN = 0.45; // radians
+const TO_THE_RIGHT = new THREE.Vector3(1, 0, 0);
 const HOUR = Math.PI / 6;
 const DEEPEST = 0.006; // metres that the soft skin may be pressed in
 const LOOSEST = 0.004;
 const FIRST_FINGER = 8; // the number of the thumb's first bone, see tools/driver-arms.mjs
 const THUMB_END = FIRST_FINGER + 2;
+const FIRST_END = FIRST_FINGER + 5;
+const APART = 0.012; // metres at most from the end of the thumb to that of the first finger
 let bad = 0;
 const check = (ok, text) => {
   if (!ok) {
@@ -35,7 +39,11 @@ const onWheel = (point) =>
   point
     .clone()
     .sub(new THREE.Vector3(-SEAT.side, SEAT.wheelHeight, SEAT.wheel))
-    .applyAxisAngle(new THREE.Vector3(1, 0, 0), COLUMN_LEAN);
+    .applyAxisAngle(TO_THE_RIGHT, COLUMN_LEAN);
+
+/** From the middle of the rim to the point, the shortest way. */
+const outOfRim = (point) =>
+  point.clone().sub(new THREE.Vector3(point.x, point.y, 0).setLength(RIM));
 
 /** Metres from the skin to the rim; negative inside it. */
 const fromRim = ({ x, y, z }) => Math.hypot(Math.hypot(x, y) - RIM, z) - WHEEL_RADIUS;
@@ -83,12 +91,17 @@ for (const [who, figure] of [
           nearestOf(skin.filter(({ bone }) => Math.floor((bone - FIRST_FINGER) / 3) === finger)),
         ),
       );
-      const isNear = skin
-        .filter(({ bone }) => bone === THUMB_END)
-        .every(({ place: { x, y, z } }) => z > -WHEEL_RADIUS || Math.hypot(x, y) > RIM);
+      const [thumbEnd, firstEnd] = [THUMB_END, FIRST_END].map((end) =>
+        skin.filter(({ bone }) => bone === end).map(({ place }) => place),
+      );
+      const palm = grip.palm.clone().normalize().applyAxisAngle(TO_THE_RIGHT, COLUMN_LEAN);
+      const isRound = thumbEnd.some((place) => outOfRim(place).dot(palm) > WHEEL_RADIUS);
+      const apart = Math.min(
+        ...thumbEnd.flatMap((place) => firstEnd.map((other) => place.distanceTo(other))),
+      );
       check(
-        nearest > -DEEPEST && loosest < LOOSEST && isNear,
-        `${who}'s ${side > 0 ? 'right' : 'left'} hand at ${hour > 0 ? hour : hour + 12} o'clock: skin to rim ${(nearest * 1000).toFixed(1)} mm, loosest finger ${(loosest * 1000).toFixed(1)} mm`,
+        nearest > -DEEPEST && loosest < LOOSEST && isRound && apart < APART,
+        `${who}'s ${side > 0 ? 'right' : 'left'} hand at ${hour > 0 ? hour : hour + 12} o'clock: skin to rim ${(nearest * 1000).toFixed(1)} mm, loosest finger ${(loosest * 1000).toFixed(1)} mm, thumb ${isRound ? 'round it' : 'not round it'}, ${(apart * 1000).toFixed(1)} mm from the first finger`,
       );
     }
   }

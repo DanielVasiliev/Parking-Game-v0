@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 204 · Thumbs wrapped round the wheel
+
+- Both drivers now hold the wheel in a closed grip. The thumb goes round the rim from the other side until its tip lies beside that of the first finger. Before, it lay along the rim.
+- This holds for both hands and wherever they are on the wheel, and for the handlebars of the pickup.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 203 · New arms in the trailer
 
 - The trailer shows the new arms and hands of both drivers. Every scene with a driver in it is filmed again in version 200.
