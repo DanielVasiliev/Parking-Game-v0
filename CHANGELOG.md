@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 206 · Gas station on the western square
+
+- The gas station has moved from the square in front of the bank to the small square west of it. It stands in the middle, where the oak was, and all traffic drives round it.
+- The road round it is tarred now. A lane turns off to the pumps and another leads out on the other side, and the tall sign can be read from the main street.
+- The two workers, the man at the counter and the electric cables have moved along. The square in front of the bank is open again.
+- Neither job leads past it: driving, points, the top 10, your best runs and all replays stay. Drives from before this version are replayed without the workers.
+
 ## 205 · New grip in the trailer
 
 - In the trailer the driver's thumbs wrap round the steering wheel, as they do in the game since version 204. The ten scenes with hands on the wheel are filmed again.

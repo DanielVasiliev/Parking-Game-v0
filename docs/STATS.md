@@ -54,7 +54,7 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 |---|---|---:|
 | Landmarks | church, monastery, tax office, bank, theatre, railway station, wall fountain, fountain on its square | 8 |
 | Public buildings | police station, fire station, medical center | 3 |
-| Gas stations | in front of the bank | 1 |
+| Gas stations | on the western square | 1 |
 | Football grounds | among the shacks in the south | 1 |
 
 ## Streets

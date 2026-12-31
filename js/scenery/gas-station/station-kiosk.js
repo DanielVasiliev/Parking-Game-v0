@@ -41,7 +41,7 @@ function addKiosk(station, deepest) {
     shapes.box(x, CEILING / 2, -depth + solidDepth / 2, WALL, CEILING, solidDepth, PLASTER);
     shapes.madeOf('none');
     shapes.box(x, SILL / 2, -(depth - solidDepth) / 2, WALL, SILL, depth - solidDepth, TILES);
-    shapes.box(x + side * 0.012, SILL / 2, -depth / 2, WALL, SILL, depth, TILES);
+    shapes.box(x + side * 0.012, SILL / 2, -depth / 2 + 0.03, WALL, SILL, depth - 0.06, TILES);
     shapes.madeOf('stone');
   }
 

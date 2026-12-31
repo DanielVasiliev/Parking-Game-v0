@@ -21,6 +21,7 @@ import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
 import { addDeliveries } from '../town/deliveries.js';
+import { bringBackFlowerBed } from '../town/gas-station.js';
 import { addStreetServices } from '../town/street-services.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
@@ -77,6 +78,10 @@ function* build() {
 
   if (luck.hasStreetServices !== false) {
     addStreetServices(game.city);
+  }
+
+  if (luck.isStationInWest === false) {
+    bringBackFlowerBed(game.city);
   }
 
   if (conditions !== builtFor || game.town?.used) {
@@ -199,7 +204,7 @@ function addTrafficAndPeople() {
     game.traffic.leaveOutTownLights();
   }
 
-  if (luck.hasStationWorkers === false) {
+  if (luck.isStationInWest === false) {
     game.traffic.leaveOutWorkers();
   }
 

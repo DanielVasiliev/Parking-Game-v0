@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Gas station on the western square
 - New grip in the trailer
 - Thumbs wrapped round the wheel
 - New arms in the trailer
 - Softer rain sound
-- More grip in rain
 
 <!-- /latest -->
 
@@ -47,9 +47,9 @@ An old town without a plan: the streets follow the hills and the old edge of the
 street leads back into another. One main street crosses it and goes on out of town, but it is closed at both ends. Narrow alleys are for people on foot, but a small car fits through,
 and one street is a staircase that you can drive.
 
-- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, and a square with the tax office, a gas station and
+- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, and a square with the tax office and
   a bank, where people are protesting
-- **Western end:** the last stop of a tram line, where the main street is dug up
+- **Western end:** a gas station in the middle of a small square, and the last stop of a tram line, where the main street is dug up
 - **Church hill:** a winding alley under an arch leads up to the church and its square
 - **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square with the
   medical center where the run ends

@@ -268,7 +268,9 @@ const things = [
     ]),
   ].map((thing) => moved(thing, 65, 90.6)),
   // the small square at the western end, the tax office, the theatre
-  { type: 'bed', kind: 'oak', x: 14.6, z: 180.8 },
+  // A flower bed was here first. The kiosk of the gas station has taken its place, see gas-station.js.
+  // This box inside it is for the traffic and the crash library, and has the size of the flower bed.
+  { type: 'kiosk', x: 14.1, z: 179.8, heading: -1 },
   ...several('bench', [
     [9.2, 171.7, SOUTH + 0.32],
     [21.6, 171.8, SOUTH - 0.2],

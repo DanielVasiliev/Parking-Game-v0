@@ -1,8 +1,10 @@
 // The two small signs beside the lanes of the gas station: where to drive in, and where out.
 
 import { LANE_SIGNS } from '../../town/gas-station.js';
+import { placeAt } from '../../picture/shapes.js';
 import { BLUE, IRON, sign, write } from './station-parts.js';
 
+const T = THREE;
 const HEIGHT = 1.75; // metres, of the middle of the board
 const BOARD = [0.78, 0.26];
 const WORDS = { in: 'ENTRATA', out: 'USCITA' };
@@ -10,8 +12,9 @@ const WORDS = { in: 'ENTRATA', out: 'USCITA' };
 function addLaneSigns({ isDark, shapes, signs }, groundAt) {
   const [width, height] = BOARD;
   for (const [lane, word] of Object.entries(WORDS)) {
-    const place = LANE_SIGNS[lane];
+    const { place, turn } = LANE_SIGNS[lane];
     const [x, out] = place;
+    const inFront = (by) => [x + Math.sin(turn) * by, foot + HEIGHT, out + Math.cos(turn) * by];
     const foot = groundAt(place);
     const draw = (context, wide, tall) => {
       context.fillStyle = BLUE;
@@ -23,8 +26,9 @@ function addLaneSigns({ isDark, shapes, signs }, groundAt) {
     };
 
     shapes.madeOf('metal').disc(x, foot + 0.95, out, 0.026, 1.95, IRON, 'y', 10);
-    shapes.box(x, foot + HEIGHT, out + 0.035, width + 0.02, height + 0.02, 0.02, IRON);
-    signs.push(sign([x, foot + HEIGHT, out + 0.048], BOARD, draw, { glow: 0.12, isDark }));
+    const board = new T.BoxGeometry(width + 0.02, height + 0.02, 0.02);
+    shapes.add(board, IRON, placeAt(...inFront(0.035), 0, turn));
+    signs.push(sign(inFront(0.048), BOARD, draw, { glow: 0.12, isDark, turn }));
   }
 }
 

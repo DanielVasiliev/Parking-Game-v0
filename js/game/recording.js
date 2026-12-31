@@ -18,10 +18,11 @@ const TOWN_LIGHTS = 6; // at more crossings than the one at the start
 const DELIVERIES = 7; // trucks beside shops
 const STREET_SERVICES = 8; // hydrants, mailboxes and phone booths
 const BARBERS = 9; // in place of some windows with bars
-const STATION_WORKERS = 10; // at the gas station
 const MAIL_VANS = 11;
 const FIRMER_RAIN = 12; // tyres hold better on wet roads
-const FORMAT = FIRMER_RAIN;
+// The gas station with its workers. With formats 10 to 12 it stood in front of the bank.
+const STATION_IN_WEST = 13;
+const FORMAT = STATION_IN_WEST;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -261,7 +262,7 @@ function fromText(text) {
     hasDeliveries: format >= DELIVERIES,
     hasStreetServices: format >= STREET_SERVICES,
     hasBarbers: format >= BARBERS,
-    hasStationWorkers: format >= STATION_WORKERS,
+    isStationInWest: format >= STATION_IN_WEST,
     hasMail: format >= MAIL_VANS,
     hasFirmerRain: format >= FIRMER_RAIN,
   };

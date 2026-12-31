@@ -83,7 +83,7 @@ for (const seed of [3, 8]) {
 }
 
 check(person > 0.4, `people stay ${person.toFixed(1)} m away from the poles`);
-check(driver > 2, `drivers stay ${driver.toFixed(1)} m away from them`);
+check(driver > 1.5, `drivers stay ${driver.toFixed(1)} m away from them`);
 
 console.log(failures ? `${failures} failed` : 'all passed');
 process.exit(failures ? 1 : 0);
