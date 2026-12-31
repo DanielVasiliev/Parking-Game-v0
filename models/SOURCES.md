@@ -16,6 +16,11 @@ The maker's name and shape belong to the maker, who has nothing to do with this 
 https://github.com/ffunch/vrm-avatar-maker (`web/assets`: dresses, shoes and hair by MRT (Toigo), CC0).
 CC0 asks for no credit; thanks all the same.
 
+`window-women.json` and `../textures/window-women.webp`: the four women at the windows, made with
+`tools/window-women.mjs` from the same body, shape targets, skin, eyelashes, brows and clothes (all CC0). Their hair and make-up are own
+work, drawn in code (`tools/hairstyles.mjs`). Photos of Italian women of the 1960s served as a reference for the style only: nobody is
+portrayed and no picture was used.
+
 ## Own work
 
 - `saloon.json`: the family saloon, sculpted in code by `tools/saloon.py` (with `tools/sculpt.py`). Not based on any downloaded model.

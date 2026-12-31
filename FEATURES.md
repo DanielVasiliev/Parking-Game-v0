@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 323 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 324 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (176 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (177 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -18,7 +18,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (6)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (20)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (25)
+13. [People on foot](#13-people-on-foot) (26)
 14. [Other traffic](#14-other-traffic) (8)
 15. [Events and characters](#15-events-and-characters) (18)
 16. [The town](#16-the-town) (37)
@@ -239,6 +239,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.23 Disbelief.** From 10 metres on they turn to the car, point at it, put a hand on their head and throw both hands outwards from the temples. Then they go back to what they were doing. **Test:** `disbelief`
 - **13.24 At the side of the street.** Where there is no sidewalk, people walk along the houses, not in the middle, and mostly on the side where the cars come towards them. **Test:** `road-sides`
 - **13.25 Moving over early.** Whoever walks towards the car and sees it moves over to the houses and walks on there while it passes. **Test:** `road-sides`
+- **13.26 Women at the windows.** Four women with faces of their own and black hair in four styles: a loose bun with locks round the face, a knot low in the nape, long over one shoulder, and swept high from a side parting with curls pinned at the back. **Test:** `window-women`
 
 ## 14. Other traffic
 

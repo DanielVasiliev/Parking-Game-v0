@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Women at the windows
 - Thumb on the rim
 - Steady hands
 - Ahead of the officer
 - Loose hand, soft laundry
-- The officer's pen
 
 <!-- /latest -->
 
@@ -138,6 +138,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/window-women.js # their files are whole: hands, black hair in four styles, nothing in front of the eyes
     node test/shutters.js     # hands that open or close shutters lie on the wood and never go through it
     node test/night.js        # at night the shops are shut and nobody goes in, except where people eat and drink
     node test/shop-workers.js # who works in a shop has work to do, and the hands get to it

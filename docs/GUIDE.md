@@ -82,6 +82,7 @@ changes how a drive goes.
 | change what people do when they see a crash | `js/people/disbelief.js`; the gestures are in `disbelief-poses.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |
 | change where people walk in a street, or when they move over for the car | `SIDE` in `js/people/walking-map.js`; `moveOver` in `js/people/walking.js` |
+| change the faces or the hair of the women at the windows | `tools/window-women.mjs` for faces, make-up and clothes, `tools/hairstyles.mjs` for the hair, then run it; who wears what is `AT_WINDOWS` in `js/people/looks.js` |
 | change who hangs on to window bars, and how | `js/people/hanging-on.js`, the pose is in `hanging-pose.js`; `js/town/barred-windows.js` lists the windows |
 | change how doors swing, or the hand on them | `js/scenery/moving-doors.js`, `js/people/hands-on-doors.js`; what people do at a door is in `js/people/doing.js` |
 | add or move a round traffic sign | `PLACES` in `js/town/round-signs.js`; what is on it is in `js/scenery/round-sign-boards.js` |

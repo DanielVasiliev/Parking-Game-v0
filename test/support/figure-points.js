@@ -1,10 +1,11 @@
-// Points of the skin of a figure in models/people.json, for tests that look where hands go.
+// Points of the skin of a figure in models/people.json or another file like it, for tests that look
+// where hands go.
 
 import { readFileSync } from 'node:fs';
 
 /** { joints, points }: the points that move with a limb, from its joint, in metres. */
-function pointsOnLimb(figure, limb) {
-  const path = new URL('../../models/people.json', import.meta.url);
+function pointsOnLimb(figure, limb, model = 'people') {
+  const path = new URL(`../../models/${model}.json`, import.meta.url);
   const packed = Buffer.from(JSON.parse(readFileSync(path, 'utf8')).base64, 'base64');
   const file = packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length);
   const length = new DataView(file).getUint32(0, true);
