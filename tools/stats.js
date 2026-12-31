@@ -13,6 +13,7 @@ import { CHANCE, places, TRUCKS } from '../js/town/deliveries.js';
 import { listDoors } from '../js/town/doors.js';
 import { NARROW, groundFloor, listHouses } from '../js/town/house-fronts.js';
 import { isOpenAtNight } from '../js/town/opening-hours.js';
+import { groups as backgroundTrees } from '../js/town/background-trees.js';
 import { services } from '../js/town/street-services.js';
 import { bow, path, squares, ways } from '../js/town/street-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
@@ -80,7 +81,7 @@ const THINGS = [
   ['bin', 'Trash cans'],
   ['bench', 'Benches'],
   ['crate', 'Crates'],
-  ['tree', 'Trees'],
+  ['tree', 'Trees on the squares and by the station'],
   ['bollard', 'Bollards'],
   ['drum', 'Oil drums'],
   ['cat', 'Cats'],
@@ -425,6 +426,7 @@ ${table(
   ['What', 'How many'],
   [
     ...THINGS.map(([type, name]) => [name, ofType(town.props, type)]),
+    ['Cypresses and pines behind the houses', backgroundTrees.flat().length],
     ...SERVICES.map(([kind, name]) => [name, count(services, (one) => one.kind === kind)]),
   ].sort((a, b) => b[1] - a[1]),
 )}

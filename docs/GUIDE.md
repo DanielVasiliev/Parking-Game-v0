@@ -62,6 +62,9 @@ changes how a drive goes.
 | add, move or swap a shop | `trades` in `js/town/street-plan.js`, then the same two tools |
 | add a shop beside a scored route | `laterShops` in `js/town/street-plan.js`: it moves into a house, through its old door or in place of its ground floor windows, so replays in the top 10 still fit |
 | make a part of town richer or poorer | `wealth` in `js/town/town.js`; what money does to a house is in `js/town/house-styles.js` |
+| move a tree on a square, or make it another kind | `tree` and `bed` in `js/town/town-things.js`: plane, oak, pine or cypress |
+| plant cypresses and pines behind the houses | `js/town/background-trees.js` |
+| change how trees grow and look | `js/scenery/trees/`, one file for each kind; their leaves are drawn in `twig-pictures.js` |
 | change what houses look like | `js/scenery/houses/`, one file for each part: `upper-windows.js`, `house-door.js`, `eaves.js` … |
 | change what a shop sells or what its sign says | `js/scenery/shops/shop-kinds.js`, and the `rooms-` files beside it |
 | change what the people in the shops do | `js/scenery/shops/shop-work.js`, a list of tasks for each trade; what they hold is in `shop-tools.js` |

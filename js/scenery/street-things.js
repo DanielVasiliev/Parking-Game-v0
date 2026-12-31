@@ -2,6 +2,7 @@
 // scooters, pots, tables, market stalls, what belongs to the road works. js/driving/crash.js moves
 // them; here they are drawn, with their dents.
 
+import { dice } from '../numbers.js';
 import { gloss } from '../picture/gloss.js';
 import { Shapes } from '../picture/shapes.js';
 import { withSurface } from '../picture/surfaces.js';
@@ -14,13 +15,14 @@ import { Leaves } from './plants.js';
 import * as roadWorkThings from './road-work-things.js';
 import { SpiltGoods } from './spilt-goods.js';
 import * as streetFurniture from './street-furniture.js';
-import * as trees from './tree.js';
+import { bed, skipFormerThrows, tree } from './trees/street-trees.js';
 
 const T = THREE;
 // Each builds one kind of thing: (shapes, { prop, leaves, random, townDice, conditions, isEmpty }).
 const BUILDERS = {
   ...streetFurniture,
-  ...trees,
+  bed,
+  tree,
   ...marketThings,
   ...roadWorkThings,
   fountain,
@@ -56,6 +58,7 @@ class StreetThings {
     this.townDice = townDice;
     this.enamel = enamelMaterial();
     this.things = [];
+    this.treeCount = 0;
     this.movements = []; // functions of the time, for what moves by itself
   }
 
@@ -64,10 +67,24 @@ class StreetThings {
   }
 
   makeShape(prop, isEmpty) {
+    if (prop.type === 'tree' || prop.type === 'bed') {
+      return this.makeTree(prop);
+    }
+
     const { conditions, random, townDice } = this;
     const shapes = new Shapes();
     const leaves = new Leaves(townDice, conditions.isSnowy);
     BUILDERS[prop.type](shapes, { conditions, isEmpty, leaves, prop, random, townDice });
+    return { shape: shapes.geometry(), leaves };
+  }
+
+  /** Each has dice of its own, made from its place. */
+  makeTree(prop) {
+    skipFormerThrows(this.townDice, this.treeCount++);
+    const random = dice(Math.round(prop.x * 31 + prop.z * 17));
+    const shapes = new Shapes();
+    const leaves = new Leaves(random, this.conditions.isSnowy);
+    BUILDERS[prop.type](shapes, { leaves, prop, random });
     return { shape: shapes.geometry(), leaves };
   }
 

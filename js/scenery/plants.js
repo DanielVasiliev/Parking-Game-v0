@@ -1,9 +1,8 @@
 // Plants: small cards with drawn leaves instead of solid shapes. A tuft is lit as one soft ball, so
 // that it reads as foliage.
 
-import { clamp } from '../numbers.js';
 import { withSurface } from '../picture/surfaces.js';
-import { PICTURES, leafSheet } from './leaf-pictures.js';
+import { COLUMNS, PICTURES, ROWS, leafSheet } from './leaf-pictures.js';
 import { blowInWind } from './wind.js';
 
 const T = THREE;
@@ -23,10 +22,11 @@ const GIVE = {
   small: 0.5,
   strand: 1.1,
   bloom: 0.45,
-  tree: 1,
   grass: 0.7,
   posy: 0.45,
 };
+// The same for whole twigs of trees. Those of cypresses stand close and stiff.
+const TREE_GIVE = { oak: 0.9, plane: 1.15, needles: 0.6, cypress: 0.5 };
 
 class Leaves {
   constructor(random, isSnowy) {
@@ -112,8 +112,8 @@ class Leaves {
       this.normals.push(normal.x, normal.y, normal.z);
       this.gives.push(give * looseness(kind, above), rhythm + across * above * 0.06);
       this.uvs.push(
-        left + ((across + 1) / 8) * 0.985 + 0.002,
-        bottom + ((above + 1) / 4) * 0.985 + 0.004,
+        left + ((across + 1) / 2 / COLUMNS) * 0.985 + 0.002,
+        bottom + ((above + 1) / 2 / ROWS) * 0.985 + 0.0025,
       );
       const snow = this.isSnowy ? Math.max(0, normal.y) * 0.75 : 0;
       const shade = light * (0.72 + 0.28 * (normal.y * 0.5 + 0.5));
@@ -127,6 +127,55 @@ class Leaves {
     this.triangles.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
 
+  /**
+   * A twig of a tree that begins at "place" and grows along a direction. "normal" is where its light
+   * comes from, "light" how much of it, and "facing" where the card looks if that matters.
+   */
+  addSpray(place, { along, color, facing, kind, light, normal, size }) {
+    const looks = facing ? facing.clone() : normal.clone().multiplyScalar(0.8);
+    looks.x += (this.random() - 0.5) * 1.1;
+    looks.y += (this.random() - 0.5) * 0.9;
+    looks.z += (this.random() - 0.5) * 1.1;
+    const right = new T.Vector3().crossVectors(along, looks).normalize();
+    const [left, bottom] = PICTURES[kind];
+    const first = this.positions.length / 3;
+    const rhythm = this.rhythmAt(place.x, place.z);
+    const snow = this.isSnowy ? Math.max(0, normal.y + 0.15) * 0.8 : 0;
+    const give = TREE_GIVE[kind];
+    for (const [across, above] of CORNERS) {
+      const up = (above + 1) * size;
+      this.positions.push(
+        place.x + right.x * across * size + along.x * up,
+        place.y + right.y * across * size + along.y * up,
+        place.z + right.z * across * size + along.z * up,
+      );
+      this.normals.push(normal.x, normal.y, normal.z);
+      this.gives.push(give, rhythm + across * above * 0.06);
+      this.uvs.push(
+        left + ((across + 1) / 2 / COLUMNS) * 0.985 + 0.002,
+        bottom + ((above + 1) / 2 / ROWS) * 0.985 + 0.0025,
+      );
+      this.colors.push(
+        color.r * light * (1 - snow) + SNOW.r * snow,
+        color.g * light * (1 - snow) + SNOW.g * snow,
+        color.b * light * (1 - snow) + SNOW.b * snow,
+      );
+    }
+
+    this.triangles.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+
+  /** Leaves that lie on the ground around x, y, z. */
+  addFlat([x, y, z], size, color) {
+    const angle = this.random() * 6.283;
+    const right = new T.Vector3(Math.cos(angle), 0, Math.sin(angle));
+    const { isSheltered } = this;
+    this.isSheltered = true;
+    const tuft = { x, y, z, radius: size, tone: new T.Color(color), kind: 'fallen' };
+    this.addCard(tuft, { facing: UP, right, up: new T.Vector3().crossVectors(UP, right) });
+    this.isSheltered = isSheltered;
+  }
+
   /** Looks like chance, but is the same each time. */
   rhythmAt(x, z) {
     return Math.abs(Math.sin(this.triangles.length * 12.9898 + x * 7.1 + z * 3.3) * 43758.5) % 1;
@@ -135,10 +184,6 @@ class Leaves {
   giveOf(kind, y, out) {
     if (this.isSheltered) {
       return 0;
-    }
-
-    if (kind === 'tree') {
-      return 0.35 + clamp((y - 1) / 3.2, 0, 1) * 0.85;
     }
 
     return GIVE[kind] * (out && kind !== 'strand' ? 0.6 : 1);
@@ -184,15 +229,44 @@ const SOFT_NORMAL = `
   #include <normal_fragment_begin>
   normal = normalize(vNormal);
 `;
-// Cards of tree leaves fade out when they are seen from the side.
+// The twigs of trees are in the lowest row of the sheet. They fade out when they are seen from the
+// side. From far away the picture gets blurred: there the dark between the leaves would mix into
+// their color, and the thin ones would vanish, so both are made up for.
 const LEAF_EDGE = `
-  if (vMapUv.x > .25 && vMapUv.x < .5 && vMapUv.y < .5) {
+  bool isTree_ = vMapUv.y < 1. / 3.;
+  if (isTree_) {
     vec3 flat_ = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-    diffuseColor.a *= smoothstep(.1, .34, abs(dot(flat_, normalize(vViewPosition))));
+    vec2 texel_ = vMapUv * vec2(textureSize(map, 0));
+    float blur_ = max(0., .5 * log2(max(dot(dFdx(texel_), dFdx(texel_)),
+        dot(dFdy(texel_), dFdy(texel_)))));
+    diffuseColor.rgb /= mix(1., max(diffuseColor.a, .3), .5);
+    diffuseColor.a *= 1. + blur_ * .12;
+    diffuseColor.a *= smoothstep(.16, .46, abs(dot(flat_, normalize(vViewPosition))));
   }
   float edge_ = clamp((diffuseColor.a - .4) / max(fwidth(diffuseColor.a), .001) + .5, 0.,
       1.);
   if (edge_ < .06) discard;
+`;
+// Leaves of trees let the sun through: against the light they glow yellow-green. "directLight" is
+// the sun, after its shadow.
+const SHINE_THROUGH = `
+  #include <lights_fragment_end>
+  if (isTree_) {
+    // The soft normals often look away from the camera. That would mirror the whole sky.
+    reflectedLight.directSpecular *= .25;
+    reflectedLight.indirectSpecular *= .12;
+    // Whoever looks up into a crown sees the shaded side of the leaves.
+    reflectedLight.directDiffuse *= mix(.38, 1.,
+        smoothstep(-.7, .15, dot(normal, normalize(vViewPosition))));
+  }
+  #if NUM_DIR_LIGHTS > 0
+  if (isTree_) {
+    float against_ = pow(clamp(dot(directLight.direction, -normalize(vViewPosition)), 0., 1.), 3.);
+    float away_ = clamp(.35 - .65 * dot(normal, directLight.direction), 0., 1.);
+    reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.1, .5) * directLight.color
+        * (away_ * .13 + against_ * .13);
+  }
+  #endif
 `;
 
 function leafMaterial() {
@@ -213,6 +287,7 @@ function leafMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normal_fragment_begin>', SOFT_NORMAL)
       .replace('#include <alphatest_fragment>', LEAF_EDGE)
+      .replace('#include <lights_fragment_end>', SHINE_THROUGH)
       .replace('#include <dithering_fragment>', 'gl_FragColor.a = edge_;');
   };
 

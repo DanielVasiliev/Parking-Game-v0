@@ -6,7 +6,8 @@ import { EAST, SOUTH } from './directions.js';
 import { island, placeOn, ways } from './street-plan.js';
 import { outsideTables } from './tables.js';
 
-// Things of one kind: [x, z, heading, more].
+// Things of one kind: [x, z, heading, more]. For trees "kind" is plane, oak, pine or cypress; they
+// grow in js/scenery/trees/.
 const several = (type, list) =>
   list.map(([x, z, heading = 0, options]) => ({ type, x, z, heading, ...options }));
 
@@ -81,7 +82,7 @@ const things = [
   ...outsideTables.flatMap(({ props }) => props),
   ...stalls,
   // the market
-  { type: 'bed', x: 294, z: 192 },
+  { type: 'bed', kind: 'plane', x: 294, z: 192 },
   ...several('crate', [
     [287.3, 191.5, 0.2, { fill: '#c8432f' }],
     [287.9, 192.2, 0.5, { fill: '#7a9a3c' }],
@@ -102,6 +103,7 @@ const things = [
   ...several('basin', [[286, 157.8, SOUTH]]),
   ...[0.14, 0.38, 0.62, 0.86].map((part, i) => ({
     type: 'tree',
+    kind: 'plane',
     ...onIsland(part, 0),
     heading: i * 1.7,
   })),
@@ -125,7 +127,7 @@ const things = [
   ]),
   // the fountain
   { type: 'fountain', x: 176.6, z: 123.2 },
-  { type: 'tree', x: 186.6, z: 135.2 },
+  { type: 'tree', kind: 'plane', x: 186.6, z: 135.2 },
   ...several('bench', [
     [172.2, 134.6, 0.74],
     [167.2, 114.4, 2.6],
@@ -149,7 +151,7 @@ const things = [
   ...several('board', [[194.2, 111.9, 0.9]]),
   ...several('bicycle', [[175.4, 107.9, EAST - 0.5, { paint: '#33404f' }]]),
   // the church square
-  { type: 'bed', x: 96.4, z: 82 },
+  { type: 'bed', kind: 'oak', x: 96.4, z: 82 },
   ...several('bench', [
     [96.4, 85, SOUTH],
     [93.6, 82, -EAST],
@@ -157,8 +159,8 @@ const things = [
     [79.6, 69.6, 2.4],
   ]),
   ...several('tree', [
-    [84.6, 87],
-    [106.6, 89.4],
+    [84.6, 87, 0, { kind: 'cypress' }],
+    [106.6, 89.4, 0, { kind: 'cypress' }],
   ]),
   ...several('bollard', [
     [86.8, 68.6],
@@ -234,7 +236,7 @@ const things = [
   alongWall('cardatori', 0.1, 'l', 'bicycle', { paint: '#54443a' }),
   // the station
   ...[
-    { type: 'bed', x: 247, z: 206.6 },
+    { type: 'bed', kind: 'oak', x: 247, z: 206.6 },
     ...several('bench', [
       [250.2, 206.8, EAST],
       [243.8, 206.6, -EAST],
@@ -253,11 +255,11 @@ const things = [
     ...several('cart', [[244.6, 214.4, 0.5]]),
     ...several('bin', [[251.6, 215.4]]),
     ...several('tree', [
-      [227.6, 232.6],
-      [230.3, 234.4],
-      [254.6, 233],
-      [257.4, 231.4],
-      [269, 233],
+      [227.6, 232.6, 0, { kind: 'pine' }],
+      [230.3, 234.4, 0, { kind: 'cypress' }],
+      [254.6, 233, 0, { kind: 'cypress' }],
+      [257.4, 231.4, 0, { kind: 'cypress' }],
+      [269, 233, 0, { kind: 'pine' }],
     ]),
     ...several('pot', [
       [269.9, 206.4],
@@ -266,7 +268,7 @@ const things = [
     ]),
   ].map((thing) => moved(thing, 65, 90.6)),
   // the small square at the western end, the tax office, the theatre
-  { type: 'bed', x: 14.6, z: 180.8 },
+  { type: 'bed', kind: 'oak', x: 14.6, z: 180.8 },
   ...several('bench', [
     [9.2, 171.7, SOUTH + 0.32],
     [21.6, 171.8, SOUTH - 0.2],
@@ -292,7 +294,7 @@ const things = [
     [96.9, 160, 0, { paint: '#4a4036' }],
     [164.8, 187.4, 0, { paint: '#6b2f2a' }],
   ]),
-  ...several('tree', [[93.6, 172]]),
+  ...several('tree', [[93.6, 172, 0, { kind: 'oak' }]]),
   // road works
   ...[
     { type: 'barrier', x: -2, z: -62.4, heading: 0.05, lamp: true },
