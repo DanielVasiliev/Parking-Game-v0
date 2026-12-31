@@ -21,9 +21,10 @@ const BACK_OF_HAND = 0.012; // metres
 // The gesture with the fingertips together, angles in radians:
 const FOREARM_SLOPE = 0.76;
 const HAND_SLOPE = 0.7; // of the palm; the fingers are bent and point straight up then
-const WRIST_ROCKS = 0.5; // to each side
-const FOREARM_FOLLOWS = 0.05;
-const SHAKES_PER_SECOND = 2.6;
+const WRIST_ROCKS = 0.3; // to each side
+const FOREARM_FOLLOWS = 0.03;
+const SHAKES_PER_SECOND = 3.8;
+const SHARPNESS = 1.8; // how suddenly the hand turns round: 0 is a soft swing
 const SHAKES_LAST = 1.35; // seconds, with the short rest
 const UPWARDS = vector(0, 1, 0);
 const TO_THE_RIGHT = vector(1, 0, 0);
@@ -283,7 +284,8 @@ function shake(beat) {
   const round = beat % SHAKES_LAST;
   const isOver =
     ease((round - SHAKES_LAST + 0.3) / 0.12) * (1 - ease((round - SHAKES_LAST + 0.1) / 0.1));
-  return Math.sin(beat * 2 * Math.PI * SHAKES_PER_SECOND) * (1 - 0.85 * isOver);
+  const swing = Math.sin(beat * 2 * Math.PI * SHAKES_PER_SECOND);
+  return (Math.tanh(swing * SHARPNESS) / Math.tanh(SHARPNESS)) * (1 - 0.85 * isOver);
 }
 
 export {

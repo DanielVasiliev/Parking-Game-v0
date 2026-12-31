@@ -163,8 +163,8 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 - **9.1 Hands on the wheel.** They close round the rim, or the handlebars of the pickup, and the arms hang from them. Long turns go hand over hand. **Test:** `elbow`
 - **9.2 Shifting by hand.** In the small car, the right hand goes to the gear stick for each gear.
-- **9.3 Arm out of the window.** In dry weather, in the small car, the left arm lies in the open window and the right hand steers alone. The left hand comes to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. **Test:** `elbow`
-- **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers that rock at the wrist, and an open palm that chops down. **Test:** `gesture`
+- **9.3 Arm out of the window.** In dry weather, in the small car, the left elbow lies in the open window, the hand hangs loosely inside the car, and the right hand steers alone. The left hand comes to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. **Test:** `elbow`
+- **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers that shake quickly from the wrist, and an open palm that chops down. **Test:** `gesture`
 - **9.5 Hand out of the window.** Gestures are made outside the car, never through closed glass. **Test:** `gesture`
 - **9.6 Gesture at someone.** The driver looks at the nearest person or driver ahead while doing it.
 - **9.7 Thrown about.** Braking, bends and crashes move the driver's back and head, and they sit up again afterwards. **Test:** `jolt`
@@ -228,7 +228,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.13 Outdoor seats and rain.** Nobody chooses a bench or a café seat in rain and snow.
 - **13.14 People coming home.** Now and then somebody near your way opens a house door inwards, goes in and shuts it. **Test:** `comings`
 - **13.15 People going out.** Others step out of a house, shut the door and walk to a shop. **Test:** `comings`
-- **13.16 Washing taken in.** Now and then a woman opens her window and takes the washing off the line, piece by piece. **Test:** `sills`
+- **13.16 Washing taken in.** Now and then a woman opens her window and takes the washing off the line, piece by piece. The cloth swings, folds and slides over the sill. **Test:** `sills`, `pulled-cloth`
 - **13.17 Flowers watered.** Another waters the box outside her window with a tin can. **Test:** `sills`
 - **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut. **Test:** `sills`
 - **13.19 Fright.** With the car about to hit them, people turn sideways and curl up with a knee and both arms raised, spread their arms down along the wall, or lean back with both hands on their chest. They hold that pose, without turning after the car. **Test:** `making-room`

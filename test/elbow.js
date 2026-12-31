@@ -24,8 +24,15 @@ const shoulder = new THREE.Vector3(-0.459, 0.871, 0.106);
 const rest = restInWindow(shoulder, EDGE, BONES);
 const above = rest.elbow.y - EDGE[1];
 check(
-  above > 0.02 && above < 0.08 && rest.elbow.x < EDGE[0] && rest.wrist.y > EDGE[1],
-  `the elbow is out, ${(above * 100).toFixed(1)} cm over the edge, the hand hangs over it`,
+  above > 0.02 && above < 0.08 && rest.elbow.x < EDGE[0],
+  `the elbow is out, ${(above * 100).toFixed(1)} cm over the edge`,
+);
+const HALF_A_HAND = 0.042;
+const inside = rest.wrist.x - HALF_A_HAND - EDGE[0];
+const fromWheel = -SEAT.side - 0.19 - (rest.wrist.x + HALF_A_HAND);
+check(
+  inside > 0 && fromWheel > -0.02 && rest.fingers.y < -0.8,
+  `the hand hangs down inside the car, ${(inside * 100).toFixed(1)} cm from the window`,
 );
 
 // The right hand alone, from 9 o'clock to 5 o'clock.

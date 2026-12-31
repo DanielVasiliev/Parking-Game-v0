@@ -71,7 +71,7 @@ for (const [name, side, isInside] of [
 
   const [forearm, wrist] = [rangeOf(forearms), rangeOf(wrists)];
   check(
-    wrist > 40 && wrist < 70 && forearm < 8,
+    wrist > 25 && wrist < 45 && forearm < 8,
     `${name}: the wrist bends ${wrist.toFixed(0)} degrees, the forearm moves ${forearm.toFixed(0)}`,
   );
 }
