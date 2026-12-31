@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Steady hands
 - Ahead of the officer
 - Loose hand, soft laundry
 - The officer's pen
 - Calmer trailer
-- Hand gesture from the wrist
 
 <!-- /latest -->
 
@@ -105,7 +105,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/crash.js        # parked cars, pots and scooters after a hit
     node test/damage.js       # what crashes do to the car: levels, dents, and that it drives the same
     node test/stats.js        # the numbers under the score: distance, frights, damage in lire
-    node test/elbow.js        # the driver's left elbow lies in the window, the hand hangs inside and helps in tight turns
+    node test/elbow.js        # the driver's left elbow lies in the window, the hand is loose between driver and wheel and helps in tight turns
     node test/pulled-cloth.js # washing pulled in through a window falls in folds and never goes through the wall
     node test/seat-look.js    # the view from the driver's seat follows the steering wheel gently, but not small turns of it
     node test/jolt.js         # how the driver is thrown about in a crash
@@ -114,7 +114,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
     node test/officer-bonus.js # points for parking before the officer comes
-    node test/ticket.js       # the officer's pen touches the pad and runs along its lines
+    node test/ticket.js       # the officer's pen touches the pad and runs along its lines, the hand stays out of it
     node test/bests.js        # which of your runs are kept as your best
     node test/lights.js       # yellow beside green before red, and never green for both streets
     node test/road-markings.js  # stop lines are where cars stop, crossings lead somewhere, lines end before side streets
@@ -137,6 +137,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
     node test/comings.js      # people go in and out at house doors near you, and nobody vanishes in plain view
     node test/sills.js        # women at the windows: how often, where, and in which weather
+    node test/shutters.js     # hands that open or close shutters lie on the wood and never go through it
     node test/night.js        # at night the shops are shut and nobody goes in, except where people eat and drink
     node test/shop-workers.js # who works in a shop has work to do, and the hands get to it
     node test/recording.js    # a recorded drive can be saved as text and driven again

@@ -106,4 +106,4 @@ function bendTo(joint, target, upper, lower, outside) {
   };
 }
 
-export { putFoot, putHand };
+export { TO_PALM, putFoot, putHand };

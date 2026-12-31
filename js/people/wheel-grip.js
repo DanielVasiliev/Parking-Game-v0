@@ -17,8 +17,8 @@ const ON_SILL = { out: 0.075, up: 0.045 }; // the middle of the elbow from the e
 const MOST_SLANT = 0.45; // radians: the bar may lie aslant in the hand, which spares the wrist
 
 // The left arm in the window:
-const BACK_INSIDE = vector(0.62, 0.04, -0.78).normalize(); // the forearm
-const HANGING = { fingers: vector(0.1, -0.9, -0.35).normalize(), palm: vector(0.1, -0.35, 0.9) };
+const BACK_INSIDE = vector(0.93, -0.25, -0.25).normalize(); // the forearm
+const LOOSE = { fingers: vector(0.88, -0.42, -0.2).normalize(), palm: vector(-0.42, -0.88, 0.1) };
 const OVER_THE_EDGE = 0.06; // metres that the hand is lifted between window and wheel
 
 /**
@@ -95,16 +95,16 @@ function elbowOnSill(shoulder, [x, y], upper) {
 }
 
 /**
- * The left arm at rest: the elbow in the window, the forearm comes back into the car, and the hand
- * hangs down loosely from the wrist between door and wheel.
+ * The left arm at rest: the elbow lies on the door, the forearm comes back into the car, and the hand
+ * is loose at the end of it, between the driver and the wheel.
  */
 function restInWindow(shoulder, sill, { lower, upper }) {
   const elbow = elbowOnSill(shoulder, sill, upper);
   return {
     elbow,
     wrist: elbow.clone().addScaledVector(BACK_INSIDE, lower),
-    fingers: HANGING.fingers,
-    palm: HANGING.palm,
+    fingers: LOOSE.fingers,
+    palm: LOOSE.palm,
   };
 }
 

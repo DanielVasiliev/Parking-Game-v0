@@ -28,11 +28,24 @@ check(
   `the elbow is out, ${(above * 100).toFixed(1)} cm over the edge`,
 );
 const HALF_A_HAND = 0.042;
+const HAND = 0.17; // metres from the wrist to the fingertips
+const COLUMN_LEAN = 0.45; // radians, as in driver-arms.js
 const inside = rest.wrist.x - HALF_A_HAND - EDGE[0];
-const fromWheel = -SEAT.side - 0.19 - (rest.wrist.x + HALF_A_HAND);
+const fingertips = rest.wrist.clone().addScaledVector(rest.fingers, HAND);
+/** Metres from the plane of the steering wheel towards the driver. */
+const behindWheel = ({ y, z }) =>
+  (z - SEAT.wheel) * Math.cos(COLUMN_LEAN) + (y - SEAT.wheelHeight) * Math.sin(COLUMN_LEAN);
+const gap = Math.min(behindWheel(rest.wrist), behindWheel(fingertips));
+const CHEST = shoulder.z - 0.12;
 check(
-  inside > 0 && fromWheel > -0.02 && rest.fingers.y < -0.8,
-  `the hand hangs down inside the car, ${(inside * 100).toFixed(1)} cm from the window`,
+  inside > 0 && gap > 0.02 && rest.wrist.z < CHEST + 0.05,
+  `the hand is inside, between the driver and the wheel, ${(gap * 100).toFixed(1)} cm behind it`,
+);
+const bent = rest.wrist.clone().sub(rest.elbow).angleTo(rest.fingers) / DEGREE;
+const drop = Math.asin(-rest.fingers.y) / DEGREE;
+check(
+  bent < 20 && drop > 0 && drop < 35,
+  `the wrist is loose, not hanging: bent by ${bent.toFixed(0)} degrees, the hand ${drop.toFixed(0)} below level`,
 );
 
 // The right hand alone, from 9 o'clock to 5 o'clock.

@@ -10,7 +10,9 @@ import { Figure } from './figure.js';
 import { putHand } from './hands.js';
 import { women } from './looks.js';
 import { PulledCloth } from './pulled-cloth.js';
-import { poseOf } from './skeleton.js';
+import { holdShutter } from './shutter-grip.js';
+import { LIMB, poseOf } from './skeleton.js';
+import { between } from './turns.js';
 import { PER_PIECE, WindowLife, during, progressAt } from './window-life.js';
 import { Drops, Panes, Shutters, isShared, makeWateringCan } from './window-things.js';
 
@@ -18,6 +20,8 @@ const T = THREE;
 const mix = (from, to, part) => from + (to - from) * part;
 
 const FOLDED_BACK = Math.PI - 0.09; // radians: the shutters lie against the wall
+const GRIP = 0.42; // metres above the sill: where she holds the shutters
+const ARMS = [LIMB.leftArm, LIMB.leftForearm, LIMB.rightArm, LIMB.rightForearm];
 const HANDS_ON_SILL = [
   [0.27, 0.035, 0.05],
   [-0.27, 0.035, 0.05],
@@ -38,6 +42,7 @@ const STEPS_BACK = 0.3; // metres, so that the washing has room to come in
  */
 const newPosture = (lean, down) => ({
   hands: [null, null],
+  onShutters: 0, // how much the hands are on them, 0 to 1
   x: 0, // along the sill
   lean, // out of the window
   down, // how far she bends down, 0 to 1
@@ -124,22 +129,18 @@ class Scene {
 
   // ---------- what she does
 
-  shuttersAt(time, { lean, shutters }, posture) {
-    const { kind, w: width } = this.place;
+  shuttersAt(time, { shutters }, posture) {
+    const { kind } = this.place;
     const isOpening = kind === 'open';
     const angles = this.place.angles.map(
       (angle, i) => (isOpening ? FOLDED_BACK - i * 0.05 : angle) * shutters,
     );
     this.shutters.turn(angles);
-    const isPushing = isOpening && time > 0.2 && angles[0] < 1.75;
-    const isPulling = !isOpening && lean > 0.2 && angles[0] > 0.5 && time < 3.9;
-    if (isPushing || isPulling) {
-      angles.forEach((angle, i) => {
-        const hand = this.shutters.gripPlace(i, angle, (width / 2) * 0.72, 0.42);
-        posture.hands[1 - i] = hand;
-      });
-    } else if (isOpening) {
+    if (isOpening) {
+      posture.onShutters = 1 - during(time, 1.35, 1.75); // then the wall has them
       posture.hands = HANDS_ON_SILL;
+    } else {
+      posture.onShutters = during(time, 1.4, 1.95) * (1 - during(time, 4.15, 4.45));
     }
   }
 
@@ -258,12 +259,31 @@ class Scene {
     const pose = this.poseFor(time, 1 - atSill, 1 - lean, posture);
     if (isInReach) {
       posture.hands.forEach((hand, i) => hand && putHand(pose, hand, 1, Math.PI, i ? 1 : -1));
+      this.putOnShutters(pose, posture.onShutters);
     }
 
     woman.show(pose, 0);
     woman.showShadows(false);
     if (can) {
       this.showCan(time, 1 - atSill < 0.9);
+    }
+  }
+
+  /** Moves the arms "part" of the way to where they hold the shutters. */
+  putOnShutters(pose, part) {
+    if (!part) {
+      return;
+    }
+
+    const turns = [...pose.turns];
+    const holding = { ...pose, turns };
+    for (const i of [0, 1]) {
+      const hinge = this.shutters.hingeOf(i);
+      holdShutter(holding, hinge, this.shutters.leafWidth, GRIP, this.woman.joints);
+    }
+
+    for (const limb of ARMS) {
+      pose.turns[limb] = between(pose.turns[limb], turns[limb], part);
     }
   }
 

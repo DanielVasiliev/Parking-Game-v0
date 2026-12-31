@@ -164,7 +164,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 - **9.1 Hands on the wheel.** They close round the rim, or the handlebars of the pickup, and the arms hang from them. Long turns go hand over hand. **Test:** `elbow`
 - **9.2 Shifting by hand.** In the small car, the right hand goes to the gear stick for each gear.
-- **9.3 Arm out of the window.** In dry weather, in the small car, the left elbow lies in the open window, the hand hangs loosely inside the car, and the right hand steers alone. The left hand comes to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. **Test:** `elbow`
+- **9.3 Arm out of the window.** In dry weather, in the small car, the left arm rests on the door frame, the loose hand lies between the driver and the wheel, and the right hand steers alone. The left hand comes to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. **Test:** `elbow`
 - **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers that shake quickly from the wrist, and an open palm that chops down. **Test:** `gesture`
 - **9.5 Hand out of the window.** Gestures are made outside the car, never through closed glass. **Test:** `gesture`
 - **9.6 Gesture at someone.** The driver looks at the nearest person or driver ahead while doing it.
@@ -231,7 +231,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.15 People going out.** Others step out of a house, shut the door and walk to a shop. **Test:** `comings`
 - **13.16 Washing taken in.** Now and then a woman opens her window and takes the washing off the line, piece by piece. The cloth swings, folds and slides over the sill. **Test:** `sills`, `pulled-cloth`
 - **13.17 Flowers watered.** Another waters the box outside her window with a tin can. **Test:** `sills`
-- **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut. **Test:** `sills`
+- **13.18 Shutters.** Women push shutters open and look down the street, or pull them shut, with their hands on the wood. **Test:** `sills`, `shutters`
 - **13.19 Fright.** With the car about to hit them, people turn sideways and curl up with a knee and both arms raised, spread their arms down along the wall, or lean back with both hands on their chest. They hold that pose, without turning after the car. **Test:** `making-room`
 - **13.20 A fall from fright.** One in ten grabs their chest and falls flat on their back, then gets up slowly. **Test:** `making-room`
 - **13.21 Hanging on to window bars.** At the last moment, about two in three of those with a barred window within reach and free hands grab the bars and pull their feet up on the sill. The car goes by below without hitting them, then they climb down. **Test:** `hanging-on`
@@ -256,7 +256,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 ## 15. Events and characters
 
 - **15.1 Parking officer arrives.** Rides in by scooter about half a minute into the run, and gets off near the bay. **Test:** `town`
-- **15.2 Parking tickets.** The officer writes one, with the pen on the pad, and puts it under the wiper of a parked car. **Test:** `town`, `ticket`
+- **15.2 Parking tickets.** The officer writes one, with the pen on the pad and the hand above it, and puts it under the wiper of a parked car. **Test:** `town`, `ticket`
 - **15.3 Officer moves on.** Once the player is close, the officer rides to the fountain square and writes tickets there. **Test:** `town`
 - **15.4 Protest at the bank.** Eleven people with signs, flags, a banner and a megaphone. Some stand, others walk in a ring. **Test:** `rally`
 - **15.5 Call and answer.** One calls through the megaphone and the others answer. The horn sets them off. **Test:** `rally`
