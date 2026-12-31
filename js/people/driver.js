@@ -100,11 +100,10 @@ class Driver {
         return new Arm(side, seat, this.joints, this.bones);
       }
 
-      const hand = new DriverHand(
-        side,
-        cut.skin,
-        seat.handlebars ? HANDLEBAR_RADIUS : WHEEL_RADIUS,
-      );
+      const hand = new DriverHand(side, cut.skin, {
+        radius: seat.handlebars ? HANDLEBAR_RADIUS : WHEEL_RADIUS,
+        isWheel: !seat.handlebars,
+      });
       this.group.add(hand.group);
       return new PlayersArm(side, seat, this.joints, this.bones, hand);
     });
@@ -241,6 +240,7 @@ class Driver {
     const moveTo = (point, part) => {
       bar.point.lerp(point, part);
       bar.thumb.lerp(THUMB_INWARDS, part).normalize();
+      bar.centre?.multiplyScalar(1 - part);
     };
 
     if (side > 0 && stick?.handOver > 0) {

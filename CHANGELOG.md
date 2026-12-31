@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 194 · Thumb on the rim
+
+- The driver's thumb lies along the near side of the steering wheel, as in photos of real drivers. Before, it was a short stub below the rim.
+- The driver's hands and fingers are slimmer, on the wheel, at rest and in both gestures, and the closed hand is a little longer.
+- The closed hand fits itself to the wheel at every angle, so that no finger goes into the rim.
+- The wrist no longer opens a gap when it bends.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 193 · Steady hands
 
 - The driver's left arm rests on the door frame and the wrist is loose instead of hanging down: the hand lies between the driver and the wheel, just behind it.
