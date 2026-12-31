@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- New grip in the trailer
+- Thumbs wrapped round the wheel
 - New arms in the trailer
 - Softer rain sound
 - More grip in rain
-- Natural arms and hands
-- Thumb on top
 
 <!-- /latest -->
 
