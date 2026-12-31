@@ -62,7 +62,8 @@ function handlebarPlace(seat, side, turn) {
 
 /**
  * The part of the wheel that a hand of the player's driver holds, for wheel-grip.js: a place on the
- * bar, the way along it in which the thumb lies, and how thick it is. Side 1 is the right hand, -1 the left,
+ * bar, the way along it in which the thumb lies, the way to the middle of the wheel (1 / its radius
+ * long), and how thick the bar is. Side 1 is the right hand, -1 the left,
  * the rest as in gripPlace.
  */
 function wheelBar(seat, side, angle, lift) {
@@ -70,9 +71,11 @@ function wheelBar(seat, side, angle, lift) {
   const middle = vector(-seat.side, seat.wheelHeight, seat.wheel);
   const point = vector(Math.sin(angle) * radius, Math.cos(angle) * radius, lift * 0.06);
   const thumb = vector(-side * Math.cos(angle), side * Math.sin(angle), 0);
+  const centre = vector(-Math.sin(angle), -Math.cos(angle), 0).divideScalar(RIM);
   return {
     point: point.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN).add(middle),
     thumb: thumb.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
+    centre: centre.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     radius: WHEEL_RADIUS,
   };
 }
@@ -199,6 +202,7 @@ class PlayersArm extends Arm {
       wrist.addScaledVector(lowerWay, BACK_OF_HAND);
       this.hand.show(gesture.kind, wrist, gesture.fingers, gesture.palm, lowerWay);
     } else {
+      this.hand.closeRound(grip.fit);
       this.hand.show(away > 0.5 ? 'rest' : 'grip', wrist, grip.fingers, grip.palm, lowerWay);
     }
   }

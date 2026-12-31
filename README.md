@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Thumb on the rim
 - Steady hands
 - Ahead of the officer
 - Loose hand, soft laundry
 - The officer's pen
-- Calmer trailer
 
 <!-- /latest -->
 
@@ -106,6 +106,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/damage.js       # what crashes do to the car: levels, dents, and that it drives the same
     node test/stats.js        # the numbers under the score: distance, frights, damage in lire
     node test/elbow.js        # the driver's left elbow lies in the window, the hand is loose between driver and wheel and helps in tight turns
+    node test/steering-grip.js # the hands of the driver close round the wheel without going into it
     node test/pulled-cloth.js # washing pulled in through a window falls in folds and never goes through the wall
     node test/seat-look.js    # the view from the driver's seat follows the steering wheel gently, but not small turns of it
     node test/jolt.js         # how the driver is thrown about in a crash

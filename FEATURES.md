@@ -162,7 +162,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 9. The player's driver
 
-- **9.1 Hands on the wheel.** They close round the rim, or the handlebars of the pickup, and the arms hang from them. Long turns go hand over hand. **Test:** `elbow`
+- **9.1 Hands on the wheel.** They close round the rim, with the thumb along its near side, or round the handlebars of the pickup, and the arms hang from them. Long turns go hand over hand. **Test:** `elbow`, `steering-grip`
 - **9.2 Shifting by hand.** In the small car, the right hand goes to the gear stick for each gear.
 - **9.3 Arm out of the window.** In dry weather, in the small car, the left arm rests on the door frame, the loose hand lies between the driver and the wheel, and the right hand steers alone. The left hand comes to help only when the right one passes 9 o'clock to the left or 5 o'clock to the right. **Test:** `elbow`
 - **9.4 Hand gestures.** A button (or G) alternates between two: pinched fingers that shake quickly from the wrist, and an open palm that chops down. **Test:** `gesture`
