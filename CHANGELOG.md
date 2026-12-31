@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 186 · Trailer with a gesture
+
+- In the trailer's online match, the other driver now looks over at the red light and says it with the hand: all fingertips together.
+- The start at the green light is filmed again to go with it, and the trailer runs 82 seconds.
+- Nothing in the game itself changes.
+
 ## 185 · Trailer
 
 - A trailer of 78 seconds, `docs/trailer.mp4`: the end of a working day in Rome in the 1960s, and the drive home. The README links to it.
