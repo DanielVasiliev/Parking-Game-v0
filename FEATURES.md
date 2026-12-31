@@ -350,6 +350,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **18.11 Auto graphics.** Lowers the sharpness, then the detail, when the device is too slow.
 - **18.12 Drawing only what is visible.** Whatever is hidden behind houses is not drawn, to save work.
 - **18.13 Light beams.** At night in fog and rain, headlights and street lamps throw soft cones of light into the air. Not on Low graphics. **Test:** `misty-air`
+- **18.14 Trees.** Planes with patches of pale bark, holm oaks, umbrella pines and cypresses. Each grows its own trunk, boughs and twigs, the wind moves the leaves, and the sun shines through them. Two cypresses stand in front of the church; more rise behind the houses, together with pines. **Test:** `trees`
 
 ## 19. Sound
 

@@ -3,7 +3,7 @@
 
 import { pool, streams } from '../fountain-water.js';
 import { BLACK, GREY_STONE, made, paint, shaded } from '../colors.js';
-import { GardenTrees } from './garden-trees.js';
+import { ClimbingIvy } from './climbing-ivy.js';
 import { onCircle } from './masonry.js';
 import { addColumn, addTurned } from './round-things.js';
 import { addName } from './stone-letters.js';
@@ -42,7 +42,7 @@ const raised = (outline, foot) => outline.map(([radius, up]) => [radius, foot + 
 
 function buildWallFountain(house) {
   const { half, isDark, isSnowy, place } = house;
-  const trees = new GardenTrees(house);
+  const ivy = new ClimbingIvy(house);
   house.setHeights(13);
   const step = shaded(GREY_STONE, 0.94);
   house.box('trim', [-half, half], [-0.6, 0.15], [-0.4, place.step], step, 'ftlr');
@@ -71,11 +71,9 @@ function buildWallFountain(house) {
     house.lantern(along, PLINTH + 1.5);
   }
 
-  trees.addIvy([-5.6, FLOOR, 0.22], 1.2, 4.6, 60);
-  trees.addIvy([5.7, FLOOR, 0.22], 0.8, 3, 34);
-  trees.addPine(-3.9, -7.5, 17.5, 4.4, 0.7);
-  trees.addPine(5.6, -9, 16, 3.8, -0.6);
-  trees.finish();
+  ivy.add([-5.6, FLOOR, 0.22], 1.2, 4.6, 60);
+  ivy.add([5.7, FLOOR, 0.22], 0.8, 3, 34);
+  ivy.finish();
 }
 
 // ---------- the wall, from the ground up

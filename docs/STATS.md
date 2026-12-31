@@ -150,6 +150,7 @@ You are not counted, and neither are the women at the windows and the people who
 |---|---:|
 | Potted plants | 93 |
 | Washing lines across streets and yards | 51 |
+| Cypresses and pines behind the houses | 40 |
 | Café and trattoria chairs outside | 34 |
 | Trash cans | 32 |
 | Fire hydrants | 26 |
@@ -159,7 +160,7 @@ You are not counted, and neither are the women at the windows and the people who
 | Bollards | 17 |
 | Oil drums | 16 |
 | Mailboxes | 16 |
-| Trees | 13 |
+| Trees on the squares and by the station | 13 |
 | Cats | 8 |
 | Phone booths | 8 |
 

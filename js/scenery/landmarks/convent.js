@@ -3,7 +3,7 @@
 
 import { GREY_STONE, LAMPLIGHT, ROOF_TILES, made, paint, shaded, windowGlass } from '../colors.js';
 import { addConventTower } from './convent-tower.js';
-import { GardenTrees } from './garden-trees.js';
+import { ClimbingIvy } from './climbing-ivy.js';
 import { arcSteps, onCircle } from './masonry.js';
 import { addColumn, addTurned } from './round-things.js';
 import { addName } from './stone-letters.js';
@@ -34,7 +34,7 @@ const around = (middle, half) => [middle - half, middle + half];
 
 function buildConvent(house) {
   const { half, isDark, place } = house;
-  const trees = new GardenTrees(house);
+  const ivy = new ClimbingIvy(house);
   house.setHeights(24);
   const pavement = shaded(GREY_STONE, 0.9);
   house.box(
@@ -62,14 +62,11 @@ function buildConvent(house) {
   addPorch(house);
   addMonksHouse(house);
   house.lantern(5.05, 3.1);
-  trees.addIvy([8.6, 0, 0], 1.6, 5.6, 80);
+  ivy.add([8.6, 0, 0], 1.6, 5.6, 80);
   addConventTower(house, { brick: BRICK, iron: IRON, marble: MARBLE, wood: WOOD });
   house.box('wall', [-half - 1.6, LEFT], [-0.6, 3.4], [-0.5, -0.02], SIDE_PLASTER, 'ft');
   house.box('wall', [half, half + 1.6], [-0.6, 2.9], [-0.5, -0.02], SIDE_PLASTER, 'ft');
-  trees.addCypress(4.6, -11.5, 13.5, 1.05);
-  trees.addCypress(7, -12.6, 15, 1.15);
-  trees.addCypress(9.3, -11.2, 12.4, 1);
-  trees.finish();
+  ivy.finish();
 }
 
 // ---------- the church

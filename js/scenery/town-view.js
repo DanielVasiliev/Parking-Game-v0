@@ -45,6 +45,7 @@ import { TrainingGround } from './training-ground/training-ground.js';
 import { TramCar } from './tram/tram-car.js';
 import { makeTramLine } from './tram/tram-line-things.js';
 import { makeTrench } from './trench.js';
+import { makeBackgroundTrees } from './trees/background-trees.js';
 import { hangAcrossAlley, hangAtHouse } from './washing-lines.js';
 import { wind } from './wind.js';
 
@@ -319,7 +320,7 @@ class TownView {
     }
 
     this.movements.push(moveBreeze, ...this.streetThings.movements);
-    root.add(...this.plants.meshes());
+    root.add(...this.plants.meshes(), ...makeBackgroundTrees(city, material, isSnowy));
     if (def.wealth && !isSnowy) {
       root.add(...makeLitter(city, material));
     }

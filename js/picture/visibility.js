@@ -11,6 +11,7 @@ const FARTHEST = 260; // metres
 const OVER_ROOF = 44; // metres that a view runs on over the first roof
 const NEAR = 50; // everything in this circle is always drawn
 const STEP = 1.5; // metres to go before looking again
+const TALL_SEEN = 170; // metres; what rises above the roofs is drawn up to here
 const BIG = 60; // metres; bigger things, spread over the town, are always drawn
 
 class Visibility {
@@ -58,7 +59,8 @@ class Visibility {
     const box = new T.Box3();
     for (const thing of things) {
       if (!thing.isLight && !box.setFromObject(thing).isEmpty() && !isBig(box)) {
-        this.things.push({ thing, cells: this.cellsOf(box) });
+        const middle = box.getCenter(new T.Vector3());
+        this.things.push({ thing, middle, cells: this.cellsOf(box) });
       }
     }
   }
@@ -88,8 +90,10 @@ class Visibility {
       this.lookAlong(x, z, (i / DIRECTIONS) * Math.PI * 2);
     }
 
-    for (const { cells, thing } of this.things) {
-      thing.visible = cells.some((cell) => this.seen[cell]);
+    for (const { cells, middle, thing } of this.things) {
+      thing.visible = thing.userData.isTall
+        ? Math.hypot(middle.x - x, middle.z - z) < TALL_SEEN
+        : cells.some((cell) => this.seen[cell]);
     }
   }
 

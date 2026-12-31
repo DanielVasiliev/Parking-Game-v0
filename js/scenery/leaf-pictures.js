@@ -1,22 +1,30 @@
-// Eight pictures of leaves and flowers on one sheet, in grey: plants.js gives them their colour.
+// Twelve pictures of leaves and flowers on one sheet, in grey: plants.js gives them their colour.
 
 import { clamp, dice } from '../numbers.js';
+import { TwigPainter } from './trees/twig-pictures.js';
 
 const T = THREE;
 const SIZE = 640; // pixels of one picture
 const FULL_TURN = 6.283;
 
-// Where each picture is on the sheet: [left, bottom] in texture coordinates. Each is a quarter wide
-// and half as high as the sheet.
+const COLUMNS = 4;
+const ROWS = 3;
+
+// Where each picture is on the sheet: [left, bottom] in texture coordinates. The lowest row is for
+// trees: twigs that grow up from the lower edge.
 const PICTURES = {
-  ivy: [0, 0.5],
-  broad: [0.25, 0.5],
-  small: [0.5, 0.5],
-  strand: [0.75, 0.5],
-  bloom: [0, 0],
-  tree: [0.25, 0],
-  grass: [0.5, 0],
-  posy: [0.75, 0],
+  ivy: [0, 2 / 3],
+  broad: [0.25, 2 / 3],
+  small: [0.5, 2 / 3],
+  strand: [0.75, 2 / 3],
+  bloom: [0, 1 / 3],
+  fallen: [0.25, 1 / 3],
+  grass: [0.5, 1 / 3],
+  posy: [0.75, 1 / 3],
+  oak: [0, 0],
+  plane: [0.25, 0],
+  needles: [0.5, 0],
+  cypress: [0.75, 0],
 };
 
 let sheet = null;
@@ -24,9 +32,11 @@ let sheet = null;
 function leafSheet() {
   if (!sheet) {
     const canvas = document.createElement('canvas');
-    canvas.width = SIZE * 4;
-    canvas.height = SIZE * 2;
-    new LeafPainter(canvas.getContext('2d')).drawAll();
+    canvas.width = SIZE * COLUMNS;
+    canvas.height = SIZE * ROWS;
+    const context = canvas.getContext('2d');
+    new LeafPainter(context).drawAll();
+    new TwigPainter(context).drawAll();
     sheet = new T.CanvasTexture(canvas);
     sheet.colorSpace = T.SRGBColorSpace;
     sheet.anisotropy = 4;
@@ -51,7 +61,6 @@ class LeafPainter {
     const ivy = { slim: 0.46, isLobed: true };
     const broad = { slim: 0.28 };
     const small = { slim: 0.5 };
-    const tree = { slim: 0.3 };
     this.picture(0, 0, () =>
       this.twigs({ count: 44, leaves: 9, step: 23, length: 48, droop: 2 }, ivy),
     );
@@ -63,14 +72,11 @@ class LeafPainter {
     );
     this.picture(3, 0, () => this.strands());
     this.picture(0, 1, () => this.blossom());
-    this.picture(1, 1, () =>
-      this.twigs({ count: 60, leaves: 8, step: 24, length: 47, droop: 2, reach: 262 }, tree),
-    );
     this.picture(2, 1, () => this.grass());
     this.picture(3, 1, () => this.cutFlowers());
   }
 
-  /** Draws in one of the eight fields, with 0, 0 in its middle. */
+  /** Draws in one of the fields, with 0, 0 in its middle. */
   picture(column, row, draw) {
     const { context } = this;
     context.save();
@@ -295,4 +301,4 @@ class LeafPainter {
   }
 }
 
-export { PICTURES, leafSheet };
+export { COLUMNS, PICTURES, ROWS, leafSheet };

@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 196 · Trees and cypresses
+
+- The trees are new. Trunk, boughs and twigs grow apart as in a real tree, and no two are alike. The leaves sit on twigs with gaps between them, and the sun shines through.
+- There are four kinds now: planes with patches of pale bark along the market and at the fountain, holm oaks in the round beds, umbrella pines and cypresses.
+- Two cypresses stand in front of the church. More rise over the roofs behind the squares, the railway and the main street, with a few umbrella pines.
+- Trees on the squares stand in a ring of stones with earth and fallen leaves.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 195 · Women at the windows
 
 - The women at the windows have new faces: almond eyes with liner and lashes, arched dark brows, fuller lips, a finer nose. Each of the four has a face of her own.
