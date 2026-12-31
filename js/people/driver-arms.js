@@ -77,7 +77,6 @@ function wheelBar(seat, side, angle, lift) {
     thumb: thumb.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     centre: centre.applyAxisAngle(TO_THE_RIGHT, -COLUMN_LEAN),
     radius: WHEEL_RADIUS,
-    isWheel: true,
     lift,
   };
 }
