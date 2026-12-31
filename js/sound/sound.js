@@ -40,7 +40,7 @@ function start() {
     loadHorns();
     loadBell();
     voices = new Voices(audio.context, audio.output);
-    ambience = new Ambience(audio.context, voices.cabin);
+    ambience = new Ambience(audio.context, voices.cabin, audio.output);
   } catch (error) {
     audio.context = null; // the game goes on in silence
     console.warn('No sound:', error);
@@ -51,7 +51,7 @@ function start() {
 function listen(camera, city, cabin, { time, weather }, car) {
   moveEar(camera);
   voices?.listen(ear, city, cabin, car);
-  ambience?.listen(ear, city, time, weather);
+  ambience?.listen(ear, city, time, weather, cabin !== 'outside');
 }
 
 /** Every frame: what the car itself makes. "isInside": heard from the driver's seat. */
