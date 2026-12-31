@@ -3,6 +3,7 @@
 
 import { sexOf } from '../people/looks.js';
 import * as Sound from '../sound/sound.js';
+import { hasOfficerArrived } from '../traffic/officer.js';
 import { AT_THE_WHEEL } from './camera.js';
 import { isHornPressed, keepHonking, useControls } from './controls.js';
 import { toast } from './dashboard.js';
@@ -64,6 +65,7 @@ function step(testDriver) {
   traffic.step(STEP, car, run);
   keepTownsAlike(STEP);
   run.struck = traffic.struck;
+  run.isBeforeOfficer = !hasOfficerArrived(traffic);
   game.town.showSignals(traffic.allLights);
   gestures.isHonking = isHornPressed();
   gestures.step(STEP, car);

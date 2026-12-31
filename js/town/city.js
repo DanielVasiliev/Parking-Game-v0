@@ -57,6 +57,7 @@ const SCENARIOS = [
     start: { x: 129.55, z: 185.2, heading: 0 },
     stopLine: 182.2,
     bay: Town.bay,
+    isOnOfficersRound: true, // the parking officer comes to this bay
     path: Town.home,
     par: 60,
     limit: 300, // seconds: not parked by then is lost

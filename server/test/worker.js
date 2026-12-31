@@ -287,7 +287,15 @@ try {
         sc.limit - 1,
       ]) {
         const g = Score.score(
-          { finished: true, hits: [], rough: 0, walkTime: 0, struck: 0, time },
+          {
+            finished: true,
+            hits: [],
+            rough: 0,
+            walkTime: 0,
+            struck: 0,
+            time,
+            isBeforeOfficer: true,
+          },
           car,
           sc,
         );
@@ -304,6 +312,23 @@ try {
       }
     }
   }
+
+  // the bonus for parking before the officer comes: on top of the score, only at home and in time
+  const early = (board, time, bonus) =>
+    run(randomUUID(), {
+      ticket: ticket(randomUUID(), 90, board),
+      car: board === 'home-2' ? 'city65' : 'truck64',
+      parts: { park: 40, clean: 30, time: 20, smooth: 10, bonus },
+      time,
+    });
+  r = await call('/score', early('home-2', 34, 5));
+  assert.deepEqual([r.status, r.best], [200, { score: 105, time: 34 }]);
+  r = await call('/score', early('home-2', 45, 5));
+  assert.equal(r.status, 200);
+  await refused('a bonus too late', early('home-2', 45.1, 5), 422, 'run');
+  await refused('a bonus of another size', early('home-2', 34, 6), 422, 'run');
+  await refused('a bonus as text', early('home-2', 34, '5'), 422, 'run');
+  await refused('a bonus where no officer comes', early('delivery-2', 34, 5), 422, 'run');
 
   console.log('Score service: all checks passed');
 } finally {

@@ -9,18 +9,26 @@
 // (home-2) and point js/game/score-service.js at it, so old scores are not compared with new ones. par
 // repeats js/town/city.js. limit: the most seconds a run may take. The game itself stops at 300 since
 // version 158; copies from before that go on to 600. fastest: quicker than anybody could drive it, in seconds from green.
-// cars: the ones this route is driven with.
+// cars: the ones this route is driven with. bonusUntil: the last second in which a car can be parked
+// before the parking officer comes; routes without it have no bonus.
 const BOARDS = {
   // to the church square, up to version 54
   'home-1': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] },
   // the saloon only in copies older than the van
-  'home-2': { par: 60, limit: 600, fastest: 32, cars: ['city65', 'saloon66'] },
+  'home-2': {
+    par: 60,
+    limit: 600,
+    fastest: 32,
+    cars: ['city65', 'saloon66'],
+    bonusUntil: 45,
+  },
   'delivery-1': { par: 60, limit: 600, fastest: 30, cars: ['van65'] }, // the van, up to version 65
   'delivery-2': { par: 60, limit: 600, fastest: 30, cars: ['truck64'] },
 };
 const WEATHER = ['clear', 'fog', 'rain', 'snow'];
 const LIGHT = ['sunrise', 'noon', 'sunset', 'night'];
 const MOST = { park: 40, clean: 30, time: 20, smooth: 10 };
+const BONUS = 5;
 const DEVICES = ['phone', 'tablet', 'computer'];
 const LONGEST_REPLAY = 100000; // characters, about 10 minutes; js/game/recording.js knows it too
 const LONGEST_BODY = LONGEST_REPLAY + 5000;
@@ -127,6 +135,12 @@ function checkRun(b, board, elapsed) {
 
   const points = 20 * Math.min(1, Math.max(0, 1 - (t - board.par) / 30));
   if (Math.abs(points - p.time) > 0.51) {
+    refuse(422, 'run');
+  }
+
+  // Copies from before the bonus don't send any.
+  const bonus = p.bonus ?? 0;
+  if (bonus !== 0 && !(bonus === BONUS && t <= board.bonusUntil)) {
     refuse(422, 'run');
   }
 
@@ -266,7 +280,7 @@ async function post(request, env) {
 
   await human(env, b.human); // last, because each check can be used only once
   const p = b.parts;
-  const score = p.park + p.clean + p.time + p.smooth;
+  const score = p.park + p.clean + p.time + p.smooth + (p.bonus ?? 0);
   const time = Math.round(b.time * 100) / 100;
   const replay = cleanReplay(b.replay);
   const device = DEVICES.includes(b.device) ? b.device : null;

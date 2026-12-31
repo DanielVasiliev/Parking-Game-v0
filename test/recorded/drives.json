@@ -6,7 +6,8 @@
    "park": 39,
    "clean": 30,
    "time": 20,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -159,7 +160,8 @@
    "park": 39,
    "clean": 30,
    "time": 20,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -312,7 +314,8 @@
    "park": 40,
    "clean": 30,
    "time": 8,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -505,7 +508,8 @@
    "park": 40,
    "clean": 30,
    "time": 7,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -708,7 +712,8 @@
    "park": 37,
    "clean": 30,
    "time": 14,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -881,7 +886,8 @@
    "park": 38,
    "clean": 30,
    "time": 14,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -1054,7 +1060,8 @@
    "park": 39,
    "clean": 30,
    "time": 10,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [
@@ -1237,7 +1244,8 @@
    "park": 39,
    "clean": 30,
    "time": 7,
-   "smooth": 10
+   "smooth": 10,
+   "bonus": 0
   },
   "notes": [],
   "samples": [

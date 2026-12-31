@@ -89,6 +89,11 @@ function resultHtml({ total, parts, notes }, best, stats) {
       <u><i style="width:${(points / most) * 100}%"></i></u>
       <span>${points}/${most}</span>
     </div>`;
+  const bonusRow = (points) => `
+    <div class="row bonus">
+      <span>Parked before the officer came</span>
+      <span>+${points}</span>
+    </div>`;
   const lostTitle = run.finished ? '' : '<h1>Time is up</h1>';
   const timeNote = run.finished
     ? `${run.time.toFixed(1)} s from green. Full time points under ${scenario.par} s.`
@@ -103,6 +108,7 @@ function resultHtml({ total, parts, notes }, best, stats) {
     ${row('Clean drive', parts.clean, 30)}
     ${row('Time', parts.time, 20)}
     ${row('Smoothness', parts.smooth, 10)}
+    ${parts.bonus ? bonusRow(parts.bonus) : ''}
     <p class="note">${timeNote}</p>
     ${statsHtml(stats)}
     <div class="acts">

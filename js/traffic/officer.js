@@ -67,6 +67,10 @@ function getOff(traffic, rider) {
   traffic.people.push(person);
 }
 
+/** Whether the officer has got off at the first stop, beside the bay at home. */
+const hasOfficerArrived = (traffic) =>
+  traffic.riders.some((rider) => rider.duty && (rider.parked || rider.person.stop > 0));
+
 /** Back in the saddle and on to the next stop. */
 function rideOn(traffic, rider) {
   const { duty, obstacle, person } = rider;
@@ -96,4 +100,4 @@ function rideOn(traffic, rider) {
   Object.assign(obstacle, now);
 }
 
-export { newOfficer, arrive, rideOn };
+export { newOfficer, arrive, hasOfficerArrived, rideOn };

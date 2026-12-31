@@ -1,7 +1,13 @@
-// The score, 0 to 100: parking 40, clean driving 30, time 20, smooth ride 10. The score service
-// (server/worker.js) checks results against the same limits: change both together.
+// The score, 0 to 100: parking 40, clean driving 30, time 20, smooth ride 10. Whoever parks before the
+// parking officer arrives gets a bonus on top. The score service (server/worker.js) checks results
+// against the same limits: change both together.
 
 import { clamp } from '../numbers.js';
+
+const OFFICER_BONUS = 5;
+// Seconds from green. The officer is there by about 38 at the latest; one who was held up on the way
+// doesn't make it easier.
+const LATEST_FOR_BONUS = 45;
 
 /**
  * How the car stands in the bay: metres off to the "side" and "along" it, the "angle" in degrees,
@@ -112,6 +118,9 @@ function cleanNotes(run) {
   return notes;
 }
 
+const isAheadOfOfficer = (run, scenario) =>
+  Boolean(scenario.isOnOfficersRound && run.isBeforeOfficer && run.time <= LATEST_FOR_BONUS);
+
 /** "run" is what drive.js counts, "scenario" has the bay and "par", the time for full points. */
 function score(run, car, scenario) {
   const error = bayError(car, scenario.bay);
@@ -123,9 +132,10 @@ function score(run, car, scenario) {
     clean: park ? Math.max(0, Math.round(cleanPoints(run))) : 0,
     time: park ? Math.round(20 * clamp(1 - (run.time - scenario.par) / 30, 0, 1)) : 0,
     smooth: park ? Math.round(clamp(10 - run.rough * 2.5, 0, 10)) : 0,
+    bonus: park && isAheadOfOfficer(run, scenario) ? OFFICER_BONUS : 0,
   };
   return {
-    total: parts.park + parts.clean + parts.time + parts.smooth,
+    total: parts.park + parts.clean + parts.time + parts.smooth + parts.bonus,
     parts,
     notes: [parkingNote(run, isParked, error), ...cleanNotes(run)].filter(Boolean),
     error,
