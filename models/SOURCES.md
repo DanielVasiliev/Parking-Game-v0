@@ -21,6 +21,9 @@ CC0 asks for no credit; thanks all the same.
 work, drawn in code (`tools/hairstyles.mjs`). Photos of Italian women of the 1960s served as a reference for the style only: nobody is
 portrayed and no picture was used.
 
+`driver-arms.json` and `../textures/driver-arms.webp`: the arms and hands of the two drivers, made with `tools/driver-arms.mjs` from
+the same body, shape targets, skins and skeleton (all CC0).
+
 ## Own work
 
 - `saloon.json`: the family saloon, sculpted in code by `tools/saloon.py` (with `tools/sculpt.py`). Not based on any downloaded model.

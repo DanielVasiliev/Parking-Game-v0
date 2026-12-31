@@ -226,6 +226,12 @@ function curl(v) {
   return v;
 }
 
+/** What moves a point of the body: [name of the bone, weight] each. */
+const bonesAt = (k) =>
+  [0, 1, 2, 3]
+    .filter((i) => rigWeights[k * 8 + 4 + i])
+    .map((i) => [rig[rigWeights[k * 8 + i]].name, rigWeights[k * 8 + 4 + i]]);
+
 function weightsOf(refs) {
   const s = new Float64Array(15);
   for (const [k, w] of refs) {
@@ -365,10 +371,12 @@ const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 /**
  * A person with everything in "items" on, standing at ease and facing -z, in metres.
- * { parts, joints }: each part has pos, nor, uv, wt (weights of the bones), key and tri.
+ * { parts, joints, hands }: each part has pos, nor, uv, wt (weights of the bones), key and tri. "hands"
+ * has the places of the wrists and of all joints of the fingers, by name. With "straightFingers" they
+ * are not bent.
  */
-function makePerson(p, items) {
-  const v = curl(morph(p));
+function makePerson(p, items, { straightFingers = false } = {}) {
+  const v = straightFingers ? morph(p) : curl(morph(p));
   const joint = [...JOINT, 'clavicle_l', 'clavicle_r'].map((j) => {
     const h = rig.find((b) => b.name === j).head;
     const s = [0, 0, 0];
@@ -549,7 +557,17 @@ function makePerson(p, items) {
     g.nor = g.key.map((j) => norm(s.get(j) ?? [0, 1, 0]));
   }
 
-  return { parts, joints: now.slice(0, 13).map(place) };
+  const hands = {};
+  for (const { name } of rig) {
+    const side = /^(hand|thumb|index|middle|ring|pinky).*_([lr])$/.exec(name)?.[2];
+    if (side) {
+      const fore = side === 'l' ? 5 : 6;
+      const at = mulV(M[fore], sub(headOf(v, name), joint[fore]));
+      hands[name] = place(at.map((x, c) => x + now[fore][c]));
+    }
+  }
+
+  return { parts, joints: now.slice(0, 13).map(place), hands };
 }
 
-export { BONES, HEAD, PARENT, cross, data, dot, extra, hex, item, makePerson, norm, sub };
+export { BONES, HEAD, PARENT, bonesAt, cross, data, dot, extra, hex, item, makePerson, norm, sub };
