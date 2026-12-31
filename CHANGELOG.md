@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 189 · Calmer trailer
+
+- The other driver's hand gesture in the trailer is filmed again with the new movement from the wrist, and from the side, so that it is easy to see.
+- The cars in the driving part go about a quarter slower, 21 to 27 km/h, and still keep their speed up to each cut.
+- Nothing in the game itself changes.
+
 ## 188 · Hand gesture from the wrist
 
 - The gesture with all fingertips together now comes from the wrist: the hand rocks back and forth while the forearm stays almost still. Before, the whole forearm swung and the wrist was stiff.
