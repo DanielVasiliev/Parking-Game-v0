@@ -1,11 +1,21 @@
 // node test/ticket.js : while the parking officer writes, the tip of the pen is on the sheet of
-// the pad and runs along its lines.
+// the pad and runs along its lines. The left hand holds the pad between the thumb on the sheet and
+// the fingers below it, and no part of either hand is in the pad.
 
 import { CARS, WEATHER } from '../js/driving/cars.js';
 import * as Physics from '../js/driving/vehicle.js';
+import { bendSkin } from '../js/people/bent-hand.js';
 import { JOINTS, LIMB, jointPlaces } from '../js/people/skeleton.js';
 import { standing } from '../js/people/standing.js';
-import { PEN, SHEET, penTip, writeOnPad, writingPlace } from '../js/people/ticket-writing.js';
+import {
+  PAD_TURN,
+  PEN,
+  SHEET,
+  penTip,
+  writeOnPad,
+  writingPlace,
+} from '../js/people/ticket-writing.js';
+import { ON_PAD, ON_PEN } from '../js/people/ticket-hands.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
@@ -24,14 +34,49 @@ const check = (ok, text) => {
 
 const distance = (a, b) => Math.hypot(...a.map((value, i) => value - b[i]));
 const OFFICER = 5; // the figure
-const PAD_THICK = 0.014; // with its cover
-const hand = pointsOnLimb(OFFICER, LIMB.rightForearm);
 
-/** How far a place, from the joint of the left forearm, is under the sheet or in the pad. */
+/** Places all over the skin of a hand with bent fingers, from the joint of its forearm. */
+function skinOfHand(limb, fingers) {
+  const { joints, points, triangles } = pointsOnLimb(OFFICER, limb);
+  const bent = points.map((point) => bendSkin(fingers, point).place);
+  const between = triangles
+    .map((corners) => corners.map((point) => bent[point]))
+    .flatMap(([a, b, c]) =>
+      [
+        [1, 1, 1],
+        [1, 1, 0],
+        [1, 0, 1],
+        [0, 1, 1],
+      ].map((parts) => {
+        const sum = parts[0] + parts[1] + parts[2];
+        return a.map((value, i) => (value * parts[0] + b[i] * parts[1] + c[i] * parts[2]) / sum);
+      }),
+    );
+  return { joints, places: [...bent, ...between] };
+}
+
+const holding = skinOfHand(LIMB.leftForearm, ON_PAD);
+const hand = skinOfHand(LIMB.rightForearm, ON_PEN);
+
+/** A place from the joint of the left forearm: to the right on the sheet, up it, and above it. */
+function onPad(place) {
+  const [above, y, z] = place.map((value, i) => value - SHEET.middle[i]);
+  const [cos, sin] = [Math.cos(PAD_TURN), Math.sin(PAD_TURN)];
+  return [z * cos - y * sin, -y * cos - z * sin, above];
+}
+
+const isOverOutline = ([right, up]) =>
+  Math.abs(right) < SHEET.width / 2 && Math.abs(up) < SHEET.length / 2;
+
+/** How deep a place is in the pad, in metres; below 0 it is outside of it. */
 function depthInPad(place) {
-  const [x, y, z] = place.map((value, i) => value - SHEET.middle[i]);
-  const isInOutline = Math.abs(x) < SHEET.width / 2 && Math.abs(y) < SHEET.length / 2;
-  return isInOutline && z < PAD_THICK + 0.03 ? Math.max(0, z) : 0;
+  const [right, up, above] = onPad(place);
+  const { length, thick, width } = SHEET;
+  return Math.min(
+    width / 2 - Math.abs(right),
+    length / 2 - Math.abs(up),
+    Math.min(-above, above + thick),
+  );
 }
 
 /** How deep the writing hand is in the pad, in metres, and how far the pad is from the chest. */
@@ -40,8 +85,8 @@ function lookAtPad(officer) {
   writeOnPad(officer, pose, hand.joints);
   const places = jointPlaces(pose.root, pose.turns, 1, hand.joints);
   const back = inverse(pose.turns[LIMB.leftForearm]);
-  let deep = 0;
-  for (const point of hand.points) {
+  let deep = -1;
+  for (const point of hand.places) {
     const way = turnVector(pose.turns[LIMB.rightForearm], point);
     const apart = way.map(
       (value, i) => value + places[LIMB.rightForearm][i] - places[LIMB.leftForearm][i],
@@ -58,16 +103,24 @@ function lookAtPad(officer) {
   return { deep, away };
 }
 
-const holding = pointsOnLimb(OFFICER, LIMB.leftForearm);
-const above = holding.points.map(([x, y, z]) => {
-  const isUnder = Math.abs(x - SHEET.middle[0]) < SHEET.width / 2;
-  const isAlong = Math.abs(y - SHEET.middle[1]) < SHEET.length / 2;
-  return isUnder && isAlong ? SHEET.middle[2] + PAD_THICK - z : -1;
-});
-const highest = Math.max(...above);
+const mm = (value) => `${(value * 1000).toFixed(1)} mm`;
+const inPad = Math.max(...holding.places.map(depthInPad));
+check(inPad < 0.0005, `the left hand stays out of the pad, at most ${mm(inPad)} in it`);
+const thumb = onPad(ON_PAD.at(-1).tip);
+const fingers = ON_PAD.slice(0, -1).map(({ bones }) => onPad(bones.at(-1).place));
+check(isOverOutline(thumb) && thumb[2] > 0, `the thumb is on top, ${mm(thumb[2])} over the sheet`);
 check(
-  highest < 0.002 && highest > -0.006,
-  `the pad lies on the left hand, which comes ${(highest * 1000).toFixed(1)} mm into it`,
+  fingers.every((joint) => isOverOutline(joint) && joint[2] < -SHEET.thick),
+  'the four fingers are under it',
+);
+const over = holding.places.map(onPad).filter(isOverOutline);
+const gapAbove = Math.min(...over.map(([, , above]) => above).filter((above) => above > 0));
+const gapBelow = Math.min(
+  ...over.map(([, , above]) => -SHEET.thick - above).filter((gap) => gap > 0),
+);
+check(
+  Math.max(gapAbove, gapBelow) < 0.003,
+  `they touch it, ${mm(gapAbove)} above and ${mm(gapBelow)} below`,
 );
 
 const sc = SCENARIOS[0];
@@ -81,7 +134,7 @@ let farthest = 0;
 let jump = 0;
 let isFinite = true;
 let last = null;
-let deepest = 0;
+let deepest = -1;
 let nearest = 9;
 const places = [];
 for (let time = 0; time < 90 && seconds < 5; time += dt) {
@@ -112,10 +165,7 @@ check(seconds > 4.9, `the officer writes, ${seconds.toFixed(1)} s`);
 check(isFinite, 'no limb is lost');
 check(farthest < 0.001, `the pen touches the pad, at most ${(farthest * 1000).toFixed(2)} mm off`);
 check(jump < 0.02, `the pen runs smoothly, at most ${(jump * 1000).toFixed(0)} mm in a step`);
-check(
-  deepest < 0.002,
-  `the hand stays out of the pad, at most ${(deepest * 1000).toFixed(1)} mm in it`,
-);
+check(deepest < 0.0005, `the writing hand stays out of the pad, at most ${mm(deepest)} in it`);
 check(nearest > 0.45, `the pad is ${(nearest * 100).toFixed(0)} cm from the middle of the body`);
 const width = Math.max(...places.map((place) => distance(place, places[0])));
 check(width > 0.03 && width < SHEET.length, `it writes whole lines, ${width.toFixed(3)} m`);

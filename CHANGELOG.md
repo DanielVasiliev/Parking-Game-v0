@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 199 · Thumb on top
+
+- The parking officer now holds the notebook as people do: the palm looks up, the fingers curl under it and the thumb lies on the sheet. Nothing of either hand goes through it, at no moment of the writing.
+- The other hand holds the pen between thumb and forefinger, with the rest of the fingers curled.
+- The sleeve turns along the whole forearm and no longer creases at the elbow.
+- With the ticket in the right hand, the notebook hangs in the left one, held the same way.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 198 · A second longer over Rome
 
 - Every scene of the trailer is filmed again, with the new trees and cypresses, the new faces and hair at the windows, the driver's new hands and the officer's notebook on the hand.

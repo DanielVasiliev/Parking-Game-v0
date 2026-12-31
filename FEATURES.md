@@ -257,7 +257,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 ## 15. Events and characters
 
 - **15.1 Parking officer arrives.** Rides in by scooter about half a minute into the run, and gets off near the bay. **Test:** `town`
-- **15.2 Parking tickets.** The officer writes one, with the pen on the pad and the hand above it, and puts it under the wiper of a parked car. **Test:** `town`, `ticket`
+- **15.2 Parking tickets.** The officer writes one, with the pen between thumb and forefinger. The pad is in the left hand, the thumb on the sheet and the fingers curled under it, and no part of a hand goes through it. The officer then puts the ticket under the wiper of a parked car. **Test:** `town`, `ticket`
 - **15.3 Officer moves on.** Once the player is close, the officer rides to the fountain square and writes tickets there. **Test:** `town`
 - **15.4 Protest at the bank.** Eleven people with signs, flags, a banner and a megaphone. Some stand, others walk in a ring. **Test:** `rally`
 - **15.5 Call and answer.** One calls through the megaphone and the others answer. The horn sets them off. **Test:** `rally`
