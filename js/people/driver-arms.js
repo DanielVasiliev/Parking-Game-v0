@@ -18,6 +18,13 @@ const COLUMN_LEAN = 0.45; // radians
 const FOREARM_LENGTH = 1.4; // to the middle of the hand, compared with the upper arm
 const DOOR = 0.2; // metres from the driver's middle: elbows stay inside
 const BACK_OF_HAND = 0.012; // metres
+// The gesture with the fingertips together, angles in radians:
+const FOREARM_SLOPE = 0.76;
+const HAND_SLOPE = 0.7; // of the palm; the fingers are bent and point straight up then
+const WRIST_ROCKS = 0.5; // to each side
+const FOREARM_FOLLOWS = 0.05;
+const SHAKES_PER_SECOND = 2.6;
+const SHAKES_LAST = 1.35; // seconds, with the short rest
 const UPWARDS = vector(0, 1, 0);
 const TO_THE_RIGHT = vector(1, 0, 0);
 
@@ -252,19 +259,31 @@ function palmUp(beat, elbow, isOutside, isInside) {
   };
 }
 
+/**
+ * All fingertips together and up. The forearm slopes up and keeps almost still, and the hand rocks
+ * at the wrist: the tips go towards the driver and away again. The palm looks up and at the driver.
+ */
 function fingersTogether(beat, elbow, isOutside, isInside) {
-  const isPausing = beat % 1.25 >= 0.95;
-  const shake = Math.sin(beat * 2 * Math.PI * 2.3) * (isPausing ? 0.2 : 1);
-  const lean = 0.42 + shake * 0.2;
-  const forearm = isOutside
-    ? vector(-0.48, 1, -lean * 1.1)
-    : vector(isInside ? -0.66 : -0.12, 0.5 + shake * 0.05, -0.42 - lean * 0.3);
+  const rock = shake(beat);
+  const inFront = isInside ? -0.75 : -0.2;
+  const across = isOutside ? -0.45 : inFront;
+  const away = vector(across, 0, -1).normalize();
+  const pointing = (up) => away.clone().multiplyScalar(Math.cos(up)).setY(Math.sin(up));
+  const hand = HAND_SLOPE + rock * WRIST_ROCKS;
   return {
     elbow,
-    forearm: forearm.normalize(),
-    fingers: vector(isOutside ? -0.15 : -0.1, 1, 0.1 - shake * 0.28).normalize(),
-    palm: vector(isOutside ? 0.45 : -0.45, 0.1, 1),
+    forearm: pointing(FOREARM_SLOPE + rock * FOREARM_FOLLOWS),
+    fingers: pointing(hand),
+    palm: pointing(hand + Math.PI / 2),
   };
+}
+
+/** From -1 to 1 and back: a few quick ones, a short rest, and again. */
+function shake(beat) {
+  const round = beat % SHAKES_LAST;
+  const isOver =
+    ease((round - SHAKES_LAST + 0.3) / 0.12) * (1 - ease((round - SHAKES_LAST + 0.1) / 0.1));
+  return Math.sin(beat * 2 * Math.PI * SHAKES_PER_SECOND) * (1 - 0.85 * isOver);
 }
 
 export {

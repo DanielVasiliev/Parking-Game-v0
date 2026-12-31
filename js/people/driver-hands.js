@@ -19,7 +19,14 @@ const FINGERS = [
   { x: 0.0268, length: 0.058, twist: 0.03, curl: 0.019 },
 ];
 const CLOSED_RADII = [0.0092, 0.0112, 0.01, 0.0096, 0.0078];
-const LOWER_TIPS = [0.003, 0, 0, 0.011]; // how much shorter each finger is with the tips together
+// With the tips together: where each finger ends, and how much lower than the others it is.
+const TIPS_TOGETHER = [
+  [-0.0115, 0.12, -0.056],
+  [-0.0035, 0.126, -0.057],
+  [0.006, 0.123, -0.057],
+  [0.0125, 0.115, -0.056],
+];
+const LOWER_TIPS = [0.002, 0, 0.001, 0.007];
 
 /** The rings of a tube: [part of its length, how wide, how far beyond the end]. */
 function ringsOf(steps) {
@@ -115,35 +122,32 @@ function addPalm(hand, { points, radii }) {
   addTube(hand, ballOfThumb, [0.012, 0.0165, 0.009], { flat: 0.8 });
 }
 
+/** Bent at the knuckles, so that the tips meet in front of the palm and not at the end of the hand. */
 function addFingersTogether(hand) {
-  const [tipX, tipY, tipZ] = [-0.002, 0.15, -0.036];
   FINGERS.forEach(({ x }, i) => {
-    const y = tipY - LOWER_TIPS[i];
-    const isInner = i % 3 !== 0;
+    const [tipX, tipY, tipZ] = TIPS_TOGETHER[i];
+    const lower = LOWER_TIPS[i];
+    const bent = [x * 0.98, 0.102 - lower, -0.011];
+    const last = [x * 0.5 + tipX * 0.5, 0.118 - lower, -0.033];
     addTube(
       hand,
-      [
-        [x, 0.072, 0],
-        [x * 0.98, 0.096, 0.003],
-        [x * 0.74, 0.122 - LOWER_TIPS[i] * 0.6, -0.008],
-        [tipX + x * 0.36, y, tipZ + 0.004 + (isInner ? 0.003 : 0)],
-      ],
-      [0.0112, 0.0108, 0.0101, 0.0086],
-      { joints: [0.33, 0.68] },
+      [[x, 0.058, 0.001], [x, 0.082, 0.002], bent, last, [tipX, tipY, tipZ]],
+      [0.0112, 0.0114, 0.0098, 0.0092, 0.0074],
+      { joints: [0.27, 0.52, 0.76], steps: 24 },
     );
     addNail(
       hand,
-      [tipX + x * 0.47, y - 0.011, tipZ + 0.0185],
-      [tipX + x * 0.4, y + 0.001, tipZ + 0.0105],
+      [tipX * 1.15, tipY + 0.0035, tipZ + 0.0125],
+      [tipX * 1.05, tipY + 0.005, tipZ + 0.001],
     );
   });
   const thumb = [
     [-0.021, 0.026, -0.01],
-    [-0.031, 0.058, -0.03],
-    [-0.025, 0.096, -0.048],
-    [tipX - 0.003, tipY - 0.012, tipZ - 0.0125],
+    [-0.027, 0.056, -0.029],
+    [-0.016, 0.086, -0.044],
+    [-0.003, 0.108, -0.06],
   ];
-  addTube(hand, thumb, [0.0142, 0.0132, 0.0122, 0.0095], { joints: [0.42, 0.72] });
+  addTube(hand, thumb, [0.0142, 0.013, 0.0118, 0.0086], { joints: [0.42, 0.72] });
 }
 
 function addSpreadFingers(hand) {

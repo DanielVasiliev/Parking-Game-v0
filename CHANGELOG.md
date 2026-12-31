@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 188 · Hand gesture from the wrist
+
+- The gesture with all fingertips together now comes from the wrist: the hand rocks back and forth while the forearm stays almost still. Before, the whole forearm swung and the wrist was stiff.
+- The hand has the right shape too: the fingers bend at the knuckles, the tips meet the thumb and point up, and the palm looks at the driver.
+- It is the same for you and for the other driver in an online match, from outside and from the driver's seat.
+- Only the picture changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 187 · Trailer keeps its speed
 
 - In the driving part of the trailer the cars now keep their speed up to each cut, and the car no longer jumps at the green light.
