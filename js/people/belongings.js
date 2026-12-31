@@ -4,6 +4,7 @@
 import { Shapes } from '../picture/shapes.js';
 import { HAND } from './figure.js';
 import { LIMB } from './skeleton.js';
+import { PEN, SHEET } from './ticket-writing.js';
 
 const T = THREE;
 const at = (x, y, z, turnX = 0) =>
@@ -105,17 +106,45 @@ const THINGS = {
     }
   },
 
-  // of tickets
+  // of tickets, bound at the upper end; the sheet looks towards -z
   pad(parts) {
-    parts
-      .box(0, HAND - 0.03, -0.045, 0.095, 0.15, 0.012, '#e8e0cc')
-      .box(0, HAND + 0.045, -0.045, 0.1, 0.02, 0.02, '#3a2c22')
-      .box(0, HAND - 0.03, -0.037, 0.1, 0.155, 0.006, '#5a3a28');
+    const { length, middle, tilt, width } = SHEET;
+    const add = (wide, long, thick, colour, [right, up, below]) =>
+      parts.add(
+        new T.BoxGeometry(wide, long, thick),
+        colour,
+        at(...middle, tilt).multiply(at(right, -up, below)),
+      );
+    parts.madeOf('paper');
+    add(width, length, 0.01, '#e8e0cc', [0, 0, 0.005]);
+    add(width * 0.5, 0.004, 0.001, '#4a4238', [-width * 0.12, length * 0.38, 0]);
+    for (let row = 0; row < 7; row++) {
+      add(width * 0.8, 0.0008, 0.0008, '#a79c86', [0, 0.046 - row * 0.013, 0]);
+    }
+
+    parts.madeOf('cloth');
+    add(width + 0.004, length + 0.004, 0.004, '#5a3a28', [0, 0, 0.012]);
+    add(width + 0.005, 0.016, 0.018, '#3a2c22', [0, length / 2 - 0.006, 0.006]);
+    parts.madeOf();
   },
 
   pen(parts) {
-    const pen = new T.CylinderGeometry(0.005, 0.005, 0.13, 6).rotateX(0.9);
-    parts.add(pen, '#1d1b1a', at(0, HAND - 0.05, -0.03));
+    const tip = new T.Vector3(...PEN.tip);
+    const end = new T.Vector3(...PEN.end);
+    const length = tip.distanceTo(end);
+    const shape = turnedShape(
+      [
+        [0, 0],
+        [0.0045, 0.02],
+        [0.0052, 0.03],
+        [0.0052, length - 0.006],
+        [0, length],
+      ],
+      8,
+    );
+    const way = end.sub(tip).normalize();
+    const turn = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), way);
+    parts.add(shape, '#1d1b1a', new T.Matrix4().makeRotationFromQuaternion(turn).setPosition(tip));
   },
 
   // the officer's

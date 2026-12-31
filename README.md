@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- The officer's pen
 - Calmer trailer
 - Hand gesture from the wrist
 - Trailer keeps its speed
 - Trailer with a gesture
-- Trailer
 
 <!-- /latest -->
 
@@ -111,6 +111,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 1     # people who are hit fall, are driven over and get up again
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
+    node test/ticket.js       # the officer's pen touches the pad and runs along its lines
     node test/bests.js        # which of your runs are kept as your best
     node test/lights.js       # yellow beside green before red, and never green for both streets
     node test/road-markings.js  # stop lines are where cars stop, crossings lead somewhere, lines end before side streets
