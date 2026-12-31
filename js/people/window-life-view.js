@@ -6,26 +6,18 @@
 
 import { clamp } from '../numbers.js';
 import { withSurface } from '../picture/surfaces.js';
+import { newPosture, poseAtWindow } from './at-window.js';
 import { Figure } from './figure.js';
 import { putHand } from './hands.js';
 import { women } from './looks.js';
 import { PulledCloth } from './pulled-cloth.js';
-import { holdShutter } from './shutter-grip.js';
-import { LIMB, poseOf } from './skeleton.js';
-import { between } from './turns.js';
+import { FOLDED_BACK, atShutters, handsToShutters } from './shutter-grip.js';
 import { PER_PIECE, WindowLife, during, progressAt } from './window-life.js';
 import { Drops, Panes, Shutters, isShared, makeWateringCan } from './window-things.js';
 
 const T = THREE;
 const mix = (from, to, part) => from + (to - from) * part;
 
-const FOLDED_BACK = Math.PI - 0.09; // radians: the shutters lie against the wall
-const GRIP = 0.42; // metres above the sill: where she holds the shutters
-const ARMS = [LIMB.leftArm, LIMB.leftForearm, LIMB.rightArm, LIMB.rightForearm];
-const HANDS_ON_SILL = [
-  [0.27, 0.035, 0.05],
-  [-0.27, 0.035, 0.05],
-];
 const HANDS_READY = [
   [0.2, 0.2, 0.12],
   [-0.2, 0.2, 0.12],
@@ -35,21 +27,6 @@ const GRABS_AT = 0.42;
 const LETS_GO = 1.75;
 const IS_GONE = PER_PIECE + 0.6; // from the window
 const STEPS_BACK = 0.3; // metres, so that the washing has room to come in
-
-/**
- * What the woman does right now: where her hands are ([left, right], each [x, y, z] or null), and
- * how she stands. The four "…At" functions below fill it in.
- */
-const newPosture = (lean, down) => ({
-  hands: [null, null],
-  onShutters: 0, // how much the hands are on them, 0 to 1
-  x: 0, // along the sill
-  lean, // out of the window
-  down, // how far she bends down, 0 to 1
-  back: 0, // metres that she has stepped back
-  yaw: 0, // where she looks
-  nod: 0,
-});
 
 /** How many metres the washing has fallen, "time" seconds after she let go of it. */
 const fallenAfter = (time) => (time > 0 ? Math.min(1.1, 1.2 * time + 3 * time * time) : 0);
@@ -136,12 +113,7 @@ class Scene {
       (angle, i) => (isOpening ? FOLDED_BACK - i * 0.05 : angle) * shutters,
     );
     this.shutters.turn(angles);
-    if (isOpening) {
-      posture.onShutters = 1 - during(time, 1.35, 1.75); // then the wall has them
-      posture.hands = HANDS_ON_SILL;
-    } else {
-      posture.onShutters = during(time, 1.4, 1.95) * (1 - during(time, 4.15, 4.45));
-    }
+    Object.assign(posture, atShutters(kind, time));
   }
 
   /** One piece of washing, "time" seconds after its turn has come. */
@@ -256,10 +228,13 @@ class Scene {
     }
 
     const isInReach = atSill > 0.5;
-    const pose = this.poseFor(time, 1 - atSill, 1 - lean, posture);
+    const pose = poseAtWindow(this.place.kind, time, { atSill, lean }, posture);
     if (isInReach) {
       posture.hands.forEach((hand, i) => hand && putHand(pose, hand, 1, Math.PI, i ? 1 : -1));
-      this.putOnShutters(pose, posture.onShutters);
+      if (posture.onShutters) {
+        const { hinges, leafWidth } = this.shutters;
+        handsToShutters(pose, posture.onShutters, hinges, leafWidth, woman.joints);
+      }
     }
 
     woman.show(pose, 0);
@@ -267,43 +242,6 @@ class Scene {
     if (can) {
       this.showCan(time, 1 - atSill < 0.9);
     }
-  }
-
-  /** Moves the arms "part" of the way to where they hold the shutters. */
-  putOnShutters(pose, part) {
-    if (!part) {
-      return;
-    }
-
-    const turns = [...pose.turns];
-    const holding = { ...pose, turns };
-    for (const i of [0, 1]) {
-      const hinge = this.shutters.hingeOf(i);
-      holdShutter(holding, hinge, this.shutters.leafWidth, GRIP, this.woman.joints);
-    }
-
-    for (const limb of ARMS) {
-      pose.turns[limb] = between(pose.turns[limb], turns[limb], part);
-    }
-  }
-
-  /** "away": how far back in the room she is, "upright": how little she leans out, 0 to 1. */
-  poseFor(time, away, upright, { back, down, lean, nod, x, yaw }) {
-    const height = this.place.kind === 'water' ? 0.22 : 0.08 - 0.08 * down;
-    const root = [
-      x,
-      height - 0.006 * Math.sin(time * 2),
-      -0.17 + 0.1 * down - 0.8 * away - back - 0.05 * upright,
-    ];
-    return poseOf(root, Math.PI, {
-      tilt: -0.5 * down,
-      chest: [-lean * (1 - 0.4 * down), -yaw * 0.25, 0],
-      head: [lean * 0.55 + nod, yaw, 0],
-      leftArm: [0.12, 0, -0.06],
-      rightArm: [0.12, 0, 0.06],
-      leftForearm: 0.35,
-      rightForearm: 0.35,
-    });
   }
 
   showCan(time, isVisible) {

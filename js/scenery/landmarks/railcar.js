@@ -28,6 +28,7 @@ const WINDOW_TOP = HEAD + 0.08;
 const EAVES = 3.02;
 const FLOOR = PLAN.carFloor - PLAN.railHeight;
 const HALF_DOOR = 0.42;
+const PANE = { bottom: 2.07, top: 2.79 }; // of the doors
 const DOOR_TRAVEL = 0.86;
 const BAY = 1.36; // metres from window to window
 const WINDOWS = Array.from({ length: 12 }, (_, i) => [(i - 6) * BAY + 0.13, (i - 5) * BAY - 0.13]);
@@ -88,7 +89,9 @@ class Railcar {
   /** The doors slide along the inside of the wall: { leaf, along, side }. */
   addDoors(materials) {
     const wood = makeDoorLeaf();
-    const pane = new Shapes().box(0, 2.4, 0, 0.6, 0.66, 0.008, CLEAR).geometry();
+    const pane = new Shapes()
+      .box(0, (PANE.bottom + PANE.top) / 2, 0, 0.6, PANE.top - PANE.bottom, 0.008, CLEAR)
+      .geometry();
     const doors = [];
     for (const side of SIDES) {
       for (const along of PLAN.doors) {
@@ -458,14 +461,16 @@ function addCabin(cabin) {
 
 function makeDoorLeaf() {
   const leaf = new Shapes().madeOf('metal');
-  leaf.box(0, 1.42, 0, 0.84, 1.5, 0.035, BROWN);
-  leaf.box(0, SILL - 0.13, 0.003, 0.84, 0.05, 0.036, LINE);
-  leaf.box(0, 2.84, 0, 0.84, 0.1, 0.035, CREAM);
-  for (const x of [-0.36, 0.36]) {
-    leaf.box(x, 2.38, 0, 0.12, 0.84, 0.035, CREAM);
-  }
-
-  leaf.box(0, 2.02, 0, 0.6, 0.1, 0.035, CREAM);
+  // One above the other, so that no two colours share a place and flicker.
+  const addStrip = ([bottom, top], [left, right], colour) =>
+    leaf.box((left + right) / 2, (bottom + top) / 2, 0, right - left, top - bottom, 0.035, colour);
+  const full = [-0.42, 0.42];
+  addStrip([0.67, SILL - 0.16], full, BROWN);
+  addStrip([SILL - 0.16, SILL - 0.11], full, LINE);
+  addStrip([SILL - 0.11, PANE.bottom], full, CREAM);
+  addStrip([PANE.bottom, PANE.top], [-0.42, -0.3], CREAM);
+  addStrip([PANE.bottom, PANE.top], [0.3, 0.42], CREAM);
+  addStrip([PANE.top, 2.89], full, CREAM);
   leaf.box(0.3, 1.7, 0.03, 0.03, 0.16, 0.03, '#b9a878');
   return leaf.geometry();
 }

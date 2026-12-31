@@ -226,14 +226,23 @@ function womenMaterial(map) {
   const [left, top, right, bottom] = HAIR_PICTURE.map((value) => value.toFixed(4));
   result.onBeforeCompile = (shader, renderer) => {
     plain(shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <roughnessmap_fragment>',
-      `#include <roughnessmap_fragment>
-      if (vMapUv.x > ${left} && vMapUv.x < ${right} && vMapUv.y > ${top} && vMapUv.y < ${bottom}) {
-        float strand = smoothstep(.004, .05, sampledDiffuseColor.g);
-        roughnessFactor = mix(.95, .5, strand);
-      }`,
-    );
+    // Seen at a flat angle everything mirrors the sky. Single strands would glitter there.
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        bool isHair = vMapUv.x > ${left} && vMapUv.x < ${right} && vMapUv.y > ${top} && vMapUv.y < ${bottom};
+        if (isHair) {
+          float strand = smoothstep(.004, .05, sampledDiffuseColor.g);
+          roughnessFactor = mix(.95, .5, strand);
+          diffuseColor.rgb = diffuseColor.rgb * 1.5 + vec3(.004, .0035, .003); // or it's lost in a dark room
+        }`,
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
+        if (isHair) material.specularF90 = .12;`,
+      );
   };
 
   result.customProgramCacheKey = () => 'women at the windows';
