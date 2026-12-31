@@ -390,7 +390,7 @@ export const CARS = {
 };
 
 // "grip" by road surface multiplies the tyre's own grip; "fog" is how thick the air is. "formerGrip"
-// is what rain had up to version 199, for replays of drives from then.
+// is what rain had up to version 200, for replays of drives from then.
 export const WEATHER = {
   clear: {
     name: 'Clear',

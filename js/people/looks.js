@@ -4,6 +4,7 @@
 
 import { fetchModel } from '../picture/cars/car-files.js';
 import { withSurface } from '../picture/surfaces.js';
+import { armOf, loadArms } from './arm-models.js';
 
 const T = THREE;
 
@@ -51,7 +52,8 @@ const HIPS = 0.8; // metres above the ground
 const SKIN = [0.86, 0.71, 0.6]; // a little warmer than in the picture
 const UNIFORM_TROUSERS = [1.6, 1.75, 1.9];
 
-// Filled in by "load": the picture, and { joints, levels, sex } for each look. "levels" are the
+// Filled in by "load": the picture, and { joints, levels, sex, arm } for each look. "arm" is a detailed one
+// from arm-models.js, for those who have one. "levels" are the
 // shapes, the near one first.
 let loaded = null;
 let material = null;
@@ -162,12 +164,13 @@ async function load() {
       fetchModel('people'),
       loadPicture('textures/people.webp'),
       loadWomen(),
+      loadArms(loadPicture),
     ]);
     const dress = dresser(file);
     const staff = Object.entries(STAFF_LOOKS).map(([name, look]) => [name, dress(look)]);
     loaded = {
       picture,
-      looks: LOOKS.map(dress),
+      looks: LOOKS.map((look) => ({ ...dress(look), arm: armOf(look.figure) })),
       uniforms: UNIFORMS.map(dress),
       staff: Object.fromEntries(staff),
       atWindows,
@@ -195,7 +198,7 @@ async function loadWomen() {
 const areLoaded = () => !!loaded;
 
 /**
- * { joints, levels, sex } of a look: any number will do, they start again after the last one. Or a
+ * { joints, levels, sex, arm } of a look: any number will do, they start again after the last one. Or a
  * name from STAFF_LOOKS.
  */
 const lookOf = (look) =>
@@ -260,7 +263,7 @@ const women = () => loaded?.atWindows ?? [];
  * than its edge isn't drawn, so an arm on its way in sinks behind the door instead of coming
  * through it. "edge" is [side, height] in the space of the car.
  */
-function behindDoor([side, height]) {
+function behindDoor([side, height], material = peopleMaterial()) {
   const result = material.clone();
   result.onBeforeCompile = (shader, renderer) => {
     material.onBeforeCompile(shader, renderer);

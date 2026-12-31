@@ -9,7 +9,7 @@ const { holdBar, restInWindow } = await import('../js/people/wheel-grip.js');
 
 const EDGE = [-0.575, 0.905]; // of the open window, as in seatOf in picture/cars/car-inside.js
 const SEAT = { side: 0.264, wheelHeight: 0.8, wheel: -0.2 };
-const BONES = { upper: 0.253, lower: 0.2615 };
+const BONES = { upper: 0.2535, lower: 0.261, palm: { along: 0.089, deep: 0.022 } };
 const DEGREE = Math.PI / 180;
 let bad = 0;
 const check = (ok, text) => {

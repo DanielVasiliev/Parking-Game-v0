@@ -94,7 +94,7 @@ function testDrive(scenario, weatherId, options) {
   return text;
 }
 
-/** A drive in the rain from before version 200 has to find the slippery roads of its time. */
+/** A drive in the rain from before version 201 has to find the slippery roads of its time. */
 function testFormerRain(scenario) {
   const { recording, place } = drive(scenario, 'rain', { seconds: 22, firmerRain: false });
   const text = toText(recording);

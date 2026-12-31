@@ -3,11 +3,10 @@
 // space of the car, see driver-arms.js.
 
 import { ease } from '../numbers.js';
+import { withoutArms } from './bare-arms.js';
 import {
   Arm,
-  HANDLEBAR_RADIUS,
   PlayersArm,
-  WHEEL_RADIUS,
   gesturePose,
   gripPlace,
   handlebar,
@@ -21,7 +20,6 @@ import { areLoaded, behindDoor, lookOf, peopleMaterial } from './looks.js';
 import { LIMB, jointPlaces } from './skeleton.js';
 import { SteeringHands } from './steering-hands.js';
 import { combine, turnBy } from './turns.js';
-import { withWrists } from './wrists.js';
 
 const T = THREE;
 const SITS = 0.085; // metres from the height of the seat to the hip
@@ -77,11 +75,10 @@ class GearStick {
 class Driver {
   /** "stick" is the mesh of the gear stick; only the player's car has one. */
   constructor(look, seat, stick, level) {
-    const { joints, levels } = lookOf(look);
-    const cut = stick ? withWrists(levels[level]) : null;
-    this.isPlayer = !!cut;
+    const { arm, joints, levels } = lookOf(look);
+    this.isPlayer = !!(stick && arm);
     this.seat = seat;
-    this.joints = cut ? [...joints, ...cut.wrists] : joints;
+    this.joints = joints;
     this.group = new T.Group();
     this.bones = this.joints.map(() => {
       const bone = new T.Bone();
@@ -89,21 +86,18 @@ class Driver {
       this.group.add(bone);
       return bone;
     });
+    const door =
+      this.isPlayer && !seat.handlebars ? [seat.sill[0] - 0.035, seat.sill[1] - 0.01] : null;
     const skin = new T.SkinnedMesh(
-      cut ? cut.shape : levels[level],
-      cut && !seat.handlebars
-        ? behindDoor([seat.sill[0] - 0.035, seat.sill[1] - 0.01])
-        : peopleMaterial(),
+      this.isPlayer ? withoutArms(levels[level], joints) : levels[level],
+      door ? behindDoor(door) : peopleMaterial(),
     );
     this.arms = [-1, 1].map((side) => {
-      if (!cut) {
+      if (!this.isPlayer) {
         return new Arm(side, seat, this.joints, this.bones);
       }
 
-      const hand = new DriverHand(side, cut.skin, {
-        radius: seat.handlebars ? HANDLEBAR_RADIUS : WHEEL_RADIUS,
-        isWheel: !seat.handlebars,
-      });
+      const hand = new DriverHand(side, arm, door ? behindDoor(door, arm.material) : arm.material);
       this.group.add(hand.group);
       return new PlayersArm(side, seat, this.joints, this.bones, hand);
     });

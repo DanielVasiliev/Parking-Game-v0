@@ -4,7 +4,7 @@ The PolyForm Noncommercial License 1.0.0 below covers Daniel Vasiliev's own work
 others made, which stays under its own terms, also where it was changed for this game:
 
 - `lib/rapier.mjs`: Apache License 2.0, see [lib/README.md](lib/README.md)
-- `models/fiat500.json`: CC BY 4.0; `models/people.json` and `models/window-women.json`: CC0, see [models/SOURCES.md](models/SOURCES.md)
+- `models/fiat500.json`: CC BY 4.0; `models/people.json`, `models/window-women.json` and `models/driver-arms.json`: CC0, see [models/SOURCES.md](models/SOURCES.md)
 - the recordings in `sounds/` (`.mp3`): CC BY 4.0, Apache License 2.0 or CC0, see [sounds/SOURCES.md](sounds/SOURCES.md)
 - the pictures in `textures/`: CC0, except the two `menu-` pictures, which are Daniel Vasiliev's
   own (`menu-city65.webp` shows the CC BY 4.0 car model, so credit its author too), see [textures/SOURCES.md](textures/SOURCES.md)
