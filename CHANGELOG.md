@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 187 · Trailer keeps its speed
+
+- In the driving part of the trailer the cars now keep their speed up to each cut, and the car no longer jumps at the green light.
+- The online match shows both cars side by side at speed, one car turns a corner and flashes past the camera, and the last parking asks: "Can you park like a Roman?"
+- It runs 83 seconds. Nothing in the game itself changes.
+
 ## 186 · Trailer with a gesture
 
 - In the trailer's online match, the other driver now looks over at the red light and says it with the hand: all fingertips together.
