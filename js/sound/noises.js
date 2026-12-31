@@ -1,5 +1,5 @@
-// Sounds that are made, not recorded: noise for squealing tyres, the road, rain, knocks and
-// splashes, and simple tones for an engine without a recording.
+// Sounds that are made, not recorded: noise for squealing tyres, the road, knocks and splashes,
+// and simple tones for an engine without a recording.
 
 import { audio, glide } from './audio.js';
 
@@ -18,7 +18,6 @@ function startNoises() {
   noises = {
     squeal: startNoise(sound, 'bandpass', 950, 6),
     road: startNoise(sound, 'lowpass', 210, 0.7),
-    rain: startNoise(sound, 'highpass', 2600, 0.3),
     knock: startNoise(sound, 'lowpass', 380, 1),
     scrape: startNoise(sound, 'bandpass', 620, 1.6),
     water: startNoise(sound, 'lowpass', 900, 0.3),
@@ -81,9 +80,9 @@ function setEngineTones(car, isOn) {
   glide(tones.volume.gain, isOn ? loudness : 0);
 }
 
-/** Tyres on the road, and rain on the car. */
+/** Tyres on the road. They squeal less when it is wet. */
 function setRoadNoise(car, isWet) {
-  const { rain, road, squeal } = noises;
+  const { road, squeal } = noises;
   const slip = Math.max(...car.wheels.map((wheel) => (wheel.ground ? wheel.slip : 0)));
   const isSmooth = car.wheels[0].surface === 'asphalt';
   const rolling = Math.abs(car.speed) * 0.03 * (isSmooth ? 0.35 : 1);
@@ -91,7 +90,6 @@ function setRoadNoise(car, isWet) {
   glide(squeal.volume.gain, squealing * (isWet ? 0.35 : 1));
   glide(squeal.filter.frequency, 760 + slip * 40);
   glide(road.volume.gain, Math.min(0.32, rolling));
-  glide(rain.volume.gain, isWet ? 0.035 : 0);
 }
 
 /** The exhaust drags over the stones at so many metres per second: a dull, uneven rasp. */

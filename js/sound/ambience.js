@@ -1,6 +1,6 @@
-// The city in the background: a soft, even hum, like a highway far away, and light rain when it
-// rains. More sounds are ready but switched off, see SWITCHED_ON. Recordings: sounds/street-*, see
-// tools/ambience.py.
+// The city in the background: a soft, even hum, like a highway far away, and when it rains the
+// drops in the street, or on the roof for who sits in the car. More sounds are ready but switched
+// off, see SWITCHED_ON. Recordings: sounds/street-*, see tools/ambience.py.
 
 import { hearing, landmarkLevel, openness } from './hearing.js';
 
@@ -23,6 +23,8 @@ const BACKGROUND = {
   dogs: { sunrise: 0, noon: 0, sunset: 0, night: 0.35 },
 };
 const BACKGROUND_LOUDNESS = 0.19;
+const RAIN_LOUDNESS = 0.3; // in the street
+const ROOF_LOUDNESS = 0.3; // rain on the roof, from the driver's seat
 // What the weather leaves of them. Birds and crickets sit out the rain, snow swallows sound.
 const WEATHER = {
   clear: { hum: 1, rain: 0, swifts: 1, crickets: 1, dogs: 1, places: 1 },
@@ -97,17 +99,27 @@ function nearestSound(name, places, ear, time, weather, city) {
 }
 
 class Ambience {
-  constructor(context, output) {
+  /** "street": what is heard from outside goes there, "cabin": what is heard inside the car. */
+  constructor(context, street, cabin) {
     this.context = context;
-    this.output = context.createGain();
-    this.output.gain.value = LOUDNESS;
-    this.output.connect(output);
+    this.street = this.addOutput(street);
+    this.cabin = this.addOutput(cabin);
     this.loops = {}; // by name
     this.next = 0;
   }
 
-  /** Every frame while driving. "time" and "weather" are the choices of the start screen. */
-  listen(ear, city, time, weather) {
+  addOutput(output) {
+    const volume = this.context.createGain();
+    volume.gain.value = LOUDNESS;
+    volume.connect(output);
+    return volume;
+  }
+
+  /**
+   * Every frame while driving. "time" and "weather" are the choices of the start screen,
+   * "isInside": heard from the driver's seat.
+   */
+  listen(ear, city, time, weather, isInside) {
     const now = this.context.currentTime;
     if (now < this.next) {
       return;
@@ -121,8 +133,11 @@ class Ambience {
 
     const levels = backgroundLevels(time, weather, openness(city, ear.x, ear.z));
     for (const name in levels) {
-      this.set(name, levels[name] * BACKGROUND_LOUDNESS, 14000, 0);
+      const loudness = name === 'rain' ? RAIN_LOUDNESS : BACKGROUND_LOUDNESS;
+      this.set(name, levels[name] * loudness, 14000, 0);
     }
+
+    this.set('roof', isInside && weather === 'rain' ? ROOF_LOUDNESS : 0, 14000, 0);
 
     for (const name of SWITCHED_ON.filter((n) => n in PLACES)) {
       const sound = nearestSound(name, this.places[name], ear, time, weather, city);
@@ -156,7 +171,10 @@ class Ambience {
     loop.treble.type = 'lowpass';
     loop.treble.Q.value = 0.3;
     loop.gain.gain.value = 0;
-    loop.treble.connect(loop.gain).connect(loop.side).connect(this.output);
+    loop.treble
+      .connect(loop.gain)
+      .connect(loop.side)
+      .connect(name === 'roof' ? this.cabin : this.street);
     this.fill(loop, name);
     return loop;
   }

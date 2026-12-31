@@ -4,6 +4,7 @@
 import { existsSync } from 'node:fs';
 import { TIMES, WEATHER } from '../js/driving/cars.js';
 import {
+  Ambience,
   BACKGROUND,
   backgroundLevels,
   findPlaces,
@@ -22,7 +23,7 @@ const check = (ok, text) => {
   console.log((ok ? 'ok   ' : 'FAIL ') + text);
 };
 
-const names = Object.keys({ ...BACKGROUND, ...PLACES });
+const names = [...Object.keys({ ...BACKGROUND, ...PLACES }), 'roof'];
 let silent = 0;
 for (const time in TIMES) {
   for (const weather in WEATHER) {
@@ -76,6 +77,27 @@ for (const name in places) {
   );
   check(levelFrom(41, 'noon') === 0, `${name}: nothing from more than 40 metres away`);
 }
+
+/** What plays after a look at the street, by name. No sound is made, so any node will do. */
+function playing(weather, isInside) {
+  const setting = { setTargetAtTime() {} };
+  const node = { gain: setting, frequency: setting, Q: {}, pan: setting, connect: (to) => to };
+  const create = () => ({ ...node });
+  const context = {
+    currentTime: 1,
+    createGain: create,
+    createBiquadFilter: create,
+    createStereoPanner: create,
+  };
+  const ambience = new Ambience(context, node, node);
+  ambience.fill = () => {}; // nothing to load here
+  ambience.listen({ x: scenario.start.x, z: scenario.start.z }, city, 'noon', weather, isInside);
+  return Object.keys(ambience.loops).join();
+}
+
+check(playing('rain', false) === 'hum,rain', 'rain from outside: only the street');
+check(playing('rain', true) === 'hum,rain,roof', "rain from the driver's seat: the roof too");
+check(playing('clear', true) === 'hum', 'no drops on the roof when it is dry');
 
 const market = places.market[0];
 check(

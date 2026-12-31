@@ -357,7 +357,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.1 Engine.** Recordings of real cars at ten speeds, blended by engine speed and pedal. **Test:** `motor`
 - **19.2 Engine from inside.** More muffled from the driver's seat.
 - **19.3 Tyre squeal.** Louder and higher the more the tyres slide.
-- **19.4 Road and rain noise.** Changes with speed, surface and weather.
+- **19.4 Road noise.** Changes with speed and surface.
 - **19.5 Potholes and caps.** A dull thump on the side of the wheel that hit.
 - **19.6 Puddle splash.** A soft swell of water.
 - **19.7 Crash sounds.** Louder for harder hits.
@@ -368,7 +368,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **19.12 Train and station sounds.** Diesel engine, rail joints, whistle and train horn.
 - **19.13 Echo of the street.** Voices bounce off the houses: more in an alley than on a square, more from far away. A house in between muffles them. **Test:** `voices`
 - **19.14 Voices from inside the car.** Softer through the open window, dull when it is shut in rain and snow.
-- **19.15 City in the background.** A soft, even hum like a distant highway, and light rain when it rains. **Test:** `ambience`
+- **19.15 City in the background.** A soft, even hum like a distant highway, and when it rains, soft recorded rain with single drops in the street. From the driver's seat it is drops on the roof, and the street is dull behind the shut windows. **Test:** `ambience`
 - **19.16 More background sounds, switched off.** Swifts, crickets, dogs, market, bars, workshops and fountain can be added one by one with `SWITCHED_ON` in `js/sound/ambience.js`. **Test:** `ambience`
 - **19.17 Tram sounds.** Motors that hum higher with speed, wheels on the rails, and the bell before it leaves and when it comes.
 

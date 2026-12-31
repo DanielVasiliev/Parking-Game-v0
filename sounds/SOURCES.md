@@ -44,7 +44,9 @@ Everything else is generated while you play, see `js/sound.js`.
 all public domain (CC0), no credit needed:
 
 - `hum`: [a distant highway](https://freesound.org/people/monotraum/sounds/208502/) by monotraum
-- `rain`: [light rain in a city street](https://freesound.org/people/BonnyOrbit/sounds/380651/) by BonnyOrbit
+- `rain`: [light rain in a city street](https://freesound.org/people/BonnyOrbit/sounds/380651/) by BonnyOrbit, and over it
+  [single drops and a gutter](https://freesound.org/people/bruno.auzet/sounds/664162/) by bruno.auzet
+- `roof`: [rain heard from the driver's seat of a parked car](https://freesound.org/people/jankooiker/sounds/237941/) by jankooiker
 
 These are switched off at the moment (`SWITCHED_ON` in `js/sound/ambience.js`):
 

@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 202 · Softer rain sound
+
+- Rain no longer hisses. The hiss was noise made by the computer, and it is gone.
+- In its place there are recordings of real rain: light rain in a city street, with single drops and a gutter over it.
+- From the driver's seat you hear drops on the roof, and the street is dull behind the shut windows.
+- The rain is much softer than before, by about 8 decibels, and stops when the drive is over.
+- Only the sound changes: driving, points, the top 10, your best runs and all replays stay.
+
 ## 201 · More grip in rain
 
 - Tyres hold much better in the rain: about a third more on wet cobbles and a fifth more on wet asphalt. From 40 km/h the small car now stops on wet cobbles in about 12 metres instead of 16.
