@@ -24,7 +24,7 @@ function pretendService(scores) {
     '/top': () => ({ top }),
     '/score': (request) => {
       const { name, parts, time } = JSON.parse(request.postData());
-      const score = parts.park + parts.clean + parts.time + parts.smooth;
+      const score = parts.park + parts.clean + parts.time + parts.smooth + parts.bonus;
       const best = { name, score, time };
       posts.push(best);
       return { rank: 1, best, top: [best, ...top].slice(0, 10) };

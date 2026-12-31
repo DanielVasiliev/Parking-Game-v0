@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Ahead of the officer
 - Loose hand, soft laundry
 - The officer's pen
 - Calmer trailer
 - Hand gesture from the wrist
-- Trailer keeps its speed
 
 <!-- /latest -->
 
@@ -33,6 +33,7 @@ Both start at the red light and take about a minute, at four times of day and in
 Every feature is listed in [FEATURES.md](FEATURES.md).
 
 Each run is scored from 0 to 100: parking 40, clean driving 30, time 20 (full points under 60 seconds) and a smooth ride 10.
+Whoever parks at home before the parking officer arrives gets 5 points on top.
 The game keeps your best run for each car, time of day and weather in your own browser.
 
 Plain JavaScript modules, no build step. [Three.js](https://threejs.org) r159 draws the picture (loaded from a CDN, so the page needs
@@ -112,6 +113,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/people.js 1     # people who are hit fall, are driven over and get up again
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing
+    node test/officer-bonus.js # points for parking before the officer comes
     node test/ticket.js       # the officer's pen touches the pad and runs along its lines
     node test/bests.js        # which of your runs are kept as your best
     node test/lights.js       # yellow beside green before red, and never green for both streets
@@ -182,6 +184,7 @@ The service's address and the public Turnstile key are at the top of `js/game/sc
 top 10. The two secrets, `TICKET_KEY` and `TURNSTILE_SECRET`, are stored at Cloudflare and never in this repository.
 **When the route or the scoring changes**, add a new board in `server/worker.js` (with its `par`, `limit` and `fastest` time), put
 the worker online again, then name the new board in `js/game/score-service.js`. Old and new scores then stay apart.
+The officer's bonus did not start a new board: older scores stay beside the new ones, and copies of the game that send no bonus still count.
 
 ## The online match
 

@@ -141,8 +141,13 @@ async function testParking(page) {
   await page.click('#gears [data-g="P"]');
   check(await becomes(page, () => window.game.mode === 'over'), 'P ends the run there');
   const total = Number.parseInt(await page.textContent('#total'), 10);
-  check(total >= 40 && total <= 100, `the result card shows a score (${total})`);
-  check((await page.locator('#card .row').count()) === 4, 'and four bars');
+  check(total >= 40 && total <= 105, `the result card shows a score (${total})`);
+  check((await page.locator('#card .row:not(.bonus)').count()) === 4, 'and four bars');
+  const bonus = await page.evaluate(() => window.game.result.parts.bonus);
+  check(
+    (await page.locator('#card .row.bonus').count()) === (bonus ? 1 : 0),
+    `the bonus has a line only when there is one (${bonus})`,
+  );
   const stat = (id) => page.textContent(`[data-stat="${id}"] dd`);
   const metres = Number.parseInt(await stat('distance'), 10);
   check(metres > 0 && metres < 100, `the numbers below them: ${metres} m driven`);

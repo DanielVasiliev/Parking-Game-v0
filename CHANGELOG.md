@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 192 · Ahead of the officer
+
+- Whoever parks at home before the parking officer arrives gets 5 points on top of the score. The officer gets off the scooter about 31 to 38 seconds after green.
+- The result card has a line for it, and a perfect drive can now reach 105 points.
+- The delivery to the market has no such bonus, because no officer comes there.
+- The top 10, your best runs and all replays stay as they are. Driving, traffic and people are unchanged.
+
 ## 191 · Loose hand, soft laundry
 
 - With the elbow out of the window, the driver's forearm comes back into the car and the hand hangs down loosely from it. Before, the whole arm lay stretched along the outside.

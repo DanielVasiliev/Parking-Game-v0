@@ -369,6 +369,9 @@ h2 {
   align-items: center;
   margin: 7px 0;
 }
+.row.bonus span:first-child {
+  grid-column: span 2; /* no bar */
+}
 .row u {
   height: 9px;
   border-radius: 5px;

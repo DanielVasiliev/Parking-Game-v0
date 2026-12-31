@@ -35,7 +35,7 @@ function pretendService() {
       const { name, parts, time, replay, device, car, weather, light } = JSON.parse(
         request.postData(),
       );
-      const score = parts.park + parts.clean + parts.time + parts.smooth;
+      const score = parts.park + parts.clean + parts.time + parts.smooth + parts.bonus;
       replays.mine = { data: replay.data, car, weather, light };
       top.push({ name, score, time, device, replay: 'mine', mark: replay.mark });
       top.sort((a, b) => b.score - a.score);
