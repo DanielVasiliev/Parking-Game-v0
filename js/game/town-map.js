@@ -127,6 +127,7 @@ function drawTown(town, sidewalks) {
   drawGasStation(context, town.gasStation);
   drawTramTrack(context, town.tramLine);
   drawTramTrack(context, town.tramLoop);
+  drawTramTrack(context, town.tramLink);
   drawTrainingGround(context, town.trainingGround);
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');

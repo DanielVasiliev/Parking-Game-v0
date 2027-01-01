@@ -35,6 +35,7 @@ import {
 } from './street-plan.js';
 import * as Terrain from './terrain.js';
 import { tramLine } from './tram-line.js';
+import { tramLink } from './tram-link.js';
 import { tramLoop } from './tram-loop.js';
 import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
@@ -112,6 +113,7 @@ export const Town = {
   poles: solidPoles,
   tramLine,
   tramLoop,
+  tramLink,
   trainingGround,
   liftTruck,
   parked,

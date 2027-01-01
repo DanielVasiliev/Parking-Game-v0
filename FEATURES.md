@@ -332,6 +332,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.47 Board with the trains.** On the front of the station: where the next trains go and when, and at sunset where they come from. It changes with the time of day.
 - **16.48 Customers in the shops.** In about a third of the shops somebody stands at the counter, waits, points at what they want and may hold a paper bag. Every café has one or two, and at sunrise four who have a small coffee or read the paper before work. From noon on two people sit at a table in each trattoria and two on the bench in the tavern. They are seen through the window and stay inside. **Test:** `shop-workers`
 - **16.49 Open church.** By day both leaves of the church door stand open, with a red leather curtain behind them. Eight people who live near by go in once a day and come out after a while. **Test:** `town-rounds`
+- **16.50 Tram tracks across town.** Rails in cobbles and an overhead wire along the whole main street. They join the tracks at the market to those at the road works in the west. No tram drives through on them yet. **Test:** `tram-link`
 
 ## 17. Weather and time of day
 

@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Tram tracks all across town
 - Cars that come, park and go
 - A stricter look at the tram's doors
 - A day of five minutes for everybody
 - A car in every street
-- Tram stop halfway to the market
 
 <!-- /latest -->
 
@@ -47,7 +47,7 @@ An old town without a plan: the streets follow the hills and the old edge of the
 street leads back into another. One main street crosses it and goes on out of town, but it is closed at both ends. Narrow alleys are for people on foot, but a small car fits through,
 and one street is a staircase that you can drive.
 
-- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, electricians on a lift truck at the cables
+- **Along the main street:** tram tracks from end to end, the start, most of the shops, the theatre with the police station beside it, electricians on a lift truck at the cables
   over the street, a square with the tax office, a bank and the elementary school, where people are protesting, and the middle school before the market
 - **Western end:** a small square with an oak and a nursery, a gas station on a plot between the houses, and the last stop of a tram line, where the main street is dug up
 - **Church hill:** a winding alley under an arch leads up to the church and its square with two cypresses
@@ -134,6 +134,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/town-rounds.js  # everybody has a home and a day of five minutes, most of it indoors
     node test/commuters.js    # at sunrise people walk to the train, at sunset they walk home, never too many in the streets
     node test/tram.js         # the tram waits until somebody comes by, backs away out of sight and comes back
+    node test/tram-link.js    # the tracks along the main street join both tram lines, with room for a tram
     node test/tram-loop.js    # the tram between the station and the market keeps to its stops and lights and jams nobody
     node test/gas-station.js  # cars fit through on both sides of the pumps, and older drives find the houses that stood there
     node test/cables.js       # electric cables hang high over the street and go through no house
