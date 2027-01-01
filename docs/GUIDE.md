@@ -70,6 +70,7 @@ changes how a drive goes.
 | change what a shop sells or what its sign says | `js/scenery/shops/shop-kinds.js`, and the `rooms-` files beside it |
 | change what the people in the shops do | `js/scenery/shops/shop-work.js`, a list of tasks for each trade, and `counter-work.js` for the newer ones; what they hold is in `shop-tools.js` |
 | change what hangs over a shop door, such as the boot or the key | `js/scenery/shops/hanging-signs.js` |
+| change who stands in the shops, or how many | `js/scenery/shops/counter-customers.js` |
 | change the barbers, or who sits in their chairs | `js/scenery/shops/barber-work.js`, `rooms-of-barbers.js` and `shop-customers.js` |
 | change where delivery trucks stop, how often, or what they bring | `js/town/deliveries.js`; what the trucks look like is in `js/picture/cars/truck-kinds.js` |
 | change where the mail vans go and stop | `ROUNDS` in `js/town/mail-rounds.js`; how they drive is in `js/traffic/mail-van.js`, the postmen are in `js/people/postman.js`, the look of the van is in `js/picture/cars/mail-van-parts.js` |

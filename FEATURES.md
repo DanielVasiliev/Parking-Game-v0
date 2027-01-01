@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 333 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 334 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (185 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (186 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (27)
 14. [Other traffic](#14-other-traffic) (10)
 15. [Events and characters](#15-events-and-characters) (21)
-16. [The town](#16-the-town) (47)
+16. [The town](#16-the-town) (48)
 17. [Weather and time of day](#17-weather-and-time-of-day) (10)
 18. [Picture](#18-picture) (14)
 19. [Sound](#19-sound) (17)
@@ -328,6 +328,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.45 Schools and daycares.** An elementary school along the whole east side of the square with the bank, with a flag, a notice board, one door for boys and one for girls, and hopscotch in chalk in front (not in rain or snow). A middle school on the main street before the market. A nursery on the small western square and a kindergarten on the way home, with the children's drawings and paper flowers in the windows. Each has a warning sign for drivers, and all are dark at night. There are no children in the streets. **Test:** `doors`
 - **16.46 Tram between station and market.** A second tram runs in a loop: from a stop on the station square up the street to a stop at the market, past the eastern traffic lights and back down the street beside the railway. It waits at red lights and for whoever is in its way, rings its bell before it leaves, and cars queue behind it while people get in and out. It runs at night too. **Test:** `tram-loop`
 - **16.47 Board with the trains.** On the front of the station: where the next trains go and when, and at sunset where they come from. It changes with the time of day.
+- **16.48 Customers in the shops.** In about a third of the shops somebody stands at the counter, waits, points at what they want and may hold a paper bag. Every café has one or two, and at sunrise four who have a small coffee or read the paper before work. From noon on two people sit at a table in each trattoria and two on the bench in the tavern. They are seen through the window and stay inside. **Test:** `shop-workers`
 
 ## 17. Weather and time of day
 

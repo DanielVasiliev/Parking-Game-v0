@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Customers in the shops
 - Commuters at the station
 - Four times as many shops, and 14 new kinds
 - Tram from the station to the market
 - Schools and daycares
-- Lists and map up to date
 
 <!-- /latest -->
 
