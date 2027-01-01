@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 221 · Smoother around the tram
+
+- The game needs about half the computing time for each picture in the busy streets round the station and the market, where the tram drives. Measured beside the moving tram on a computer without a graphics card: 11 to 14 milliseconds instead of 24 to 27.
+- People who are too far away to be seen no longer cost anything, and neither do houses and things hidden behind other houses.
+- The question whether somebody stands on a sidewalk is answered much faster. It was asked thousands of times for each picture.
+- The people in the tram are drawn in one go, and only when the tram is near enough to make them out.
+- Everything looks the same. Driving, points, the top 10, replays and your best runs stay as they are.
+
 ## 220 · Cars stay off the curb
 
 - The cars that go round the market no longer drive over the end of the long island there. They go round it now, and so do the mail vans.

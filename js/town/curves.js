@@ -3,6 +3,8 @@
 
 import { clamp } from '../numbers.js';
 
+const STRIP = 4; // metres
+
 const distanceBetween = (from, to) => Math.hypot(to[0] - from[0], to[1] - from[1]);
 
 /** Is this place inside the shape? */
@@ -21,6 +23,38 @@ function isInside(shape, x, z) {
   }
 
   return inside;
+}
+
+/**
+ * The same question about a shape with many corners, asked often: a function (x, z). It looks only
+ * at the sides that are as far north as the place.
+ */
+function insideTest(shape) {
+  const zs = shape.map(([, z]) => z);
+  const north = Math.min(...zs);
+  const strips = Array.from(
+    { length: Math.floor((Math.max(...zs) - north) / STRIP) + 1 },
+    () => [],
+  );
+  shape.forEach((corner, i) => {
+    const before = shape.at(i - 1);
+    const first = Math.floor((Math.min(corner[1], before[1]) - north) / STRIP);
+    const last = Math.floor((Math.max(corner[1], before[1]) - north) / STRIP);
+    for (let strip = first; strip <= last; strip++) {
+      strips[strip].push([...corner, ...before]);
+    }
+  });
+  return (x, z) => {
+    let inside = false;
+    for (const [x1, z1, x2, z2] of strips[Math.floor((z - north) / STRIP)] ?? []) {
+      const crossesHere = z1 > z !== z2 > z && x < ((x2 - x1) * (z - z1)) / (z2 - z1) + x1;
+      if (crossesHere) {
+        inside = !inside;
+      }
+    }
+
+    return inside;
+  };
 }
 
 /** A soft curve through a few points, with a point about every "step" metres. */
@@ -204,6 +238,7 @@ export {
   beside,
   distancesAlong,
   howFarAlong,
+  insideTest,
   isInside,
   joinLines,
   lengthOf,

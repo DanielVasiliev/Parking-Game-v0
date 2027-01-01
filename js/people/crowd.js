@@ -8,6 +8,7 @@ import { VisitorCar } from '../picture/cars/visitor-car.js';
 import { Shapes } from '../picture/shapes.js';
 import { contactShadows } from '../picture/contact-shadows.js';
 import { gloss } from '../picture/gloss.js';
+import { skipHidden } from '../picture/skip-hidden.js';
 import { withSurface } from '../picture/surfaces.js';
 import { scooter } from '../scenery/street-furniture.js';
 import { signalAtStop } from '../traffic/mail-van.js';
@@ -28,6 +29,7 @@ const T = THREE;
 
 // How far off things are still drawn, in metres.
 const FARTHEST = 75;
+const OUT_OF_REACH = 80; // whoever is farther off needs no pose
 const CLOSE_UP = 13; // the detailed figures
 const SMALL_THINGS = 32;
 const GLASSES = 40;
@@ -46,7 +48,7 @@ class Crowd {
   constructor(traffic, city, isDark, doors) {
     this.traffic = traffic;
     this.city = city;
-    this.root = new T.Group();
+    this.root = skipHidden(new T.Group());
     this.ground = (x, z) => city.ground(x, z);
     this.material = withSurface(
       new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
@@ -104,6 +106,11 @@ class Crowd {
     rallyThings.time += dt;
     const passengers = traffic.tram?.passengers || [];
     for (const person of [...traffic.people, ...passengers]) {
+      if (this.isOutOfReach(person)) {
+        this.figures.get(person)?.hide();
+        continue;
+      }
+
       const pose = person.doll ? person.doll.pose : standing(person, city);
       if (person.plan && !person.away && this.distanceTo(person.x, person.z) < HANDS) {
         this.handsOnDoors.update(person, pose, dt);
@@ -138,6 +145,11 @@ class Crowd {
 
   distanceTo(x, z) {
     return Math.hypot(x - this.eye.x, z - this.eye.z);
+  }
+
+  /** Nobody can see them, and nothing they hold or lost hangs on how they stand. */
+  isOutOfReach({ doll, holds, x, z }) {
+    return !doll && !holds && this.distanceTo(x, z) > OUT_OF_REACH;
   }
 
   isHidden(x, z) {

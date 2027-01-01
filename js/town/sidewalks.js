@@ -3,7 +3,7 @@
 
 import { clamp } from '../numbers.js';
 import { breakKerb, heightInBrokenPlace } from './broken-kerbs.js';
-import { isInside } from './curves.js';
+import { insideTest } from './curves.js';
 import { boxAround } from './place-grid.js';
 
 /** How far a place is from the edge of its sidewalk, in metres. */
@@ -23,18 +23,12 @@ function distanceToKerb({ kerb }, x, z) {
 function laySidewalks(town, grid) {
   const walks = town.walks.map((walk) => {
     const poly = [...walk.wall, ...walk.kerb.slice().reverse()];
-    return { ...walk, poly, ...boxAround(poly) };
+    return { ...walk, poly, has: insideTest(poly), ...boxAround(poly) };
   });
   const walksNear = grid.sort(walks, (walk) => walk);
   const walkAt = (x, z) => {
     for (const walk of walksNear[grid.squareAt(x, z)]) {
-      if (
-        x > walk.minX &&
-        x < walk.maxX &&
-        z > walk.minZ &&
-        z < walk.maxZ &&
-        isInside(walk.poly, x, z)
-      ) {
+      if (x > walk.minX && x < walk.maxX && z > walk.minZ && z < walk.maxZ && walk.has(x, z)) {
         return walk;
       }
     }
