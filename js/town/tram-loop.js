@@ -1,4 +1,4 @@
-// The tram line between the railway station and the market: a loop, because these trams have a cab at
+// The tram line between the railway station and the market, with a stop halfway: a loop, because these trams have a cab at
 // one end only. From the station up the street to the market, east along the end of the main street,
 // and back down the street beside the railway, everywhere the way the cars drive too. The tram on it
 // is in js/traffic/loop-tram.js, what it looks like in js/scenery/tram/.
@@ -76,9 +76,14 @@ function hangersAlong() {
   return hangers;
 }
 
+/** People who wait on the sidewalk, looking at the track: [x, z, heading]. */
+const waitingBeside = (...places) =>
+  places.map(([s, o]) => [...placeAlong(track, s, o), track.heading(s - 1, s + 1) - Math.PI / 2]);
+
 /**
- * The stops: where the middle of the tram stands, and where people wait, [x, z] and the heading they
- * look in. "sign" is the place of the post.
+ * The stops, in the order the tram calls at them: where the middle of the tram stands, and where people wait, [x, z] and the heading they
+ * look in. "sign" is the place of the post. The one that "isLater" came after the first drives with this
+ * tram were recorded.
  */
 const stops = [
   {
@@ -91,6 +96,13 @@ const stops = [
       [325.3, 285.6, 3.6],
       [326.8, 285.3, 3.1],
     ],
+  },
+  {
+    name: 'VIA DELLA STAZIONE',
+    isLater: true,
+    along: 63,
+    sign: placeAlong(track, 59.1, -3),
+    waiting: waitingBeside([56.4, -3.75], [57.6, -3.8], [58.7, -3.85], [64.1, -3.95]),
   },
   {
     name: 'MERCATO',

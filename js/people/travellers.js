@@ -1,9 +1,10 @@
-// The people who take the tram between the station and the market. At each end they have something
+// The people who take the tram between the station and the market. At each stop they have something
 // to do nearby, a shop or a bench, then they go to the stop, wait, and get in at the rear. In the
-// tram they are out of sight, and at the other end they come out at the front. Otherwise they are
+// tram they are out of sight, and at another stop they come out at the front. Otherwise they are
 // like everybody in town (errands.js); js/traffic/loop-tram.js drives them. No graphics here.
 //
-// Of a traveller: "ride" is the tram, "stop" the number of the stop where they are, or got in, and
+// Of a traveller: "ride" is the tram, "stop" the number of the stop where they are, or got in,
+// "goal" the one they ride to, and
 // "hasDelivered" says that they have done what they came for.
 
 import { clamp } from '../numbers.js';
@@ -19,12 +20,22 @@ const NEARBY = 38; // metres from the stop that they go on foot
 const DOORS_STAY_OPEN = 2.4; // seconds after the tram has stopped until somebody gets in
 const WAITING = 2; // the first ones of them wait at their stops, the others sit in the tram
 
-function newTraveller(ride, { bag, from, look, luck }, random) {
-  const known = { look, bag, luck, ride, stop: from, state: 'ride', traveller: true, speed: 1.3 };
+function newTraveller(ride, { bag, from, goal, look, luck }, random) {
+  const known = {
+    look,
+    bag,
+    luck,
+    ride,
+    goal,
+    stop: from,
+    state: 'ride',
+    traveller: true,
+    speed: 1.3,
+  };
   return newPerson({ ...known, hasDelivered: false }, random);
 }
 
-/** At the start: two at each stop, as if they had been waiting for a while. */
+/** At the start: two at each stop, as if they had been waiting for a while, as long as there are any. */
 function placeTravellers(traffic, { stops, travellers }) {
   travellers.forEach((person, i) => {
     const { stop } = person;
@@ -103,8 +114,17 @@ function takeSeat(traffic, person) {
   }
 
   traffic.errands.think(person);
+  person.goal = chooseGoal(traffic.errands, person);
   person.floor = null;
   person.state = 'ride';
+}
+
+/** Any other stop. With only one other there is nothing to choose. */
+function chooseGoal(errands, person) {
+  const { ride, stop } = person;
+  const others = ride.stops.length - 1;
+  const further = others > 1 ? Math.floor(errands.diceOf(person)() * others) : 0;
+  return (stop + 1 + further) % ride.stops.length;
 }
 
 /** What they came for, then the tram if it is there, or a place at the stop. */

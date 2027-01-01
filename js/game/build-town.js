@@ -227,7 +227,7 @@ function addTrafficAndPeople() {
   }
 
   if (luck.hasTramLoop !== false) {
-    game.traffic.addLoopTram();
+    game.traffic.addLoopTram(luck.hasTramHalfway);
   }
 
   // They are not in a match: the two phones would have to agree on every one of them.

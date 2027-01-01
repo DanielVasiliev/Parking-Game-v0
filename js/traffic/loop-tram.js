@@ -1,4 +1,4 @@
-// The tram between the station and the market. It is one of the drivers (rider.js): it keeps its
+// The tram between the station and the market, with a stop halfway. It is one of the drivers (rider.js): it keeps its
 // distance, stops for people and at the lights, and the others mind it. But it stays on its rails,
 // nothing can push it, and instead of a horn it has a bell. At each of its stops (town/tram-loop.js)
 // the doors open, people get out at the front and in at the rear (people/travellers.js), it rings
@@ -35,7 +35,7 @@ const LONGEST_STOP = 30; // after that it only waits for whoever is on the steps
 const BELL = 1.4; // seconds after the doors begin to shut
 const OFF = 2.6;
 
-/** The tram as one of the riders, at its first stop. Two people wait at each stop, and two are in it. */
+/** The tram as one of the riders, at its first stop. Two people wait at each stop, and the others are in it. */
 function newLoopTram(traffic, { stops, track }) {
   traffic.lines[LINE].corners = []; // it has no turn signals
   const known = { line: LINE, type: LINE, at: track.at(stops[0].along), speed: SPEED, luck: LUCK };
@@ -61,7 +61,8 @@ function newLoopTram(traffic, { stops, track }) {
   rider.travellers = LOOKS.map((look, i) => {
     const luck = LUCK + 1 + i * 104729;
     const from = i % stops.length; // where they got in, or wait
-    return newTraveller(rider, { look, from, luck, bag: BAGS[i] }, dice(luck));
+    const goal = (from + 1) % stops.length;
+    return newTraveller(rider, { look, from, goal, luck, bag: BAGS[i] }, dice(luck));
   });
   return rider;
 }
@@ -74,7 +75,7 @@ function waitAtTramStop(traffic, rider, dt) {
     const turn = (time) => Math.floor((time - FIRST_OUT) / NEXT_OUT);
     if (rider.readyFor > FIRST_OUT && turn(rider.readyFor) > turn(before)) {
       const next = rider.travellers.find(
-        ({ state, stop }) => state === 'ride' && stop !== rider.served,
+        ({ goal, state }) => state === 'ride' && goal === rider.served,
       );
       if (next) {
         letOutOfTram(traffic, next);
@@ -102,7 +103,7 @@ function waitAtTramStop(traffic, rider, dt) {
 }
 
 function isEverybodyIn({ readyFor, served, travellers }) {
-  const isGettingOut = travellers.some(({ state, stop }) => state === 'ride' && stop !== served);
+  const isGettingOut = travellers.some(({ goal, state }) => state === 'ride' && goal === served);
   if (readyFor < SHORTEST_STOP || isGettingOut || travellers.some(isAtDoor)) {
     return false;
   }
