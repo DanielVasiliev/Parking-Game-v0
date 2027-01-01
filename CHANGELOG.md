@@ -3,7 +3,7 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
-## 213 · A car in every street
+## 212 · A car in every street
 
 - 29 cars drive through the town now. Before, there were 18, and 11 of the 23 open streets had none when a drive began. Now every street and every alley wide enough for cars starts with at least one.
 - The 11 new ones follow the same loops as the others, so they move on from street to street. They stop at lights, give way, honk and get out of jams like everybody else, and the traffic flows as fast as before.
