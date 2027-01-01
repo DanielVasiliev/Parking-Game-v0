@@ -3,12 +3,20 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
-## 213 · A car in every street
+## 214 · A car in every street
 
 - 29 cars drive through the town now. Before, there were 18, and 11 of the 23 open streets had none when a drive began. Now every street and every alley wide enough for cars starts with at least one.
 - The 11 new ones follow the same loops as the others, so they move on from street to street. They stop at lights, give way, honk and get out of jams like everybody else, and the traffic flows as fast as before.
 - You may meet one in the alley on the way home. Points, the top 10 and your best runs stay, and drives from before this version are replayed without the new cars.
 - Jams clear up better. A driver who backs up and finds the same gap shut again now tries the other side, and whoever waits behind a stuck car backs off to make room.
+
+## 213 · Customers in the shops
+
+- In about a third of the shops somebody stands at the counter now. They wait for their turn, look at the goods, point at what they want, and some already hold a paper bag.
+- The cafés always have a customer or two. At sunrise they are full: a small coffee and the morning paper before work.
+- From noon on guests sit in the trattorias, and two share the bench in the tavern.
+- That makes about 130 more people in the town, all of them indoors. The streets stay as calm as they were.
+- Nothing changes for driving, points, the top 10 or older drives.
 
 ## 212 · Commuters at the station
 

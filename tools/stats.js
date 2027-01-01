@@ -270,6 +270,9 @@ const groups = GROUPS.map(([name, fits], i) => [
     (person) => fits(person) && !GROUPS.slice(0, i).some(([, fitsBefore]) => fitsBefore(person)),
   ),
 ]).reverse();
+const customersIn = ({ kind, w: width, x, z }) =>
+  customersOf({ kind, width, place: [x, z] }).length;
+const openAtNight = town.shops.filter(({ kind }) => isOpenAtNight(kind));
 const onWheels = traffic.riders.length;
 const people = [
   ...groups,
@@ -277,7 +280,7 @@ const people = [
   ['Drivers, conductors and passengers in both trams', 2 * PEOPLE_IN_TRAM],
   ['People who take the tram between the station and the market', TRAVELLERS],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
-  ['Customers at the barbers', sum(town.shops, ({ kind, w }) => customersOf(kind, w).length)],
+  ['Customers in the shops', sum(town.shops, customersIn)],
   ['Electricians on the lift truck', town.liftTruck.crew],
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
@@ -291,7 +294,8 @@ const everybodyAtNight =
   2 * PEOPLE_IN_TRAM +
   TRAVELLERS +
   onWheels +
-  count(town.shops, ({ kind }) => isOpenAtNight(kind));
+  openAtNight.length +
+  sum(openAtNight, customersIn);
 const loops = Object.entries(town.traffic.lines).filter(([name]) =>
   town.traffic.riders.some(({ line }) => line === name),
 );
@@ -352,7 +356,7 @@ ${table(
   [...businesses, bold(`${businesses.length} kinds`, 'all', town.shops.length)],
 )}
 
-On top of that, the market has ${stalls} stalls. At night ${count(town.shops, ({ kind }) => isOpenAtNight(kind))} businesses stay open: the cafés, the ice cream parlors, the trattorias and the tavern.
+On top of that, the market has ${stalls} stalls. At night ${openAtNight.length} businesses stay open: the cafés, the ice cream parlors, the trattorias and the tavern.
 
 ## Landmarks and public buildings
 

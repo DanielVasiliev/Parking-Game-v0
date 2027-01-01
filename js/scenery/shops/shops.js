@@ -20,8 +20,9 @@ const T = THREE;
 
 /** Shops next to each other, which share the meshes of their fronts, signs and windows. */
 class ShopRow {
-  constructor(isDark) {
+  constructor({ isDark, isEarly }) {
     this.isDark = isDark;
+    this.isEarly = isEarly;
     this.root = new T.Group();
     this.doors = []; // { x, z, hinge, way } for moving-doors.js
     this.workers = []; // and customers, see shop-workers.js
@@ -46,7 +47,10 @@ class ShopRow {
     );
   }
 
-  /** "shop" is { kind, w, p: [x, floor, z], n: [x, z] }: "w" is its width, "n" points out. */
+  /**
+   * "shop" is { kind, w, p: [x, floor, z], n: [x, z], place }: "w" is its width, "n" points out, and
+   * "place" is [x, z] in the town's data.
+   */
   add(shop) {
     const { kind, n, p, w: width } = shop;
     const isShut = this.isDark && !isOpenAtNight(kind);
@@ -144,16 +148,18 @@ class ShopRow {
     }
   }
 
-  /** Somebody who serves or works there, and customers who sit. */
+  /** Somebody who serves or works there, and the customers. */
   addPeople(shop, toTown) {
     if (!areLoaded()) {
       return;
     }
 
+    const { kind, place, w: width } = shop;
     this.workerMaterial ??= litPeopleMaterial(this.isDark);
-    const keeper = { look: SHOPS[shop.kind].keeper, tasks: SHOP_WORK[shop.kind](shop.w) };
+    const keeper = { look: SHOPS[kind].keeper, tasks: SHOP_WORK[kind](width) };
     const options = { material: this.workerMaterial, toolMaterial: this.roomMaterial };
-    for (const who of [keeper, ...customersOf(shop.kind, shop.w)]) {
+    const customers = customersOf({ kind, width, place, isEarly: this.isEarly });
+    for (const who of [keeper, ...customers]) {
       const worker = new ShopWorker(who, toTown, options);
       this.workers.push(worker);
       this.root.add(worker.root);
@@ -206,9 +212,9 @@ class ShopRow {
   }
 }
 
-/** Gives { root, doors, workers } for shops next to each other. */
-function makeShops(shops, isDark) {
-  const row = new ShopRow(isDark);
+/** Gives { root, doors, workers } for shops next to each other. "isEarly" says that it is sunrise. */
+function makeShops(shops, { isDark, isEarly }) {
+  const row = new ShopRow({ isDark, isEarly });
   for (const shop of shops) {
     row.add(shop);
   }
