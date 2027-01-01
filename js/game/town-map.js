@@ -46,6 +46,10 @@ const LANDMARKS = {
   police: { name: 'Polizia', depth: 10, nameBack: 5 },
   fire: { name: 'Pompieri', depth: 10, nameBack: 5 },
   clinic: { name: 'Ambulatorio', depth: 10, nameBack: 5 },
+  school: { name: 'Scuola', depth: 9, nameBack: 4.5 },
+  middleSchool: { name: 'Scuola media', depth: 10, nameBack: 5 },
+  nursery: { name: 'Asilo nido', depth: 10, nameBack: 5 },
+  kindergarten: { name: 'Scuola materna', depth: 10, nameBack: 5 },
 };
 
 function trace(context, points, isClosed) {

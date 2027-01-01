@@ -4,8 +4,9 @@
 //
 // A house is { wall, from, to, own, hasLamp, like }: it stands on this wall of walls.js between two
 // places along it, in metres. "own" are the shops, courtyards and scaffolding that belong to it.
-// "like" is the house that a bare bit of wall belongs to. "publicKind" says that it is one of the
-// "publicBuildings" of the town.
+// "like" is the house that a bare bit of wall, or another part of a public building, belongs to. "publicKind" says that it is one of the
+// "publicBuildings" of the town, "publicPart" which of its houses, and "hasBars" that its windows at
+// the street are still barred.
 
 import { dice } from '../numbers.js';
 import { styleOf } from './house-styles.js';
@@ -129,15 +130,27 @@ function listHouses(city) {
 }
 
 function markPublicBuildings(buildings, houses) {
-  for (const { kind, x, z } of buildings) {
-    const house = houses.find(({ from, to, wall: { a, n, u } }) => {
-      const along = (x - a[0]) * u[0] + (z - a[1]) * u[1];
-      const off = (x - a[0]) * n[0] + (z - a[1]) * n[1];
-      return Math.abs(off) < 0.5 && along > from && along < to;
+  for (const { hasBars, houses: places, kind, x, z } of buildings) {
+    const parts = (places || [[x, z]]).map((place) => houseAt(houses, place));
+    const head = parts[1] || parts[0];
+    parts.forEach((house, i) => {
+      house.publicKind = kind;
+      house.publicPart = i;
+      house.hasBars = hasBars;
+      if (house !== head) {
+        house.like = head;
+      }
     });
-    house.publicKind = kind;
   }
 }
+
+/** The house with this place on its wall. */
+const houseAt = (houses, [x, z]) =>
+  houses.find(({ from, to, wall: { a, n, u } }) => {
+    const along = (x - a[0]) * u[0] + (z - a[1]) * u[1];
+    const off = (x - a[0]) * n[0] + (z - a[1]) * n[1];
+    return Math.abs(off) < 0.5 && along > from && along < to;
+  });
 
 // The first throws of similar seeds are alike.
 function skipThree(chance) {

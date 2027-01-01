@@ -190,4 +190,4 @@ function addBarredWindow(house, along) {
   }
 }
 
-export { addGroundFloor };
+export { addBarredWindow, addGroundFloor };

@@ -227,7 +227,7 @@ for (const l of [...c.landmarks, ...c.publicBuildings]) {
   }
 
   const [a, b] = l.n;
-  const deep = l.kind === 'church' ? 24 : l.kind === 'mostra' ? 4 : l.w < 11.5 ? 10 : 14;
+  const deep = { church: 24, mostra: 4, school: 9 }[l.kind] || (l.w < 11.5 ? 10 : 14);
   const x = l.x - (a * deep) / 2;
   const z = l.z - (b * deep) / 2;
   out.push(
@@ -247,6 +247,10 @@ for (const l of [...c.landmarks, ...c.publicBuildings]) {
       police: ['Police'],
       fire: ['Fire', 'station'],
       clinic: ['Medical', 'center'],
+      school: ['School'],
+      middleSchool: ['Middle', 'school'],
+      nursery: ['Nursery'],
+      kindergarten: ['Kinder-', 'garten'],
     }[l.kind];
     rows.forEach((r, i) =>
       out.push(
@@ -254,7 +258,7 @@ for (const l of [...c.landmarks, ...c.publicBuildings]) {
           X(l.kind === 'mostra' ? x - 11 : x),
           +Z(z) + (rows.length > 1 ? -6 : 7) + (i - (rows.length - 1) / 2) * 18,
           r,
-          rows.length > 1 || (l.w < 20 && l.kind !== 'theatre') ? 15 : 20,
+          rows.length > 1 || l.kind === 'school' || (l.w < 20 && l.kind !== 'theatre') ? 15 : 20,
           'text-anchor="middle" font-weight="bold" fill="#fff6df"',
         ),
       ),

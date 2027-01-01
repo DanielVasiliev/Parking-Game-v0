@@ -8,7 +8,7 @@ by hand: run the script again after a change to the town.
 | What | How many |
 |---|---:|
 | Businesses | 64 |
-| Homes (estimate, [see below](#houses)) | about 1,720 |
+| Homes (estimate, [see below](#houses)) | about 1,710 |
 | People by day (NPCs) | 220 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
@@ -53,7 +53,7 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 | What | Which | How many |
 |---|---|---:|
 | Landmarks | church, monastery, tax office, bank, theatre, railway station, wall fountain, fountain on its square | 8 |
-| Public buildings | police station, fire station, medical center | 3 |
+| Public buildings | police station, fire station, medical center, elementary school, middle school, nursery, kindergarten | 7 |
 | Gas stations | on a plot beside the main street | 1 |
 | Football grounds | among the shacks in the south | 1 |
 
@@ -82,15 +82,15 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 
 | What | How many |
 |---|---:|
-| Homes in the houses along the streets (estimate) | 1,590 |
+| Homes in the houses along the streets (estimate) | 1,576 |
 | Shacks along the southern edge | 131 |
 | Homes in the tenements behind them (estimate, not in the total) | 167 |
 | House doors | 1,255 |
 | Gates | 101 |
 | Courtyards | 13 |
-| Windows on the streets | 4,668 |
+| Windows on the streets | 4,617 |
 | Windows with bars on the ground floor | 502 |
-| Lanterns on the houses | 375 |
+| Lanterns on the houses | 371 |
 | Blocks of houses | 25 |
 
 The game builds house fronts, not apartments, so homes are an estimate: one for every 8 meters of front on every floor above the ground

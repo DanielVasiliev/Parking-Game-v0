@@ -96,9 +96,9 @@ class PublicFront {
     }
   }
 
-  /** Pillars beside the front door that carry a beam. */
-  addPortal(top) {
-    const { bottom, left, right } = this.house.openings[0];
+  /** Pillars beside a door that carry a beam. "opening" is its hole in the wall. */
+  addPortal(top, opening = this.house.openings[0]) {
+    const { bottom, left, right } = opening;
     for (const [from, to] of [
       [left - 0.47, left - 0.19],
       [right + 0.19, right + 0.47],
@@ -114,14 +114,22 @@ class PublicFront {
 
   // ---------- windows
 
-  /** One window. "blind" is how far a roller blind is down, from 0 to 1. */
-  addWindow(middle, width, [bottom, top], { blind = 0, curtain = 0.6, hasBars, rows = 3 } = {}) {
+  /**
+   * One window. "blind" is how far a roller blind is down, from 0 to 1. "isEmpty" says that nobody is
+   * there at night.
+   */
+  addWindow(
+    middle,
+    width,
+    [bottom, top],
+    { blind = 0, curtain = 0.6, hasBars, isEmpty, rows = 3 } = {},
+  ) {
     const { front, house } = this;
     const { chances, plaster, town } = house;
     const across = [middle - width / 2, middle + width / 2];
     const opening = house.addOpening({ left: across[0], right: across[1], bottom, top });
     front.lineOpening(opening, 0.2, 'wall', shaded(plaster, 0.9));
-    const isLit = chances.chance(town.isDark ? 0.4 : 0);
+    const isLit = chances.chance(town.isDark && !isEmpty ? 0.4 : 0);
     addCasement(house, opening, 0.19, { curtain, isLit, rows });
     addStoneFrame(house, opening, 0.13, 0.05);
     if (hasBars) {
@@ -135,7 +143,7 @@ class PublicFront {
   }
 
   /** The same windows on every floor above the ground floor. "alongs" are their middles. */
-  addUpperRows(alongs, width, height) {
+  addUpperRows(alongs, width, height, isEmpty = false) {
     const { chances, floors, groundFloor, storey } = this.house;
     for (let floor = 0; floor < floors; floor++) {
       const foot = groundFloor + floor * storey + 0.85;
@@ -143,7 +151,7 @@ class PublicFront {
         chances.startPart(1 + floor * 20 + column);
         const blind = chances.pick([0, 0, 0.25, 0.4, 0.7]);
         const curtain = chances.random();
-        this.addWindow(along, width, [foot, foot + height], { blind, curtain });
+        this.addWindow(along, width, [foot, foot + height], { blind, curtain, isEmpty });
       });
     }
   }
@@ -201,6 +209,15 @@ class PublicFront {
       wall: this.front.at(along, up, 0.02),
       n: this.front.dir(0, 0, 1),
     });
+  }
+
+  /** The lantern that the house had, if any, hung lower so that it doesn't cover the name above it. */
+  addLanternOfHouse() {
+    const { groundFloor, groundFloorPlan, left, plot } = this.house;
+    if (plot.hasLamp) {
+      const { columns, step } = groundFloorPlan;
+      this.addLantern(left + step * Math.round(columns / 2), groundFloor - 1.15);
+    }
   }
 
   addLantern(along, up) {

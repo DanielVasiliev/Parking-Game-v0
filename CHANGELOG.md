@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 209 · Schools and daycares
+
+- The town has two schools. The elementary school takes up the whole east side of the square with the bank, with a flag over the name, a notice board, and one door for the boys and one for the girls, as was usual then. The middle school stands on the main street, just before the market.
+- It also has two daycares: a nursery on the small western square, and a kindergarten on the way home. The children's drawings and paper flowers hang in their windows.
+- Triangular signs warn drivers near all four. In front of the elementary school somebody has drawn hopscotch in chalk, until it rains or snows.
+- At night their windows are dark. No children walk in the streets, because cars can hit people in this game.
+- All four are written on the town map.
+- They moved into houses that stood there, and every door, wall and barred window is where it was. Driving, points, the top 10, your best runs and all replays stay.
+
 ## 208 · Lists and map up to date
 
 - The feature list counts 326 features in 23 groups. The numbers of four groups were behind, and one feature is new in it: older drives are replayed in the town of their time.
