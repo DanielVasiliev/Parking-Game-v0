@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- A day of five minutes for everybody
 - A car in every street
 - Tram stop halfway to the market
 - Customers in the shops
 - Commuters at the station
-- Four times as many shops, and 14 new kinds
 
 <!-- /latest -->
 
@@ -131,6 +131,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/deliveries.js   # delivery trucks beside shops block nobody, and older replays go without them
     node test/market.js       # stalls hold against a nudge, tip over in a hard hit and lose their goods
     node test/station.js      # people board the railcar, the guard whistles, it leaves and comes back
+    node test/town-rounds.js  # everybody has a home and a day of five minutes, most of it indoors
     node test/commuters.js    # at sunrise people walk to the train, at sunset they walk home, never too many in the streets
     node test/tram.js         # the tram waits until somebody comes by, backs away out of sight and comes back
     node test/tram-loop.js    # the tram between the station and the market keeps to its stops and lights and jams nobody

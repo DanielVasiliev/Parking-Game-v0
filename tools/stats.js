@@ -21,6 +21,7 @@ import { Traffic } from '../js/traffic/traffic.js';
 
 globalThis.THREE = THREE;
 const { HouseDice } = await import('../js/scenery/houses/house-dice.js');
+const { NEIGHBOURS } = await import('../js/people/town-rounds.js');
 const { customersOf } = await import('../js/scenery/shops/shop-customers.js');
 const { sharedLook } = await import('../js/scenery/houses/house-look.js');
 const { findTenementLots } = await import('../js/scenery/houses/tenement-lots.js');
@@ -281,6 +282,7 @@ const people = [
   ['People who take the tram between the station and the market', TRAVELLERS],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
   ['Customers in the shops', sum(town.shops, customersIn)],
+  ['Neighbours, most of them at home', NEIGHBOURS.day],
   ['Electricians on the lift truck', town.liftTruck.crew],
   ['Drivers of cars', drivers.length],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
@@ -295,7 +297,8 @@ const everybodyAtNight =
   TRAVELLERS +
   onWheels +
   openAtNight.length +
-  sum(openAtNight, customersIn);
+  sum(openAtNight, customersIn) +
+  NEIGHBOURS.night;
 const loops = Object.entries(town.traffic.lines).filter(([name]) =>
   town.traffic.riders.some(({ line }) => line === name),
 );

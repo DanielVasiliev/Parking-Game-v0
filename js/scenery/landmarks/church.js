@@ -1,6 +1,7 @@
 // A plain parish church: two storeys of flat columns, two saints in niches, a round window, and a
 // bell tower behind.
 
+import { addOpenDoor } from './church-door.js';
 import { addChurchTower } from './church-tower.js';
 import { GREY_STONE, PALE_STONE, ROOF_TILES, STONE, made, paint, shaded } from '../colors.js';
 import {
@@ -54,7 +55,12 @@ function addEntrance(house, floor, upper) {
   const spring = floor + 3.35;
   const opening = { across: [-1.05, 1.05], foot: floor, spring };
   house.archedWall('wall', [-4.5, 4.5], [floor, upper], 0, PLASTER, opening, 0.55, null);
-  house.door([-1.05, 1.05], [floor, floor + 3.3], -0.5, WOOD, 5);
+  if (house.isDark) {
+    house.door([-1.05, 1.05], [floor, floor + 3.3], -0.5, WOOD, 5);
+  } else {
+    addOpenDoor(house, [-1.05, 1.05], [floor, floor + 3.3], WOOD);
+  }
+
   addLeadedGlass(house, [2.1, 1.05], [0, floor + 3.875, -0.45], (context) =>
     drawSmallPanes(context, 2.1, 1.05, 5),
   );

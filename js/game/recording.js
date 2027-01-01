@@ -27,7 +27,8 @@ const NEW_SHOPS = 16; // in place of many windows with bars
 const COMMUTERS = 17; // at sunrise and sunset
 const TRAM_HALFWAY = 18; // the stop of that tram halfway up the street
 const MORE_CARS = 19; // one in every street at the start
-const FORMAT = MORE_CARS;
+const ROUNDS = 20; // everybody in the streets has a day of five minutes
+const FORMAT = ROUNDS;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -270,6 +271,7 @@ function fromText(text) {
     hasStationPlot: format >= STATION_PLOT,
     hasNewShops: format >= NEW_SHOPS,
     hasCommuters: format >= COMMUTERS,
+    hasRounds: format >= ROUNDS,
     hasMail: format >= MAIL_VANS,
     hasTramLoop: format >= TRAM_LOOP,
     hasTramHalfway: format >= TRAM_HALFWAY,

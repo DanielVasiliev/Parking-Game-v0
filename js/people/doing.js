@@ -8,6 +8,7 @@
 
 import { clamp, ease } from '../numbers.js';
 import { VAN_FLOOR, doorwayOf, goAboard, howFarInside, isUsable } from './postman.js';
+import { isTimeToLeave } from './town-rounds.js';
 import { doorwayOfTram, heightOnSteps, isOpenFor, takeSeat } from './travellers.js';
 import { turnTowards } from './walking.js';
 
@@ -26,6 +27,7 @@ const BUYS = {
 
 const POSTING = 3.4; // seconds at a letterbox
 const TALK_TURN = 2.2; // seconds that one of the two talks
+const BEHIND_CURTAIN = 1.5; // metres behind the front of the church, see church-door.js
 const BESIDE = 0.72; // metres from the middle of the scooter to who stands next to it
 
 const DOING = {
@@ -36,6 +38,7 @@ const DOING = {
   shop: visitThroughDoor,
   home: visitThroughDoor,
   station: walkThroughHall,
+  church: goToChurch,
   ride: walkUpToScooter,
   beat: watchTheStreet,
   ticket: writeTicket,
@@ -396,6 +399,34 @@ function walkThroughHall(errands, person, dt) {
   }
 }
 
+/** Up the steps, in through the open door and behind the curtain, and after a while out again. */
+function goToChurch(errands, person, dt) {
+  const { plan } = person;
+  const { place } = plan;
+  const { deep, rise } = place.steps;
+  const street = place.floor - rise;
+  const climbed = (depthBehind(place, person) + deep + 0.1) / (deep * 0.7);
+  person.floor = street + rise * clamp(climbed, 0, 1);
+  if (plan.stage === 'arrives') {
+    if (walkStraight(person, spotBehind(place, BEHIND_CURTAIN), dt)) {
+      changeStage(plan, 'prays');
+      plan.ownPace = 0;
+      plan.lasts = 30 + errands.diceOf(person)() * 25;
+      person.away = true;
+    }
+  } else if (plan.stage === 'prays') {
+    if (plan.time > plan.lasts) {
+      person.away = false;
+      person.face = facingOut(place);
+      changeStage(plan, 'goes out');
+    }
+  } else if (walkStraight(person, spotBehind(place, -deep - 0.4), dt)) {
+    person.floor = null;
+    plan.lasts = 0;
+    errands.finish(person, 0.1);
+  }
+}
+
 /** Behind the door, or in front of it if below 0. */
 const spotBehind = ({ n, x, z }, depth) => [x - n[0] * depth, z - n[1] * depth];
 
@@ -473,7 +504,7 @@ function stayInside(errands, person, dt) {
   person.bag = '';
   if (person.guest) {
     person.guest.retire(person);
-  } else if (plan.time > plan.lasts) {
+  } else if (person.round ? isTimeToLeave(errands, person) : plan.time > plan.lasts) {
     changeStage(plan, 'opens from inside');
   }
 }
@@ -544,7 +575,8 @@ const isStage = (type, stage) => {
     case 'home':
       return Object.hasOwn(VISIT, stage) && (type === 'shop' || !/counter|back/.test(stage));
     case 'station':
-      return false; // not in a match, see commuters.js
+    case 'church':
+      return false; // not in a match, see commuters.js and town-rounds.js
     case 'seat':
     case 'bench':
       return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);

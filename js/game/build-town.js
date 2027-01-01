@@ -236,6 +236,10 @@ function addTrafficAndPeople() {
     game.traffic.addCommuters(game.pick.time);
   }
 
+  if (!game.match && luck.hasRounds !== false) {
+    game.traffic.addRounds(town.isDark);
+  }
+
   game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);
   scene.add(game.crowd.root);
 }

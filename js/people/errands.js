@@ -22,6 +22,7 @@ import { chat, doErrand, swingLeg } from './doing.js';
 import { stride } from './gait.js';
 import { makePlaces } from './places.js';
 import { choosePostmansPlace, hasStraightWay } from './postman.js';
+import { nextOnRound } from './town-rounds.js';
 import { chooseTravellersPlace } from './travellers.js';
 import { followWay } from './walking.js';
 import { WalkingMap } from './walking-map.js';
@@ -30,6 +31,7 @@ import { WalkingMap } from './walking-map.js';
 const maps = new WeakMap();
 const mapsOfOldReplays = new WeakMap();
 
+const REST = 2; // seconds until they try again
 const POOR_QUARTER_Z = 225; // it begins here and goes on to the south
 
 class Errands {
@@ -99,6 +101,10 @@ class Errands {
       return person.guest.next(person);
     }
 
+    if (person.round) {
+      return nextOnRound(this, person);
+    }
+
     if (person.officer) {
       return this.chooseForOfficer(person);
     }
@@ -111,6 +117,11 @@ class Errands {
       return chooseTravellersPlace(this, person);
     }
 
+    return this.chooseFreely(person);
+  }
+
+  /** By chance, whatever appeals to them most. */
+  chooseFreely(person) {
     const list = [];
     let sum = 0;
     for (const place of this.places) {
@@ -129,11 +140,16 @@ class Errands {
     return list.find(({ upTo }) => upTo >= pick).place;
   }
 
-  canGoTo({ local, plan }, place) {
-    const isInQuarter = local ? place.z >= POOR_QUARTER_Z : !place.local;
+  /** Whether a place is in the part of the town where somebody lives. */
+  isInQuarter({ local }, place) {
+    return local ? place.z >= POOR_QUARTER_Z : !place.local;
+  }
+
+  canGoTo(person, place) {
+    const { plan } = person;
     const wouldRepeat = plan.lastType === place.type && place.type !== 'shop';
     return (
-      isInQuarter &&
+      this.isInQuarter(person, place) &&
       !place.user &&
       !place.isShut &&
       !plan.recent.includes(place) &&
@@ -248,7 +264,7 @@ class Errands {
   giveUp(person) {
     const { plan } = person;
     plan.recent = [plan.place, ...plan.recent].slice(0, 6);
-    this.think(person);
+    this.think(person, person.round ? REST : 0);
   }
 
   /** Looks for a new way to the same place, or for something else to do. */
@@ -381,9 +397,10 @@ class Errands {
 
   /** The spot they walk to: in front of the door, beside the chair, at the window. */
   spotFor(place) {
-    const { face, n, type, x, z } = place;
+    const { face, n, steps, type, x, z } = place;
     if (n) {
-      return [x + n[0] * 0.62, z + n[1] * 0.62];
+      const out = steps ? steps.deep + 0.5 : 0.62;
+      return [x + n[0] * out, z + n[1] * out];
     }
 
     if (type === 'bench') {
@@ -487,7 +504,7 @@ class Errands {
     const place = this.choose(person);
     if (place) {
       plan.place = place;
-      place.user = person;
+      place.user = place.isForMany ? null : person;
       plan.phase = 'plan';
       plan.time = 0;
       if (
