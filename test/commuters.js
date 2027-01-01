@@ -33,6 +33,7 @@ function makeTown(time) {
   traffic.addMoreCars();
   traffic.addLoopTram();
   traffic.addCommuters(time);
+  traffic.addVisitors();
   const { x, z } = city.def.station;
   const car = new Vehicle(CARS.city65, city, x, z - 16, Math.PI / 2);
   car.hold = true;

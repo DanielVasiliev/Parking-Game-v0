@@ -7,6 +7,7 @@ import { overlapOf } from '../js/driving/boxes.js';
 import * as Physics from '../js/driving/vehicle.js';
 import { newPerson } from '../js/people/person.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
 
@@ -31,9 +32,11 @@ const check = (ok, text) => {
   const { x: X, z: Z } = sc.city.straight;
   const fresh = (seed, wk = 'clear') => {
     const city = makeCity(sc.city, WEATHER[wk]);
+    addMoreParkedCars(city);
     Crash.start(city);
     const traffic = new Traffic(city, CARS, dice(seed));
     traffic.addMoreCars();
+    traffic.addVisitors();
     return { city, traffic };
   };
 

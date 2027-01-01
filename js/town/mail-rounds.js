@@ -151,4 +151,4 @@ const mailRounds = ROUNDS.map(({ keepsOff, name, stops, wait, way }) => {
   };
 });
 
-export { VAN, mailRounds };
+export { VAN, mailRounds, withBays };

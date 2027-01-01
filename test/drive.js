@@ -4,6 +4,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import { score } from '../js/game/score.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
+import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
@@ -284,11 +285,13 @@ for (const sc of SCENARIOS) {
       for (const seed of [5, 6, 7]) {
         const wx = WEATHER[wk];
         const city = makeCity(sc.city, wx);
+        addMoreParkedCars(city);
         const car = new Vehicle(CARS[id], city, sc.start.x, sc.start.z, sc.start.heading);
         const pilot = new Pilot(sc);
         const run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 };
         const traffic = new Traffic(city, CARS, dice(seed));
         traffic.addMoreCars();
+        traffic.addVisitors();
         let done = false;
         let maxDisp = 0;
         while (!done && run.time < 150) {

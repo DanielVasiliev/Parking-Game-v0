@@ -45,6 +45,7 @@ const game = {
 
   // Other things you see.
   parkedCars: null,
+  moreParkedCars: null,
   deliveryTrucks: null,
   crowd: null,
   exhaust: null,

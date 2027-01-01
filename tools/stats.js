@@ -12,6 +12,7 @@ import { howFarAlong, lengthOf, partOf } from '../js/town/curves.js';
 import { CHANCE, places, TRUCKS } from '../js/town/deliveries.js';
 import { listDoors } from '../js/town/doors.js';
 import { NARROW, groundFloor, listHouses } from '../js/town/house-fronts.js';
+import { moreParked } from '../js/town/more-parked-cars.js';
 import { isOpenAtNight } from '../js/town/opening-hours.js';
 import { groups as backgroundTrees } from '../js/town/background-trees.js';
 import { services } from '../js/town/street-services.js';
@@ -235,6 +236,7 @@ const doors = listDoors(city);
 const newTraffic = () => {
   const made = new Traffic(makeCity(town, WEATHER.clear), CARS, dice(town.seed));
   made.addMoreCars();
+  made.addVisitors();
   return made;
 };
 
@@ -267,7 +269,7 @@ const GROUPS = [
 const groups = GROUPS.map(([name, fits], i) => [
   name,
   count(
-    traffic.people,
+    traffic.people.filter(({ visitor }) => !visitor), // they count as drivers
     (person) => fits(person) && !GROUPS.slice(0, i).some(([, fitsBefore]) => fitsBefore(person)),
   ),
 ]).reverse();
@@ -285,17 +287,19 @@ const people = [
   ['Neighbours, most of them at home', NEIGHBOURS.day],
   ['Electricians on the lift truck', town.liftTruck.crew],
   ['Drivers of cars', drivers.length],
+  ['People who sit in parked cars', count(moreParked, ({ sits }) => sits !== null)],
   ['Riders of scooters and bicycles', onWheels - drivers.length - officers],
   ['Parking officer', officers],
   ['Postmen in their vans', town.mailRounds.length],
 ];
 const everybody = sum(people, ([, amount]) => amount);
 const everybodyAtNight =
-  night.people.length +
+  count(night.people, ({ visitor }) => !visitor) +
   traffic.tram.passengers.length +
   2 * PEOPLE_IN_TRAM +
   TRAVELLERS +
   onWheels +
+  count(moreParked, ({ sits }) => sits !== null) +
   openAtNight.length +
   sum(openAtNight, customersIn) +
   NEIGHBOURS.night;
@@ -328,7 +332,8 @@ const publicBuildings = named(PUBLIC_BUILDINGS, town.publicBuildings);
 const steps = sum(city.stairs, ({ starts }) => starts.length);
 const bold = (...row) => row.map((cell) => `**${cell}**`);
 const [west, north, east, south] = town.bounds;
-const cars = drivers.length + count(town.parked, isCar);
+const allParked = [...town.parked, ...moreParked];
+const cars = drivers.length + count(allParked, isCar);
 const allHomes = flats + shacks;
 
 const page = `# The town in numbers
@@ -348,7 +353,7 @@ ${table(
     ['Roads for cars', `${kilometres(roadLength)}`],
     ['Intersections', corners.length + openSquares.length],
     ['Cars driving', drivers.length],
-    ['Cars parked', count(town.parked, isCar)],
+    ['Cars parked', count(allParked, isCar)],
   ],
 )}
 
@@ -433,7 +438,11 @@ ${table(
   ['What', 'How many'],
   [
     [`Cars driving (${byModel(drivers)})`, drivers.length],
-    [`Cars parked (${byModel(town.parked)})`, count(town.parked, isCar)],
+    [
+      'of these, cars that park somewhere, and later drive on',
+      count(drivers, ({ visitor }) => visitor),
+    ],
+    [`Cars parked (${byModel(allParked)})`, count(allParked, isCar)],
     ['of these, police cars', count(town.parked, ({ isPolice }) => isPolice)],
     ['Scooters on the road, with the parking officer', ofType(traffic.riders, 'scooter')],
     ['Kinds of delivery trucks', Object.keys(TRUCKS).length],

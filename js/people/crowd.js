@@ -4,6 +4,7 @@
 
 import { MailVan } from '../picture/cars/mail-van.js';
 import { TrafficCar } from '../picture/cars/traffic-car.js';
+import { VisitorCar } from '../picture/cars/visitor-car.js';
 import { Shapes } from '../picture/shapes.js';
 import { contactShadows } from '../picture/contact-shadows.js';
 import { gloss } from '../picture/gloss.js';
@@ -78,9 +79,7 @@ class Crowd {
   }
 
   addCar(rider, isDark) {
-    const car = rider.stops
-      ? new MailVan(rider, isDark)
-      : new TrafficCar(rider.spec, rider.paint, isDark, rider.driver);
+    const car = makeCar(rider, isDark);
     this.root.add(car.group);
     return { rider, car };
   }
@@ -303,8 +302,9 @@ class Crowd {
     const { along, gone, line, obstacle, rolled, steer, wait } = rider;
     const { hz, x, z } = obstacle;
     const isSeen = this.sees(x, z);
-    if (rider.postman?.state === 'ride') {
-      this.figures.get(rider.postman)?.hide(); // now the driver in the van is drawn instead
+    const driver = rider.postman ?? rider.visitor;
+    if (driver?.state === 'ride') {
+      this.figures.get(driver)?.hide(); // now the driver in the van or car is drawn instead
     }
 
     car.group.visible = isSeen;
@@ -361,6 +361,16 @@ class Crowd {
 /** On a seat, in a saddle or hanging on to a window: the feet need not touch the ground. */
 const isOffTheirFeet = ({ mount, pose, sit, state, wary }) =>
   wary?.hang?.up > 0 || (pose === 'sit' && (state === 'stay' || sit > 0.4)) || mount > 0.5;
+
+function makeCar(rider, isDark) {
+  if (rider.visitor) {
+    return new VisitorCar(rider, isDark);
+  }
+
+  return rider.stops
+    ? new MailVan(rider, isDark)
+    : new TrafficCar(rider.spec, rider.paint, isDark, rider.driver);
+}
 
 function scooterShape(rider) {
   const parts = new Shapes();

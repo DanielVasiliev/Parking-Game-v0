@@ -19,7 +19,7 @@ function newPostman(ride, random) {
   return newPerson({ ...known, hasDelivered: false }, random);
 }
 
-/** A place beside or in the van: metres to the right and ahead of its middle. */
+/** A place beside or in a van or car: metres to the right and ahead of its middle. */
 function placeAtVan({ a: heading, x, z }, right, ahead) {
   const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
   return [x + cos * right + sin * ahead, z + sin * right - cos * ahead];
@@ -140,4 +140,5 @@ export {
   isUsable,
   letOut,
   newPostman,
+  placeAtVan,
 };

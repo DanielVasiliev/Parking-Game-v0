@@ -24,6 +24,7 @@ import { makePlaces } from './places.js';
 import { choosePostmansPlace, hasStraightWay } from './postman.js';
 import { nextOnRound } from './town-rounds.js';
 import { chooseTravellersPlace } from './travellers.js';
+import { chooseVisitorsPlace } from './visitor.js';
 import { followWay } from './walking.js';
 import { WalkingMap } from './walking-map.js';
 
@@ -113,6 +114,10 @@ class Errands {
       return choosePostmansPlace(person);
     }
 
+    if (person.visitor) {
+      return chooseVisitorsPlace(person);
+    }
+
     if (person.traveller) {
       return chooseTravellersPlace(this, person);
     }
@@ -188,7 +193,7 @@ class Errands {
       case 'home':
         return bag ? 6 : 0.5;
       default:
-        return 0; // the places of the officer, the postmen and the travellers
+        return 0; // the places of the officer, the postmen, the travellers and the visitors
     }
   }
 
@@ -508,7 +513,7 @@ class Errands {
       plan.phase = 'plan';
       plan.time = 0;
       if (
-        (person.postman || person.traveller) &&
+        (person.postman || person.traveller || person.visitor) &&
         hasStraightWay(this, person, this.spotFor(place))
       ) {
         this.setOut(person, [[person.x, person.z], this.spotFor(place)]);

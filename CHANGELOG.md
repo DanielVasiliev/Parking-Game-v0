@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 218 · Cars that come, park and go
+
+- Seven cars drive from place to place now. Each parks at the curb, the door opens, the driver gets out and goes into a house. Some time later they come back, get in, wait for a gap and drive to the next place.
+- They signal before they pull over and before they pull out. Whoever was about to walk where a car has just parked finds a way round it.
+- 14 more cars are parked in the streets, 37 instead of 23. In six of them somebody sits at the wheel and waits.
+- The parked cars can be bumped and pushed like all the others. None of them, and none of the places where a car pulls over, is near a marked route, in front of a door or in the way of the traffic.
+- Points, the top 10 and your best runs stay. Drives from before this version are replayed without the new cars.
 ## 217 · A stricter look at the tram's doors
 
 - Only for those who work on the game: the test that people get in and out of the tram through its doors no longer mistakes somebody who crosses the street right behind it for a passenger. The game itself plays as before.

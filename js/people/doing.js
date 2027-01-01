@@ -10,6 +10,7 @@ import { clamp, ease } from '../numbers.js';
 import { VAN_FLOOR, doorwayOf, goAboard, howFarInside, isUsable } from './postman.js';
 import { isTimeToLeave } from './town-rounds.js';
 import { doorwayOfTram, heightOnSteps, isOpenFor, takeSeat } from './travellers.js';
+import { getInOrOutOfCar } from './visitor.js';
 import { turnTowards } from './walking.js';
 
 /** What they carry home from each kind of shop. */
@@ -46,6 +47,7 @@ const DOING = {
   van: getInOrOut,
   tramstop: waitForTram,
   tram: takeTram,
+  car: getInOrOutOfCar,
 };
 
 function doErrand(errands, person, dt) {
@@ -582,6 +584,7 @@ const isStage = (type, stage) => {
       return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);
     case 'van':
     case 'tram':
+    case 'car':
       return ['arrives', 'gets in', 'gets out'].includes(stage);
     default:
       return Object.hasOwn(DOING, type) && ['arrives', 'puts it there'].includes(stage);

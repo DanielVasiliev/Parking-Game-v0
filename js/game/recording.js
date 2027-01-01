@@ -28,7 +28,8 @@ const COMMUTERS = 17; // at sunrise and sunset
 const TRAM_HALFWAY = 18; // the stop of that tram halfway up the street
 const MORE_CARS = 19; // one in every street at the start
 const ROUNDS = 20; // everybody in the streets has a day of five minutes
-const FORMAT = ROUNDS;
+const COMINGS_BY_CAR = 21; // cars that park and drive off again, and more parked cars
+const FORMAT = COMINGS_BY_CAR;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -276,6 +277,7 @@ function fromText(text) {
     hasTramLoop: format >= TRAM_LOOP,
     hasTramHalfway: format >= TRAM_HALFWAY,
     hasMoreCars: format >= MORE_CARS,
+    hasComings: format >= COMINGS_BY_CAR,
     hasFirmerRain: format >= FIRMER_RAIN,
   };
   return { seed, green: green / 1000, steps, events, samples, controls, ...town };

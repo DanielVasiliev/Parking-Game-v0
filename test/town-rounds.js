@@ -35,6 +35,7 @@ function makeTown() {
   const traffic = new Traffic(city, CARS, dice(5));
   traffic.addMoreCars();
   traffic.addLoopTram();
+  traffic.addVisitors();
   traffic.addRounds(false);
   const car = new Vehicle(CARS.city65, city, start.x, start.z, start.heading);
   car.hold = true;
@@ -87,7 +88,9 @@ for (let i = 0; i < SECONDS / TIME_STEP; i++) {
 }
 
 const walkers = traffic.people.filter(
-  ({ guest, officer, plan, traveller }) => plan && !guest && !officer && !traveller,
+  // Whoever came by car keeps a timetable of their own, see js/people/visitor.js.
+  ({ guest, officer, plan, traveller, visitor }) =>
+    plan && !guest && !officer && !traveller && !visitor,
 );
 check(
   walkers.every(({ round }) => round?.outings.every(({ stops }) => stops.length)),

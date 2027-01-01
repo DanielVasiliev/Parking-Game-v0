@@ -15,6 +15,7 @@ import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { listDoors } from '../js/town/doors.js';
 import { groundFloor, listHouses } from '../js/town/house-fronts.js';
+import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import * as Plan from '../js/town/street-plan.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
@@ -37,9 +38,11 @@ const check = (ok, text) => {
   Crash.useLibrary(R);
   for (const seed of [3, 8, 21]) {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
+    addMoreParkedCars(city);
     const def = city.def;
     const T = (Crash.start(city), new Traffic(city, CARS, dice(seed)));
     T.addMoreCars();
+    T.addVisitors();
     const E = T.errands;
     const bay = def.bay;
     const car = new Physics.Vehicle(CARS.city65, city, 129.55, 185.2, 0);
@@ -116,6 +119,12 @@ const check = (ok, text) => {
       steer = Math.max(steer, ...T.riders.map((r) => Math.abs(r.steer || 0)));
       if (!officer.parked) {
         at.delete(W);
+      }
+
+      for (const { visitor } of T.riders) {
+        if (visitor?.state === 'ride') {
+          at.delete(visitor); // they get out somewhere else
+        }
       }
 
       for (const p of T.people) {

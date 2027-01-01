@@ -267,6 +267,7 @@ function greet(errands, person, other) {
     somebody.plan.phase === 'go' &&
     !somebody.officer &&
     !somebody.postman &&
+    !somebody.visitor &&
     !map.isRoad(somebody.x, somebody.z);
   if (!canStop(person) || !canStop(other)) {
     return false;

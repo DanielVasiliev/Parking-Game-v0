@@ -57,7 +57,9 @@ class SameTown {
     const { city, errands, lines, rally, riders } = traffic;
     const onFoot = traffic.people.filter((person) => !person.rail);
     const onWheels = riders
-      .flatMap(({ person, postman, travellers }) => travellers ?? person ?? postman)
+      .flatMap(
+        ({ person, postman, travellers, visitor }) => travellers ?? person ?? postman ?? visitor,
+      )
       .filter((person) => person && !onFoot.includes(person));
     this.people = [...onFoot, ...onWheels].map((person) => ({ who: person, kind: 'person' }));
     this.riders = riders.map((rider) => ({ who: rider, kind: 'rider' }));

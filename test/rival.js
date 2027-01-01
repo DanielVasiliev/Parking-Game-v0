@@ -11,6 +11,7 @@ import { RivalCar, readReport, report } from '../js/driving/rival-car.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import { dice } from '../js/numbers.js';
 import * as City from '../js/town/city.js';
+import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import { SameTown } from '../js/traffic/same-town.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { Pilot } from './support/pilot.js';
@@ -99,11 +100,13 @@ class Hooligan extends Pilot {
 function makePhone(seat, seed, { isRough } = {}) {
   const def = Object.create(scenario.city); // the map that people walk by is kept for each of these
   const city = City.makeCity(def, WEATHER.clear);
+  addMoreParkedCars(city);
   Crash.start(city);
   const { z, heading } = scenario.start;
   const traffic = new Traffic(city, CARS, dice(seed));
   traffic.addMoreCars();
   traffic.addMail();
+  traffic.addVisitors();
   const car = new Vehicle(spec, city, SEATS[seat], z, heading);
   const rival = new RivalCar(spec, city, SEATS[1 - seat], z, heading);
   traffic.startMatch(rival);

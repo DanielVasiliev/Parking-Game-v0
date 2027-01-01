@@ -94,10 +94,12 @@ const all = (names, kind) => Object.fromEntries(names.split(' ').map((name) => [
 const spot = listOf(number, 2, 3);
 const place = memberOf(({ places }) => places);
 const TYPES =
-  'shop window home seat bench fountain ticket beat ride letterbox van tramstop tram'.split(' ');
+  'shop window home seat bench fountain ticket beat ride letterbox van tramstop tram car'.split(
+    ' ',
+  );
 
-/** The officer's scooter, a mail van and the tram are places that are made up on the spot, see errands.js. */
-const VEHICLES = ['ride', 'van', 'tram'];
+/** The officer's scooter, a mail van, the tram and a visitor's car are places that are made up on the spot, see errands.js. */
+const VEHICLES = ['ride', 'van', 'tram', 'car'];
 const placeOrRide = {
   write: (value, town) =>
     VEHICLES.includes(value.type)
@@ -194,7 +196,7 @@ const PERSON = partsOf({
   luck,
   ...all('saw willShout struck away once hasDelivered', flag),
   ...all(
-    'x z face vx vz pace step speed phase clock along direction rest notice react untilLook glance safeFor scoldAgainIn heardFor hurryFor angryFor angerDelay keptWalking anger gestureKind timesAnnoyed turnBackTo sore drift shortened turnRate sit mount floor stop goal rejoinAt peek',
+    'x z face vx vz pace step speed phase clock along direction rest notice react untilLook glance safeFor scoldAgainIn heardFor hurryFor angryFor angerDelay keptWalking anger gestureKind timesAnnoyed turnBackTo sore drift shortened turnRate rings sit mount floor stop goal rejoinAt peek',
     number,
   ),
 });

@@ -11,6 +11,7 @@
 //   letterbox  a door or mailbox where a postman brings the mail, see mail-rounds.js
 //
 //   tramstop   where somebody waits for the tram, and tram, its door, see travellers.js
+//   car        the driver's door of a car that comes and goes, see visitor.js
 //
 //   n          the way the wall looks, for places with a door; "floor" is the height inside,
 //              "open" how far the door is open, and "wanted" says that somebody is at it
