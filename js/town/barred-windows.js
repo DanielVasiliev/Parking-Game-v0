@@ -40,8 +40,14 @@ function listBarredWindows(city) {
 }
 
 /** The same as it was before the barbers moved in, for replays of older drives. */
-function listWindowsBeforeBarbers(city) {
-  const shops = (city.def.shops || []).filter(({ kind }) => !BARBERS.has(kind));
+const listWindowsBeforeBarbers = (city) =>
+  listWindowsWith(city, ({ isNew, kind }) => !isNew && !BARBERS.has(kind));
+
+/** And before the many new shops of new-shops.js. */
+const listWindowsBeforeNewShops = (city) => listWindowsWith(city, ({ isNew }) => !isNew);
+
+function listWindowsWith(city, isThere) {
+  const shops = (city.def.shops || []).filter(isThere);
   const before = Object.create(city, { def: { value: { ...city.def, shops } } });
   return withHeights(city, findPlaces(before));
 }
@@ -52,4 +58,4 @@ const withHeights = (city, places) =>
     return { ...place, y: city.ground(x + n[0] * IN_FRONT, z + n[1] * IN_FRONT) };
   });
 
-export { BARBERS, listBarredWindows, listWindowsBeforeBarbers };
+export { BARBERS, listBarredWindows, listWindowsBeforeBarbers, listWindowsBeforeNewShops };

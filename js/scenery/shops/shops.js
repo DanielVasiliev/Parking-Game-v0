@@ -11,7 +11,7 @@ import { withSurface } from '../../picture/surfaces.js';
 import { BOARD_HEIGHT, addFront, doorShape, doorStart } from './shop-front.js';
 import { SHOPS } from './shop-kinds.js';
 import { customersOf } from './shop-customers.js';
-import { makeRoom, roomMaterial } from './shop-room.js';
+import { makeRoom, roomMaterial, sharedRoom } from './shop-room.js';
 import { SIGN_SHAPE, shutPicture, signPicture, signRow } from './shop-signs.js';
 import { SHOP_WORK } from './shop-work.js';
 import { ShopWorker, litPeopleMaterial } from './shop-workers.js';
@@ -57,8 +57,11 @@ class ShopRow {
         new T.Vector3(n[0], 0, n[1]),
       )
       .setPosition(...p);
-    const random = dice(Math.round(Math.abs(p[0] * 31 + p[2] * 17)) + 3);
-    const { plants, shape } = makeRoom(kind, width, { isDark: this.isDark, isShut }, random);
+    const number = Math.round(Math.abs(p[0] * 31 + p[2] * 17));
+    const conditions = { isDark: this.isDark, isShut };
+    const { plants, shape } = shop.isNew
+      ? sharedRoom(kind, width, conditions)
+      : makeRoom(kind, width, conditions, dice(number + 3));
     if (plants) {
       plants.castShadow = false;
       this.addAt(toTown, plants);

@@ -21,7 +21,11 @@ import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
 import { startRoutine } from '../people/routine.js';
 import { makeParties, stepParties } from '../people/toasts.js';
-import { listBarredWindows, listWindowsBeforeBarbers } from '../town/barred-windows.js';
+import {
+  listBarredWindows,
+  listWindowsBeforeBarbers,
+  listWindowsBeforeNewShops,
+} from '../town/barred-windows.js';
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
@@ -139,6 +143,11 @@ class Traffic {
    */
   leaveOutBarbers() {
     this.barredWindows = listWindowsBeforeBarbers(this.city);
+  }
+
+  /** The same for drives from before the many small shops. */
+  leaveOutNewShops() {
+    this.barredWindows = listWindowsBeforeNewShops(this.city);
   }
 
   /**

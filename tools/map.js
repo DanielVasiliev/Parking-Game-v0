@@ -59,6 +59,20 @@ const SHOP = {
   daggia: 'Coffee gear',
   salone: 'Barber',
   barbiere: 'Barber',
+  gelateria: 'Gelato',
+  posta: 'Post',
+  farmacia: 'Pharmacy',
+  tabacchi: 'Tobacco',
+  drogheria: 'Dry goods',
+  ferramenta: 'Hardware',
+  elettrodomestici: 'Appliances',
+  calzolaio: 'Cobbler',
+  abiti: 'Suits',
+  orologeria: 'Watches',
+  biciclette: 'Bicycles',
+  tappezziere: 'Upholstery',
+  cartoleria: 'Paper',
+  giocattoli: 'Toys',
 };
 const ink = '#4a3b2c';
 const road = '#e9dcbc';
@@ -456,21 +470,13 @@ const into = (x, z) => {
       : [1, 0];
 };
 
-for (const s of c.shops) {
-  // One name goes on the street, because the police stand behind that shop.
-  const isOutside = Math.hypot(s.x - 178.3, s.z - 187.3) < 1;
-  const [dx, dz] = isOutside ? [1, 0] : into(s.x, s.z);
-  out.push(
-    dot(s.x + dx * 0.9, s.z + dz * 0.9, 0.55, `fill="${ink}"`),
-    text(
-      X(s.x + dx * 2),
-      (+Z(s.z + dz * (dz ? 2.3 : 0)) + 6 + (dz > 0 ? 6 : 0)).toFixed(1),
-      SHOP[s.kind],
-      15,
-      `text-anchor="${dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle'}" font-style="italic"`,
-    ),
+// Every shop has a dot. The small ones get a name only where it covers no other name.
+const SIZE = 15;
+const named = [];
+const hasRoom = (x, y, width) =>
+  !named.some(
+    (other) => Math.abs(other.y - y) < SIZE && x < other.to + 4 && x + width > other.x - 4,
   );
-}
 
 const mark = (x, z, tx, tz, title, note, side = 'start') => {
   const near = side === 'end' ? 1 : -1;
@@ -479,6 +485,8 @@ const mark = (x, z, tx, tz, title, note, side = 'start') => {
     dot(x, z, 0.42, `fill="${ink}"`),
     text(X(tx), Z(tz), title, 25, `text-anchor="${side}" font-weight="bold"`),
   );
+  const left = side === 'end' ? +X(tx) - 130 : +X(tx);
+  named.push({ x: left, to: left + 130, y: +Z(tz) }, { x: left, to: left + 130, y: +Z(tz) - 12 });
   if (note) {
     out.push(text(X(tx), +Z(tz) + 23, note, 18, `text-anchor="${side}"`));
   }
@@ -504,8 +512,29 @@ mark(T.x0, (T.z0 + T.z1) / 2, 160, 70, 'Road works', '', 'end');
 
 mark((A.a[0] + A.b[0]) / 2, (A.a[1] + A.b[1]) / 2, 117, 137, 'Arch', '', 'end');
 mark(F.x, F.z, 155, 139, 'Fountain', '', 'end');
+
 for (const q of c.stairs) {
   mark((q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, 132, 88, 'Stairs');
+}
+
+for (const s of c.shops) {
+  // One name goes on the street, because the police stand behind that shop.
+  const isOutside = Math.hypot(s.x - 178.3, s.z - 187.3) < 1;
+  const [dx, dz] = isOutside ? [1, 0] : into(s.x, s.z);
+  const x = +X(s.x + dx * 2);
+  const y = +Z(s.z + dz * (dz ? 2.3 : 0)) + 6 + (dz > 0 ? 6 : 0);
+  const width = SHOP[s.kind].length * SIZE * 0.5;
+  const left = dx > 0 ? x : x - width / (dx < 0 ? 1 : 2);
+  out.push(dot(s.x + dx * 0.9, s.z + dz * 0.9, s.isNew ? 0.4 : 0.55, `fill="${ink}"`));
+  if (s.isNew && !hasRoom(left, y, width)) {
+    continue;
+  }
+
+  named.push({ x: left, to: left + width, y });
+  const anchor = dx > 0 ? 'start' : dx < 0 ? 'end' : 'middle';
+  out.push(
+    text(x, y.toFixed(1), SHOP[s.kind], SIZE, `text-anchor="${anchor}" font-style="italic"`),
+  );
 }
 
 for (const [x, z, s] of [

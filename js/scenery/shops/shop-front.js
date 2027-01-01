@@ -3,6 +3,7 @@
 
 import { Shapes, placeAt } from '../../picture/shapes.js';
 import { barberPole } from './barber-shapes.js';
+import { hangSign } from './hanging-signs.js';
 import { ROOM_HEIGHT } from './shop-fittings.js';
 import { SHOPS } from './shop-kinds.js';
 
@@ -29,6 +30,10 @@ function addFront(shapes, width, kind, isShut) {
     if (SHOPS[kind].hasPole) {
       barberPole(shapes, 0.06 - width / 2, 1.72, 0.24);
     }
+  }
+
+  if (SHOPS[kind].hangs) {
+    hangSign(shapes, SHOPS[kind].hangs, 0.3 - width / 2);
   }
 }
 
