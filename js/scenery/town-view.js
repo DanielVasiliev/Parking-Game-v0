@@ -43,6 +43,7 @@ import { Sky } from './sky.js';
 import { StreetServices } from './street-services/street-services.js';
 import { StreetThings } from './street-things.js';
 import { TrainingGround } from './training-ground/training-ground.js';
+import { makeSleepers } from './tram/track-bed.js';
 import { TramCar } from './tram/tram-car.js';
 import { makeTramLine } from './tram/tram-line-things.js';
 import { makeTrench } from './trench.js';
@@ -135,7 +136,8 @@ class TownView {
     paving.addGravel();
     paving.addStairs();
     paving.addSpilledEarth();
-    for (const line of [city.def.tramLine, city.def.tramLoop, city.def.tramLink].filter(Boolean)) {
+    paving.addTrackBed();
+    for (const line of city.def.tramTracks ?? []) {
       paving.addTramTrack(line);
     }
 
@@ -357,10 +359,11 @@ class TownView {
   addTramLine() {
     const { city, conditions, isDark, material, root } = this;
     if (city.def.tramLine) {
-      const { tramLine, tramLink, tramLoop } = city.def;
-      for (const line of [tramLine, tramLoop, tramLink]) {
+      for (const line of city.def.tramTracks) {
         root.add(...makeTramLine(city, line, { isDark, material }));
       }
+
+      root.add(makeSleepers(city, { material, random: dice(1927) }));
 
       this.tram = new TramCar(city, conditions, isDark, { number: '2147', end: 'TERMINI' });
       this.loopTram = new TramCar(city, conditions, isDark, { number: '2163', end: 'STAZIONE' });

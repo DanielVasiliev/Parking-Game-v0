@@ -5,7 +5,7 @@
 import { forecourt } from './gas-station.js';
 import { walks } from './house-blocks.js';
 import { stationPlot, wallsOfPlot } from './street-plan.js';
-import { Town } from './town.js';
+import { townBeforeTramway } from './town-before-tramway.js';
 
 /** The corners of the houses that stood there, from west to east. */
 const CORNERS = [
@@ -179,11 +179,11 @@ function withHousesOnPlot(block) {
 }
 
 const townBeforeStation = {
-  ...Town,
-  blocks: Town.blocks.map(withHousesOnPlot),
-  walks: Town.walks.map((walk) => (walk === LEFT_OF_IT ? SIDEWALK : walk)),
-  walled: Town.walled.filter((place) => !wallsOfPlot.includes(place)),
-  surfaces: Town.surfaces.filter((surface) => !forecourt.includes(surface)),
+  ...townBeforeTramway,
+  blocks: townBeforeTramway.blocks.map(withHousesOnPlot),
+  walks: townBeforeTramway.walks.map((walk) => (walk === LEFT_OF_IT ? SIDEWALK : walk)),
+  walled: townBeforeTramway.walled.filter((place) => !wallsOfPlot.includes(place)),
+  surfaces: townBeforeTramway.surfaces.filter((surface) => !forecourt.includes(surface)),
   gasStation: null,
 };
 

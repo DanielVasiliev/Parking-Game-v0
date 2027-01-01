@@ -30,7 +30,8 @@ const MORE_CARS = 19; // one in every street at the start
 const ROUNDS = 20; // everybody in the streets has a day of five minutes
 const COMINGS_BY_CAR = 21; // cars that park and drive off again, and more parked cars
 const CLEAR_KERBS = 22; // the traffic keeps off the kerbs, round the island at the market too
-const FORMAT = CLEAR_KERBS;
+const TOWN_TRAM = 23; // a tram along the whole main street, through the road works
+const FORMAT = TOWN_TRAM;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -280,6 +281,7 @@ function fromText(text) {
     hasMoreCars: format >= MORE_CARS,
     hasComings: format >= COMINGS_BY_CAR,
     hasClearKerbs: format >= CLEAR_KERBS,
+    hasTownTram: format >= TOWN_TRAM,
     hasFirmerRain: format >= FIRMER_RAIN,
   };
   return { seed, green: green / 1000, steps, events, samples, controls, ...town };

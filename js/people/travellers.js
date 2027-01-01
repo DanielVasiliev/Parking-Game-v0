@@ -1,4 +1,4 @@
-// The people who take the tram between the station and the market. At each stop they have something
+// The people who take the trams. At each stop they have something
 // to do nearby, a shop or a bench, then they go to the stop, wait, and get in at the rear. In the
 // tram they are out of sight, and at another stop they come out at the front. Otherwise they are
 // like everybody in town (errands.js); js/traffic/loop-tram.js drives them. No graphics here.
@@ -35,15 +35,19 @@ function newTraveller(ride, { bag, from, goal, look, luck }, random) {
   return newPerson({ ...known, hasDelivered: false }, random);
 }
 
-/** At the start: two at each stop, as if they had been waiting for a while, as long as there are any. */
+/**
+ * At the start: two at each stop, as if they had been waiting for a while, as long as there are any.
+ * For the tram across town as many as find a place at the first stop, where all of them are.
+ */
 function placeTravellers(traffic, { stops, travellers }) {
+  const areAtFirst = travellers.every(({ stop }) => stop === 0);
   travellers.forEach((person, i) => {
     const { stop } = person;
-    const number = Math.floor(i / stops.length);
+    const number = areAtFirst ? i : Math.floor(i / stops.length);
     const place = stops[stop].waiting[number];
     traffic.errands.enlist(person);
     person.state = 'ride';
-    if (number >= WAITING) {
+    if (number >= (areAtFirst ? stops[stop].waiting.length : WAITING)) {
       return;
     }
 

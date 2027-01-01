@@ -28,10 +28,11 @@ import {
   listWindowsBeforeBarbers,
   listWindowsBeforeNewShops,
 } from '../town/barred-windows.js';
+import { makeRoomBeside } from './beside-track.js';
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
-import { LINE as TRAM_LINE, LoopTram, newLoopTram } from './loop-tram.js';
+import { LINE as TRAM_LINE, LoopTram, ROUTE, newLoopTram, newTownTram } from './loop-tram.js';
 import { newMailVan } from './mail-van.js';
 import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
@@ -44,6 +45,9 @@ import { gapAhead } from './surroundings.js';
 import { lightsAt } from './town-lights.js';
 
 const MORE_CARS_LUCK = 52009; // the dice of the first of them, the next one adds to it
+// With the lines beside the tracks it would meet a car that turns left, nose to nose, early in every
+// drive and right ahead of the delivery van: [whose line, metres].
+const STARTS_FARTHER_BACK = ['visit-bridge', 10];
 const YELLOW = 3; // seconds that yellow shows beside green
 const YELLOW_BEFORE = 8; // metres before the player is through the crossing for the first time
 
@@ -124,7 +128,7 @@ class Traffic {
     this.lines[name] = line;
     if (lights.length) {
       this.lights[name] = lights.map((light) => ({
-        place: line.nearest(light.at),
+        place: light.place ?? line.nearest(light.at),
         isOwn: !!light.own,
         across: light.across, // these three only at the other crossings
         crossing: light.crossing,
@@ -241,6 +245,31 @@ class Traffic {
     this.errands.places.push(...rider.stops.flatMap(({ waiting }) => waiting));
     placeTravellers(this, rider);
     this.loopTram = new LoopTram(rider);
+  }
+
+  /**
+   * The tram through the whole town in place of the one that only came to the road works, and the
+   * people who take it. All others keep further to the side of the main street, so that it fits
+   * between them. Call it after everybody else who drives was added and before the first step. Not for
+   * replays of drives from before there was one.
+   */
+  addTownTram() {
+    const { tramLink, tramRoute } = this.city.def;
+    if (!tramRoute || !this.loopTram) {
+      return;
+    }
+
+    makeRoomBeside(this, tramLink.track);
+    const [name, metres] = STARTS_FARTHER_BACK;
+    this.riders.find(({ line }) => line === this.lines[name]).along -= metres;
+    this.riders.forEach(followLine);
+    this.addLine(ROUTE, tramRoute.track.points, tramRoute.lights);
+    const rider = newTownTram(this, tramRoute, this.loopTram.rider);
+    this.addRider(rider);
+    this.errands.places.push(...rider.stops[0].waiting);
+    placeTravellers(this, rider);
+    this.tram = new LoopTram(rider);
+    this.trams = [rider, this.loopTram.rider]; // from here on the others look out for them
   }
 
   /**
@@ -432,7 +461,11 @@ class Traffic {
     stepParties(this, dt);
     this.rally?.step(dt);
     this.railway?.step(dt, this.rival ? this.carNear(this.city.def.station) : player);
-    this.tram?.step(dt, this.rival ? this.carNear(this.tram.place) : player);
+    if (this.tram?.step) {
+      // in replays of older drives, see tram.js; the one of today is one of the riders
+      this.tram.step(dt, this.rival ? this.carNear(this.tram.place) : player);
+    }
+
     if (!this.rival) {
       // Who comes out of which door depends on where the player looks, so in a match it would be
       // somebody else on each phone.

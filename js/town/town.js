@@ -13,7 +13,13 @@ import { liftTruck } from './lift-truck.js';
 import { blocks, shops, walks } from './house-blocks.js';
 import { newShops } from './new-shops.js';
 import { parked } from './parked-cars.js';
-import { closurePeople, closures, closureThings } from './road-closures.js';
+import {
+  closurePeople,
+  closures,
+  closureThings,
+  trackBed,
+  trackBedSolid,
+} from './road-closures.js';
 import { visits } from './comings-and-goings.js';
 import { mailRounds } from './mail-rounds.js';
 import { markings } from './road-markings.js';
@@ -37,6 +43,7 @@ import * as Terrain from './terrain.js';
 import { tramLine } from './tram-line.js';
 import { tramLink } from './tram-link.js';
 import { tramLoop } from './tram-loop.js';
+import { tramRoute, tramTurn } from './tram-route.js';
 import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
@@ -114,6 +121,8 @@ export const Town = {
   tramLine,
   tramLoop,
   tramLink,
+  tramRoute,
+  tramTracks: [tramLine, tramLoop, tramLink, tramTurn], // for the picture and the map
   trainingGround,
   liftTruck,
   parked,
@@ -292,6 +301,7 @@ export const Town = {
   // what closes the main street at both ends, and whether a place lies behind that: no errands
   // there
   shut: closures,
+  trackBed: { ...trackBed, solid: trackBedSolid },
   beyond: (x, z) =>
     (x < 2 && z > 160 && howFarAlong(path.ponente, [x, z]) > 16) || (x > 361 && z > 150 && z < 240),
 

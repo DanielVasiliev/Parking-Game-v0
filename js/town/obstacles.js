@@ -94,7 +94,7 @@ function streetThing(thing) {
     a: thing.heading || 0,
     kind: thing.type,
     mass: MASS[thing.type],
-    prop: thing,
+    prop: thing.sameAs ?? thing,
     ...(thing.type === 'stall' ? { firm: STALL_STANDS_BELOW } : {}),
   };
 }
@@ -143,6 +143,7 @@ function listObstacles(town, walls, sites) {
     ...(town.gasStation?.solids || []).map(laterThing),
     ...(town.poles || []).map(laterThing),
     ...(town.tramLoop?.solids || []).map(laterThing),
+    ...(town.trackBed ? [laterThing(town.trackBed.solid)] : []),
     ...(town.liftTruck ? [laterThing(town.liftTruck.solid)] : []),
   ];
 }

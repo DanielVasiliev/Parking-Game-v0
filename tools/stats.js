@@ -281,7 +281,7 @@ const people = [
   ...groups,
   ['Passengers at the tram stop', traffic.tram.passengers.length],
   ['Drivers, conductors and passengers in both trams', 2 * PEOPLE_IN_TRAM],
-  ['People who take the tram between the station and the market', TRAVELLERS],
+  ['People who take the trams', TRAVELLERS],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
   ['Customers in the shops', sum(town.shops, customersIn)],
   ['Neighbours, most of them at home', NEIGHBOURS.day],

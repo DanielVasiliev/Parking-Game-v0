@@ -125,9 +125,7 @@ function drawTown(town, sidewalks) {
   const sights = [...town.landmarks, ...town.publicBuildings];
   sights.forEach((sight) => drawLandmark(context, sight));
   drawGasStation(context, town.gasStation);
-  drawTramTrack(context, town.tramLine);
-  drawTramTrack(context, town.tramLoop);
-  drawTramTrack(context, town.tramLink);
+  town.tramTracks.forEach((line) => drawTramTrack(context, line));
   drawTrainingGround(context, town.trainingGround);
   for (const arch of town.arches) {
     drawLine(context, [arch.a, arch.b], arch.deep, 'rgba(141,100,64,.55)');

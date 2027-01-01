@@ -82,7 +82,8 @@ changes how a drive goes.
 | hang electric cables somewhere, or move a pole | `js/town/cables.js`; the look is in `js/scenery/cables.js` |
 | move the electricians' lift truck | `js/town/lift-truck.js`: where it stands, and where along which cables the basket hangs; the look and what they do are in `js/scenery/lift-truck.js` |
 | give somebody a day's work at one place | a list of stops as in `stationWorkers` in `js/town/gas-station.js`; `js/people/routine.js` walks them through it, and work clothes are `UNIFORMS` in `js/people/looks.js` |
-| move or change the tram at the road works | `js/town/tram-line.js` for its track, wires and stop, `js/traffic/tram.js` for what it and its passengers do, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
+| change the tram across town | `js/town/tram-route.js` for its way, stops and the switch, `js/traffic/loop-tram.js` for how it drives, `js/traffic/beside-track.js` for the room that cars leave it, `js/town/road-closures.js` for the way through the road works |
+| change the tracks at the road works or the look of the trams | `js/town/tram-line.js` for the track, wires and stop, `js/traffic/tram.js` for what the tram did there in older drives, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
 | change the tram between the station and the market | `js/town/tram-loop.js` for its track, stops and wires, `js/traffic/loop-tram.js` for how it drives and how long it stops, `js/people/travellers.js` for the people who take it |
 | change the tracks along the main street | `js/town/tram-link.js`; bends and the places that hold the wire are made in `js/town/tram-tracks.js` |
 | add or move a hydrant, a mailbox or a phone booth | `PLACES` in `js/town/street-services.js`; what they look like is in `js/scenery/street-services/` |
