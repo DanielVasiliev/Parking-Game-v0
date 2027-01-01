@@ -476,11 +476,30 @@ const laterShops = [
 // Public buildings that moved into a house later. "x" and "z" are a place on its wall, and the house
 // has that wall to itself. Everything people and cars touch stayed as it was, also the old front
 // door, so replays of older drives still fit. What they look like: js/scenery/public-buildings.
-// "flag" is [x, z, height] of a flag on the wall.
+// "flag" is [x, z, height] of a flag on the wall. "houses" has a place on each house if it took over
+// several that stand side by side; the second one sets the height for all. "hasBars" says that the
+// windows at the street kept their bars, which people grab in an emergency (barred-windows.js).
 const publicBuildings = [
   { kind: 'police', x: 165.4, z: 190.3, w: 11.4, n: [-1, 0], flag: [165.4, 188.0, 4.9] },
   { kind: 'fire', x: 318.53, z: 158.6, w: 9.2, n: [-0.9934, 0.1146], flag: [318.53, 158.6, 5.3] },
   { kind: 'clinic', x: 250.74, z: 66.11, w: 9.5, n: [-0.9657, 0.2595] },
+  {
+    kind: 'school',
+    x: 97.88,
+    z: 161.35,
+    w: 22.6,
+    n: [-0.9991, 0.0427],
+    hasBars: true,
+    flag: [97.95, 162.95, 5.4],
+    houses: [
+      [98.2, 169.1],
+      [97.9, 161.6],
+      [97.6, 153.9],
+    ],
+  },
+  { kind: 'middleSchool', x: 258.36, z: 167.18, w: 9.1, n: [-0.1648, 0.9863], hasBars: true },
+  { kind: 'nursery', x: 19.29, z: 170.58, w: 9.7, n: [-0.2877, 0.9577], hasBars: true },
+  { kind: 'kindergarten', x: 224.62, z: 53.22, w: 8, n: [0.9577, -0.2879], hasBars: true },
 ];
 
 /** The outline of a street of this width along a line. */

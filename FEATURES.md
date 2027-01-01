@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 326 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 327 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (179 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (180 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -21,7 +21,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 13. [People on foot](#13-people-on-foot) (26)
 14. [Other traffic](#14-other-traffic) (10)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (44)
+16. [The town](#16-the-town) (45)
 17. [Weather and time of day](#17-weather-and-time-of-day) (10)
 18. [Picture](#18-picture) (14)
 19. [Sound](#19-sound) (17)
@@ -70,7 +70,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.5 Location indicator direction.** The marker is a triangle that points the way the car is heading.
 - **3.6 Route on the map.** A red line along the whole route.
 - **3.7 Bay on the map.** A dashed box at the parking spot, turned the way it lies.
-- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, gas station, tram, football ground and market, in the local language. The tax office appears when zoomed in.
+- **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, schools, daycares, gas station, tram, football ground and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
 - **3.11 Tram on the map.** Its track as a dark line with ties, a dot at the stop, and the tram in green where it is right now. Once it has left town it is off the map.
@@ -321,6 +321,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.42 Gas station workers.** One wipes the pumps, looks out for customers and chats at the counter, one sweeps. They dodge the car, fall when hit, and go back to work. **Test:** `gas-station`
 - **16.43 Electric cables.** Overhead cables on irons with insulators, from house to house across the main street in several places, and on two wooden poles to the gas station. **Test:** `cables`
 - **16.44 Electricians on a lift truck.** In front of the theatre a truck lifts two of them in a basket up to the cables over the main street, and a third works the levers. At night the arm is folded. **Test:** `lift-truck`
+- **16.45 Schools and daycares.** An elementary school along the whole east side of the square with the bank, with a flag, a notice board, one door for boys and one for girls, and hopscotch in chalk in front (not in rain or snow). A middle school on the main street before the market. A nursery on the small western square and a kindergarten on the way home, with the children's drawings and paper flowers in the windows. Each has a warning sign for drivers, and all are dark at night. There are no children in the streets. **Test:** `doors`
 
 ## 17. Weather and time of day
 

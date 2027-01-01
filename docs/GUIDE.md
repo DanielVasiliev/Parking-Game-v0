@@ -72,7 +72,7 @@ changes how a drive goes.
 | change where delivery trucks stop, how often, or what they bring | `js/town/deliveries.js`; what the trucks look like is in `js/picture/cars/truck-kinds.js` |
 | change where the mail vans go and stop | `ROUNDS` in `js/town/mail-rounds.js`; how they drive is in `js/traffic/mail-van.js`, the postmen are in `js/people/postman.js`, the look of the van is in `js/picture/cars/mail-van-parts.js` |
 | change which shops are open at night | `js/town/opening-hours.js` |
-| change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
+| change the police, the fire station, the medical center, the schools or the daycares | `js/scenery/public-buildings/`, one file for each, and `schools.js`, `daycares.js` and `children-things.js`; where they stand is `publicBuildings` in `js/town/street-plan.js` |
 | move or change the gas station | `stationPlot` in `js/town/street-plan.js` for its plot, `js/town/gas-station.js` for where it stands, its lanes, what stops a car and what the workers do, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
 | hang electric cables somewhere, or move a pole | `js/town/cables.js`; the look is in `js/scenery/cables.js` |
 | move the electricians' lift truck | `js/town/lift-truck.js`: where it stands, and where along which cables the basket hangs; the look and what they do are in `js/scenery/lift-truck.js` |

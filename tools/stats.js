@@ -71,6 +71,10 @@ const PUBLIC_BUILDINGS = {
   police: 'police station',
   fire: 'fire station',
   clinic: 'medical center',
+  school: 'elementary school',
+  middleSchool: 'middle school',
+  nursery: 'nursery',
+  kindergarten: 'kindergarten',
 };
 
 const THINGS = [

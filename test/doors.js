@@ -106,6 +106,9 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
     police: [165.4, 194.53],
     fire: [318.88, 161.63],
     clinic: [251.56, 69.16],
+    middleSchool: [261.34, 167.67],
+    nursery: [19.29, 170.58],
+    kindergarten: [224.62, 53.23],
   }).every(
     ([kind, [x, z]]) =>
       houses.some(
@@ -113,8 +116,28 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
       ) && doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.05),
   );
   check(
-    houses.length === 3 && fits,
-    'police, fire station and clinic use the doors of their houses',
+    houses.length === 9 && fits,
+    'police, fire station, clinic, middle school and daycares use the doors of their houses',
+  );
+
+  const school = houses.filter((house) => house.publicKind === 'school');
+  const [first, , last] = school;
+  check(
+    school.length === 3 &&
+      last.to - first.from > first.wall.len - 0.2 &&
+      school.every(({ own }) => !own.length),
+    'the elementary school has three houses, from one end of their wall to the other',
+  );
+
+  const buildings = city.def.publicBuildings.filter(({ hasBars }) => !hasBars);
+  const before = Object.create(city, {
+    def: { value: { ...city.def, publicBuildings: buildings } },
+  });
+  const placesOf = (list) => list.map(({ x, z }) => [x, z]).join(' ');
+  check(
+    placesOf(doors) === placesOf(listDoors(before)) &&
+      placesOf(listBarredWindows(city)) === placesOf(listBarredWindows(before)),
+    'schools and daycares left every door and barred window as it was, so older drives still fit',
   );
 }
 

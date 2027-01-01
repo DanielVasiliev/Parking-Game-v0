@@ -11,7 +11,9 @@ const BARBERS = new Set(['salone', 'barbiere']);
 const IN_FRONT = 0.3; // metres: where the houses measure the height of the street
 
 const hasNoBars = (city, house) =>
-  !!house.publicKind || styleOf(city, house).isHut || house.own.some(({ kind }) => kind === 'site');
+  (house.publicKind && !house.hasBars) ||
+  styleOf(city, house).isHut ||
+  house.own.some(({ kind }) => kind === 'site');
 
 const placesIn = new WeakMap(); // by town: finding them takes a moment, and they never move
 
