@@ -12,12 +12,13 @@ import {
   windowGlass,
 } from '../colors.js';
 import { ARCH_STEPS, arcSteps, onCircle } from './masonry.js';
-import { addClock, addStationSign } from './station-signs.js';
+import { addClock, addStationSign, addTrainBoard } from './station-signs.js';
 import { addName } from './stone-letters.js';
 
 const PLASTER = paint('#cda478');
 const WOOD = made('wood', '#4a3423');
 const GREEN = made('metal', '#4c5a4b');
+const HALL = paint('#1d1813'); // dark, seen from the square
 const LEFT = -21;
 const RIGHT = -8.2;
 const MIDDLE = (LEFT + RIGHT) / 2;
@@ -86,7 +87,12 @@ class Front {
     this.addCorner((length) => [LEFT - 0.03, LEFT + length]);
     this.addCorner((length) => [RIGHT - length, RIGHT + 0.03]);
     BAYS.forEach((middle, i) => {
-      this.addDoor(middle);
+      if (i === 1 && this.side > 0 && !this.house.isDark) {
+        this.addOpenDoor(middle);
+      } else {
+        this.addDoor(middle);
+      }
+
       this.addWindow(middle, i);
     });
   }
@@ -101,9 +107,38 @@ class Front {
   }
 
   addDoor(middle) {
+    const { house } = this;
+    const { isDark } = house;
+    this.addDoorway(middle, isDark ? paint('#c99a55') : paint('#2b2a26'));
+    const [left, right] = around(middle, HALF_DOOR);
+    const up = [FLOOR, SPRING];
+    this.slab([left, right], [FLOOR, FLOOR + 0.75], 0.05, WOOD);
+    this.face('pane', [left, right], [FLOOR + 0.75, SPRING], 0.03, windowGlass(isDark, 0.35));
+    for (const along of [left + 0.05, middle - 0.045, middle + 0.045, right - 0.05]) {
+      this.slab(around(along, 0.045), up, 0.062, WOOD);
+    }
+
+    for (const bar of [FLOOR + 1.5, SPRING - 0.05]) {
+      this.slab([left, right], [bar, bar + 0.08], 0.058, WOOD);
+    }
+  }
+
+  /** By day the middle door to the square stands open, with both leaves against the wall. */
+  addOpenDoor(middle) {
+    this.addDoorway(middle, paint('#2b2a26'));
+    const [left, right] = around(middle, HALF_DOOR);
+    this.face('glow', [left, right], [FLOOR, SPRING], 0.064, HALL);
+    this.slab([left, right], [SPRING - 0.05, SPRING + 0.03], 0.075, WOOD);
+    for (const hinge of [left - 0.05, right - 0.03]) {
+      const leaf = [hinge, hinge + 0.08];
+      this.slab(leaf, [FLOOR + 0.03, SPRING - 0.06], 0.66, WOOD);
+    }
+  }
+
+  /** The arch over a door, its frame and its step. */
+  addDoorway(middle, glass) {
     const { house, out, side } = this;
     const { isDark } = house;
-    const glass = isDark ? paint('#c99a55') : paint('#2b2a26');
     for (const [from, to] of arcSteps(ARCH_STEPS)) {
       const strip = (inner, outer, lift) =>
         [
@@ -122,15 +157,6 @@ class Front {
     this.slab([left - 0.24, left], up, 0.075, PALE_STONE);
     this.slab([right, right + 0.24], up, 0.075, PALE_STONE);
     this.slab([left, right], [-0.6, FLOOR], 0.5, STONE);
-    this.slab([left, right], [FLOOR, FLOOR + 0.75], 0.05, WOOD);
-    this.face('pane', [left, right], [FLOOR + 0.75, SPRING], 0.03, windowGlass(isDark, 0.35));
-    for (const along of [left + 0.05, middle - 0.045, middle + 0.045, right - 0.05]) {
-      this.slab(around(along, 0.045), up, 0.062, WOOD);
-    }
-
-    for (const bar of [FLOOR + 1.5, SPRING - 0.05]) {
-      this.slab([left, right], [bar, bar + 0.08], 0.058, WOOD);
-    }
   }
 
   addWindow(middle, number) {
@@ -234,7 +260,7 @@ function addRoof(house) {
   }
 }
 
-/** Signs over the doors, the timetable and a post box. */
+/** Signs over the doors, the boards with the trains and a post box. */
 function addSmallThings(house) {
   for (const [along, text] of [
     [BAYS[0], 'BIGLIETTI'],
@@ -254,6 +280,7 @@ function addSmallThings(house) {
     house.box('trim', across, [up, up + 0.013], [0.055, 0.058], ink, 'f');
   }
 
+  addTrainBoard(house, [BAYS[1] - 1.95, FLOOR + 3.44, 0.07]); // above the lamp
   const box = MIDDLE - 2.7;
   const red = made('metal', '#7d2f26');
   house.box('trim', around(box, 0.22), [FLOOR + 1, FLOOR + 1.75], [0, 0.22], red);

@@ -38,6 +38,51 @@ function drawSign(text, [width, height], back, ink) {
   return canvas;
 }
 
+// The next trains, by time of day: where to, or in the evening where from.
+const TRAINS = {
+  sunrise: ['Terni 5.20', 'Avezzano 5.50', 'Chiusi 6.20', 'Terni 6.55'],
+  noon: ['Chiusi 12.10', 'Terni 13.05', 'Avezzano 13.40', 'Orte 14.15'],
+  sunset: ['Chiusi 17.40', 'Avezzano 18.10', 'Terni 18.45', 'Terni 19.20'],
+  night: ['Orte 21.50', 'Terni 22.35', '', ''],
+};
+const BOARD = [1.36, 0.84];
+
+/** A black board with the next trains in white paint and chalk. */
+function addTrainBoard(house, place) {
+  const time = house.timeName ?? 'noon';
+  const canvas = drawTrains(time === 'sunset' ? 'ARRIVI' : 'PARTENZE', TRAINS[time]);
+  const look = { roughness: 0.85, emissiveIntensity: house.isDark ? 0.07 : 0 };
+  house.hangPicture(canvas, BOARD, place, look).receiveShadow = true;
+}
+
+function drawTrains(title, trains) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = Math.round((512 * BOARD[1]) / BOARD[0]);
+  const { height, width } = canvas;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#4a3423';
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = '#23261f';
+  context.fillRect(14, 14, width - 28, height - 28);
+  context.fillStyle = '#e8dfc8';
+  context.textBaseline = 'middle';
+  context.textAlign = 'center';
+  context.font = `600 46px ${FONT}`;
+  context.fillText(title, width / 2, 46);
+  context.fillRect(40, 74, width - 80, 3);
+  context.font = `40px ${FONT}`;
+  trains.forEach((train, row) => {
+    const [town, hour = ''] = train.split(' ');
+    const up = 106 + row * 53;
+    context.textAlign = 'left';
+    context.fillText(town, 44, up);
+    context.textAlign = 'right';
+    context.fillText(hour, width - 44, up);
+  });
+  return canvas;
+}
+
 /**
  * A clock face with its hands; nobody has checked it against the time of day. "side" is 1 when it
  * looks at the square, -1 when it looks at the platform.
@@ -90,4 +135,4 @@ function addClock(house, [along, up, out], radius, side) {
   addBar(1.05, -radius * 0.18, radius * 0.8, radius * 0.03, 0.02);
 }
 
-export { addClock, addStationSign };
+export { addClock, addStationSign, addTrainBoard };
