@@ -3,6 +3,10 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 217 · A stricter look at the tram's doors
+
+- Only for those who work on the game: the test that people get in and out of the tram through its doors no longer mistakes somebody who crosses the street right behind it for a passenger. The game itself plays as before.
+
 ## 216 · A day of five minutes for everybody
 
 - Everybody who walks about in the streets has a home now, with a door of their own, and a day of five minutes that begins anew when it is over. They come out at the same time each day, go to a shop, a bench, the fountain or a shop window, and back home.
