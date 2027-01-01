@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Four times as many shops, and 14 new kinds
 - Tram from the station to the market
 - Schools and daycares
 - Lists and map up to date
 - A plot of its own for the gas station
-- Gas station on the western square
 
 <!-- /latest -->
 

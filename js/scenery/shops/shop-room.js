@@ -1,7 +1,7 @@
 // The room behind a shop window: walls, a tiled floor and a lamp. Its light is worked out once per
 // corner and stored in the colors, so that the rooms cost nothing to light.
 
-import { clamp } from '../../numbers.js';
+import { clamp, dice } from '../../numbers.js';
 import { textures } from '../../picture/photo-textures.js';
 import { DETAIL } from '../../picture/shader-code.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
@@ -11,6 +11,9 @@ import * as eatingRooms from './rooms-to-eat-in.js';
 import * as meatRooms from './rooms-of-meat.js';
 import * as garageRooms from './rooms-for-cars.js';
 import * as wineRooms from './rooms-of-wine.js';
+import * as craftRooms from './rooms-of-crafts.js';
+import * as hardwareRooms from './rooms-of-hardware.js';
+import * as counterRooms from './rooms-with-counters.js';
 import * as workshopRooms from './rooms-of-workshops.js';
 import * as foodRooms from './rooms-with-food.js';
 import * as goodsRooms from './rooms-with-goods.js';
@@ -22,11 +25,14 @@ const DEPTH = -BACK_WALL;
 const FURNISH = {
   ...barberRooms,
   ...coffeeRooms,
+  ...counterRooms,
+  ...craftRooms,
   ...eatingRooms,
   ...foodRooms,
   ...garageRooms,
   ...wineRooms,
   ...goodsRooms,
+  ...hardwareRooms,
   ...meatRooms,
   ...workshopRooms,
 }; // one function for each kind of shop
@@ -111,6 +117,30 @@ function lightRoom(shape, width, isDark, isShut) {
   return shape;
 }
 
+const finished = new Map(); // rooms that were built already, by day or by night
+let wasDark = null;
+const OWN_DICE = 1960;
+
+/**
+ * Like makeRoom, but shops of the same kind and width share a room: building one takes time and
+ * memory, and two of a kind are never close together.
+ */
+function sharedRoom(kind, width, conditions) {
+  const { isDark, isShut } = conditions;
+  if (isDark !== wasDark) {
+    finished.clear();
+    wasDark = isDark;
+  }
+
+  const id = [kind, width, isShut].join();
+  const room = finished.get(id) ?? makeRoom(kind, width, conditions, dice(OWN_DICE));
+  if (!room.plants) {
+    finished.set(id, room); // plants are a mesh that can only stand in one place
+  }
+
+  return room;
+}
+
 /** Gives { shape, plants }: a room with all that is in it. "random" throws the dice for it. */
 function makeRoom(kind, width, { isDark, isShut }, random) {
   const shapes = new Shapes();
@@ -162,4 +192,4 @@ function roomMaterial(isDark) {
   return material;
 }
 
-export { makeRoom, roomMaterial };
+export { makeRoom, roomMaterial, sharedRoom };

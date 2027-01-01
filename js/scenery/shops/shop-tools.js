@@ -66,6 +66,11 @@ const TOOLS = {
     parts.madeOf('cloth').add(drapedCloth(RINGS), '#f2efe6').madeOf();
   },
 
+  clockwork(parts) {
+    upright(parts.madeOf('metal'), -0.03, 0.045, 0.025, '#b8924a').madeOf();
+    upright(parts, -0.045, 0.038, 0.01, '#f2ecdc');
+  },
+
   cleaver(parts) {
     shaft(parts, -0.05, 0.08, 0.014, HANDLE);
     parts.madeOf('metal');
@@ -82,6 +87,14 @@ const TOOLS = {
 
   comb(parts) {
     parts.box(0, HAND - 0.1, 0, 0.006, 0.17, 0.03, '#2a2420');
+  },
+
+  cone(parts) {
+    const wafer = new T.ConeGeometry(0.03, 0.13, 10).rotateX(Math.PI / 2);
+    parts
+      .add(wafer, '#c9924c', placeAt(0, HAND - 0.03, -0.03))
+      .ball(0, HAND - 0.03, -0.12, 0.036, '#d9566a')
+      .ball(0.01, HAND - 0.035, -0.165, 0.031, '#f1e6c6');
   },
 
   cup(parts) {
@@ -188,6 +201,12 @@ const TOOLS = {
       )
       .disc(0, HAND - 0.27, 0.185, 0.065, 0.02, STEEL, 'z', 12)
       .madeOf();
+  },
+
+  letter(parts) {
+    parts
+      .box(-0.05, HAND - 0.07, 0, 0.16, 0.11, 0.006, '#ece6d4')
+      .box(0.005, HAND - 0.1, -0.004, 0.025, 0.03, 0.006, '#a83a2e');
   },
 
   loaf(parts) {
@@ -350,8 +369,20 @@ const TOOLS = {
       .box(-0.14, HAND - 0.02, -0.075, 0.31, 0.21, 0.025, '#b8664c');
   },
 
+  /** With its wooden handle up. */
+  stamp(parts) {
+    upright(parts.madeOf('wood'), -0.01, 0.014, 0.09, HANDLE).madeOf();
+    upright(parts, 0.05, 0.026, 0.03, '#2a2420');
+  },
+
   tin(parts) {
     upright(parts, -0.03, 0.05, 0.14, '#a83a2c');
+  },
+
+  toyCar(parts) {
+    parts
+      .box(0, HAND - 0.06, -0.01, 0.07, 0.17, 0.04, '#c8403a')
+      .box(0, HAND - 0.07, -0.045, 0.06, 0.08, 0.035, '#cfd8d6');
   },
 
   /** Round the neck of somebody who is shaved. */

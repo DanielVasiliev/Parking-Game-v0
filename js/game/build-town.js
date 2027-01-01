@@ -204,6 +204,8 @@ function addTrafficAndPeople() {
   game.traffic.canHangOn = luck.canHangOn !== false;
   if (luck.hasBarbers === false) {
     game.traffic.leaveOutBarbers();
+  } else if (luck.hasNewShops === false) {
+    game.traffic.leaveOutNewShops();
   }
 
   if (luck.hasTownLights === false) {

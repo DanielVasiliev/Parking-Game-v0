@@ -56,6 +56,20 @@ const BUSINESSES = {
   gommista: ['Tire shop', 'Gommista'],
   falegname: ['Carpenter', 'Falegname'],
   fabbro: ['Blacksmith', 'Fabbro'],
+  gelateria: ['Ice cream parlor', 'Gelateria'],
+  posta: ['Post office', 'Poste e Telegrafi'],
+  farmacia: ['Pharmacy', 'Farmacia'],
+  tabacchi: ['Tobacconist', 'Tabacchi'],
+  drogheria: ['Dry goods', 'Drogheria'],
+  ferramenta: ['Hardware store', 'Ferramenta'],
+  elettrodomestici: ['Appliances and repair', 'Elettrodomestici'],
+  calzolaio: ['Shoe repair', 'Calzolaio'],
+  abiti: ['Suit shop', 'Abiti'],
+  orologeria: ['Watchmaker', 'Orologeria'],
+  biciclette: ['Bicycle workshop', 'Biciclette'],
+  tappezziere: ['Upholsterer', 'Tappezziere'],
+  cartoleria: ['Stationery', 'Cartoleria'],
+  giocattoli: ['Toy shop', 'Giocattoli'],
 };
 
 // The landmarks and public buildings that have a name on the town map.
@@ -338,7 +352,7 @@ ${table(
   [...businesses, bold(`${businesses.length} kinds`, 'all', town.shops.length)],
 )}
 
-On top of that, the market has ${stalls} stalls. At night ${count(town.shops, ({ kind }) => isOpenAtNight(kind))} businesses stay open: the cafés, the trattorias and the tavern.
+On top of that, the market has ${stalls} stalls. At night ${count(town.shops, ({ kind }) => isOpenAtNight(kind))} businesses stay open: the cafés, the ice cream parlors, the trattorias and the tavern.
 
 ## Landmarks and public buildings
 

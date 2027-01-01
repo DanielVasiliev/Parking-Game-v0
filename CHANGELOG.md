@@ -3,11 +3,24 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
-## 211 · A car in every street
+## 213 · A car in every street
 
 - 29 cars drive through the town now. Before, there were 18, and 11 of the 23 open streets had none when a drive began. Now every street and every alley wide enough for cars starts with at least one.
 - The 11 new ones follow the same loops as the others, so they move on from street to street. They stop at lights, give way, honk and get out of jams like everybody else, and the traffic flows as fast as before.
 - You may meet one in the alley on the way home. Points, the top 10 and your best runs stay, and drives from before this version are replayed without the new cars.
+- Jams clear up better. A driver who backs up and finds the same gap shut again now tries the other side, and whoever waits behind a stuck car backs off to make room.
+
+## 211 · Four times as many shops, and 14 new kinds
+
+- The town has 256 shops instead of 64, and 40 trades instead of 26.
+- New are the gelateria, the post office, the pharmacy, the tobacconist, the dry goods store, the hardware store, appliances with radio and TV repair, the cobbler, the suit shop, the watchmaker, the bicycle workshop, the upholsterer, the stationery shop and the toy shop.
+- Each has its own room, things in the window, and somebody at work: scooping ice cream, stamping letters, resoling a shoe, looking into a watch through a loupe.
+- A boot, a key, a clock, a cone, a green cross, a wheel or a T hangs over many of the doors.
+- There are also more cafés, bakers, grocers, butchers, tailors, shoe shops, bookshops and others, spread over all quarters. No two of one trade are neighbors.
+- At night the gelaterias stay open, like the cafés. All the others are shut.
+- The shops took the place of ground floor windows and gates. Every house kept its door, nobody in the streets walks differently, and the scored routes are the same.
+- Driving, points, the top 10 and your best runs stay. Older drives are replayed with the windows of their time, because people can hold on to the bars.
+- The town map and the town in numbers show the new shops.
 
 ## 210 · Tram from the station to the market
 

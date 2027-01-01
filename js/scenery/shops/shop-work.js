@@ -1,9 +1,11 @@
 // What the people in the shops and workshops do all day, one round of tasks for each trade. How a
 // task is written, and the names after "does", are explained in shop-day.js; the names after "holds"
 // are in shop-tools.js. "w" is the width of the shop. The things they work on stand where the
-// "rooms-" files put them. The barbers have a file of their own. No graphics here.
+// "rooms-" files put them. The barbers, and the shops in counter-work.js,
+// have files of their own. No graphics here.
 
 import { barbiere, salone } from './barber-work.js';
+import * as counterWork from './counter-work.js';
 
 const TO_ROOM = 0; // the ways somebody can face
 const TO_STREET = Math.PI;
@@ -933,6 +935,7 @@ function fabbro(w) {
 }
 
 const SHOP_WORK = {
+  ...counterWork,
   alimentari,
   bar,
   barbiere,
