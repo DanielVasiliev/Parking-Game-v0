@@ -1,6 +1,6 @@
 // What belongs to a tram line besides the tram: rails, the wire with the cables that hold it, poles
 // where there is no house, and the signs at the stops. Where it all is: js/town/tram-line.js and
-// js/town/tram-loop.js. A "line" here is the tramLine or the tramLoop from there.
+// js/town/tram-loop.js. A "line" here is the tramLine, the tramLoop or the tramLink from there.
 
 import { Shapes, placeAt } from '../../picture/shapes.js';
 import { GAUGE, WIRE, placeAlong } from '../../town/tram-line.js';
@@ -119,8 +119,8 @@ function addHanger(shapes, city, line, { pole, s }) {
   bar(shapes, clamped, [x, ground + WIRE, z], 0.02, CABLE);
 }
 
-function addWire(shapes, city, { hangers, track, wireEnds = track.len }) {
-  const spots = [...hangers.map(({ s }) => s), wireEnds].map((s) => {
+function addWire(shapes, city, { hangers, track, wireEnds = track.len, wireStarts = [] }) {
+  const spots = [wireStarts, hangers.map(({ s }) => s), wireEnds].flat().map((s) => {
     const [x, z] = track.at(s);
     return [x, city.smooth(x, z) + WIRE, z];
   });

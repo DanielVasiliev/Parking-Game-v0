@@ -134,7 +134,7 @@ class TownView {
     paving.addGravel();
     paving.addStairs();
     paving.addSpilledEarth();
-    for (const line of [city.def.tramLine, city.def.tramLoop].filter(Boolean)) {
+    for (const line of [city.def.tramLine, city.def.tramLoop, city.def.tramLink].filter(Boolean)) {
       paving.addTramTrack(line);
     }
 
@@ -356,8 +356,8 @@ class TownView {
   addTramLine() {
     const { city, conditions, isDark, material, root } = this;
     if (city.def.tramLine) {
-      const { tramLine, tramLoop } = city.def;
-      for (const line of [tramLine, tramLoop]) {
+      const { tramLine, tramLink, tramLoop } = city.def;
+      for (const line of [tramLine, tramLoop, tramLink]) {
         root.add(...makeTramLine(city, line, { isDark, material }));
       }
 

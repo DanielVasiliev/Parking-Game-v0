@@ -15,6 +15,7 @@ import { LANE as STATION_LANE, gasStation } from './gas-station.js';
 import { zebras } from './road-surface.js';
 import { bow, junctions, path, ways } from './street-plan.js';
 import { laterStops } from './town-lights.js';
+import { isOnRails } from './tram-link.js';
 
 const LINE = 0.15; // width of a line
 const DASH = 2; // metres long, with as much space behind it
@@ -203,6 +204,7 @@ const mainStreet = [
 ];
 const isOnWesternSquare = ({ x }) => x > 4 && x < 27; // cars go round the tree there
 const isDugUp = ({ x }) => x > -32 && x < -9; // the road works
+const isBetweenRails = ({ x, z }) => isOnRails([x, z]); // the rails mark the middle there
 const mainWays = ['corso', 'est', 'ponente', 'levante'];
 
 // The sidewalk on the west side of this street has cars parked along it, so its middle line lies
@@ -215,10 +217,12 @@ const sarti = path.sarti.slice(1, -1).map(([x, z], i) => {
 
 const middleLines = [
   ...brokenLine(mainStreet, mainWays, {
-    isBare: (dash) => isOnWesternSquare(dash) || isDugUp(dash),
+    isBare: (dash) => isOnWesternSquare(dash) || isDugUp(dash) || isBetweenRails(dash),
   }),
-  ...solidLine(mainStreet, howFarAlong(mainStreet, [fromWest.x, fromWest.z]), 1),
-  ...solidLine(mainStreet, howFarAlong(mainStreet, [fromEast.x, fromEast.z]), -1),
+  ...[
+    ...solidLine(mainStreet, howFarAlong(mainStreet, [fromWest.x, fromWest.z]), 1),
+    ...solidLine(mainStreet, howFarAlong(mainStreet, [fromEast.x, fromEast.z]), -1),
+  ].filter((piece) => !isBetweenRails(piece)),
   ...brokenLine(sarti, ['sarti'], { from: 2 }),
   ...solidLine(sarti, howFarAlong(sarti, [127.8, ownStop.z + 0.4]), -1),
 ];

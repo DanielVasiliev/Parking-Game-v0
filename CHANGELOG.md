@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 219 · Tram tracks all across town
+
+- Tram tracks run along the whole main street now: from the market, round the bow, past the theatre and the traffic lights, over the small western square to the road works. There they meet the line that comes into town from the west.
+- The wire hangs over them all the way, held by cables between the houses. The electric cables over the street hang higher, so that they pass above it, and so does the electricians' basket.
+- Where the rails lie in the middle of the street, the painted middle line is gone.
+- The tracks are on the map in the game. No tram drives through on them yet: both trams stay on their lines.
+- Driving, points, the top 10, replays and your best runs stay the same.
+
 ## 218 · Cars that come, park and go
 
 - Seven cars drive from place to place now. Each parks at the curb, the door opens, the driver gets out and goes into a house. Some time later they come back, get in, wait for a gap and drive to the next place.

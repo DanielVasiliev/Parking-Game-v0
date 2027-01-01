@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 # These two also measure speed, so nothing else runs meanwhile.
 timed="town market"
 tests="imports lights road-markings drive recorded-drives crash damage stats jolt traffic more-cars people:1 people:2 bests horn making-room hanging-on disbelief signals toasts rally
-  recording motor station commuters town-rounds tram tram-loop bells gesture ticket officer-bonus elbow steering-grip pulled-cloth seat-look scooter signs deliveries mail-vans road-sides way-back gas-station cables lift-truck street-services trees training-ground cargo doors shop-workers night props alleys comings comings-by-car sills window-women shutters voices ambience rival:calm rival:wild rival:crash rival:nonsense"
+  recording motor station commuters town-rounds tram tram-loop tram-link bells gesture ticket officer-bonus elbow steering-grip pulled-cloth seat-look scooter signs deliveries mail-vans road-sides way-back gas-station cables lift-truck street-services trees training-ground cargo doors shop-workers night props alleys comings comings-by-car sills window-women shutters voices ambience rival:calm rival:wild rival:crash rival:nonsense"
 results=$(mktemp -d)
 export results
 

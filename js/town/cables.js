@@ -7,8 +7,9 @@
 import { gasStation, placeAtStation } from './gas-station.js';
 import { pointOn } from './house-fronts.js';
 
-const HEIGHT = 6.3; // metres above the ground, of the highest cable at a wall
-const POLE_HEIGHT = 7; // and at a pole
+// Metres above the ground, of the highest cable at a wall: all of them run over the wire of the tram.
+const HEIGHT = 7.5;
+const POLE_HEIGHT = 7.9; // and at a pole
 const OFF_WALL = 0.42; // metres
 const APART = 0.28; // metres between two cables, one above the other
 const CABLES = 3;
