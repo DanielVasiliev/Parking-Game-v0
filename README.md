@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- A stricter look at the tram's doors
 - A day of five minutes for everybody
 - A car in every street
 - Tram stop halfway to the market
 - Customers in the shops
-- Commuters at the station
 
 <!-- /latest -->
 
