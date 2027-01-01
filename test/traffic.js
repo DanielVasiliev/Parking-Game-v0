@@ -8,6 +8,7 @@ import * as Physics from '../js/driving/vehicle.js';
 import { newPerson } from '../js/people/person.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
 
@@ -37,6 +38,7 @@ const check = (ok, text) => {
     const traffic = new Traffic(city, CARS, dice(seed));
     traffic.addMoreCars();
     traffic.addVisitors();
+    keepOffKerbs(traffic);
     return { city, traffic };
   };
 

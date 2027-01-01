@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Cars stay off the curb
 - Tram tracks all across town
 - Cars that come, park and go
 - A stricter look at the tram's doors
 - A day of five minutes for everybody
-- A car in every street
 
 <!-- /latest -->
 
@@ -143,6 +143,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/training-ground.js  # the fence of the football ground stops a car, and the youths and balls move smoothly
     node test/comings-by-car.js # cars park, their drivers go into a house, come back and drive on, and nobody is in the way
     node test/mail-vans.js    # mail vans stop at the curb, the postmen bring the mail, and nobody is in anybody's way
+    node test/curbs.js        # the traffic stays off the sidewalks
     node test/road-sides.js   # people walk at the sides of the streets and move over early for the car
     node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather

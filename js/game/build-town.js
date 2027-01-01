@@ -25,6 +25,7 @@ import { addMoreParkedCars, moreParked } from '../town/more-parked-cars.js';
 import { addStreetServices } from '../town/street-services.js';
 import { townBeforeStation } from '../town/town-before-station.js';
 import { Line } from '../traffic/line.js';
+import { keepOffKerbs } from '../traffic/off-the-kerb.js';
 import { Traffic } from '../traffic/traffic.js';
 import { SignalHabit } from '../traffic/turn-signals.js';
 import { applyView, restartCamera } from './camera.js';
@@ -249,6 +250,10 @@ function addTrafficAndPeople() {
 
   if (luck.hasComings !== false) {
     game.traffic.addVisitors();
+  }
+
+  if (luck.hasClearKerbs !== false) {
+    keepOffKerbs(game.traffic); // after everybody who drives has been added
   }
 
   if (!game.match && luck.hasRounds !== false) {

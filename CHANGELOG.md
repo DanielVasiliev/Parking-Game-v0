@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 220 · Cars stay off the curb
+
+- The cars that go round the market no longer drive over the end of the long island there. They go round it now, and so do the mail vans.
+- In four sharp bends elsewhere in town the inner wheels went up on the sidewalk a little. They stay on the road now too.
+- Cars that park and mail vans that stop still put two wheels on the sidewalk where the street is narrow. A driver who squeezes past something in the way may still touch a curb.
+- Points, the top 10 and your best runs stay. Drives from before this version are replayed with the traffic as it was.
+
 ## 219 · Tram tracks all across town
 
 - Tram tracks run along the whole main street now: from the market, round the bow, past the theatre and the traffic lights, over the small western square to the road works. There they meet the line that comes into town from the west.

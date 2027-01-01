@@ -8,6 +8,7 @@ import * as Crash from '../js/driving/crash.js';
 import { dice } from '../js/numbers.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { path, ways } from '../js/town/street-plan.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const STEP = 1 / 60;
@@ -69,6 +70,7 @@ function letDrive(hasMoreCars) {
     cars.slice(0, i).some((other) => overlapOf(car.obstacle, other.obstacle)?.depth > 0),
   );
   traffic.addMail();
+  keepOffKerbs(traffic);
   traffic.addLoopTram();
   const run = { time: 0, wait: 0, green: 5, go: false };
   const waited = cars.map(() => ({ trip: 0, seconds: 0 }));

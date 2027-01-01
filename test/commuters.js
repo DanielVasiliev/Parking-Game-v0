@@ -8,6 +8,7 @@ import { Recording, fromText, toText } from '../js/game/recording.js';
 import { dice } from '../js/numbers.js';
 import { SCENARIOS, makeCity } from '../js/town/city.js';
 import { listDoors } from '../js/town/doors.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const TIME_STEP = 1 / 120;
@@ -34,6 +35,7 @@ function makeTown(time) {
   traffic.addLoopTram();
   traffic.addCommuters(time);
   traffic.addVisitors();
+  keepOffKerbs(traffic);
   const { x, z } = city.def.station;
   const car = new Vehicle(CARS.city65, city, x, z - 16, Math.PI / 2);
   car.hold = true;

@@ -12,6 +12,7 @@ import { Vehicle } from '../js/driving/vehicle.js';
 import { dice } from '../js/numbers.js';
 import * as City from '../js/town/city.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { SameTown } from '../js/traffic/same-town.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { Pilot } from './support/pilot.js';
@@ -107,6 +108,7 @@ function makePhone(seat, seed, { isRough } = {}) {
   traffic.addMoreCars();
   traffic.addMail();
   traffic.addVisitors();
+  keepOffKerbs(traffic);
   const car = new Vehicle(spec, city, SEATS[seat], z, heading);
   const rival = new RivalCar(spec, city, SEATS[1 - seat], z, heading);
   traffic.startMatch(rival);

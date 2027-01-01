@@ -5,6 +5,7 @@ import { Vehicle } from '../js/driving/vehicle.js';
 import { score } from '../js/game/score.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
@@ -292,6 +293,7 @@ for (const sc of SCENARIOS) {
         const traffic = new Traffic(city, CARS, dice(seed));
         traffic.addMoreCars();
         traffic.addVisitors();
+        keepOffKerbs(traffic);
         let done = false;
         let maxDisp = 0;
         while (!done && run.time < 150) {

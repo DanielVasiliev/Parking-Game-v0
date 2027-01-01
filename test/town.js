@@ -17,6 +17,7 @@ import { listDoors } from '../js/town/doors.js';
 import { groundFloor, listHouses } from '../js/town/house-fronts.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import * as Plan from '../js/town/street-plan.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const dt = 1 / 100;
@@ -43,6 +44,7 @@ const check = (ok, text) => {
     const T = (Crash.start(city), new Traffic(city, CARS, dice(seed)));
     T.addMoreCars();
     T.addVisitors();
+    keepOffKerbs(T);
     const E = T.errands;
     const bay = def.bay;
     const car = new Physics.Vehicle(CARS.city65, city, 129.55, 185.2, 0);

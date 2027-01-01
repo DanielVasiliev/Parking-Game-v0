@@ -15,6 +15,7 @@ import { places as deliveryPlaces } from '../js/town/deliveries.js';
 import { blocksDoor, listDoors } from '../js/town/doors.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import { addStreetServices } from '../js/town/street-services.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const ROOM_FOR_TRAFFIC = 0.95; // metres from the middle of a lane to a car; the widest car needs 0.9
@@ -95,6 +96,7 @@ still.addMoreCars();
 still.addMail();
 still.addLoopTram();
 still.addVisitors();
+keepOffKerbs(still);
 const visitors = still.riders.filter(({ visitor }) => visitor);
 
 const boxOn = ({ line, obstacle }, along) => {
@@ -194,6 +196,8 @@ function letDrive(seconds, { hasComings = true, each = () => {}, seed = 5 } = {}
   if (hasComings) {
     traffic.addVisitors();
   }
+
+  keepOffKerbs(traffic);
 
   const cars = traffic.riders.filter((rider) => rider.visitor);
   const log = cars.map(() => ({ arrived: 0, wentIn: 0, left: 0 }));
