@@ -8,6 +8,7 @@
 
 import { clamp, ease } from '../numbers.js';
 import { VAN_FLOOR, doorwayOf, goAboard, howFarInside, isUsable } from './postman.js';
+import { doorwayOfTram, heightOnSteps, isOpenFor, takeSeat } from './travellers.js';
 import { turnTowards } from './walking.js';
 
 /** What they carry home from each kind of shop. */
@@ -39,6 +40,8 @@ const DOING = {
   ticket: writeTicket,
   letterbox: postLetters,
   van: getInOrOut,
+  tramstop: waitForTram,
+  tram: takeTram,
 };
 
 function doErrand(errands, person, dt) {
@@ -293,6 +296,58 @@ function stepUp({ city }, person) {
   person.floor = city.ground(person.x, person.z) + VAN_FLOOR * ease(part);
 }
 
+// ---------- the travellers, see travellers.js
+
+function waitForTram(errands, person, dt) {
+  const { plan } = person;
+  plan.ownPace = 0;
+  turnTowards(person, plan.place.face, dt, 2.2);
+  if (isOpenFor(person)) {
+    errands.finish(person, 0.2 + errands.diceOf(person)() * 1.4);
+  }
+}
+
+/** In at the rear, up the steps; out at the front, and a few steps away. */
+function takeTram(errands, person, dt) {
+  const { plan } = person;
+  const { city, traffic } = errands;
+  const { inside, outside } = doorwayOfTram(person);
+  plan.ownPace = 0;
+  if (plan.stage === 'gets out') {
+    if (walkStraight(person, outside, dt, 0.8)) {
+      person.floor = null;
+      errands.think(person, 0.1);
+      return;
+    }
+  } else if (plan.stage === 'gets in') {
+    if (walkStraight(person, inside, dt, 0.8)) {
+      takeSeat(traffic, person);
+      return;
+    }
+  } else {
+    const isElsewhere = Math.hypot(outside[0] - person.x, outside[1] - person.z) > 0.6;
+    if (isElsewhere || !isOpenFor(person)) {
+      errands.finish(person, 0.5); // too late
+    } else if (isDoorFree(traffic, person)) {
+      changeStage(plan, 'gets in');
+    } else {
+      turnTowards(person, plan.place.face, dt, 2.8);
+    }
+
+    return;
+  }
+
+  const height = heightOnSteps(person);
+  person.floor = height ? city.ground(person.x, person.z) + height : null;
+}
+
+/** One after the other. */
+const isDoorFree = ({ people }, person) =>
+  !people.some(
+    ({ plan, traveller }) =>
+      traveller && plan !== person.plan && plan.phase === 'do' && plan.stage === 'gets in',
+  );
+
 // ---------- shops and houses
 
 /** The stages of a visit, in this order. Only shops have the walk to the counter and back. */
@@ -471,6 +526,7 @@ const isStage = (type, stage) => {
     case 'bench':
       return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);
     case 'van':
+    case 'tram':
       return ['arrives', 'gets in', 'gets out'].includes(stage);
     default:
       return Object.hasOwn(DOING, type) && ['arrives', 'puts it there'].includes(stage);

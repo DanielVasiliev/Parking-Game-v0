@@ -528,9 +528,10 @@ function willPlayerCover(player, spot, time) {
 }
 
 function willRiderCover(rider, spot, times, isTired) {
-  const { along, detour, gap, gone, held, line, obstacle, parked } = rider;
+  const { along, detour, gap, gone, held, line, obstacle, onRails, parked } = rider;
   const { a: heading, hx, hz, x, z } = obstacle;
-  if (gone || parked || Math.hypot(x - spot.x, z - spot.z) > 40) {
+  const isWaved = onRails && isTired && !rider.pace; // the tram has stopped for them: they go first
+  if (gone || parked || isWaved || Math.hypot(x - spot.x, z - spot.z) > 40) {
     return false;
   }
 

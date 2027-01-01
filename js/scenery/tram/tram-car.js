@@ -1,12 +1,12 @@
 // A tram as they ran in Rome from 1927 on, 13 m long, in two greens: a cab at the front only, doors
-// at both ends of the right side, and a bow on the roof that slides along the wire. What it does is
-// in js/traffic/tram.js. Its space: the front is at -z, x is to the right, y up from the rails.
+// at both ends of the right side, and a bow on the roof that slides along the wire. What the two of
+// them do is in js/traffic/tram.js and loop-tram.js. Its space: the front is at -z, x is to the right, y up from the rails.
 
 import { ease } from '../../numbers.js';
 import { sittingPassenger } from '../../people/figure.js';
 import { contactShadow } from '../../picture/contact-shadows.js';
 import { Shapes, placeAt } from '../../picture/shapes.js';
-import { GAUGE, GONE, STOP, TRAM, WIRE, tramPose } from '../../town/tram-line.js';
+import { GAUGE, TRAM, WIRE } from '../../town/tram-line.js';
 import { sign, write } from '../gas-station/station-parts.js';
 import { makeMaterials } from '../landmarks/railcar.js';
 import {
@@ -44,10 +44,13 @@ const PASSENGERS = [
 ];
 const DRIVER = { x: -0.1, z: -5.35, look: 10 };
 const CONDUCTOR = { x: -0.5, z: 4.9, look: 2 };
-const NUMBER = '2147'; // all of this kind had odd numbers from 2001 to 2265
 
 class TramCar {
-  constructor(city, conditions, isDark) {
+  /**
+   * "end" is the last stop, on the sign in front. All trams of this kind had an odd "number" from
+   * 2001 to 2265.
+   */
+  constructor(city, conditions, isDark, { end, number }) {
     this.city = city;
     this.root = new T.Group();
     this.isDark = isDark;
@@ -57,11 +60,11 @@ class TramCar {
     this.leaves = this.addDoors(materials);
     this.bow = this.addBow(materials.grime);
     this.bowSide = -1; // it leans away from where the tram goes
-    this.addSigns();
+    this.addSigns(end, number);
     this.addPeople();
     const { geo, mat } = contactShadow(3, 14.2);
     this.root.add(new T.Mesh(geo, mat));
-    this.place(tramPose(STOP));
+    this.root.visible = false;
   }
 
   addShapes(materials) {
@@ -134,7 +137,7 @@ class TramCar {
     return bow;
   }
 
-  addSigns() {
+  addSigns(end, number) {
     const { isDark, root } = this;
     const [front] = [-TRAM.halfLength - 0.012];
     const pale = '#e9dfb9';
@@ -148,11 +151,11 @@ class TramCar {
       context.fillStyle = '#ece5d0';
       context.fillRect(0, 0, width, height);
       const size = height * 0.66;
-      write(context, 'TERMINI', [width / 2, height / 2], size, '#1d1a16', width * 0.9);
+      write(context, end, [width / 2, height / 2], size, '#1d1a16', width * 0.9);
     };
 
     const drawNumber = (context, width, height) =>
-      write(context, NUMBER, [width / 2, height / 2], height * 0.9, pale, width);
+      write(context, number, [width / 2, height / 2], height * 0.9, pale, width);
     const lit = { glow: 0.7, isDark };
     const right = TRAM.halfWidth + 0.012;
     root.add(
@@ -202,7 +205,7 @@ class TramCar {
     }
 
     const { front, rear } = tram.pose;
-    this.root.visible = tram.s < GONE && (sees(...front) || sees(...rear));
+    this.root.visible = tram.isInTown && (sees(...front) || sees(...rear));
     if (!this.root.visible) {
       return;
     }

@@ -9,7 +9,7 @@ by hand: run the script again after a change to the town.
 |---|---:|
 | Businesses | 64 |
 | Homes (estimate, [see below](#houses)) | about 1,710 |
-| People by day (NPCs) | 220 |
+| People by day (NPCs) | 235 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
@@ -108,7 +108,8 @@ floor, and one for each shack.
 | Protesters in front of the bank | 11 |
 | Gas station workers | 2 |
 | Passengers at the tram stop | 4 |
-| Driver, conductor and passengers in the tram | 7 |
+| Drivers, conductors and passengers in both trams | 14 |
+| People who take the tram between the station and the market | 8 |
 | Shopkeepers, waiters and craftsmen | 64 |
 | Customers at the barbers | 8 |
 | Electricians on the lift truck | 3 |
@@ -116,8 +117,8 @@ floor, and one for each shack.
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
 | Postmen in their vans | 3 |
-| **Everybody by day** | **220** |
-| Everybody at night | 146 |
+| **Everybody by day** | **235** |
+| Everybody at night | 161 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
 
@@ -140,7 +141,7 @@ You are not counted, and neither are the women at the windows and the people who
 | Buses, crashed | 1 |
 | Cars, crashed | 1 |
 | Railcars | 1 |
-| Trams | 1 |
+| Trams | 2 |
 | Loops that the traffic drives | 10 |
 | Length of all loops | 4.97 km |
 

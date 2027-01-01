@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 327 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 329 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (180 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (182 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -18,10 +18,10 @@ When a change adds, alters or removes a feature, update its line here in the sam
 10. [Horn](#10-horn) (6)
 11. [Crashes and loose things](#11-crashes-and-loose-things) (20)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
-13. [People on foot](#13-people-on-foot) (26)
+13. [People on foot](#13-people-on-foot) (27)
 14. [Other traffic](#14-other-traffic) (10)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (45)
+16. [The town](#16-the-town) (46)
 17. [Weather and time of day](#17-weather-and-time-of-day) (10)
 18. [Picture](#18-picture) (14)
 19. [Sound](#19-sound) (17)
@@ -73,7 +73,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **3.8 Place names.** Church, bank, tax office, theatre, station, police, fire station, medical center, schools, daycares, gas station, tram, football ground and market, in the local language. The tax office appears when zoomed in.
 - **3.9 Drag.** One finger or the mouse moves the map. It stops at the edges.
 - **3.10 Zoom.** Pinch or mouse wheel, around the point under the fingers or cursor.
-- **3.11 Tram on the map.** Its track as a dark line with ties, a dot at the stop, and the tram in green where it is right now. Once it has left town it is off the map.
+- **3.11 Trams on the map.** Their tracks as dark lines with ties, a dot at each stop, and both trams in green where they are right now. Once the one in the west has left town it is off the map.
 
 ## 4. Controls and display
 
@@ -240,6 +240,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **13.24 At the side of the street.** Where there is no sidewalk, people walk along the houses, not in the middle, and mostly on the side where the cars come towards them. **Test:** `road-sides`
 - **13.25 Moving over early.** Whoever walks towards the car and sees it moves over to the houses and walks on there while it passes. **Test:** `road-sides`
 - **13.26 Women at the windows.** Four women with faces of their own and black hair in four styles: a loose bun with locks round the face, a knot low in the nape, long over one shoulder, and swept high from a side parting with curls pinned at the back. **Test:** `window-women`
+- **13.27 People who take the tram.** Eight people ride between the station and the market. They wait at the stop, get in at the rear door and out at the front, do something nearby, such as a shop or a bench, and go back to the stop. **Test:** `tram-loop`
 
 ## 14. Other traffic
 
@@ -322,6 +323,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **16.43 Electric cables.** Overhead cables on irons with insulators, from house to house across the main street in several places, and on two wooden poles to the gas station. **Test:** `cables`
 - **16.44 Electricians on a lift truck.** In front of the theatre a truck lifts two of them in a basket up to the cables over the main street, and a third works the levers. At night the arm is folded. **Test:** `lift-truck`
 - **16.45 Schools and daycares.** An elementary school along the whole east side of the square with the bank, with a flag, a notice board, one door for boys and one for girls, and hopscotch in chalk in front (not in rain or snow). A middle school on the main street before the market. A nursery on the small western square and a kindergarten on the way home, with the children's drawings and paper flowers in the windows. Each has a warning sign for drivers, and all are dark at night. There are no children in the streets. **Test:** `doors`
+- **16.46 Tram between station and market.** A second tram runs in a loop: from a stop on the station square up the street to a stop at the market, past the eastern traffic lights and back down the street beside the railway. It waits at red lights and for whoever is in its way, rings its bell before it leaves, and cars queue behind it while people get in and out. It runs at night too. **Test:** `tram-loop`
 
 ## 17. Weather and time of day
 

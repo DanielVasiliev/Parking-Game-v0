@@ -12,8 +12,9 @@ const CORNERS = [
   [1, 1],
 ];
 
-/** Other cars, not bicycles. */
-const otherCars = () => game.traffic.riders.filter((rider) => rider.spec && !rider.gone);
+/** Other cars, not bicycles and not the tram. */
+const otherCars = () =>
+  game.traffic.riders.filter((rider) => rider.spec && !rider.onRails && !rider.gone);
 
 /** How another car moves, in metres per second. */
 const velocityOf = (rider) => ({
@@ -22,7 +23,7 @@ const velocityOf = (rider) => ({
 });
 
 function updateSmoke(dt) {
-  const { car, carModel, city, exhaust, traffic } = game;
+  const { car, carModel, city, exhaust } = game;
   const sources = [];
   const addSource = (spec, place, heading, velocity, work, keep, loosePipe) => {
     const [pipeX, pipeY, pipeZ] = exhaustPipe(spec);
@@ -53,11 +54,7 @@ function updateSmoke(dt) {
     exhaust,
     loose.hanging ? loose.tip.toArray() : null,
   );
-  for (const rider of traffic.riders) {
-    if (!rider.spec || rider.gone) {
-      continue;
-    }
-
+  for (const rider of otherCars()) {
     // Their engines work when they speed up.
     const gain = rider.pace - (rider.smokeSpeed ?? rider.pace);
     const pull = Math.min(1, Math.max(0, gain * 40));
