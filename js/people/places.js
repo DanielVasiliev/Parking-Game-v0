@@ -3,6 +3,7 @@
 //   shop       "kind" is what it sells, "spots" where customers stand inside
 //   window     the shop window next to it
 //   home       a house door, "door" is its entry in the list of doors
+//   church     its door, open by day
 //   seat, bench, fountain
 //   ticket     beside a parked car that will get one, and beat, where the officer stands
 //              ("stop" is the officer's first or second stop, "post" the spot to wait at)
@@ -13,12 +14,15 @@
 //
 //   n          the way the wall looks, for places with a door; "floor" is the height inside,
 //              "open" how far the door is open, and "wanted" says that somebody is at it
+//   steps      in front of a big building: { deep, rise } in metres
 //   obstacle   the chair, bench or car that belongs to it: no use when that is gone
 //   isShut     a shop at night, see errands.js
 //   user       who is there or on the way there
 //   local      a place of the poor quarter in the south, only for the people who live there
 
 const SHOPS_FOR_LOCALS = new Set(['spaccio', 'friggitoria', 'osteria']);
+
+const CHURCH_STEPS = 0.45; // metres that they rise, see church.js
 
 /** The heading of somebody who looks at a wall that looks towards n. */
 const facingWall = ([outX, outZ]) => Math.atan2(-outX, outZ);
@@ -29,6 +33,7 @@ function makePlaces(city, walkingMap) {
     ...(def.shops || []).flatMap((shop) => shopPlaces(city, shop)),
     ...def.props.flatMap((prop) => propPlaces(city, prop)),
     ...homePlaces(city, walkingMap),
+    ...(def.landmarks || []).flatMap((landmark) => churchPlace(city, landmark)),
     ...(def.officer ? officerPlaces(city, def.officer) : []),
   ];
 }
@@ -153,6 +158,20 @@ function homePlaces(city, walkingMap) {
       const { n, x, y, z } = door;
       return { type: 'home', x, z, n, face: facingWall(n), floor: y, door, open: 0 };
     });
+}
+
+// ---------- the church
+
+/** Many can go there at the same time. */
+function churchPlace(city, { kind, n, step, x, z }) {
+  if (kind !== 'church') {
+    return [];
+  }
+
+  const steps = { deep: step, rise: CHURCH_STEPS };
+  const toStreet = step + 0.4; // as in masonry.js
+  const floor = city.ground(x + n[0] * toStreet, z + n[1] * toStreet) + CHURCH_STEPS;
+  return [{ type: 'church', x, z, n, face: facingWall(n), floor, steps, isForMany: true }];
 }
 
 // ---------- the parking officer

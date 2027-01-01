@@ -86,6 +86,7 @@ changes how a drive goes.
 | change the football ground or what the youths practice | `js/town/training-ground.js` for where it lies, `js/scenery/training-ground/` for its look; the practice is in `drills.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |
 | change who takes the train at sunrise and sunset | `js/people/commuters.js` for those in the streets, `js/traffic/rush-hour.js` for the platform and the longer train, `TRAINS` in `js/scenery/landmarks/station-signs.js` for the board |
+| change the day of the people in the streets, or how many neighbours there are | `js/people/town-rounds.js`; the church door is in `js/scenery/landmarks/church-door.js` |
 | add a person, or change where somebody stands | `js/town/town-people.js` |
 | change what people do when they see a crash | `js/people/disbelief.js`; the gestures are in `disbelief-poses.js` |
 | change what people do when the car comes close | `js/people/making-room.js`; its numbers are at the top |

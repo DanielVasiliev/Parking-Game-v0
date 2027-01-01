@@ -14,6 +14,7 @@
 //   line, along, direction   a path they walk to and fro on, how far along it, and which way
 //   routine         what they do all day at one place, see routine.js
 //   plan            where they are going, see errands.js
+//   round           their home and their day, see town-rounds.js; "isNeighbour": they begin it at home
 //   quick, wits     how fast they move and notice things, compared with the average
 //   notice, saw, react       how aware they are of the car, see reactions.js
 //   doll            the rag doll, while they tumble

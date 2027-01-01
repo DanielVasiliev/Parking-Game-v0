@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 216 · A day of five minutes for everybody
+
+- Everybody who walks about in the streets has a home now, with a door of their own, and a day of five minutes that begins anew when it is over. They come out at the same time each day, go to a shop, a bench, the fountain or a shop window, and back home.
+- Most of the time they are at home. About 50 neighbours are new, and because everybody goes home, the streets are about as full as before.
+- The church is open by day. Behind the door hangs a red leather curtain, and people who live near by go in and come out again.
+- Those who work in a shop, at the market or on a building site keep the round of work they had, and the guests in the cafés stay for their coffee.
+- Points and the top 10 stay. Drives from before this version are replayed with the people as they were. Online matches do without the new days for now.
+
 ## 215 · A car in every street
 
 - 29 cars drive through the town now. Before, there were 18, and 11 of the 23 open streets had none when a drive began. Now every street and every alley wide enough for cars starts with at least one.

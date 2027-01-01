@@ -21,6 +21,7 @@ import { placeTravellers } from '../people/travellers.js';
 import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
 import { startRoutine } from '../people/routine.js';
+import { TownRounds } from '../people/town-rounds.js';
 import { makeParties, stepParties } from '../people/toasts.js';
 import {
   listBarredWindows,
@@ -231,6 +232,15 @@ class Traffic {
     this.people = this.people.filter((person) => !former.has(person));
     this.railway = new RushHour(this, this.city.def.station, time);
     this.commuters = new Commuters(this, time);
+  }
+
+  /**
+   * From here on, everybody who walks about has a home and a day of five minutes, and there are
+   * neighbours. Call it before the first step, after startNight. Not in a match, and not for replays
+   * of drives from before that.
+   */
+  addRounds(isNight) {
+    this.rounds = new TownRounds(this, isNight);
   }
 
   addRider(rider) {
