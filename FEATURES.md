@@ -1,8 +1,8 @@
 # Features
 
-Everything the game does today that can be tested: 324 features in 23 groups. Things that were removed are not listed.
+Everything the game does today that can be tested: 326 features in 23 groups. Things that were removed are not listed.
 
-Where an entry ends with **Test:**, an automatic test covers it, at least in part (177 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
+Where an entry ends with **Test:**, an automatic test covers it, at least in part (179 features). `drive` means `node test/drive.js`, `page` means `node test/page.js`, `unsaved-score` means `node test/unsaved-score.js`, `server` means `cd server && npm test`, `match` means `node server/test/match.js`, and `two-phones` means `node server/test/two-phones.js`. Check the others by playing.
 
 When a change adds, alters or removes a feature, update its line here in the same pull request. Add new ones at the end of their group, so that the numbers stay the same.
 
@@ -19,15 +19,15 @@ When a change adds, alters or removes a feature, update its line here in the sam
 11. [Crashes and loose things](#11-crashes-and-loose-things) (20)
 12. [Pedestrian rag dolls](#12-pedestrian-rag-dolls) (7)
 13. [People on foot](#13-people-on-foot) (26)
-14. [Other traffic](#14-other-traffic) (8)
+14. [Other traffic](#14-other-traffic) (10)
 15. [Events and characters](#15-events-and-characters) (18)
-16. [The town](#16-the-town) (37)
+16. [The town](#16-the-town) (44)
 17. [Weather and time of day](#17-weather-and-time-of-day) (10)
-18. [Picture](#18-picture) (12)
-19. [Sound](#19-sound) (16)
+18. [Picture](#18-picture) (14)
+19. [Sound](#19-sound) (17)
 20. [Start screen and loading](#20-start-screen-and-loading) (9)
 21. [Shared top 10](#21-shared-top-10) (13)
-22. [Behind the scenes](#22-behind-the-scenes) (8)
+22. [Behind the scenes](#22-behind-the-scenes) (9)
 23. [Multiplayer](#23-multiplayer) (10)
 
 ## 1. Runs and scoring
@@ -410,6 +410,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 - **22.6 Zip package.** `tools/package.sh` packs the game for any web host.
 - **22.7 Model, texture and sound tools.** Scripts in `tools/` that made the cars, people, surfaces, engines, horns, bells and voices.
 - **22.8 Town in numbers.** `tools/stats.js` counts shops, homes, streets, people, cars and more, and writes the tables in `docs/STATS.md`.
+- **22.9 Replays of older drives.** A drive is shown again with the traffic, people, grip and houses that the town had when it was recorded, so replays in the top 10 still fit after the town has changed. **Test:** `recording`, `gas-station`, `mail-vans`
 
 ## 23. Multiplayer
 

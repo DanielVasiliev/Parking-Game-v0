@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 208 · Lists and map up to date
+
+- The feature list counts 326 features in 23 groups. The numbers of four groups were behind, and one feature is new in it: older drives are replayed in the town of their time.
+- The README names what came to the town lately, such as the electricians, the barbers, the delivery trucks and the mail vans, and lists 12 more tests.
+- It also says again how the game was built: 6 days so far, and the tokens counted anew.
+- On the map in the README, the note about the closed street stands beside the houses instead of far below.
+- Nothing in the game itself changes.
+
 ## 207 · A plot of its own for the gas station
 
 - The gas station has left the small western square, where all traffic had to drive round it. It now has a plot of its own beside the main street, just west of that square. Houses made room for it, and nobody passes there who does not want to.
