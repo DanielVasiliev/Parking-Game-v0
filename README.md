@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- A plot of its own for the gas station
 - Gas station on the western square
 - New grip in the trailer
 - Thumbs wrapped round the wheel
 - New arms in the trailer
-- Softer rain sound
 
 <!-- /latest -->
 
@@ -49,7 +49,7 @@ and one street is a staircase that you can drive.
 
 - **Along the main street:** the start, most of the shops, the theatre with the police station beside it, and a square with the tax office and
   a bank, where people are protesting
-- **Western end:** a gas station in the middle of a small square, and the last stop of a tram line, where the main street is dug up
+- **Western end:** a small square with an oak, a gas station on a plot between the houses, and the last stop of a tram line, where the main street is dug up
 - **Church hill:** a winding alley under an arch leads up to the church and its square
 - **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square with the
   medical center where the run ends

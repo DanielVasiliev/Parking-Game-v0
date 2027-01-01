@@ -9,10 +9,10 @@ import {
   OFF_WALL,
   POLE_HEIGHT,
   SAG,
+  behindKiosk,
   cableRuns,
   holdCables,
   poles,
-  stationPole,
 } from '../town/cables.js';
 
 const T = THREE;
@@ -130,8 +130,8 @@ function makeCables(city, houses, material, feedAt) {
   }
 
   if (feedAt) {
-    const { height, x, z } = holdCables(stationPole);
-    addCable(wood, [x + SIDE, groundAt(stationPole) + height - 2 * APART, z], feedAt);
+    const { height, x, z } = holdCables(behindKiosk);
+    addCable(wood, [x + SIDE, groundAt(behindKiosk) + height - 2 * APART, z], feedAt);
     addInsulator(wood, feedAt[0], feedAt[1], feedAt[2]);
     wood.madeOf('metal').disc(feedAt[0], feedAt[1] - 0.2, feedAt[2], 0.016, 0.36, IRON, 'y', 7);
   }

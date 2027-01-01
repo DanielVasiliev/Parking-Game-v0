@@ -21,8 +21,8 @@ import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
 import { addDeliveries } from '../town/deliveries.js';
-import { bringBackFlowerBed } from '../town/gas-station.js';
 import { addStreetServices } from '../town/street-services.js';
+import { townBeforeStation } from '../town/town-before-station.js';
 import { Line } from '../traffic/line.js';
 import { Traffic } from '../traffic/traffic.js';
 import { SignalHabit } from '../traffic/turn-signals.js';
@@ -71,21 +71,13 @@ function* build() {
   const { scenario } = game;
   luck = game.watching?.recording ?? game.match?.luck ?? throwDice();
   game.city?.loose?.free();
-  game.city = City.makeCity(scenario.city, weatherOf(pick.weather, luck.hasFirmerRain));
-  if (luck.hasDeliveries !== false) {
-    addDeliveries(game.city, luck.seed, TIMES[pick.time].dark);
-  }
-
-  if (luck.hasStreetServices !== false) {
-    addStreetServices(game.city);
-  }
-
-  if (luck.isStationInWest === false) {
-    bringBackFlowerBed(game.city);
-  }
-
+  game.city = cityFor(scenario.city, pick);
   if (conditions !== builtFor || game.town?.used) {
     yield* buildScenery(conditions);
+  }
+
+  if (luck.hasStationPlot === false) {
+    game.city = cityFor(townBeforeStation, pick);
   }
 
   for (const { parked } of game.city.deliveries) {
@@ -103,6 +95,20 @@ function* build() {
   addCar();
   addRival();
   startOver();
+}
+
+/** The town with what stands in its streets in this drive. */
+function cityFor(def, { time, weather }) {
+  const city = City.makeCity(def, weatherOf(weather, luck.hasFirmerRain));
+  if (luck.hasDeliveries !== false) {
+    addDeliveries(city, luck.seed, TIMES[time].dark);
+  }
+
+  if (luck.hasStreetServices !== false) {
+    addStreetServices(city);
+  }
+
+  return city;
 }
 
 function* buildScenery(conditions) {
@@ -204,7 +210,7 @@ function addTrafficAndPeople() {
     game.traffic.leaveOutTownLights();
   }
 
-  if (luck.isStationInWest === false) {
+  if (luck.hasStationPlot === false) {
     game.traffic.leaveOutWorkers();
   }
 

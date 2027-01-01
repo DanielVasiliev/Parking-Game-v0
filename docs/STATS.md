@@ -54,7 +54,7 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 |---|---|---:|
 | Landmarks | church, monastery, tax office, bank, theatre, railway station, wall fountain, fountain on its square | 8 |
 | Public buildings | police station, fire station, medical center | 3 |
-| Gas stations | on the western square | 1 |
+| Gas stations | on a plot beside the main street | 1 |
 | Football grounds | among the shacks in the south | 1 |
 
 ## Streets
@@ -82,15 +82,15 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 
 | What | How many |
 |---|---:|
-| Homes in the houses along the streets (estimate) | 1,585 |
+| Homes in the houses along the streets (estimate) | 1,590 |
 | Shacks along the southern edge | 131 |
 | Homes in the tenements behind them (estimate, not in the total) | 167 |
-| House doors | 1,260 |
-| Gates | 103 |
+| House doors | 1,255 |
+| Gates | 101 |
 | Courtyards | 13 |
-| Windows on the streets | 4,636 |
-| Windows with bars on the ground floor | 485 |
-| Lanterns on the houses | 374 |
+| Windows on the streets | 4,668 |
+| Windows with bars on the ground floor | 502 |
+| Lanterns on the houses | 375 |
 | Blocks of houses | 25 |
 
 The game builds house fronts, not apartments, so homes are an estimate: one for every 8 meters of front on every floor above the ground

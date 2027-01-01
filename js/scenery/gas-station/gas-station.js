@@ -36,7 +36,7 @@ import {
 const T = THREE;
 const BRAND = 'LUPA';
 const KERB = 0.14; // metres above the ground
-const ROOF = { width: 6, back: -3.35, front: 4.1, rise: 0.3, thick: 0.3, thin: 0.15 };
+const ROOF = { width: 9, back: -3.15, front: 5.35, rise: 0.3, thick: 0.3, thin: 0.15 };
 const HIDDEN_WITHIN = 7; // metres from the car, when one looks down on it
 const LAMPS = [
   [-2.2, 1.7],
@@ -196,17 +196,17 @@ class GasStation {
     const [x, out] = SIGN;
     const foot = this.groundAt(SIGN);
     shapes.madeOf('stone').box(x, foot + 0.03, out, 0.4, 0.2, 0.4, '#a59d8c');
-    shapes.madeOf('metal').disc(x, foot + 2.35, out, 0.055, 4.7, CREAM, 'y', 14);
-    const middle = foot + 5.15;
-    const oval = new T.CylinderGeometry(0.62, 0.62, 0.16, 32).rotateX(Math.PI / 2).scale(1, 0.8, 1);
+    shapes.madeOf('metal').disc(x, foot + 1.9, out, 0.055, 3.8, CREAM, 'y', 14);
+    const middle = foot + 4.25;
+    const oval = new T.CylinderGeometry(0.62, 0.62, 0.16, 32).rotateZ(Math.PI / 2).scale(1, 0.8, 1);
     shapes.add(oval, RED, placeAt(x, middle, out));
-    const board = foot + 4;
-    shapes.box(x, board, out, 0.9, 0.62, 0.13, CREAM); // thicker than the post
+    const board = foot + 3.05;
+    shapes.box(x, board, out, 0.13, 0.62, 0.9, CREAM); // thicker than the post
     for (const side of [-1, 1]) {
-      const turn = side > 0 ? 0 : Math.PI;
+      const turn = (side * Math.PI) / 2;
       const lit = { glow: 0.9, isDark, turn };
-      signs.push(sign([x, middle, out + side * 0.084], [1.18, 0.94], drawBrand, lit));
-      const place = [x, board, out + side * 0.069];
+      signs.push(sign([x + side * 0.084, middle, out], [1.18, 0.94], drawBrand, lit));
+      const place = [x + side * 0.069, board, out];
       signs.push(sign(place, [0.86, 0.58], drawPrices, { glow: 0.25, isDark, turn }));
     }
   }
@@ -293,7 +293,7 @@ class GasStation {
 
   /** Where the electric cable comes in, on the roof at the back. */
   get feedAt() {
-    const place = new T.Vector3(ROOF.width / 2 - 1.4, CEILING + ROOF.thick + 0.3, ROOF.back + 0.5);
+    const place = new T.Vector3(1.4 - ROOF.width / 2, CEILING + ROOF.thick + 0.3, ROOF.back + 0.5);
     return this.root.localToWorld(place).toArray();
   }
 
@@ -330,7 +330,7 @@ class GasStation {
       ...[-1.6, 0, 1.6].map((x) => patch([x, ISLAND.out], 2.6, 1.3)),
       patch(AIR, 0.9, 0.9),
       patch(SIGN, 0.8, 0.8),
-      ...Object.values(LANE_SIGNS).map(({ place }) => patch(place, 0.5, 0.5)),
+      ...Object.values(LANE_SIGNS).map((place) => patch(place, 0.5, 0.5)),
     ];
     const stains = [
       patch([-1.2, 1.9], 0.7, 1.1),

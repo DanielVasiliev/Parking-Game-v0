@@ -152,7 +152,8 @@ blocks = blocks.map((p) =>
     return lost ? [q, lost] : [q];
   }),
 );
-for (const d of Plan.dents) {
+const plot = { shape: Plan.stationPlot };
+for (const d of [...Plan.dents, plot]) {
   blocks = blocks.flatMap((p) => {
     if (!clip.intersection(shape(p), shape(d.shape)).length) {
       return [p];
@@ -172,7 +173,7 @@ for (const d of Plan.dents) {
       return [...q.slice(k), ...q.slice(0, k)];
     });
   });
-} // yards and alleys among the shacks keep their sharp corners
+} // yards and alleys among the shacks keep their sharp corners, and so does the plot of the gas station
 
 // A shop needs a straight piece of wall: the bend within its front is taken out.
 const shops = [];
@@ -278,6 +279,7 @@ for (const k in Plan.ways) {
         .filter(([n]) => n !== k)
         .map((e) => e[1]),
       ...open,
+      shape(Plan.stationPlot),
     ];
     let run = [];
     const flush = () => {
