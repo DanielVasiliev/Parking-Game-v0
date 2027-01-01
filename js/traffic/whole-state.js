@@ -194,7 +194,7 @@ const PERSON = partsOf({
   luck,
   ...all('saw willShout struck away once hasDelivered', flag),
   ...all(
-    'x z face vx vz pace step speed phase clock along direction rest notice react untilLook glance safeFor scoldAgainIn heardFor hurryFor angryFor angerDelay keptWalking anger gestureKind timesAnnoyed turnBackTo sore drift shortened turnRate sit mount floor stop rejoinAt peek',
+    'x z face vx vz pace step speed phase clock along direction rest notice react untilLook glance safeFor scoldAgainIn heardFor hurryFor angryFor angerDelay keptWalking anger gestureKind timesAnnoyed turnBackTo sore drift shortened turnRate sit mount floor stop goal rejoinAt peek',
     number,
   ),
 });

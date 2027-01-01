@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 214 · Tram stop halfway to the market
+
+- The tram between the station and the market now also stops halfway up the street, between the bar and the radio shop. People wait there on the sidewalk, and the sign says VIA DELLA STAZIONE.
+- The eight people who take the tram now choose where to get out, so some ride all the way and others only one stop.
+- The map in the game shows the new stop.
+- Points, the top 10, your best runs and all replays stay. Drives from before this version are replayed without the stop.
+
 ## 213 · Customers in the shops
 
 - In about a third of the shops somebody stands at the counter now. They wait for their turn, look at the goods, point at what they want, and some already hold a paper bag.

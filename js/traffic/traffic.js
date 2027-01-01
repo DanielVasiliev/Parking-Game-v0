@@ -190,16 +190,17 @@ class Traffic {
   /**
    * The tram between the station and the market, and the people who take it. They come after
    * everybody else and have dice of their own. Call it before the first step. Not for replays of
-   * drives from before there was one.
+   * drives from before there was one; "stopsHalfway" is false for those from before it did.
    */
-  addLoopTram() {
+  addLoopTram(stopsHalfway = true) {
     const { tramLoop } = this.city.def;
     if (!tramLoop) {
       return;
     }
 
     this.addLine(TRAM_LINE, tramLoop.track.points, tramLoop.lights);
-    const rider = newLoopTram(this, tramLoop);
+    const stops = tramLoop.stops.filter(({ isLater }) => stopsHalfway || !isLater);
+    const rider = newLoopTram(this, { ...tramLoop, stops });
     this.addRider(rider);
     this.errands.places.push(...rider.stops.flatMap(({ waiting }) => waiting));
     placeTravellers(this, rider);
