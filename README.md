@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Smoother around the tram
 - Cars stay off the curb
 - Tram tracks all across town
 - Cars that come, park and go
 - A stricter look at the tram's doors
-- A day of five minutes for everybody
 
 <!-- /latest -->
 
@@ -164,6 +164,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/recording.js    # a recorded drive can be saved as text and driven again
     node test/ambience.js     # the background of the city: hour, weather, market, fountain
     node test/voices.js       # voices: men and women for every occasion, echo, walls in between
+    node test/inside.js      # the quick way to tell whether a place is on a sidewalk gives the right answer
     node test/imports.js      # every file imports only what the other one really exports
     node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
 

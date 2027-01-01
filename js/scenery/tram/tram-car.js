@@ -32,6 +32,7 @@ const STEP_FOOT = 0.4;
 const LEAF_OPEN = 1.45; // radians
 const BOW = { foot: 3.3, lean: 0.36, width: 0.62 }; // height, radians, half the width at the top
 const BOW_TURNS = 2; // seconds
+const DETAILS = 55; // metres; farther off nobody can make out passengers or signs
 const SEAT_PITCH = 0.92;
 const ROWS = 8;
 // [row, side, who it is]; the seats all look ahead
@@ -53,6 +54,8 @@ class TramCar {
   constructor(city, conditions, isDark, { end, number }) {
     this.city = city;
     this.root = new T.Group();
+    this.details = new T.Group();
+    this.root.add(this.details);
     this.isDark = isDark;
     this.clock = 0;
     const materials = makeMaterials(isDark, conditions.isWet);
@@ -138,7 +141,7 @@ class TramCar {
   }
 
   addSigns(end, number) {
-    const { isDark, root } = this;
+    const { details, isDark } = this;
     const [front] = [-TRAM.halfLength - 0.012];
     const pale = '#e9dfb9';
     const drawLine = (context, width, height) => {
@@ -158,7 +161,7 @@ class TramCar {
       write(context, number, [width / 2, height / 2], height * 0.9, pale, width);
     const lit = { glow: 0.7, isDark };
     const right = TRAM.halfWidth + 0.012;
-    root.add(
+    details.add(
       sign([0, 3.24, -6.03], [0.44, 0.34], drawLine, { ...lit, turn: Math.PI }),
       sign([0, 2.55, front], [0.86, 0.2], drawEnd, { ...lit, turn: Math.PI }),
       sign([0, 0.82, front], [0.34, 0.13], drawNumber, { isDark, turn: Math.PI }),
@@ -176,12 +179,13 @@ class TramCar {
       z: seatAt(row),
       look,
     }));
-    for (const { look, x, z } of [...seated, DRIVER, CONDUCTOR]) {
+    const people = [...seated, DRIVER, CONDUCTOR].map(({ look, x, z }) => {
       const figure = sittingPassenger(look);
-      if (figure) {
-        figure.position.set(x, TRAM.floor - 0.02, z);
-        this.root.add(figure);
-      }
+      figure?.position.set(x, TRAM.floor - 0.02, z);
+      return figure;
+    });
+    if (people.every(Boolean)) {
+      this.details.add(asOneObject(people));
     }
   }
 
@@ -197,8 +201,8 @@ class TramCar {
     root.rotation.set(pitch, -heading, 0, 'YXZ');
   }
 
-  /** "tram" says where it is, "sees" whether a place is in view. */
-  update(tram, seconds, sees) {
+  /** "tram" says where it is, "eye" where the camera is, "sees" whether a place is in view. */
+  update(tram, seconds, eye, sees) {
     if (!tram) {
       this.root.visible = false;
       return;
@@ -210,6 +214,8 @@ class TramCar {
       return;
     }
 
+    const { x, z } = tram.pose;
+    this.details.visible = Math.hypot(x - eye.x, z - eye.z) < DETAILS;
     this.clock += seconds;
     this.place(tram.pose);
     const shake = Math.min(1, tram.speed / 4);
@@ -231,6 +237,41 @@ class TramCar {
     this.bow.rotation.x = -lean;
     this.bow.scale.y = Math.cos(BOW.lean) / Math.cos(lean); // held down by the wire
   }
+}
+
+const PARTS = ['getX', 'getY', 'getZ', 'getW'];
+
+/** Things of one material that stand still beside each other: drawn in one go. */
+function asOneObject(meshes) {
+  const all = new T.BufferGeometry();
+  const index = [];
+  let corners = 0;
+  const places = [];
+  for (const { geometry, position } of meshes) {
+    places.push(geometry.clone().translate(position.x, position.y, position.z));
+    index.push(...Array.from(geometry.index.array, (corner) => corner + corners));
+    corners += geometry.attributes.position.count;
+  }
+
+  for (const [name, { itemSize }] of Object.entries(places[0].attributes)) {
+    const values = new Float32Array(corners * itemSize);
+    let end = 0;
+    for (const { attributes } of places) {
+      const attribute = attributes[name];
+      for (let i = 0; i < attribute.count; i++) {
+        for (let part = 0; part < itemSize; part++) {
+          values[end++] = attribute[PARTS[part]](i);
+        }
+      }
+    }
+
+    all.setAttribute(name, new T.BufferAttribute(values, itemSize));
+  }
+
+  all.setIndex(index);
+  const mesh = new T.Mesh(all, meshes[0].material);
+  mesh.userData = { ...meshes[0].userData };
+  return mesh;
 }
 
 const seatAt = (row) => -3.2 + row * SEAT_PITCH;

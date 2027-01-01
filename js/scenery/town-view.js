@@ -5,6 +5,7 @@ import { clamp, dice } from '../numbers.js';
 import { sharpenTextures, textures } from '../picture/photo-textures.js';
 import { photoMaterial } from '../picture/photo-material.js';
 import { shaderValues } from '../picture/shader-values.js';
+import { skipHidden } from '../picture/skip-hidden.js';
 import { surveySky } from '../picture/sky-view.js';
 import { withSurface } from '../picture/surfaces.js';
 import { Visibility } from '../picture/visibility.js';
@@ -76,7 +77,7 @@ class TownView {
       isSnowy: weatherName === 'snow',
       isWet: weatherName === 'rain',
     };
-    this.root = new T.Group();
+    this.root = skipHidden(new T.Group());
     this.random = dice(city.def.seed); // for the town as a whole
     this.sky = new Sky(time, weatherName);
     this.movements = []; // functions of the time, for what moves by itself
@@ -211,7 +212,7 @@ class TownView {
   }
 
   *addShops() {
-    this.trade = new T.Group();
+    this.trade = skipHidden(new T.Group());
     this.shopLeaves = []; // doors on a hinge
     this.shopWorkers = [];
     const neighbours = new Map();
