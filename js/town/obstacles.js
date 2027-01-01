@@ -147,4 +147,4 @@ function listObstacles(town, walls, sites) {
   ];
 }
 
-export { HALF_SIZE, listObstacles };
+export { HALF_SIZE, listObstacles, parkedCar };

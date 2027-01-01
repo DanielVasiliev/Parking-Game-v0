@@ -21,6 +21,7 @@ import { HourBell } from '../sound/church-bells.js';
 import { dice } from '../numbers.js';
 import * as City from '../town/city.js';
 import { addDeliveries } from '../town/deliveries.js';
+import { addMoreParkedCars, moreParked } from '../town/more-parked-cars.js';
 import { addStreetServices } from '../town/street-services.js';
 import { townBeforeStation } from '../town/town-before-station.js';
 import { Line } from '../traffic/line.js';
@@ -104,6 +105,10 @@ function cityFor(def, { time, weather }) {
     addDeliveries(city, luck.seed, TIMES[time].dark);
   }
 
+  if (luck.hasComings !== false) {
+    addMoreParkedCars(city);
+  }
+
   if (luck.hasStreetServices !== false) {
     addStreetServices(city);
   }
@@ -143,7 +148,8 @@ function* buildScenery(conditions) {
   scene.environment = environment.texture;
   if (!game.parkedCars) {
     game.parkedCars = new ParkedCars(scenario.city.parked, CARS, city);
-    scene.add(game.parkedCars.group);
+    game.moreParkedCars = new ParkedCars(moreParked, CARS, city);
+    scene.add(game.parkedCars.group, game.moreParkedCars.group);
   }
 }
 
@@ -181,11 +187,16 @@ function makeSurroundings(town, weather) {
 
 /** Puts back in place what the last drive knocked over, opened or moved. */
 function resetScenery() {
-  const { city, parkedCars, scenario, town } = game;
+  const { city, moreParkedCars, parkedCars, scenario, town } = game;
   town.bay.draw(scenario.bay);
   Crash.start(city);
   town.restore(city);
   parkedCars.follow(city, true);
+  moreParkedCars.group.visible = !!city.moreParked; // not in replays of older drives
+  if (city.moreParked) {
+    moreParkedCars.follow(city, true);
+  }
+
   parkedCars.removeTickets();
   town.movingDoors.closeAll();
   city.doors = town.houseDoors;
@@ -234,6 +245,10 @@ function addTrafficAndPeople() {
   const isRushHour = ['sunrise', 'sunset'].includes(game.pick.time);
   if (isRushHour && !game.match && luck.hasCommuters !== false) {
     game.traffic.addCommuters(game.pick.time);
+  }
+
+  if (luck.hasComings !== false) {
+    game.traffic.addVisitors();
   }
 
   if (!game.match && luck.hasRounds !== false) {

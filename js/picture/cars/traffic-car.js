@@ -20,7 +20,8 @@ const kits = {};
 
 /** Everything that all cars of a kind share. */
 function kitFor(spec, makeParts) {
-  if (!kits[spec.name]) {
+  const name = `${spec.name} ${makeParts.name}`;
+  if (!kits[name]) {
     const parts = makeParts(spec, SIMPLE);
     const rearAxle = new Shapes();
     for (const side of [-1, 1]) {
@@ -28,7 +29,7 @@ function kitFor(spec, makeParts) {
       rearAxle.join(wheel.translate((side * spec.track) / 2, 0, 0));
     }
 
-    kits[spec.name] = {
+    kits[name] = {
       parts,
       rearAxle: rearAxle.geometry(),
       frontWheels: [-1, 1].map((side) => wheelShape(spec, SIMPLE, side)),
@@ -38,7 +39,7 @@ function kitFor(spec, makeParts) {
     };
   }
 
-  return kits[spec.name];
+  return kits[name];
 }
 
 class TrafficCar {

@@ -23,6 +23,11 @@ function draw(dt) {
   game.rival?.update(dt, car.position);
   game.parkedCars.follow(city);
   game.parkedCars.show(town.visibility.sees, camera.position);
+  if (city.moreParked) {
+    game.moreParkedCars.follow(city);
+    game.moreParkedCars.show(town.visibility.sees, camera.position);
+  }
+
   game.deliveryTrucks.follow();
   game.deliveryTrucks.show(town.visibility.sees, camera.position);
   town.movingDoors.update(traffic.errands.places, dt);

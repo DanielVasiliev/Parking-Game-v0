@@ -37,6 +37,8 @@ import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
 import { RushHour } from './rush-hour.js';
 import { Tram } from './tram.js';
+import { newVisitorCar } from './visitor-car.js';
+import { startIndoors } from '../people/visitor.js';
 import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
 import { lightsAt } from './town-lights.js';
@@ -200,6 +202,24 @@ class Traffic {
       this.errands.places.push(...rider.stops.map(({ place }) => place));
       this.errands.enlist(rider.postman);
       rider.postman.state = 'ride';
+    });
+  }
+
+  /**
+   * The cars that come and go, and who drives them. They come after everybody else and have dice of
+   * their own. Call it before the first step, and not for replays of drives from before there were any.
+   */
+  addVisitors() {
+    this.city.def.visits.forEach((visit, i) => {
+      this.addLine(visit.name, visit.line, visit.lights);
+      const rider = newVisitorCar(this, visit, i, this.specs[visit.type]);
+      const { visitor } = rider;
+      this.addRider(rider);
+      this.errands.enlist(visitor);
+      visitor.state = 'ride';
+      if (rider.parked && !startIndoors(this, visitor, visit.wait)) {
+        rider.ready = true; // there are no houses to come out of
+      }
     });
   }
 
@@ -370,7 +390,9 @@ class Traffic {
     const everybody = [
       ...this.people,
       ...this.riders,
-      ...this.riders.flatMap(({ person, postman, travellers }) => travellers ?? person ?? postman),
+      ...this.riders.flatMap(
+        ({ person, postman, travellers, visitor }) => travellers ?? person ?? postman ?? visitor,
+      ),
     ];
     for (const somebody of everybody) {
       if (somebody && !somebody.rail) {

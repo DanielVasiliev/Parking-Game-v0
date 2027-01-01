@@ -26,6 +26,7 @@
 //                   brought, see postman.js
 //   traveller       they take the tram, see travellers.js for what "ride", "stop",
 //                   "goal" and "hasDelivered" are for them
+//   visitor         they came by car, see visitor.js for what "ride" and "hasDelivered" are for them
 //   struck          they were hit (counts once)
 
 const SIZES = [0.99, 1.03, 0.94, 1.01, 0.93, 1.05, 0.9, 1.02, 1, 0.95]; // by "look"

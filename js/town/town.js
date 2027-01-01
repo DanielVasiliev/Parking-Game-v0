@@ -14,6 +14,7 @@ import { blocks, shops, walks } from './house-blocks.js';
 import { newShops } from './new-shops.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
+import { visits } from './comings-and-goings.js';
 import { mailRounds } from './mail-rounds.js';
 import { markings } from './road-markings.js';
 import { islandWalks, surfaces, zebras } from './road-surface.js';
@@ -107,6 +108,7 @@ export const Town = {
   gasStation,
   stationPlot,
   mailRounds,
+  visits,
   poles: solidPoles,
   tramLine,
   tramLoop,

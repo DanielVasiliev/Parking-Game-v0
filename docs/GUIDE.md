@@ -73,6 +73,7 @@ changes how a drive goes.
 | change who stands in the shops, or how many | `js/scenery/shops/counter-customers.js` |
 | change the barbers, or who sits in their chairs | `js/scenery/shops/barber-work.js`, `rooms-of-barbers.js` and `shop-customers.js` |
 | change where delivery trucks stop, how often, or what they bring | `js/town/deliveries.js`; what the trucks look like is in `js/picture/cars/truck-kinds.js` |
+| change which cars come, park and go, or where cars are parked | `ROUNDS` in `js/town/comings-and-goings.js`, and `js/town/more-parked-cars.js`; the drivers are in `js/people/visitor.js`. Then run `node test/comings-by-car.js` |
 | change where the mail vans go and stop | `ROUNDS` in `js/town/mail-rounds.js`; how they drive is in `js/traffic/mail-van.js`, the postmen are in `js/people/postman.js`, the look of the van is in `js/picture/cars/mail-van-parts.js` |
 | change which shops are open at night | `js/town/opening-hours.js` |
 | change the police, the fire station, the medical center, the schools or the daycares | `js/scenery/public-buildings/`, one file for each, and `schools.js`, `daycares.js` and `children-things.js`; where they stand is `publicBuildings` in `js/town/street-plan.js` |

@@ -12,6 +12,7 @@
 
 import { dice } from '../numbers.js';
 import { letOut, newPostman } from '../people/postman.js';
+import { letOutOfCar } from '../people/visitor.js';
 import { VAN } from '../town/mail-rounds.js';
 import { newRider } from './rider.js';
 
@@ -83,11 +84,15 @@ function pullUp(rider) {
 
 /** While it stands at a stop. True when it drives on. */
 function waitAtStop(traffic, rider, dt) {
-  const { obstacle, postman } = rider;
+  const { obstacle, postman, visitor } = rider;
   if (rider.restsFor > 0) {
     rider.restsFor -= dt;
     if (rider.restsFor <= 0 && !obstacle.body.awake) {
-      letOut(traffic, postman);
+      if (visitor) {
+        letOutOfCar(traffic, visitor);
+      } else {
+        letOut(traffic, postman);
+      }
     } else if (rider.restsFor <= 0) {
       rider.restsFor = HANDBRAKE;
     }

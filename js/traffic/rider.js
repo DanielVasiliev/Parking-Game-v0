@@ -20,7 +20,8 @@
 //   gone, dazed   knocked off its line, and for how long it has been standing since
 //   wait          seconds after the player's green light until it sets off, 0 when it has
 //   duty, parked, ready   for the parking officer, see officer.js
-//   stops, postman, …   for a mail van, see mail-van.js
+//   stops, postman, …   for a mail van, see mail-van.js; "visitor" for a car that comes and goes, see
+//                 visitor-car.js
 //   onRails, toAxle     for the tram, see loop-tram.js; "behindTram" is said of who waits for it
 
 import { clamp, wrapAngle } from '../numbers.js';

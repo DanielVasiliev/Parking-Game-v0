@@ -2,8 +2,10 @@
 
 import { contactShadow } from '../contact-shadows.js';
 import { Shapes } from '../shapes.js';
+import { seatOf } from './car-inside.js';
 import { carMaterials } from './car-materials.js';
 import { PARTS, carParts, wheelShape } from './car-parts.js';
+import { DriverInCar } from './driver-in-car.js';
 import { policeMarks } from './police-marks.js';
 import { numberPlates } from './number-plates.js';
 import { makeWipers } from './wipers.js';
@@ -162,6 +164,14 @@ class ParkedKind {
   }
 }
 
+/** Somebody at the wheel of a car that stands. */
+function whoWaits(look, spec) {
+  const driver = new DriverInCar(look, seatOf(spec), null, SIMPLE);
+  const atRest = { wheel: 0, gear: 'N', steer: 0, isInside: false };
+  driver.update(0, new T.Quaternion(), [0, 0, 0], 0, atRest);
+  return driver.group;
+}
+
 class ParkedCars {
   /** "cars" is the list from the city, "specs" are the CARS of driving/cars.js. */
   constructor(cars, specs, city) {
@@ -180,6 +190,10 @@ class ParkedCars {
       kind.cars.forEach((car, i) => {
         if (car.isPolice) {
           this.holderFor(kind, i).add(policeMarks(kind.parts.paint));
+        }
+
+        if (car.sits != null) {
+          this.holderFor(kind, i).add(whoWaits(car.sits, kind.spec));
         }
       });
     }
