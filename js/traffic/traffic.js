@@ -32,6 +32,7 @@ import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
 import { lightsAt } from './town-lights.js';
 
+const MORE_CARS_LUCK = 52009; // the dice of the first of them, the next one adds to it
 const YELLOW = 3; // seconds that yellow shows beside green
 const YELLOW_BEFORE = 8; // metres before the player is through the crossing for the first time
 
@@ -43,6 +44,7 @@ class Traffic {
   constructor(city, cars, random = Math.random, { keepsAside = true } = {}) {
     const plan = city.def.traffic;
     this.city = city;
+    this.specs = cars;
     this.keepsAside = keepsAside;
     this.random = random; // for drivers and reactions
     this.chance = dice(4711); // for errands and small things that don't change the traffic
@@ -156,6 +158,18 @@ class Traffic {
 
     const { obstacles } = this.city;
     obstacles.splice(0, obstacles.length, ...obstacles.filter(({ crossing }) => !crossing));
+  }
+
+  /**
+   * With these there is a car in every street. They come after everybody else and have dice of their
+   * own. Call it before the first step, and not for replays of drives from before there were any.
+   */
+  addMoreCars() {
+    const count = this.riders.length;
+    this.city.def.traffic.moreCars.forEach((known, i) => {
+      const luck = MORE_CARS_LUCK + i * 7919;
+      this.addRider(newRider(this, { ...known, luck }, count + i, this.specs[known.type]));
+    });
   }
 
   /**
