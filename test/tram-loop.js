@@ -13,6 +13,7 @@ import { makeCity, SCENARIOS } from '../js/town/city.js';
 import { addMoreParkedCars } from '../js/town/more-parked-cars.js';
 import { TRAM, besideTram } from '../js/town/tram-line.js';
 import { atLoop, tramLoop } from '../js/town/tram-loop.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const STEP = 1 / 60;
@@ -161,6 +162,7 @@ function letDrive(
   }
 
   traffic.addVisitors();
+  keepOffKerbs(traffic);
 
   const run = { time: 0, wait: 0, green: 5, go: true };
   for (let i = 0; i < seconds / STEP; i++) {

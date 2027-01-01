@@ -16,6 +16,7 @@ import { blocksDoor, listDoors } from '../js/town/doors.js';
 import { mailRounds, VAN } from '../js/town/mail-rounds.js';
 import { addStreetServices, services } from '../js/town/street-services.js';
 import { Line } from '../js/traffic/line.js';
+import { keepOffKerbs } from '../js/traffic/off-the-kerb.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 const ROOM_FOR_TRAFFIC = 0.95; // metres from the middle of a lane to a van; the widest car needs 0.9
@@ -167,6 +168,7 @@ function letDrive(seconds, { hasMail = true, each = () => {}, seed = 5 } = {}) {
   traffic.addMoreCars();
   if (hasMail) {
     traffic.addMail();
+    keepOffKerbs(traffic);
   }
 
   const vans = traffic.riders.filter((rider) => rider.stops);
