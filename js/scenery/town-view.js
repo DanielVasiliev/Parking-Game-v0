@@ -130,8 +130,8 @@ class TownView {
     paving.addGravel();
     paving.addStairs();
     paving.addSpilledEarth();
-    if (city.def.tramLine) {
-      paving.addTramTrack(city.def.tramLine);
+    for (const line of [city.def.tramLine, city.def.tramLoop].filter(Boolean)) {
+      paving.addTramTrack(line);
     }
 
     root.add(...paving.meshes(conditions));
@@ -348,9 +348,14 @@ class TownView {
   addTramLine() {
     const { city, conditions, isDark, material, root } = this;
     if (city.def.tramLine) {
-      root.add(...makeTramLine(city, { isDark, material }));
-      this.tram = new TramCar(city, conditions, isDark);
-      root.add(this.tram.root);
+      const { tramLine, tramLoop } = city.def;
+      for (const line of [tramLine, tramLoop]) {
+        root.add(...makeTramLine(city, line, { isDark, material }));
+      }
+
+      this.tram = new TramCar(city, conditions, isDark, { number: '2147', end: 'TERMINI' });
+      this.loopTram = new TramCar(city, conditions, isDark, { number: '2163', end: 'STAZIONE' });
+      root.add(this.tram.root, this.loopTram.root);
     }
   }
 

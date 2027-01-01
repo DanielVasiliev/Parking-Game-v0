@@ -2,7 +2,7 @@
 // of sight are not drawn.
 
 import { photoMaterial } from '../picture/photo-material.js';
-import { atTrack } from '../town/tram-line.js';
+import { placeAlong } from '../town/tram-line.js';
 import { waves } from '../town/unevenness.js';
 import { spilledEarth } from './broken-kerbs.js';
 import { Skin } from './skin.js';
@@ -256,18 +256,23 @@ class Paving {
     }
   }
 
-  /** Cobbles between the rails of the tram and beside them, let into the tar. */
-  addTramTrack(line) {
+  /** Where the street is tarred: cobbles between the rails of a tram and beside them. */
+  addTramTrack({ track }) {
     const PIECES = 3; // across
     const width = (2 * COBBLED) / PIECES;
-    for (let s = 0; s < line.track.len; s++) {
+    for (let s = 0; s < track.len; s++) {
+      if (!this.city.isTarred(...track.at(s)) && !this.city.isTarred(...track.at(s + 1))) {
+        continue;
+      }
+
+      const next = Math.min(s + 1, track.len);
       for (let i = 0; i < PIECES; i++) {
         const right = COBBLED - i * width;
         const corners = [
-          atTrack(s, right),
-          atTrack(s, right - width),
-          atTrack(s + 1, right - width),
-          atTrack(s + 1, right),
+          placeAlong(track, s, right),
+          placeAlong(track, s, right - width),
+          placeAlong(track, next, right - width),
+          placeAlong(track, next, right),
         ];
         this.addPatch(this.skinFor('cobble', ...corners[0]), corners, 'cobble', ABOVE_TAR);
       }

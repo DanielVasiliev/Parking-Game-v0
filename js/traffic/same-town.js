@@ -56,7 +56,9 @@ class SameTown {
     this.send = send;
     const { city, errands, lines, rally, riders } = traffic;
     const onFoot = traffic.people.filter((person) => !person.rail);
-    const onWheels = riders.map(({ person, postman }) => person ?? postman).filter(Boolean);
+    const onWheels = riders
+      .flatMap(({ person, postman, travellers }) => travellers ?? person ?? postman)
+      .filter((person) => person && !onFoot.includes(person));
     this.people = [...onFoot, ...onWheels].map((person) => ({ who: person, kind: 'person' }));
     this.riders = riders.map((rider) => ({ who: rider, kind: 'rider' }));
     this.things = city.obstacles
@@ -169,7 +171,7 @@ class SameTown {
     this.send(message);
   }
 
-  /** The scooter or mail van that belongs to somebody, if any. */
+  /** The scooter, mail van or tram that belongs to somebody, if any. */
   seatOf(person) {
     return (
       person.ride?.obstacle ??

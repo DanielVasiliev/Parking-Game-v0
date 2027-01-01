@@ -45,6 +45,11 @@ class Tram extends Passengers {
     );
   }
 
+  /** Whether it is where somebody could see it. */
+  get isInTown() {
+    return this.s < GONE;
+  }
+
   /** For the sound: where it is, how fast it goes and whether its motors pull. */
   heard() {
     if (this.phase === 'away') {

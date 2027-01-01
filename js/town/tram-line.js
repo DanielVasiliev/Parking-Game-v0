@@ -43,12 +43,14 @@ const HANGERS = [
 const street = softCurve(ways.ponente.via, FINE);
 const track = new Line(beside(partOf(street, FROM, lengthOf(street)), FROM_MIDDLE));
 
-/** The place [x, z] of (s, o) in the town. */
-function atTrack(s, o = 0) {
+/** The place [x, z] in the town that is s metres along a track and o metres to its left. */
+function placeAlong(track, s, o = 0) {
   const heading = track.heading(s - 0.3, s + 0.3);
   const [x, z] = track.at(s);
   return [x - Math.cos(heading) * o, z - Math.sin(heading) * o];
 }
+
+const atTrack = (s, o) => placeAlong(track, s, o);
 
 /**
  * How the tram stands when its middle is at s: both bogies are on the track, the ends swing out in
@@ -73,7 +75,17 @@ function besideTram({ heading, x, z }, right, back) {
   return [x + right * cos - back * sin, z + right * sin + back * cos];
 }
 
-const tramLine = { track, stop: atTrack(STOP) };
+/** The heading of the track at the sign, where people see the tram come from. */
+const headingAtSign = track.heading(STOP_SIGN[0], STOP_SIGN[0] - 1);
+
+const tramLine = {
+  track,
+  stop: atTrack(STOP),
+  hangers: HANGERS,
+  farthestWall: 12, // metres to a house that holds the wire
+  wireEnds: track.len + 8,
+  signs: [{ place: atTrack(...STOP_SIGN), heading: headingAtSign, name: 'CAPOLINEA' }],
+};
 
 export {
   GAUGE,
@@ -86,6 +98,7 @@ export {
   WIRE,
   atTrack,
   besideTram,
+  placeAlong,
   tramLine,
   tramPose,
 };

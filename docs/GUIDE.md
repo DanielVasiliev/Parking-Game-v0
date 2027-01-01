@@ -77,7 +77,8 @@ changes how a drive goes.
 | hang electric cables somewhere, or move a pole | `js/town/cables.js`; the look is in `js/scenery/cables.js` |
 | move the electricians' lift truck | `js/town/lift-truck.js`: where it stands, and where along which cables the basket hangs; the look and what they do are in `js/scenery/lift-truck.js` |
 | give somebody a day's work at one place | a list of stops as in `stationWorkers` in `js/town/gas-station.js`; `js/people/routine.js` walks them through it, and work clothes are `UNIFORMS` in `js/people/looks.js` |
-| move or change the tram | `js/town/tram-line.js` for its track, wires and stop, `js/traffic/tram.js` for what it and its passengers do, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
+| move or change the tram at the road works | `js/town/tram-line.js` for its track, wires and stop, `js/traffic/tram.js` for what it and its passengers do, `js/scenery/tram/` for its look, `js/sound/tram-sounds.js` for its sound |
+| change the tram between the station and the market | `js/town/tram-loop.js` for its track, stops and wires, `js/traffic/loop-tram.js` for how it drives and how long it stops, `js/people/travellers.js` for the people who take it |
 | add or move a hydrant, a mailbox or a phone booth | `PLACES` in `js/town/street-services.js`; what they look like is in `js/scenery/street-services/` |
 | change the football ground or what the youths practice | `js/town/training-ground.js` for where it lies, `js/scenery/training-ground/` for its look; the practice is in `drills.js` |
 | change the church, the bank or the station | `js/scenery/landmarks/`, one file for each |

@@ -34,6 +34,7 @@ function draw(dt) {
   game.mistyAir.update(dt, camera.position, game);
   town.railway?.update(traffic.railway, dt, camera.position);
   town.tram?.update(traffic.tram, dt, town.visibility.sees);
+  town.loopTram?.update(traffic.loopTram, dt, town.visibility.sees);
   const brightness = town.isDark ? 0.52 : 0.72;
   game.guide.update(dt, car, isDriving, brightness);
   if (isDriving) {

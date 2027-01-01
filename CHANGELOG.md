@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 210 · Tram from the station to the market
+
+- A tram now runs between the railway station and the market. It goes in a loop: from a new stop on the station square up the street to a stop at the market, on past the eastern traffic lights, and back down the street beside the railway.
+- It takes part in the traffic. It waits at red lights and behind other cars, stops for people and for your car, rings its bell, and can't be pushed. Cars wait behind it while people get in and out.
+- Eight people take it. They wait at the stop, get in at the rear and out at the front, go to a shop or a bench nearby and ride back later.
+- The map in the game shows the new track, both stops, and where the tram is right now. The tram at the western road works stays.
+- It keeps away from both marked routes: points, the top 10 and your best runs stay. Drives from before this version are replayed without it.
+
 ## 209 · Schools and daycares
 
 - The town has two schools. The elementary school takes up the whole east side of the square with the bank, with a flag over the name, a notice board, and one door for the boys and one for the girls, as was usual then. The middle school stands on the main street, just before the market.

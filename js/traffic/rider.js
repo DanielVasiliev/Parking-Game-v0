@@ -21,6 +21,7 @@
 //   wait          seconds after the player's green light until it sets off, 0 when it has
 //   duty, parked, ready   for the parking officer, see officer.js
 //   stops, postman, …   for a mail van, see mail-van.js
+//   onRails, toAxle     for the tram, see loop-tram.js; "behindTram" is said of who waits for it
 
 import { clamp, wrapAngle } from '../numbers.js';
 import { riding } from '../people/in-vehicles.js';
@@ -28,6 +29,7 @@ import { newPerson } from '../people/person.js';
 import { knockDown, resume } from '../people/reactions.js';
 import { findPlace, followLine, startDetour, stepDetour } from './detour.js';
 import { loseTemper } from './horns.js';
+import { waitAtTramStop } from './loop-tram.js';
 import { pullUp, waitAtStop } from './mail-van.js';
 import { arrive, rideOn } from './officer.js';
 import { circlesNear, distanceToCrossingPlayer, gapAhead, reachInto } from './surroundings.js';
@@ -88,7 +90,8 @@ const twoWheelObstacle = (type) => ({ a: 0, kind: type, driven: true, ...TWO_WHE
 function stepRider(traffic, rider, dt, player, run, looks) {
   const { obstacle } = rider;
   if (rider.parked && rider.stops) {
-    if (!waitAtStop(traffic, rider, dt)) {
+    const wait = rider.onRails ? waitAtTramStop : waitAtStop;
+    if (!wait(traffic, rider, dt)) {
       return;
     }
   } else if (rider.parked) {
@@ -140,6 +143,9 @@ function stepRider(traffic, rider, dt, player, run, looks) {
   }
 
   driveOn(traffic, rider, dt);
+  if (rider.onRails) {
+    obstacle.driven = rider.pace > 0; // people walk round it while it stands
+  }
 }
 
 /** Two bumpers rubbing as they part is no new crash. */
@@ -327,13 +333,19 @@ function isCrossingFull(traffic, rider, player) {
   });
 }
 
-/** Stuck behind something that will not move by itself: waits a little, then it is time to act. */
+/**
+ * Stuck behind something that will not move by itself: waits a little, then it is time to act. Behind
+ * the tram they wait for long: nobody passes it while people get in and out.
+ */
 function isJammed(traffic, rider, dt, player, run, distance, who) {
   const other = who && traffic.riders.find((other) => other.obstacle === who);
   const isQueue = other && !other.gone && (other.line === rider.line || other.held);
   const staysThere = who === player ? run.go && Math.abs(player.speed) < 0.6 : !!who;
   const standsStill = rider.pace < 0.3 && !rider.held && distance < 4;
-  rider.jammed = standsStill && staysThere ? (rider.jammed || 0) + dt * (isQueue ? 0.25 : 1) : 0;
+  const isSameWay = other && Math.cos(other.obstacle.a - rider.obstacle.a) > 0.5;
+  rider.behindTram = standsStill && isSameWay && !!(other.onRails || other.behindTram);
+  const haste = rider.behindTram ? 0.08 : isQueue ? 0.25 : 1;
+  rider.jammed = standsStill && staysThere ? (rider.jammed || 0) + dt * haste : 0;
   return rider.jammed > 2.6 + rider.patience && !!rider.obstacle.body;
 }
 
