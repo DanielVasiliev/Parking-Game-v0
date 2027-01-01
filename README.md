@@ -111,6 +111,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/seat-look.js    # the view from the driver's seat follows the steering wheel gently, but not small turns of it
     node test/jolt.js         # how the driver is thrown about in a crash
     node test/traffic.js      # do people notice cars, do other cars get out of a jam
+    node test/more-cars.js    # a car in every street at the start, and the traffic still flows
     node test/people.js 1     # people who are hit fall, are driven over and get up again
     node test/people.js 2     # the same, second half
     node test/town.js         # errands, road works, flags and the parking officer's timing

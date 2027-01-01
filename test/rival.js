@@ -102,6 +102,7 @@ function makePhone(seat, seed, { isRough } = {}) {
   Crash.start(city);
   const { z, heading } = scenario.start;
   const traffic = new Traffic(city, CARS, dice(seed));
+  traffic.addMoreCars();
   traffic.addMail();
   const car = new Vehicle(spec, city, SEATS[seat], z, heading);
   const rival = new RivalCar(spec, city, SEATS[1 - seat], z, heading);

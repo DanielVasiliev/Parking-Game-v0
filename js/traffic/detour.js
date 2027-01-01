@@ -9,6 +9,7 @@
 //   escape        the best way to reverse out, when it is boxed in
 //   stalled       seconds without room in front; "tries" is how often it has reversed since it
 //                 last got ahead, "farthest" the place on the line where that was
+//   avoid         the offset where it last had to reverse: next time it prefers another way
 //   untilPlan, untilCheck   seconds until it thinks again, and until it looks again
 
 import { clamp, wrapAngle } from '../numbers.js';
@@ -16,6 +17,8 @@ import { circlesNear, circlesReach, reachInto } from './surroundings.js';
 
 const TIGHTEST = 0.23; // turn, as 1 / radius in metres
 const FAR = 9; // metres that a way out is followed in the mind
+const SAME_WAY = 1.5; // metres: offsets closer than that lead into the same gap
+const DEAD_END = 7; // how much worse a way is that has failed already
 
 /** Where the back axle is, behind the middle of the car. Cars turn around that point. */
 const axleBehind = (obstacle) => obstacle.hz * 0.55;
@@ -177,7 +180,8 @@ function plan(traffic, rider, player) {
       -way.distance * 1.4 +
       Math.abs(offset) * 0.5 +
       Math.abs(offset - detour.offset) * 0.4 +
-      way.onSidewalk * 0.12;
+      way.onSidewalk * 0.12 +
+      (Math.abs(offset - detour.avoid) < SAME_WAY ? DEAD_END : 0);
     if (!best || cost < best.cost) {
       best = { cost, offset, way };
     }
@@ -348,12 +352,16 @@ function goAhead(traffic, rider, dt) {
       detour.stalled = 0;
       detour.untilPlan = 0.35;
       detour.tries = (detour.tries || 0) + 1;
+      if (traffic.canTryOtherWays) {
+        detour.avoid = detour.offset;
+      }
     }
   } else {
     detour.stalled = Math.max(0, detour.stalled - dt);
     if (rider.along > (detour.farthest || 0) + 4) {
       detour.farthest = rider.along;
       detour.tries = 0;
+      detour.avoid = undefined;
     }
   }
 

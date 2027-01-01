@@ -356,7 +356,8 @@ const riders = [
 /**
  * With these there is a car in every street and alley at the start of a drive. The line of each
  * says where it starts. In the order of the streets: mura, porta, cardatori, campana, fontana, casa,
- * vino, orto, est and tintori.
+ * vino, orto, est, tintori and
+ * sarti.
  */
 const moreCars = [
   ['colle', 0.373, 'city65', '#a8b5a0', 6.2],
@@ -365,12 +366,12 @@ const moreCars = [
   ['chiesa', 0.149, 'city65', '#e3dcc6', 6.2],
   ['chiesa', 0.835, 'saloon66', '#3d4a44', 6.4],
   ['chiesa', 0.596, 'city65', '#8c3b32', 6],
-  ['forno', 0.72, 'city65', '#9fb0b8', 4.8],
+  ['forno', 0.9, 'city65', '#9fb0b8', 4.8],
   ['giro', 0.383, 'city65', '#556b78', 6.1],
   ['mercato', 0.324, 'saloon66', '#b9a582', 6.8],
   ['ponte', 0.44, 'city65', '#cfa25c', 6],
+  ['tintori', 0.629, 'saloon66', '#5b4a3f', 6],
 ].map(startingPlace);
-
 
 // A place seen from a parking spot: "ahead" metres in front of its middle and "left" to the left.
 const seenFrom = (spot, ahead, left) => [

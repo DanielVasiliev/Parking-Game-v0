@@ -3,6 +3,12 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 211 · A car in every street
+
+- 29 cars drive through the town now. Before, there were 18, and 11 of the 23 open streets had none when a drive began. Now every street and every alley wide enough for cars starts with at least one.
+- The 11 new ones follow the same loops as the others, so they move on from street to street. They stop at lights, give way, honk and get out of jams like everybody else, and the traffic flows as fast as before.
+- You may meet one in the alley on the way home. Points, the top 10 and your best runs stay, and drives from before this version are replayed without the new cars.
+
 ## 210 · Tram from the station to the market
 
 - A tram now runs between the railway station and the market. It goes in a loop: from a new stop on the station square up the street to a stop at the market, on past the eastern traffic lights, and back down the street beside the railway.

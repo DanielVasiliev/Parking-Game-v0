@@ -244,7 +244,7 @@ When a change adds, alters or removes a feature, update its line here in the sam
 
 ## 14. Other traffic
 
-- **14.1 Cars, scooters and bicycles.** About 25 vehicles on ten loops through the town. **Test:** `drive`
+- **14.1 Cars, scooters and bicycles.** 29 cars, 5 scooters and 2 bicycles on ten loops through the town. At the start of a drive there is a car in every street and alley that cars can use. **Test:** `drive`, `more-cars`
 - **14.2 Keeping distance.** They slow down for bends, cars and people ahead. **Test:** `traffic`
 - **14.3 Traffic lights.** Three crossings have them: the one at the start, the eastern end of the main street, and the four-way south of the start. At the start the main street and the player's street take turns: green, then yellow beside green for about three seconds, then red. At the other two they change by the clock alone. Two posts at each crossing have a yellow head for each street, with deep visors and a larger red lamp. Drivers do not block the crossing. `test/lights.js`
 - **14.4 Giving way.** They wait for a player who comes from the side.

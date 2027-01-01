@@ -149,6 +149,7 @@ function letDrive(seconds, { hasTram = true, each = () => {}, seed = 5, player =
   const place = makeCity(town, WEATHER.clear);
   Crash.start(place);
   const traffic = new Traffic(place, CARS, dice(seed));
+  traffic.addMoreCars();
   traffic.addMail();
   if (hasTram) {
     traffic.addLoopTram();

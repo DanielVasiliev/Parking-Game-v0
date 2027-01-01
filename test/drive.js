@@ -288,6 +288,7 @@ for (const sc of SCENARIOS) {
         const pilot = new Pilot(sc);
         const run = { hits: [], rough: 0, walkTime: 0, time: 0, wait: 0, go: false, green: 5 };
         const traffic = new Traffic(city, CARS, dice(seed));
+        traffic.addMoreCars();
         let done = false;
         let maxDisp = 0;
         while (!done && run.time < 150) {

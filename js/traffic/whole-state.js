@@ -206,7 +206,10 @@ const RIDER = partsOf({
   drift: partsOf(all('x z a lastX lastZ', number)),
   detour: partsOf({
     escape: partsOf(all('worth curve distance', number)),
-    ...all('offset backLeft backCurve room untilPlan untilCheck stalled tries farthest', number),
+    ...all(
+      'offset backLeft backCurve room untilPlan untilCheck stalled tries farthest avoid',
+      number,
+    ),
   }),
   luck,
   lightCrossing: crossing,

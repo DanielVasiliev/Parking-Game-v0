@@ -39,6 +39,7 @@ const check = (ok, text) => {
     const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
     const def = city.def;
     const T = (Crash.start(city), new Traffic(city, CARS, dice(seed)));
+    T.addMoreCars();
     const E = T.errands;
     const bay = def.bay;
     const car = new Physics.Vehicle(CARS.city65, city, 129.55, 185.2, 0);

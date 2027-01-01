@@ -9,11 +9,11 @@ by hand: run the script again after a change to the town.
 |---|---:|
 | Businesses | 64 |
 | Homes (estimate, [see below](#houses)) | about 1,710 |
-| People by day (NPCs) | 235 |
+| People by day (NPCs) | 246 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
-| Cars driving | 18 |
+| Cars driving | 29 |
 | Cars parked | 23 |
 
 ## Businesses
@@ -113,12 +113,12 @@ floor, and one for each shack.
 | Shopkeepers, waiters and craftsmen | 64 |
 | Customers at the barbers | 8 |
 | Electricians on the lift truck | 3 |
-| Drivers of cars | 18 |
+| Drivers of cars | 29 |
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
 | Postmen in their vans | 3 |
-| **Everybody by day** | **235** |
-| Everybody at night | 161 |
+| **Everybody by day** | **246** |
+| Everybody at night | 172 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
 
@@ -126,7 +126,7 @@ You are not counted, and neither are the women at the windows and the people who
 
 | What | How many |
 |---|---:|
-| Cars driving (12 small runabouts, 6 saloons) | 18 |
+| Cars driving (19 small runabouts, 10 saloons) | 29 |
 | Cars parked (14 small runabouts, 9 saloons) | 23 |
 | of these, police cars | 1 |
 | Scooters on the road, with the parking officer | 5 |
@@ -170,7 +170,7 @@ You are not counted, and neither are the women at the windows and the people who
 | What | How many |
 |---|---:|
 | Homes per business | 27 |
-| Homes per car | 42 |
+| Homes per car | 33 |
 | Meters of road per business | 43 |
-| Meters of road per moving car | 154 |
+| Meters of road per moving car | 95 |
 | Potted plants per cat | 12 |

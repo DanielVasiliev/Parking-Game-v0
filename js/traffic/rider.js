@@ -40,6 +40,8 @@ const TWO_WHEELS = {
 };
 
 const LOOK_EVERY = 6; // steps
+const ROOM_TO_REVERSE = 4.5; // metres behind a car that is stuck
+const BACKS_OFF = 0.8; // metres per second
 
 /** How the drivers look, one after the other, see crowd.js. */
 const DRIVER_LOOKS = [5, 7, 4, 0, 1, 8, 6, 9, 3, 2, 7];
@@ -252,6 +254,10 @@ function lookAhead(traffic, rider, dt, player, run) {
 
   const stopsInTime = Math.sqrt(2 * 2.4 * Math.max(0, rider.gap - 1.3));
   rider.wanted = Math.min(rider.speed / (1 + bend * 1.6), stopsInTime);
+  if (traffic.canTryOtherWays && mustBackOff(traffic, rider, who, distance, player)) {
+    rider.wanted = -BACKS_OFF;
+  }
+
   let blocker = distance < 4 || rider.pace > 2.2 ? who : null;
   if (rider.held && traffic.isGreen(rider)) {
     const { cross, crossings } = traffic.city.def;
@@ -263,6 +269,21 @@ function lookAhead(traffic, rider, dt, player, run) {
 
   loseTemper(traffic, rider, dt, { player, run, blocker, gap: distance });
   return true;
+}
+
+/** Whether the one in front is stuck and needs room to reverse, and there is some behind this one. */
+function mustBackOff(traffic, rider, who, distance, player) {
+  const { along, line, obstacle } = rider;
+  const inFront =
+    who && distance < ROOM_TO_REVERSE && traffic.riders.find((other) => other.obstacle === who);
+  if (!inFront?.detour || inFront.stuck < 5 || inFront.detour.room > 1.4) {
+    return false;
+  }
+
+  const [x, z] = line.at(along - obstacle.hz - 0.5);
+  return circlesNear(traffic, [x, z], 1, { self: obstacle, player }).every(
+    (circle) => Math.hypot(circle.x - x, circle.z - z) > circle.radius + obstacle.hx + 0.5,
+  );
 }
 
 /** Stops at a red light, and at a green one while there is no room behind the crossing. */
@@ -364,7 +385,8 @@ function driveOn(traffic, rider, dt) {
   }
 
   rider.pace += clamp((rider.wanted ?? rider.speed) - rider.pace, -7 * dt, 1.8 * dt);
-  if (rider.pace < 0.02 && (rider.wanted ?? 1) < 0.05) {
+  const isStopping = rider.wanted >= 0 && rider.wanted < 0.05; // less than 0 is backing off
+  if (rider.pace < 0.02 && isStopping) {
     rider.pace = 0;
   }
 

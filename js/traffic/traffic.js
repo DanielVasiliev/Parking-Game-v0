@@ -167,6 +167,7 @@ class Traffic {
    * own. Call it before the first step, and not for replays of drives from before there were any.
    */
   addMoreCars() {
+    this.canTryOtherWays = true; // in a jam, see detour.js
     const count = this.riders.length;
     this.city.def.traffic.moreCars.forEach((known, i) => {
       const luck = MORE_CARS_LUCK + i * 7919;
