@@ -30,6 +30,7 @@ function makeTown(time) {
     .filter(({ kind }) => kind === 'door')
     .map((door) => ({ ...door, y: city.ground(door.x, door.z) + 0.05, w: 0.56, h: 2.2 }));
   const traffic = new Traffic(city, CARS, dice(5));
+  traffic.addMoreCars();
   traffic.addLoopTram();
   traffic.addCommuters(time);
   const { x, z } = city.def.station;

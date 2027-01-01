@@ -32,7 +32,9 @@ const check = (ok, text) => {
   const fresh = (seed, wk = 'clear') => {
     const city = makeCity(sc.city, WEATHER[wk]);
     Crash.start(city);
-    return { city, traffic: new Traffic(city, CARS, dice(seed)) };
+    const traffic = new Traffic(city, CARS, dice(seed));
+    traffic.addMoreCars();
+    return { city, traffic };
   };
 
   {

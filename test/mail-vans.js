@@ -164,6 +164,7 @@ function letDrive(seconds, { hasMail = true, each = () => {}, seed = 5 } = {}) {
   const place = newCity();
   Crash.start(place);
   const traffic = new Traffic(place, CARS, dice(seed));
+  traffic.addMoreCars();
   if (hasMail) {
     traffic.addMail();
   }

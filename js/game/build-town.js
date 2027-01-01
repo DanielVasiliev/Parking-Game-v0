@@ -216,6 +216,10 @@ function addTrafficAndPeople() {
     game.traffic.leaveOutWorkers();
   }
 
+  if (luck.hasMoreCars !== false) {
+    game.traffic.addMoreCars();
+  }
+
   if (town.isDark) {
     game.traffic.startNight(luck.shopsShutAtNight !== false);
   } else if (luck.hasMail !== false) {

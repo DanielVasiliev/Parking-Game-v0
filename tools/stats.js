@@ -231,7 +231,12 @@ const doors = listDoors(city);
 
 // ---------- people and vehicles
 
-const newTraffic = () => new Traffic(makeCity(town, WEATHER.clear), CARS, dice(town.seed));
+const newTraffic = () => {
+  const made = new Traffic(makeCity(town, WEATHER.clear), CARS, dice(town.seed));
+  made.addMoreCars();
+  return made;
+};
+
 const traffic = newTraffic();
 const night = newTraffic();
 night.startNight(true);

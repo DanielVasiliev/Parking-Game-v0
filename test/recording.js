@@ -105,6 +105,10 @@ function testFormerRain(scenario) {
     fromText(text).hasTramLoop && !former.hasTramLoop,
     'the tram to the market only runs in drives from after it came',
   );
+  check(
+    fromText(text).hasMoreCars && !former.hasMoreCars,
+    'and the cars that came to fill every street only in drives from after that',
+  );
   const replay = (firmerRain) => drive(scenario, 'rain', { recorded: former, firmerRain });
   const again = replay(former.hasFirmerRain);
   const isSame = JSON.stringify(again.place) === JSON.stringify(place);

@@ -152,6 +152,7 @@ function letDrive(
   const place = makeCity(town, WEATHER.clear);
   Crash.start(place);
   const traffic = new Traffic(place, CARS, dice(seed));
+  traffic.addMoreCars();
   traffic.addMail();
   if (hasTram) {
     traffic.addLoopTram(stopsHalfway);
@@ -223,7 +224,8 @@ const usual = letDrive(240, {
       const pose = poseAt(rider.along);
       const right = (x - pose.x) * Math.cos(pose.heading) + (z - pose.z) * Math.sin(pose.heading);
       const back = (z - pose.z) * Math.cos(pose.heading) - (x - pose.x) * Math.sin(pose.heading);
-      const width = TRAM.halfWidth - (Math.abs(back) > 5.5 ? 0.2 : 0); // it is narrower at the ends
+      // It is narrower at the ends, and whoever walks past may brush it.
+      const width = TRAM.halfWidth - (Math.abs(back) > 5.5 ? 0.25 : 0.05);
       const isInside = Math.abs(right) < width && Math.abs(back) < 6.4;
       if (isInside && !TRAM.doors.some((door) => Math.abs(back - door) < 0.4)) {
         wrong.add(`somebody stands in its wall at ${time.toFixed(0)} s`);

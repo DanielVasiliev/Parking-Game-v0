@@ -132,6 +132,7 @@ export const Town = {
     lines: Driving.lines,
     lights: Driving.lights,
     riders: Driving.riders,
+    moreCars: Driving.moreCars,
     rally,
     people,
     locals: [...edgePeople, ...closurePeople],
