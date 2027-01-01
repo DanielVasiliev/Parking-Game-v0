@@ -2,8 +2,8 @@
 
 [![Latest version](docs/version.svg)](https://github.com/DanielVasiliev/Parking-Game-v0/releases)
 
-Built exclusively through the Claude Code app with Claude Opus 5.6, in 4 days (December 26 to 29, 2026), with at most 6 agents
-working on the game in parallel. 854 million tokens so far.
+Built exclusively through the Claude Code app with Claude Opus 5.6, in 6 days (December 26 to 31, 2026), with at most 6 agents
+working on the game in parallel. 1.3 billion tokens so far.
 
 **Play it: <https://danielvasiliev.github.io/Parking-Game-v0/>**
 
@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Lists and map up to date
 - A plot of its own for the gas station
 - Gas station on the western square
 - New grip in the trailer
 - Thumbs wrapped round the wheel
-- New arms in the trailer
 
 <!-- /latest -->
 
@@ -47,19 +47,19 @@ An old town without a plan: the streets follow the hills and the old edge of the
 street leads back into another. One main street crosses it and goes on out of town, but it is closed at both ends. Narrow alleys are for people on foot, but a small car fits through,
 and one street is a staircase that you can drive.
 
-- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, and a square with the tax office and
-  a bank, where people are protesting
+- **Along the main street:** the start, most of the shops, the theatre with the police station beside it, electricians on a lift truck at the cables
+  over the street, and a square with the tax office and a bank, where people are protesting
 - **Western end:** a small square with an oak, a gas station on a plot between the houses, and the last stop of a tram line, where the main street is dug up
-- **Church hill:** a winding alley under an arch leads up to the church and its square
+- **Church hill:** a winding alley under an arch leads up to the church and its square with two cypresses
 - **Upper town:** quiet streets behind the church, the fountain with a restaurant and its terrace, and the small square with the
   medical center where the run ends
 - **Market:** rows of stalls with food shops and the fire station around them, the main street in a bow round it, and a wide street down to the station
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
-- **The poor south:** shacks and tenements, and a small football ground where youths practice
+- **The poor south:** shacks and tenements, two barbers open to the street, and a small football ground where youths practice
 
 The marked routes are 310 and 285 meters long. You can also ignore them and drive around the whole town: a run is lost if you have not parked after
-5 minutes. Other cars, scooters and people on foot go about their day, and a parking officer rides in to write a ticket. The map
-button opens the town with your car on it.
+5 minutes. Other cars, scooters and people on foot go about their day, delivery trucks stop beside the shops, postmen bring the mail in small red vans,
+and a parking officer rides in to write a ticket. At night the shops shut. The map button opens the town with your car on it.
 
 How many shops, homes, people, cars, potholes and cats there are: [the town in numbers](docs/STATS.md), a page of tables for nerds.
 
@@ -128,12 +128,23 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/rally.js        # call and answer, signs in both hands, back to their places after a fall
     node test/signs.js        # every direction sign points the right way
     node test/deliveries.js   # delivery trucks beside shops block nobody, and older replays go without them
+    node test/market.js       # stalls hold against a nudge, tip over in a hard hit and lose their goods
+    node test/station.js      # people board the railcar, the guard whistles, it leaves and comes back
+    node test/tram.js         # the tram waits until somebody comes by, backs away out of sight and comes back
+    node test/gas-station.js  # cars fit through on both sides of the pumps, and older drives find the houses that stood there
+    node test/cables.js       # electric cables hang high over the street and go through no house
+    node test/lift-truck.js   # the electricians' truck is in nobody's way, and its basket hangs beside the cables
+    node test/street-services.js  # hydrants, mailboxes and phone booths leave doors, traffic and people room
+    node test/training-ground.js  # the fence of the football ground stops a car, and the youths and balls move smoothly
     node test/mail-vans.js    # mail vans stop at the curb, the postmen bring the mail, and nobody is in anybody's way
     node test/road-sides.js   # people walk at the sides of the streets and move over early for the car
     node test/way-back.js     # off the marked route, a way leads to the bay from every street
     node test/gesture.js      # the hand gesture works in every weather
     node test/trees.js        # trees behind the houses stand where nobody comes, and those on the squares are solid
     node test/scooter.js      # parked scooters tip, slide, bend and can be driven over
+    node test/props.js        # whatever is hit gives way or stops the car, and the car never ends up inside it
+    node test/doors.js        # nothing stands in front of a door, a gate or a shop, in any weather
+    node test/alleys.js       # no car gets into the alleys between the shacks, and one that tries gets out again
     node test/cargo.js        # the boxes on the pickup slide; only the top one can fall off
     node test/bells.js        # the church bell strikes the hour, and the scaffolding is in nobody's way
     node test/motor.js        # the engine recordings: in step, even, and wide enough for every speed
@@ -146,6 +157,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/recording.js    # a recorded drive can be saved as text and driven again
     node test/ambience.js     # the background of the city: hour, weather, market, fountain
     node test/voices.js       # voices: men and women for every occasion, echo, walls in between
+    node test/imports.js      # every file imports only what the other one really exports
     node test/recorded-drives.js  # every drive goes exactly as it did when it was recorded
 
 All of them at once: `sh test/all.sh`

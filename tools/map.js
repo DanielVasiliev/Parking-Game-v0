@@ -482,7 +482,7 @@ mark(T.x0, (T.z0 + T.z1) / 2, 160, 70, 'Road works', '', 'end');
   const at = (k) => c.shut.find((q) => q.type === k);
   const r = at('roller');
   const b = at('bus');
-  mark(r.x, r.z, -22, 268, 'Closed', 'road works', 'middle');
+  mark(r.x, r.z, -22, 236, 'Closed', 'road works', 'middle');
   mark(b.x, b.z, 384, 226, 'Closed', 'bus accident', 'middle');
 }
 
