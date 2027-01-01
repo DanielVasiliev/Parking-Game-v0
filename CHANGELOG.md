@@ -3,6 +3,14 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 213 · Customers in the shops
+
+- In about a third of the shops somebody stands at the counter now. They wait for their turn, look at the goods, point at what they want, and some already hold a paper bag.
+- The cafés always have a customer or two. At sunrise they are full: a small coffee and the morning paper before work.
+- From noon on guests sit in the trattorias, and two share the bench in the tavern.
+- That makes about 130 more people in the town, all of them indoors. The streets stay as calm as they were.
+- Nothing changes for driving, points, the top 10 or older drives.
+
 ## 212 · Commuters at the station
 
 - At sunrise people come out of their houses, walk to the station and take the train to work in other regions. At sunset they come back with it and walk home.

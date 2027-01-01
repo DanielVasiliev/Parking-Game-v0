@@ -225,7 +225,10 @@ class TownView {
     }
 
     for (const shops of neighbours.values()) {
-      const { doors, root, workers } = makeShops(shops, this.isDark);
+      const { doors, root, workers } = makeShops(shops, {
+        isDark: this.isDark,
+        isEarly: this.timeName === 'sunrise',
+      });
       this.shopLeaves.push(...doors);
       this.shopWorkers.push(...workers);
       this.trade.add(...root.children);
