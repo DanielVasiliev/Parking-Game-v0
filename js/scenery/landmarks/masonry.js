@@ -26,10 +26,11 @@ const arcSteps = (count, whole = Math.PI) =>
 class Masonry {
   /** "options" is { city, isDark, isSnowy, lights, materials }, "place" is from the town's data. */
   constructor(options, place) {
-    const { city, isDark, isSnowy, lights, materials } = options;
+    const { city, isDark, isSnowy, lights, materials, timeName } = options;
     const [outX, outZ] = place.n;
     this.isDark = isDark;
     this.isSnowy = isSnowy;
+    this.timeName = timeName;
     this.lights = lights;
     this.materials = materials;
     this.place = place;

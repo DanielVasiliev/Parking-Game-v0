@@ -3,6 +3,15 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 212 · Commuters at the station
+
+- At sunrise people come out of their houses, walk to the station and take the train to work in other regions. At sunset they come back with it and walk home.
+- At these times the train has two cars, and about twice as many people are on the platform. Some carry a briefcase, or their lunch tied up in a cloth. Two have a suitcase: they stay away all week, and somebody has come along to say goodbye. In the evening the train comes in when you get near.
+- A board on the front of the station says where the next trains go, or where they come from in the evening, and by day the middle door stands open.
+- The streets stay calm: 22 more people in the whole town, and nobody sets out with another commuter closer than 10 meters.
+- At noon and at night the station is as it was. Online matches do without the commuters for now.
+- Points and the top 10 stay. Drives from before this version are replayed without them.
+
 ## 211 · Four times as many shops, and 14 new kinds
 
 - The town has 256 shops instead of 64, and 40 trades instead of 26.

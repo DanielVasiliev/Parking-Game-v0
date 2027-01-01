@@ -12,6 +12,7 @@
 // cars is nearer.
 
 import { dice } from '../numbers.js';
+import { Commuters } from '../people/commuters.js';
 import { watchForCrashes } from '../people/disbelief.js';
 import { Errands } from '../people/errands.js';
 import { HouseVisits } from '../people/house-visits.js';
@@ -33,6 +34,7 @@ import { LINE as TRAM_LINE, LoopTram, newLoopTram } from './loop-tram.js';
 import { newMailVan } from './mail-van.js';
 import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
+import { RushHour } from './rush-hour.js';
 import { Tram } from './tram.js';
 import { LOOK_EVERY, newRider, stepRider, twoWheelObstacle } from './rider.js';
 import { gapAhead } from './surroundings.js';
@@ -204,6 +206,17 @@ class Traffic {
     this.loopTram = new LoopTram(rider);
   }
 
+  /**
+   * Those who take the train to work and back. "time" is sunrise or sunset. Call it before the first
+   * step. Not in a match, and not for replays of drives from before there were any.
+   */
+  addCommuters(time) {
+    const former = new Set([...this.railway.passengers, this.railway.guard]);
+    this.people = this.people.filter((person) => !former.has(person));
+    this.railway = new RushHour(this, this.city.def.station, time);
+    this.commuters = new Commuters(this, time);
+  }
+
   addRider(rider) {
     followLine(rider);
     this.city.obstacles.push(rider.obstacle);
@@ -366,6 +379,7 @@ class Traffic {
       stepRider(this, rider, dt, this.carNear(rider.obstacle), run, looks);
     }
 
+    this.commuters?.step(dt);
     this.errands.tick(player);
     stepParties(this, dt);
     this.rally?.step(dt);

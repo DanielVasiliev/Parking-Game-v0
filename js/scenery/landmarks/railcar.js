@@ -48,6 +48,17 @@ const PASSENGERS = [
   [10, 0, -1],
 ];
 
+// And those who are in both cars at sunrise and sunset.
+const COMMUTERS = [
+  [0, 7, -1],
+  [2, 9, 1],
+  [3, 4, -1],
+  [5, 2, -1],
+  [7, 1, 1],
+  [8, 6, -1],
+  [11, 3, 1],
+];
+
 class Railcar {
   /** "station" is its entry in the town's data. */
   constructor({ city, conditions, isDark }, station) {
@@ -61,7 +72,33 @@ class Railcar {
     const materials = makeMaterials(isDark, conditions.isWet);
     this.addBody(materials);
     this.doors = this.addDoors(materials);
-    this.addPassengers();
+    this.addPassengers(PASSENGERS);
+  }
+
+  /** At sunrise and sunset there are more people in it, and a second car behind it. */
+  lengthen() {
+    this.commuters = this.addPassengers(COMMUTERS);
+    this.second = this.car.clone();
+    this.root.add(this.second);
+    // the leaves of the doors are at the same places among the children of both
+    this.doors.push(
+      ...this.doors.map((door) => ({
+        ...door,
+        leaf: this.second.children[this.car.children.indexOf(door.leaf)],
+      })),
+    );
+  }
+
+  /** The train is as long as the railway says. */
+  setLength(isLong) {
+    if (isLong && !this.second) {
+      this.lengthen();
+    }
+
+    if (this.second) {
+      this.second.visible = isLong;
+      this.commuters.forEach((figure) => (figure.visible = isLong));
+    }
   }
 
   addBody(materials) {
@@ -107,8 +144,9 @@ class Railcar {
     return doors;
   }
 
-  addPassengers() {
-    for (const [bench, look, side] of PASSENGERS) {
+  addPassengers(passengers) {
+    const figures = [];
+    for (const [bench, look, side] of passengers) {
       const figure = sittingPassenger(look);
       if (figure) {
         const looksBack = bench % 2 === 0;
@@ -116,8 +154,11 @@ class Railcar {
         figure.position.set(along, FLOOR - 0.02, side * 0.92);
         figure.rotation.y = looksBack ? -Math.PI / 2 : Math.PI / 2;
         this.car.add(figure);
+        figures.push(figure);
       }
     }
+
+    return figures;
   }
 
   /** "railway" says where the train is, "eye" is the place of the camera. */
@@ -128,16 +169,24 @@ class Railcar {
 
     const { car, root, station } = this;
     const distance = Math.hypot(eye.x - station.x, eye.z - station.z);
-    const isOutside = Math.abs(railway.offset + PLAN.stop) < PLAN.end + HALF + 4;
+    const isOutside = railway.cars.some(
+      (stop) => Math.abs(railway.offset + stop) < PLAN.end + HALF + 4,
+    );
     root.visible = distance < VISIBLE_WITHIN && isOutside;
     if (!root.visible) {
       return;
     }
 
     railway.clock = (railway.clock || 0) + seconds;
-    car.position.x = railway.offset;
-    car.position.y = Math.sin(railway.clock * 3.1) * 0.004 * Math.min(1, railway.speed);
-    car.rotation.x = Math.sin(railway.clock * 2.3) * 0.0035 * Math.min(1, railway.speed / 3);
+    this.setLength(railway.cars.length > 1);
+    [car, this.second].forEach((each, i) => {
+      if (each && railway.cars[i] !== undefined) {
+        const clock = railway.clock + i * 1.7;
+        each.position.x = railway.offset + railway.cars[i] - PLAN.stop;
+        each.position.y = Math.sin(clock * 3.1) * 0.004 * Math.min(1, railway.speed);
+        each.rotation.x = Math.sin(clock * 2.3) * 0.0035 * Math.min(1, railway.speed / 3);
+      }
+    });
     for (const { leaf, along, side } of this.doors) {
       const open = side > 0 ? railway.doorsOpen : 0; // only towards the platform
       leaf.position.x = along + open * -Math.sign(along) * DOOR_TRAVEL;

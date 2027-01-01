@@ -1,7 +1,7 @@
 // The timetable of the little station: a railcar stands at the platform, people get in when somebody
 // comes by to see it, the guard whistles, it leaves; after a while it is back, some get out, and the
 // next ones are waiting. No graphics here (see scenery/landmarks/railcar.js). Places are (s, o), see
-// town/station-plan.js.
+// town/station-plan.js. At sunrise and sunset rush-hour.js has more people and a longer train.
 
 import { clamp, dice, ease, wrapAngle } from '../numbers.js';
 import { sizeOf } from '../people/person.js';
@@ -27,6 +27,7 @@ const GUARD = { s: 5.4, o: -7.7, to: [-1, 0.35], look: 10 };
 const GET_OUT_ORDER = [1, 3, 0, 2, 0, 1, 3, 2];
 const COME_ORDER = [4, 5, 0, 7, 2, 3, 6, 1];
 
+const BETWEEN_TWO = 3.1;
 const TOP_SPEED = 9;
 const ARRIVING_SPEED = 7.6;
 
@@ -38,11 +39,13 @@ class Railway extends Passengers {
     this.station = station;
     this.frame = stationFrame(station);
     this.groundHeight = this.city.smooth(station.x, station.z);
-    this.offset = 0; // of the railcar from where it stops
+    this.cars = [stop]; // where the middle of each railcar stops, the first one in front
+    this.offset = 0; // of the train from where it stops
     this.speed = 0;
     this.doorsOpen = 1; // 0 to 1
     this.phase = 'stand';
     this.time = 0; // seconds in this phase
+    this.pause = BETWEEN_TWO; // seconds from one to the next at the same door
     this.passengers = WAITING.map((home) => this.addPerson(home, sizeOf(home.look)));
     this.guard = this.addPerson(GUARD, sizeOf(0));
     traffic.people.push(...this.passengers, this.guard);
@@ -54,7 +57,7 @@ class Railway extends Passengers {
       return null;
     }
 
-    const place = clamp(stop + this.offset, -end - 12, end + 12);
+    const place = clamp(this.cars[0] + this.offset, -end - 12, end + 12);
     const [x, z] = this.frame.at(place, PLAN.track);
     const isPulling = this.phase === 'leave';
     return { x, z, speed: this.speed, isPulling, travelled: this.offset + 99 };
@@ -95,14 +98,24 @@ class Railway extends Passengers {
       this.sound('yell', { on: 'people', look: 0, mood: 'depart', soft: 1.8 });
     } else if (this.time > 2.2) {
       this.next('board');
-      for (const person of this.passengers) {
+      const leaving = this.leaving();
+      for (const person of leaving) {
         const distance = ({ home }) => Math.abs(home.s - this.doorOf(home));
-        const queue = this.passengers
+        const queue = leaving
           .filter((other) => other.home.door === person.home.door)
           .sort((a, b) => distance(a) - distance(b));
-        person.goesAt = queue.indexOf(person) * 3.1 + this.chance() * 0.7;
+        person.goesAt = queue.indexOf(person) * this.pause + this.chance() * 0.7;
       }
     }
+  }
+
+  /** Who takes the next train, and who gets out of it when it comes back. */
+  leaving() {
+    return this.passengers;
+  }
+
+  arriving() {
+    return this.passengers;
   }
 
   board() {
@@ -120,7 +133,7 @@ class Railway extends Passengers {
       });
     }
 
-    if (this.passengers.every((person) => person.away)) {
+    if (this.leaving().every((person) => person.away)) {
       this.next('shut');
     }
   }
@@ -143,7 +156,8 @@ class Railway extends Passengers {
   leave({ dt }) {
     this.speed = Math.min(TOP_SPEED, this.speed + 0.55 * dt);
     this.offset += this.speed * dt;
-    if (this.offset > end + halfLength + 8) {
+    const last = this.cars.at(-1);
+    if (this.offset > end + halfLength + 8 + stop - last) {
       this.speed = 0;
       this.next('away');
     }
@@ -151,12 +165,16 @@ class Railway extends Passengers {
 
   away() {
     if (this.time > 24) {
-      this.offset = -(stop + end + halfLength + 2);
-      this.speed = ARRIVING_SPEED;
-      this.braking = this.speed ** 2 / 2 / -this.offset;
-      this.next('come');
-      this.sound('railhorn');
+      this.comeIn();
     }
+  }
+
+  comeIn() {
+    this.offset = -(this.cars[0] + end + halfLength + 2);
+    this.speed = ARRIVING_SPEED;
+    this.braking = this.speed ** 2 / 2 / -this.offset;
+    this.next('come');
+    this.sound('railhorn');
   }
 
   come({ dt }) {
@@ -165,10 +183,14 @@ class Railway extends Passengers {
     if (this.offset >= 0) {
       this.offset = this.speed = 0;
       this.next('open');
-      this.passengers.forEach((person, i) => {
-        person.goesAt = 1.9 + GET_OUT_ORDER[i] * 2.3;
-      });
+      this.orderOut();
     }
+  }
+
+  orderOut() {
+    this.passengers.forEach((person, i) => {
+      person.goesAt = 1.9 + GET_OUT_ORDER[i] * 2.3;
+    });
   }
 
   /** Out, along the platform and through the hall. */
@@ -179,41 +201,41 @@ class Railway extends Passengers {
       const door = this.doorOf(home);
       [person.x, person.z] = this.frame.at(door, -9.4);
       person.face = this.frame.heading(0, 1);
-      const o = -5.5 - (home.look % 3) * 0.45; // not all in one row
-      const way = [
-        [door, -8.1],
-        [door - 0.5, -6.9],
-        [door - 2, o],
-        [-11.5, o],
-        [hall[0], -5.9],
-        [hall[0], hall[1] + 0.9],
-      ];
-      this.sendAlong(person, way, () => {
+      this.sendAlong(person, this.wayOut(door, home), () => {
         person.away = person.isThere = true;
       });
     }
 
-    if (this.passengers.every((person) => person.isThere)) {
+    if (this.arriving().every((person) => person.isThere)) {
       this.next('fill');
-      this.passengers.forEach((person, i) => {
-        person.isThere = false;
-        person.goesAt = 5 + COME_ORDER[i] * 2.4;
-      });
+      this.orderIn();
     }
+  }
+
+  wayOut(door, home) {
+    const o = -5.5 - (home.look % 3) * 0.45; // not all in one row
+    return [
+      [door, -8.1],
+      [door - 0.5, -6.9],
+      [door - 2, o],
+      [-11.5, o],
+      [hall[0], -5.9],
+      [hall[0], hall[1] + 0.9],
+    ];
+  }
+
+  orderIn() {
+    this.passengers.forEach((person, i) => {
+      person.isThere = false;
+      person.goesAt = 5 + COME_ORDER[i] * 2.4;
+    });
   }
 
   /** The next ones come out of the hall and wait where the others stood. */
   fill() {
     for (const person of this.dueToGo()) {
       const { home } = person;
-      const way = [
-        [hall[0], -6.1],
-        [-11.5, -6.9],
-        [home.s - 0.4, -6.95],
-        [home.s, -6.6],
-        [home.s, home.o],
-      ];
-      this.sendAlong(person, way, () => {
+      this.sendAlong(person, this.wayIn(home), () => {
         person.state = 'stay';
         person.turnTo = this.frame.heading(...home.to);
         person.act = home.act;
@@ -221,13 +243,23 @@ class Railway extends Passengers {
       });
     }
 
-    if (this.passengers.every((person) => person.isThere && person.turnTo === undefined)) {
+    if (this.leaving().every((person) => person.isThere && person.turnTo === undefined)) {
       for (const person of this.passengers) {
         person.isThere = false;
       }
 
       this.next('stand');
     }
+  }
+
+  wayIn(home) {
+    return [
+      [hall[0], -6.1],
+      [-11.5, -6.9],
+      [home.s - 0.4, -6.95],
+      [home.s, -6.6],
+      [home.s, home.o],
+    ];
   }
 
   // ---------- the people
@@ -284,4 +316,4 @@ class Railway extends Passengers {
   }
 }
 
-export { Railway };
+export { GUARD, Railway, WAITING };
