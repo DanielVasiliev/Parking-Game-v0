@@ -8,6 +8,7 @@ import { SHOP_WORK } from '../js/scenery/shops/shop-work.js';
 import { LIMB, jointPlaces } from '../js/people/skeleton.js';
 import { turnVector } from '../js/people/turns.js';
 import { shops } from '../js/town/house-blocks.js';
+import { newShops } from '../js/town/new-shops.js';
 import { laterShops } from '../js/town/street-plan.js';
 
 const STEP = 1 / 30; // seconds
@@ -78,7 +79,9 @@ check(
   `all ${kinds.length} trades have work of their own`,
 );
 for (const kind of kinds) {
-  const widths = new Set([...shops, ...laterShops].filter((s) => s.kind === kind).map((s) => s.w));
+  const widths = new Set(
+    [...shops, ...laterShops, ...newShops].filter((s) => s.kind === kind).map((s) => s.w),
+  );
   for (const width of widths) {
     const { length, problems, speed } = watch(kind, width);
     const text = `${kind}, ${width} m wide: a round of ${length.toFixed(0)} s, hands at ${speed.toFixed(2)} m/s`;

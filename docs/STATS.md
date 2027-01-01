@@ -7,9 +7,9 @@ by hand: run the script again after a change to the town.
 
 | What | How many |
 |---|---:|
-| Businesses | 64 |
-| Homes (estimate, [see below](#houses)) | about 1,710 |
-| People by day (NPCs) | 235 |
+| Businesses | 256 |
+| Homes (estimate, [see below](#houses)) | about 1,700 |
+| People by day (NPCs) | 427 |
 | Landmarks | 8 |
 | Roads for cars | 2.77 km |
 | Intersections | 22 |
@@ -20,33 +20,47 @@ by hand: run the script again after a change to the town.
 
 | Business | On the sign | How many |
 |---|---|---:|
-| Café | Bar | 7 |
-| Grocer | Alimentari | 6 |
-| Bakery | Forno | 4 |
+| Dry goods | Drogheria | 14 |
+| Café | Bar | 13 |
+| Shoe repair | Calzolaio | 13 |
+| Grocer | Alimentari | 11 |
+| Hardware store | Ferramenta | 11 |
+| Ice cream parlor | Gelateria | 11 |
+| Tobacconist | Tabacchi | 11 |
+| Appliances and repair | Elettrodomestici | 10 |
+| Shoe shop | Calzature | 10 |
+| Suit shop | Abiti | 10 |
+| Tailor | Sartoria | 10 |
+| Bicycle workshop | Biciclette | 9 |
+| Stationery | Cartoleria | 9 |
+| Upholsterer | Tappezziere | 9 |
+| Wine and oil | Vino e olio | 9 |
+| Bakery | Forno | 8 |
+| Fruit and vegetables | Frutta e verdura | 8 |
+| Bookshop | Libri | 7 |
+| Pharmacy | Farmacia | 7 |
+| Toy shop | Giocattoli | 7 |
+| Butcher | Macelleria | 6 |
+| Florist | Fiori | 6 |
+| Watchmaker | Orologeria | 6 |
+| Carpenter | Falegname | 5 |
 | Barber | Barbiere | 4 |
-| Bookshop | Libri | 4 |
+| Bread and pasta shop | Pane e pasta | 4 |
 | Car workshop | Officina | 4 |
-| Tailor | Sartoria | 4 |
+| Post office | Poste e Telegrafi | 4 |
 | Trattoria | Trattoria | 4 |
-| Carpenter | Falegname | 3 |
-| Florist | Fiori | 3 |
-| Wine and oil | Vino e olio | 3 |
-| Blacksmith | Fabbro | 2 |
-| Butcher | Macelleria | 2 |
-| Fruit and vegetables | Frutta e verdura | 2 |
-| Shoe shop | Calzature | 2 |
+| Blacksmith | Fabbro | 3 |
+| Fishmonger | Pescheria | 3 |
+| Fry shop | Friggitoria | 3 |
 | Tire shop | Gommista | 2 |
-| Bread and pasta shop | Pane e pasta | 1 |
 | Coffee machine shop | Daggia | 1 |
 | Coffee shop | Romazza | 1 |
-| Fishmonger | Pescheria | 1 |
-| Fry shop | Friggitoria | 1 |
 | Garage | Garage | 1 |
 | Tavern | Osteria | 1 |
 | Winery | Cantina | 1 |
-| **24 kinds** | **all** | **64** |
+| **38 kinds** | **all** | **256** |
 
-On top of that, the market has 16 stalls. At night 12 businesses stay open: the cafés, the trattorias and the tavern.
+On top of that, the market has 16 stalls. At night 29 businesses stay open: the cafés, the ice cream parlors, the trattorias and the tavern.
 
 ## Landmarks and public buildings
 
@@ -83,13 +97,13 @@ On top of that, the market has 16 stalls. At night 12 businesses stay open: the 
 | What | How many |
 |---|---:|
 | Homes in the houses along the streets (estimate) | 1,576 |
-| Shacks along the southern edge | 131 |
+| Shacks along the southern edge | 128 |
 | Homes in the tenements behind them (estimate, not in the total) | 167 |
 | House doors | 1,255 |
-| Gates | 101 |
+| Gates | 82 |
 | Courtyards | 13 |
-| Windows on the streets | 4,617 |
-| Windows with bars on the ground floor | 502 |
+| Windows on the streets | 4,414 |
+| Windows with bars on the ground floor | 303 |
 | Lanterns on the houses | 371 |
 | Blocks of houses | 25 |
 
@@ -110,15 +124,15 @@ floor, and one for each shack.
 | Passengers at the tram stop | 4 |
 | Drivers, conductors and passengers in both trams | 14 |
 | People who take the tram between the station and the market | 8 |
-| Shopkeepers, waiters and craftsmen | 64 |
+| Shopkeepers, waiters and craftsmen | 256 |
 | Customers at the barbers | 8 |
 | Electricians on the lift truck | 3 |
 | Drivers of cars | 18 |
 | Riders of scooters and bicycles | 6 |
 | Parking officer | 1 |
 | Postmen in their vans | 3 |
-| **Everybody by day** | **235** |
-| Everybody at night | 161 |
+| **Everybody by day** | **427** |
+| Everybody at night | 178 |
 
 You are not counted, and neither are the women at the windows and the people who go in and out of house doors: they only turn up near your car.
 
@@ -169,8 +183,8 @@ You are not counted, and neither are the women at the windows and the people who
 
 | What | How many |
 |---|---:|
-| Homes per business | 27 |
+| Homes per business | 7 |
 | Homes per car | 42 |
-| Meters of road per business | 43 |
+| Meters of road per business | 11 |
 | Meters of road per moving car | 154 |
 | Potted plants per cat | 12 |

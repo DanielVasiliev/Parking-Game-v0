@@ -362,6 +362,38 @@
 <path d="M1359.0 576.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 <path d="M1968.5 958.0v-20h15l-5 5 5 5h-15" fill="#55775a" stroke="#4a3b2c" stroke-width="1.5"/>
 </g>
+<path d="M1007.8 931.0L906 1029" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1007.8" cy="931.0" r="2.1" fill="#4a3b2c"/>
+<text x="900.0" y="1035.0" font-size="25" text-anchor="end" font-weight="bold">Start</text>
+<text x="900.0" y="1058" font-size="18" text-anchor="end">wait at the red light</text>
+<path d="M1593.0 415.0L1684 474" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1593.0" cy="415.0" r="2.1" fill="#4a3b2c"/>
+<text x="1690.0" y="480.0" font-size="25" text-anchor="start" font-weight="bold">Home</text>
+<text x="1690.0" y="503" font-size="18" text-anchor="start">the small car's parking spot</text>
+<path d="M1891.0 783.8L1974 699" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1891.0" cy="783.8" r="2.1" fill="#4a3b2c"/>
+<text x="1980.0" y="705.0" font-size="25" text-anchor="start" font-weight="bold">Delivery</text>
+<text x="1980.0" y="728" font-size="18" text-anchor="start">at the grocer</text>
+<path d="M1246.8 450.0L1166 344" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1246.8" cy="450.0" r="2.1" fill="#4a3b2c"/>
+<text x="1160.0" y="350.0" font-size="25" text-anchor="end" font-weight="bold">Road works</text>
+<path d="M284.6 943.1L244 1174" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="284.6" cy="943.1" r="2.1" fill="#4a3b2c"/>
+<text x="250.0" y="1180.0" font-size="25" text-anchor="middle" font-weight="bold">Closed</text>
+<text x="250.0" y="1203" font-size="18" text-anchor="middle">road works</text>
+<path d="M2187.0 865.6L2274 1124" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="2187.0" cy="865.6" r="2.1" fill="#4a3b2c"/>
+<text x="2280.0" y="1130.0" font-size="25" text-anchor="middle" font-weight="bold">Closed</text>
+<text x="2280.0" y="1153" font-size="18" text-anchor="middle">bus accident</text>
+<path d="M1012.4 687.0L951 679" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1012.4" cy="687.0" r="2.1" fill="#4a3b2c"/>
+<text x="945.0" y="685.0" font-size="25" text-anchor="end" font-weight="bold">Arch</text>
+<path d="M1243.0 616.0L1141 689" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1243.0" cy="616.0" r="2.1" fill="#4a3b2c"/>
+<text x="1135.0" y="695.0" font-size="25" text-anchor="end" font-weight="bold">Fountain</text>
+<path d="M1076.3 507.5L1014 434" stroke="#4a3b2c" stroke-width="1.8"/>
+<circle cx="1076.3" cy="507.5" r="2.1" fill="#4a3b2c"/>
+<text x="1020.0" y="440.0" font-size="25" text-anchor="start" font-weight="bold">Stairs</text>
 <circle cx="559.1" cy="913.0" r="2.75" fill="#4a3b2c"/>
 <text x="559.1" y="912.0" font-size="15" text-anchor="middle" font-style="italic">Wine</text>
 <circle cx="609.5" cy="980.5" r="2.75" fill="#4a3b2c"/>
@@ -409,13 +441,13 @@
 <circle cx="1054.8" cy="1047.2" r="2.75" fill="#4a3b2c"/>
 <text x="1060.3" y="1053.2" font-size="15" text-anchor="start" font-style="italic">Tailor</text>
 <circle cx="858.0" cy="507.5" r="2.75" fill="#4a3b2c"/>
-<text x="858.0" y="526.5" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<text x="858" y="526.5" font-size="15" text-anchor="middle" font-style="italic">Café</text>
 <circle cx="750.5" cy="455.0" r="2.75" fill="#4a3b2c"/>
-<text x="745.0" y="461.0" font-size="15" text-anchor="end" font-style="italic">Flowers</text>
+<text x="745" y="461.0" font-size="15" text-anchor="end" font-style="italic">Flowers</text>
 <circle cx="1339.9" cy="556.6" r="2.75" fill="#4a3b2c"/>
 <text x="1339.9" y="555.7" font-size="15" text-anchor="middle" font-style="italic">Trattoria</text>
 <circle cx="1337.5" cy="667.0" r="2.75" fill="#4a3b2c"/>
-<text x="1343.0" y="673.0" font-size="15" text-anchor="start" font-style="italic">Café</text>
+<text x="1343" y="673.0" font-size="15" text-anchor="start" font-style="italic">Café</text>
 <circle cx="1224.5" cy="538.9" r="2.75" fill="#4a3b2c"/>
 <text x="1224.5" y="538.0" font-size="15" text-anchor="middle" font-style="italic">Bakery</text>
 <circle cx="1199.9" cy="552.4" r="2.75" fill="#4a3b2c"/>
@@ -423,27 +455,27 @@
 <circle cx="1754.8" cy="787.5" r="2.75" fill="#4a3b2c"/>
 <text x="1754.8" y="786.5" font-size="15" text-anchor="middle" font-style="italic">Bakery</text>
 <circle cx="1880.0" cy="769.0" r="2.75" fill="#4a3b2c"/>
-<text x="1880.0" y="768.0" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
+<text x="1880" y="768.0" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
 <circle cx="1961.4" cy="830.1" r="2.75" fill="#4a3b2c"/>
 <text x="1966.9" y="836.1" font-size="15" text-anchor="start" font-style="italic">Café</text>
 <circle cx="1973.3" cy="980.0" r="2.75" fill="#4a3b2c"/>
 <text x="1978.8" y="986.0" font-size="15" text-anchor="start" font-style="italic">Trattoria</text>
 <circle cx="1906.0" cy="1086.7" r="2.75" fill="#4a3b2c"/>
-<text x="1906.0" y="1105.7" font-size="15" text-anchor="middle" font-style="italic">Fish</text>
+<text x="1906" y="1105.7" font-size="15" text-anchor="middle" font-style="italic">Fish</text>
 <circle cx="1780.0" cy="1093.0" r="2.75" fill="#4a3b2c"/>
-<text x="1780.0" y="1112.0" font-size="15" text-anchor="middle" font-style="italic">Butcher</text>
+<text x="1780" y="1112.0" font-size="15" text-anchor="middle" font-style="italic">Butcher</text>
 <circle cx="1689.6" cy="920.0" r="2.75" fill="#4a3b2c"/>
 <text x="1684.1" y="926.0" font-size="15" text-anchor="end" font-style="italic">Trattoria</text>
 <circle cx="1740.0" cy="1091.3" r="2.75" fill="#4a3b2c"/>
-<text x="1740.0" y="1110.3" font-size="15" text-anchor="middle" font-style="italic">Fruit</text>
+<text x="1740" y="1110.3" font-size="15" text-anchor="middle" font-style="italic">Fruit</text>
 <circle cx="850.0" cy="1339.9" r="2.75" fill="#4a3b2c"/>
-<text x="850.0" y="1358.9" font-size="15" text-anchor="middle" font-style="italic">Garage</text>
+<text x="850" y="1358.9" font-size="15" text-anchor="middle" font-style="italic">Garage</text>
 <circle cx="893.0" cy="1340.4" r="2.75" fill="#4a3b2c"/>
-<text x="893.0" y="1359.5" font-size="15" text-anchor="middle" font-style="italic">Tyres</text>
+<text x="893" y="1359.5" font-size="15" text-anchor="middle" font-style="italic">Tyres</text>
 <circle cx="938.0" cy="1341.0" r="2.75" fill="#4a3b2c"/>
-<text x="938.0" y="1360.0" font-size="15" text-anchor="middle" font-style="italic">Garage</text>
+<text x="938" y="1360.0" font-size="15" text-anchor="middle" font-style="italic">Garage</text>
 <circle cx="983.0" cy="1341.5" r="2.75" fill="#4a3b2c"/>
-<text x="983.0" y="1360.5" font-size="15" text-anchor="middle" font-style="italic">Carpenter</text>
+<text x="983" y="1360.5" font-size="15" text-anchor="middle" font-style="italic">Carpenter</text>
 <circle cx="809.3" cy="1270.0" r="2.75" fill="#4a3b2c"/>
 <text x="803.8" y="1276.0" font-size="15" text-anchor="end" font-style="italic">Smith</text>
 <circle cx="1027.3" cy="1280.0" r="2.75" fill="#4a3b2c"/>
@@ -477,7 +509,7 @@
 <circle cx="1000.1" cy="496.0" r="2.75" fill="#4a3b2c"/>
 <text x="1005.6" y="502.0" font-size="15" text-anchor="start" font-style="italic">Coffee gear</text>
 <circle cx="978.5" cy="580.5" r="2.75" fill="#4a3b2c"/>
-<text x="973.0" y="586.5" font-size="15" text-anchor="end" font-style="italic">Butcher</text>
+<text x="973" y="586.5" font-size="15" text-anchor="end" font-style="italic">Butcher</text>
 <circle cx="1507.8" cy="215.1" r="2.75" fill="#4a3b2c"/>
 <text x="1513.3" y="221.1" font-size="15" text-anchor="start" font-style="italic">Garage</text>
 <circle cx="1815.3" cy="658.2" r="2.75" fill="#4a3b2c"/>
@@ -490,38 +522,347 @@
 <text x="787.9" y="1500.2" font-size="15" text-anchor="middle" font-style="italic">Barber</text>
 <circle cx="1524.2" cy="1487.1" r="2.75" fill="#4a3b2c"/>
 <text x="1524.2" y="1506.1" font-size="15" text-anchor="middle" font-style="italic">Barber</text>
-<path d="M1007.8 931.0L906 1029" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1007.8" cy="931.0" r="2.1" fill="#4a3b2c"/>
-<text x="900.0" y="1035.0" font-size="25" text-anchor="end" font-weight="bold">Start</text>
-<text x="900.0" y="1058" font-size="18" text-anchor="end">wait at the red light</text>
-<path d="M1593.0 415.0L1684 474" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1593.0" cy="415.0" r="2.1" fill="#4a3b2c"/>
-<text x="1690.0" y="480.0" font-size="25" text-anchor="start" font-weight="bold">Home</text>
-<text x="1690.0" y="503" font-size="18" text-anchor="start">the small car's parking spot</text>
-<path d="M1891.0 783.8L1974 699" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1891.0" cy="783.8" r="2.1" fill="#4a3b2c"/>
-<text x="1980.0" y="705.0" font-size="25" text-anchor="start" font-weight="bold">Delivery</text>
-<text x="1980.0" y="728" font-size="18" text-anchor="start">at the grocer</text>
-<path d="M1246.8 450.0L1166 344" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1246.8" cy="450.0" r="2.1" fill="#4a3b2c"/>
-<text x="1160.0" y="350.0" font-size="25" text-anchor="end" font-weight="bold">Road works</text>
-<path d="M284.6 943.1L244 1174" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="284.6" cy="943.1" r="2.1" fill="#4a3b2c"/>
-<text x="250.0" y="1180.0" font-size="25" text-anchor="middle" font-weight="bold">Closed</text>
-<text x="250.0" y="1203" font-size="18" text-anchor="middle">road works</text>
-<path d="M2187.0 865.6L2274 1124" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="2187.0" cy="865.6" r="2.1" fill="#4a3b2c"/>
-<text x="2280.0" y="1130.0" font-size="25" text-anchor="middle" font-weight="bold">Closed</text>
-<text x="2280.0" y="1153" font-size="18" text-anchor="middle">bus accident</text>
-<path d="M1012.4 687.0L951 679" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1012.4" cy="687.0" r="2.1" fill="#4a3b2c"/>
-<text x="945.0" y="685.0" font-size="25" text-anchor="end" font-weight="bold">Arch</text>
-<path d="M1243.0 616.0L1141 689" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1243.0" cy="616.0" r="2.1" fill="#4a3b2c"/>
-<text x="1135.0" y="695.0" font-size="25" text-anchor="end" font-weight="bold">Fountain</text>
-<path d="M1076.3 507.5L1014 434" stroke="#4a3b2c" stroke-width="1.8"/>
-<circle cx="1076.3" cy="507.5" r="2.1" fill="#4a3b2c"/>
-<text x="1020.0" y="440.0" font-size="25" text-anchor="start" font-weight="bold">Stairs</text>
+<circle cx="1618.8" cy="646.8" r="2" fill="#4a3b2c"/>
+<text x="1618.8" y="665.8" font-size="15" text-anchor="middle" font-style="italic">Post</text>
+<circle cx="2113.4" cy="949.3" r="2" fill="#4a3b2c"/>
+<text x="2119" y="955.3" font-size="15" text-anchor="start" font-style="italic">Post</text>
+<circle cx="959.7" cy="1089.3" r="2" fill="#4a3b2c"/>
+<text x="959.7" y="1108.4" font-size="15" text-anchor="middle" font-style="italic">Post</text>
+<circle cx="1079.4" cy="490.7" r="2" fill="#4a3b2c"/>
+<circle cx="1571.1" cy="571.0" r="2" fill="#4a3b2c"/>
+<text x="1571.1" y="570.0" font-size="15" text-anchor="middle" font-style="italic">Watches</text>
+<circle cx="1010.0" cy="194.5" r="2" fill="#4a3b2c"/>
+<text x="1010" y="193.5" font-size="15" text-anchor="middle" font-style="italic">Watches</text>
+<circle cx="1016.9" cy="585.3" r="2" fill="#4a3b2c"/>
+<text x="1022.4" y="591.3" font-size="15" text-anchor="start" font-style="italic">Watches</text>
+<circle cx="505.3" cy="567.8" r="2" fill="#4a3b2c"/>
+<text x="510.9" y="573.8" font-size="15" text-anchor="start" font-style="italic">Watches</text>
+<circle cx="1655.3" cy="110.1" r="2" fill="#4a3b2c"/>
+<text x="1655.3" y="109.0" font-size="15" text-anchor="middle" font-style="italic">Watches</text>
+<circle cx="1935.1" cy="422.8" r="2" fill="#4a3b2c"/>
+<text x="1929.6" y="428.8" font-size="15" text-anchor="end" font-style="italic">Watches</text>
+<circle cx="1585.2" cy="754.7" r="2" fill="#4a3b2c"/>
+<text x="1590.7" y="760.7" font-size="15" text-anchor="start" font-style="italic">Toys</text>
+<circle cx="1311.0" cy="105.9" r="2" fill="#4a3b2c"/>
+<text x="1311" y="104.9" font-size="15" text-anchor="middle" font-style="italic">Toys</text>
+<circle cx="2086.7" cy="745.4" r="2" fill="#4a3b2c"/>
+<text x="2092.2" y="751.4" font-size="15" text-anchor="start" font-style="italic">Toys</text>
+<circle cx="1237.3" cy="518.9" r="2" fill="#4a3b2c"/>
+<circle cx="1717.7" cy="573.0" r="2" fill="#4a3b2c"/>
+<circle cx="1916.7" cy="306.4" r="2" fill="#4a3b2c"/>
+<text x="1911.2" y="312.4" font-size="15" text-anchor="end" font-style="italic">Toys</text>
+<circle cx="2045.3" cy="1012.0" r="2" fill="#4a3b2c"/>
+<text x="2039.8" y="1018.0" font-size="15" text-anchor="end" font-style="italic">Toys</text>
+<circle cx="1413.0" cy="852.7" r="2" fill="#4a3b2c"/>
+<text x="1413" y="851.7" font-size="15" text-anchor="middle" font-style="italic">Pharmacy</text>
+<circle cx="2105.5" cy="1116.3" r="2" fill="#4a3b2c"/>
+<text x="2111" y="1122.3" font-size="15" text-anchor="start" font-style="italic">Pharmacy</text>
+<circle cx="643.4" cy="844.4" r="2" fill="#4a3b2c"/>
+<text x="637.9" y="850.4" font-size="15" text-anchor="end" font-style="italic">Pharmacy</text>
+<circle cx="1714.3" cy="626.3" r="2" fill="#4a3b2c"/>
+<text x="1714.3" y="645.3" font-size="15" text-anchor="middle" font-style="italic">Pharmacy</text>
+<circle cx="1638.4" cy="1001.6" r="2" fill="#4a3b2c"/>
+<text x="1638.4" y="1000.6" font-size="15" text-anchor="middle" font-style="italic">Pharmacy</text>
+<circle cx="2067.9" cy="837.5" r="2" fill="#4a3b2c"/>
+<text x="2062.4" y="843.5" font-size="15" text-anchor="end" font-style="italic">Pharmacy</text>
+<circle cx="1031.5" cy="451.3" r="2" fill="#4a3b2c"/>
+<circle cx="1813.5" cy="538.5" r="2" fill="#4a3b2c"/>
+<text x="1813.5" y="537.5" font-size="15" text-anchor="middle" font-style="italic">Suits</text>
+<circle cx="1158.3" cy="555.5" r="2" fill="#4a3b2c"/>
+<text x="1158.3" y="554.5" font-size="15" text-anchor="middle" font-style="italic">Suits</text>
+<circle cx="1494.3" cy="507.1" r="2" fill="#4a3b2c"/>
+<text x="1488.8" y="513.1" font-size="15" text-anchor="end" font-style="italic">Suits</text>
+<circle cx="232.8" cy="766.9" r="2" fill="#4a3b2c"/>
+<text x="232.8" y="785.9" font-size="15" text-anchor="middle" font-style="italic">Suits</text>
+<circle cx="962.5" cy="943.3" r="2" fill="#4a3b2c"/>
+<text x="956.9" y="949.3" font-size="15" text-anchor="end" font-style="italic">Suits</text>
+<circle cx="2100.0" cy="779.3" r="2" fill="#4a3b2c"/>
+<text x="2105.5" y="785.3" font-size="15" text-anchor="start" font-style="italic">Suits</text>
+<circle cx="1749.4" cy="187.2" r="2" fill="#4a3b2c"/>
+<text x="1749.4" y="206.2" font-size="15" text-anchor="middle" font-style="italic">Suits</text>
+<circle cx="1907.6" cy="352.0" r="2" fill="#4a3b2c"/>
+<text x="1907.6" y="371.0" font-size="15" text-anchor="middle" font-style="italic">Suits</text>
+<circle cx="1274.8" cy="323.4" r="2" fill="#4a3b2c"/>
+<text x="1269.3" y="329.4" font-size="15" text-anchor="end" font-style="italic">Suits</text>
+<circle cx="1818.1" cy="1094.7" r="2" fill="#4a3b2c"/>
+<circle cx="975.0" cy="810.5" r="2" fill="#4a3b2c"/>
+<text x="969.5" y="816.5" font-size="15" text-anchor="end" font-style="italic">Gelato</text>
+<circle cx="1606.1" cy="824.4" r="2" fill="#4a3b2c"/>
+<text x="1606.1" y="823.4" font-size="15" text-anchor="middle" font-style="italic">Gelato</text>
+<circle cx="1266.8" cy="972.7" r="2" fill="#4a3b2c"/>
+<text x="1261.3" y="978.7" font-size="15" text-anchor="end" font-style="italic">Gelato</text>
+<circle cx="1403.0" cy="139.7" r="2" fill="#4a3b2c"/>
+<text x="1403" y="138.7" font-size="15" text-anchor="middle" font-style="italic">Gelato</text>
+<circle cx="424.4" cy="794.5" r="2" fill="#4a3b2c"/>
+<text x="429.9" y="800.5" font-size="15" text-anchor="start" font-style="italic">Gelato</text>
+<circle cx="1007.8" cy="257.8" r="2" fill="#4a3b2c"/>
+<text x="1013.3" y="263.8" font-size="15" text-anchor="start" font-style="italic">Gelato</text>
+<circle cx="1976.5" cy="1048.2" r="2" fill="#4a3b2c"/>
+<text x="1982" y="1054.2" font-size="15" text-anchor="start" font-style="italic">Gelato</text>
+<circle cx="1279.5" cy="502.6" r="2" fill="#4a3b2c"/>
+<text x="1285" y="508.6" font-size="15" text-anchor="start" font-style="italic">Gelato</text>
+<circle cx="1777.3" cy="679.2" r="2" fill="#4a3b2c"/>
+<text x="1771.8" y="685.2" font-size="15" text-anchor="end" font-style="italic">Gelato</text>
+<circle cx="1022.8" cy="483.0" r="2" fill="#4a3b2c"/>
+<circle cx="1751.3" cy="1405.0" r="2" fill="#4a3b2c"/>
+<text x="1751.3" y="1404.0" font-size="15" text-anchor="middle" font-style="italic">Gelato</text>
+<circle cx="1563.8" cy="653.2" r="2" fill="#4a3b2c"/>
+<circle cx="1150.3" cy="116.7" r="2" fill="#4a3b2c"/>
+<text x="1150.3" y="115.7" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="1015.3" cy="660.8" r="2" fill="#4a3b2c"/>
+<text x="1020.8" y="666.8" font-size="15" text-anchor="start" font-style="italic">Tobacco</text>
+<circle cx="1445.0" cy="220.9" r="2" fill="#4a3b2c"/>
+<text x="1445" y="239.9" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="2117.0" cy="1146.2" r="2" fill="#4a3b2c"/>
+<text x="2122.6" y="1152.2" font-size="15" text-anchor="start" font-style="italic">Tobacco</text>
+<circle cx="1807.9" cy="625.6" r="2" fill="#4a3b2c"/>
+<text x="1813.5" y="631.6" font-size="15" text-anchor="start" font-style="italic">Tobacco</text>
+<circle cx="1299.8" cy="1422.4" r="2" fill="#4a3b2c"/>
+<text x="1299.8" y="1421.4" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="349.6" cy="699.7" r="2" fill="#4a3b2c"/>
+<text x="349.6" y="698.6" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="759.9" cy="1421.9" r="2" fill="#4a3b2c"/>
+<text x="759.9" y="1420.9" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="1577.2" cy="1115.4" r="2" fill="#4a3b2c"/>
+<text x="1577.2" y="1134.4" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="629.2" cy="388.6" r="2" fill="#4a3b2c"/>
+<text x="629.2" y="407.6" font-size="15" text-anchor="middle" font-style="italic">Tobacco</text>
+<circle cx="1779.0" cy="548.9" r="2" fill="#4a3b2c"/>
+<circle cx="1093.4" cy="184.6" r="2" fill="#4a3b2c"/>
+<text x="1093.4" y="203.6" font-size="15" text-anchor="middle" font-style="italic">Paper</text>
+<circle cx="1462.4" cy="408.0" r="2" fill="#4a3b2c"/>
+<text x="1462.4" y="407.0" font-size="15" text-anchor="middle" font-style="italic">Paper</text>
+<circle cx="1537.4" cy="706.9" r="2" fill="#4a3b2c"/>
+<text x="1531.9" y="712.9" font-size="15" text-anchor="end" font-style="italic">Paper</text>
+<circle cx="1390.3" cy="1446.6" r="2" fill="#4a3b2c"/>
+<text x="1390.3" y="1445.6" font-size="15" text-anchor="middle" font-style="italic">Paper</text>
+<circle cx="377.8" cy="777.7" r="2" fill="#4a3b2c"/>
+<text x="372.3" y="783.7" font-size="15" text-anchor="end" font-style="italic">Paper</text>
+<circle cx="2044.5" cy="1512.2" r="2" fill="#4a3b2c"/>
+<text x="2050" y="1518.2" font-size="15" text-anchor="start" font-style="italic">Paper</text>
+<circle cx="909.7" cy="1071.3" r="2" fill="#4a3b2c"/>
+<text x="909.7" y="1070.3" font-size="15" text-anchor="middle" font-style="italic">Paper</text>
+<circle cx="1590.8" cy="118.2" r="2" fill="#4a3b2c"/>
+<text x="1590.8" y="117.2" font-size="15" text-anchor="middle" font-style="italic">Paper</text>
+<circle cx="1262.2" cy="1154.5" r="2" fill="#4a3b2c"/>
+<text x="1256.7" y="1160.5" font-size="15" text-anchor="end" font-style="italic">Appliances</text>
+<circle cx="2132.7" cy="1246.3" r="2" fill="#4a3b2c"/>
+<text x="2138.2" y="1252.3" font-size="15" text-anchor="start" font-style="italic">Appliances</text>
+<circle cx="1718.0" cy="1398.3" r="2" fill="#4a3b2c"/>
+<circle cx="1904.8" cy="1187.4" r="2" fill="#4a3b2c"/>
+<text x="1910.3" y="1193.4" font-size="15" text-anchor="start" font-style="italic">Appliances</text>
+<circle cx="608.3" cy="1329.8" r="2" fill="#4a3b2c"/>
+<text x="613.8" y="1335.8" font-size="15" text-anchor="start" font-style="italic">Appliances</text>
+<circle cx="1570.0" cy="1213.3" r="2" fill="#4a3b2c"/>
+<text x="1564.4" y="1219.3" font-size="15" text-anchor="end" font-style="italic">Appliances</text>
+<circle cx="1346.7" cy="925.8" r="2" fill="#4a3b2c"/>
+<circle cx="1018.1" cy="1468.2" r="2" fill="#4a3b2c"/>
+<text x="1018.1" y="1467.1" font-size="15" text-anchor="middle" font-style="italic">Appliances</text>
+<circle cx="794.0" cy="1230.1" r="2" fill="#4a3b2c"/>
+<text x="794" y="1249.1" font-size="15" text-anchor="middle" font-style="italic">Appliances</text>
+<circle cx="464.3" cy="1022.6" r="2" fill="#4a3b2c"/>
+<text x="458.8" y="1028.6" font-size="15" text-anchor="end" font-style="italic">Appliances</text>
+<circle cx="1172.5" cy="1206.0" r="2" fill="#4a3b2c"/>
+<text x="1172.5" y="1205.0" font-size="15" text-anchor="middle" font-style="italic">Hardware</text>
+<circle cx="535.8" cy="1303.8" r="2" fill="#4a3b2c"/>
+<text x="541.3" y="1309.8" font-size="15" text-anchor="start" font-style="italic">Hardware</text>
+<circle cx="920.8" cy="1478.4" r="2" fill="#4a3b2c"/>
+<circle cx="1880.7" cy="1332.1" r="2" fill="#4a3b2c"/>
+<text x="1886.2" y="1338.1" font-size="15" text-anchor="start" font-style="italic">Hardware</text>
+<circle cx="800.7" cy="1096.4" r="2" fill="#4a3b2c"/>
+<text x="806.2" y="1102.4" font-size="15" text-anchor="start" font-style="italic">Hardware</text>
+<circle cx="545.8" cy="972.7" r="2" fill="#4a3b2c"/>
+<text x="545.8" y="991.7" font-size="15" text-anchor="middle" font-style="italic">Hardware</text>
+<circle cx="983.4" cy="222.5" r="2" fill="#4a3b2c"/>
+<text x="977.9" y="228.5" font-size="15" text-anchor="end" font-style="italic">Hardware</text>
+<circle cx="1572.4" cy="1270.8" r="2" fill="#4a3b2c"/>
+<text x="1566.8" y="1276.8" font-size="15" text-anchor="end" font-style="italic">Hardware</text>
+<circle cx="2063.5" cy="1141.8" r="2" fill="#4a3b2c"/>
+<text x="2058" y="1147.8" font-size="15" text-anchor="end" font-style="italic">Hardware</text>
+<circle cx="1575.7" cy="1029.6" r="2" fill="#4a3b2c"/>
+<text x="1575.7" y="1028.6" font-size="15" text-anchor="middle" font-style="italic">Hardware</text>
+<circle cx="1981.9" cy="325.9" r="2" fill="#4a3b2c"/>
+<text x="1987.5" y="331.9" font-size="15" text-anchor="start" font-style="italic">Hardware</text>
+<circle cx="1530.5" cy="190.3" r="2" fill="#4a3b2c"/>
+<circle cx="989.7" cy="685.7" r="2" fill="#4a3b2c"/>
+<circle cx="1683.8" cy="638.6" r="2" fill="#4a3b2c"/>
+<circle cx="1035.0" cy="172.4" r="2" fill="#4a3b2c"/>
+<text x="1035" y="171.4" font-size="15" text-anchor="middle" font-style="italic">Dry goods</text>
+<circle cx="1459.3" cy="593.6" r="2" fill="#4a3b2c"/>
+<text x="1459.3" y="612.6" font-size="15" text-anchor="middle" font-style="italic">Dry goods</text>
+<circle cx="1280.1" cy="99.9" r="2" fill="#4a3b2c"/>
+<circle cx="2071.4" cy="1404.0" r="2" fill="#4a3b2c"/>
+<text x="2076.9" y="1410.0" font-size="15" text-anchor="start" font-style="italic">Dry goods</text>
+<circle cx="1004.7" cy="429.4" r="2" fill="#4a3b2c"/>
+<circle cx="1282.0" cy="1395.9" r="2" fill="#4a3b2c"/>
+<text x="1287.5" y="1401.9" font-size="15" text-anchor="start" font-style="italic">Dry goods</text>
+<circle cx="440.4" cy="513.1" r="2" fill="#4a3b2c"/>
+<text x="434.9" y="519.1" font-size="15" text-anchor="end" font-style="italic">Dry goods</text>
+<circle cx="1861.3" cy="320.9" r="2" fill="#4a3b2c"/>
+<circle cx="1544.4" cy="1046.8" r="2" fill="#4a3b2c"/>
+<text x="1544.4" y="1045.8" font-size="15" text-anchor="middle" font-style="italic">Dry goods</text>
+<circle cx="645.6" cy="344.3" r="2" fill="#4a3b2c"/>
+<text x="645.6" y="343.4" font-size="15" text-anchor="middle" font-style="italic">Dry goods</text>
+<circle cx="1996.4" cy="608.0" r="2" fill="#4a3b2c"/>
+<text x="2001.9" y="614.0" font-size="15" text-anchor="start" font-style="italic">Dry goods</text>
+<circle cx="947.3" cy="276.7" r="2" fill="#4a3b2c"/>
+<text x="941.8" y="282.7" font-size="15" text-anchor="end" font-style="italic">Cobbler</text>
+<circle cx="641.9" cy="1251.1" r="2" fill="#4a3b2c"/>
+<text x="641.9" y="1250.1" font-size="15" text-anchor="middle" font-style="italic">Cobbler</text>
+<circle cx="1882.9" cy="1252.2" r="2" fill="#4a3b2c"/>
+<text x="1888.5" y="1258.2" font-size="15" text-anchor="start" font-style="italic">Cobbler</text>
+<circle cx="1253.3" cy="1186.5" r="2" fill="#4a3b2c"/>
+<circle cx="974.9" cy="519.5" r="2" fill="#4a3b2c"/>
+<text x="969.4" y="525.5" font-size="15" text-anchor="end" font-style="italic">Cobbler</text>
+<circle cx="1649.3" cy="370.8" r="2" fill="#4a3b2c"/>
+<text x="1649.3" y="369.8" font-size="15" text-anchor="middle" font-style="italic">Cobbler</text>
+<circle cx="985.0" cy="1474.2" r="2" fill="#4a3b2c"/>
+<circle cx="1360.8" cy="1438.3" r="2" fill="#4a3b2c"/>
+<circle cx="1663.8" cy="1346.4" r="2" fill="#4a3b2c"/>
+<text x="1669.3" y="1352.4" font-size="15" text-anchor="start" font-style="italic">Cobbler</text>
+<circle cx="1610.3" cy="1120.5" r="2" fill="#4a3b2c"/>
+<text x="1615.8" y="1126.5" font-size="15" text-anchor="start" font-style="italic">Cobbler</text>
+<circle cx="1041.3" cy="1148.3" r="2" fill="#4a3b2c"/>
+<text x="1035.8" y="1154.3" font-size="15" text-anchor="end" font-style="italic">Cobbler</text>
+<circle cx="480.5" cy="593.3" r="2" fill="#4a3b2c"/>
+<text x="475" y="599.3" font-size="15" text-anchor="end" font-style="italic">Cobbler</text>
+<circle cx="1652.8" cy="646.7" r="2" fill="#4a3b2c"/>
+<circle cx="1684.8" cy="1393.7" r="2" fill="#4a3b2c"/>
+<text x="1684.8" y="1392.7" font-size="15" text-anchor="middle" font-style="italic">Bicycles</text>
+<circle cx="541.5" cy="1185.7" r="2" fill="#4a3b2c"/>
+<text x="547" y="1191.7" font-size="15" text-anchor="start" font-style="italic">Bicycles</text>
+<circle cx="1089.5" cy="1107.6" r="2" fill="#4a3b2c"/>
+<text x="1095" y="1113.6" font-size="15" text-anchor="start" font-style="italic">Bicycles</text>
+<circle cx="2133.6" cy="1212.2" r="2" fill="#4a3b2c"/>
+<text x="2139.1" y="1218.2" font-size="15" text-anchor="start" font-style="italic">Bicycles</text>
+<circle cx="1238.0" cy="1336.5" r="2" fill="#4a3b2c"/>
+<text x="1232.5" y="1342.5" font-size="15" text-anchor="end" font-style="italic">Bicycles</text>
+<circle cx="687.7" cy="1369.4" r="2" fill="#4a3b2c"/>
+<text x="682.2" y="1375.4" font-size="15" text-anchor="end" font-style="italic">Bicycles</text>
+<circle cx="1905.2" cy="1152.8" r="2" fill="#4a3b2c"/>
+<text x="1910.7" y="1158.8" font-size="15" text-anchor="start" font-style="italic">Bicycles</text>
+<circle cx="857.1" cy="1090.3" r="2" fill="#4a3b2c"/>
+<circle cx="1543.9" cy="554.7" r="2" fill="#4a3b2c"/>
+<text x="1543.9" y="553.7" font-size="15" text-anchor="middle" font-style="italic">Bicycles</text>
+<circle cx="1155.6" cy="1352.0" r="2" fill="#4a3b2c"/>
+<text x="1161.1" y="1358.0" font-size="15" text-anchor="start" font-style="italic">Upholstery</text>
+<circle cx="550.9" cy="1335.6" r="2" fill="#4a3b2c"/>
+<circle cx="1023.1" cy="1120.0" r="2" fill="#4a3b2c"/>
+<text x="1017.6" y="1126.0" font-size="15" text-anchor="end" font-style="italic">Upholstery</text>
+<circle cx="2047.9" cy="1342.5" r="2" fill="#4a3b2c"/>
+<text x="2042.4" y="1348.5" font-size="15" text-anchor="end" font-style="italic">Upholstery</text>
+<circle cx="513.0" cy="1018.3" r="2" fill="#4a3b2c"/>
+<text x="518.6" y="1024.3" font-size="15" text-anchor="start" font-style="italic">Upholstery</text>
+<circle cx="951.9" cy="1478.1" r="2" fill="#4a3b2c"/>
+<circle cx="1593.1" cy="1295.4" r="2" fill="#4a3b2c"/>
+<text x="1587.6" y="1301.4" font-size="15" text-anchor="end" font-style="italic">Upholstery</text>
+<circle cx="1822.4" cy="1323.4" r="2" fill="#4a3b2c"/>
+<text x="1816.9" y="1329.4" font-size="15" text-anchor="end" font-style="italic">Upholstery</text>
+<circle cx="726.0" cy="963.3" r="2" fill="#4a3b2c"/>
+<text x="726" y="982.3" font-size="15" text-anchor="middle" font-style="italic">Upholstery</text>
+<circle cx="258.1" cy="672.7" r="2" fill="#4a3b2c"/>
+<text x="258.1" y="671.7" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<circle cx="1804.4" cy="167.2" r="2" fill="#4a3b2c"/>
+<text x="1804.4" y="166.2" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<circle cx="1281.0" cy="233.7" r="2" fill="#4a3b2c"/>
+<text x="1275.5" y="239.7" font-size="15" text-anchor="end" font-style="italic">Café</text>
+<circle cx="1587.1" cy="1408.4" r="2" fill="#4a3b2c"/>
+<text x="1587.1" y="1407.3" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<circle cx="577.2" cy="356.8" r="2" fill="#4a3b2c"/>
+<text x="577.2" y="355.8" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<circle cx="572.2" cy="701.2" r="2" fill="#4a3b2c"/>
+<text x="572.2" y="720.2" font-size="15" text-anchor="middle" font-style="italic">Café</text>
+<circle cx="729.7" cy="1351.6" r="2" fill="#4a3b2c"/>
+<text x="735.1" y="1357.6" font-size="15" text-anchor="start" font-style="italic">Bakery</text>
+<circle cx="1751.5" cy="141.8" r="2" fill="#4a3b2c"/>
+<text x="1751.5" y="140.8" font-size="15" text-anchor="middle" font-style="italic">Bakery</text>
+<circle cx="523.4" cy="648.3" r="2" fill="#4a3b2c"/>
+<text x="517.9" y="654.3" font-size="15" text-anchor="end" font-style="italic">Bakery</text>
+<circle cx="762.2" cy="1011.5" r="2" fill="#4a3b2c"/>
+<text x="756.7" y="1017.5" font-size="15" text-anchor="end" font-style="italic">Bakery</text>
+<circle cx="2098.4" cy="1347.8" r="2" fill="#4a3b2c"/>
+<text x="2104" y="1353.8" font-size="15" text-anchor="start" font-style="italic">Grocer</text>
+<circle cx="683.4" cy="344.6" r="2" fill="#4a3b2c"/>
+<circle cx="1896.7" cy="324.6" r="2" fill="#4a3b2c"/>
+<circle cx="607.0" cy="686.4" r="2" fill="#4a3b2c"/>
+<text x="607" y="685.4" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
+<circle cx="1852.5" cy="527.2" r="2" fill="#4a3b2c"/>
+<circle cx="1282.0" cy="1364.0" r="2" fill="#4a3b2c"/>
+<text x="1287.5" y="1370.0" font-size="15" text-anchor="start" font-style="italic">Fruit</text>
+<circle cx="1832.8" cy="1415.5" r="2" fill="#4a3b2c"/>
+<text x="1832.8" y="1414.5" font-size="15" text-anchor="middle" font-style="italic">Fruit</text>
+<circle cx="1323.1" cy="1084.0" r="2" fill="#4a3b2c"/>
+<text x="1328.6" y="1090.0" font-size="15" text-anchor="start" font-style="italic">Fruit</text>
+<circle cx="457.8" cy="482.3" r="2" fill="#4a3b2c"/>
+<text x="452.3" y="488.3" font-size="15" text-anchor="end" font-style="italic">Fruit</text>
+<circle cx="1990.7" cy="390.2" r="2" fill="#4a3b2c"/>
+<text x="1996.2" y="396.2" font-size="15" text-anchor="start" font-style="italic">Fruit</text>
+<circle cx="1718.8" cy="173.6" r="2" fill="#4a3b2c"/>
+<circle cx="1253.5" cy="378.8" r="2" fill="#4a3b2c"/>
+<text x="1248.1" y="384.8" font-size="15" text-anchor="end" font-style="italic">Butcher</text>
+<circle cx="1873.7" cy="347.5" r="2" fill="#4a3b2c"/>
+<circle cx="495.9" cy="425.6" r="2" fill="#4a3b2c"/>
+<text x="490.4" y="431.6" font-size="15" text-anchor="end" font-style="italic">Butcher</text>
+<circle cx="1781.3" cy="202.6" r="2" fill="#4a3b2c"/>
+<text x="1781.3" y="221.6" font-size="15" text-anchor="middle" font-style="italic">Butcher</text>
+<circle cx="1360.0" cy="426.6" r="2" fill="#4a3b2c"/>
+<text x="1360" y="425.6" font-size="15" text-anchor="middle" font-style="italic">Fish</text>
+<circle cx="1322.9" cy="252.8" r="2" fill="#4a3b2c"/>
+<text x="1328.4" y="258.8" font-size="15" text-anchor="start" font-style="italic">Fish</text>
+<circle cx="1746.8" cy="560.4" r="2" fill="#4a3b2c"/>
+<text x="1746.8" y="559.4" font-size="15" text-anchor="middle" font-style="italic">Shoes</text>
+<circle cx="1549.2" cy="468.1" r="2" fill="#4a3b2c"/>
+<text x="1554.7" y="474.1" font-size="15" text-anchor="start" font-style="italic">Shoes</text>
+<circle cx="325.6" cy="898.1" r="2" fill="#4a3b2c"/>
+<text x="325.6" y="897.1" font-size="15" text-anchor="middle" font-style="italic">Shoes</text>
+<circle cx="2052.4" cy="1111.5" r="2" fill="#4a3b2c"/>
+<text x="2046.8" y="1117.5" font-size="15" text-anchor="end" font-style="italic">Shoes</text>
+<circle cx="1865.6" cy="205.2" r="2" fill="#4a3b2c"/>
+<text x="1865.6" y="204.2" font-size="15" text-anchor="middle" font-style="italic">Shoes</text>
+<circle cx="1608.3" cy="1014.4" r="2" fill="#4a3b2c"/>
+<circle cx="1238.8" cy="472.8" r="2" fill="#4a3b2c"/>
+<text x="1233.3" y="478.8" font-size="15" text-anchor="end" font-style="italic">Shoes</text>
+<circle cx="2069.8" cy="705.1" r="2" fill="#4a3b2c"/>
+<circle cx="1441.3" cy="548.7" r="2" fill="#4a3b2c"/>
+<circle cx="2016.8" cy="633.7" r="2" fill="#4a3b2c"/>
+<text x="2022.3" y="639.7" font-size="15" text-anchor="start" font-style="italic">Tailor</text>
+<circle cx="523.3" cy="394.9" r="2" fill="#4a3b2c"/>
+<text x="523.3" y="394.0" font-size="15" text-anchor="middle" font-style="italic">Tailor</text>
+<circle cx="1720.6" cy="128.7" r="2" fill="#4a3b2c"/>
+<circle cx="818.5" cy="501.6" r="2" fill="#4a3b2c"/>
+<circle cx="1940.8" cy="273.2" r="2" fill="#4a3b2c"/>
+<text x="1946.3" y="279.2" font-size="15" text-anchor="start" font-style="italic">Tailor</text>
+<circle cx="1049.8" cy="505.2" r="2" fill="#4a3b2c"/>
+<circle cx="1789.1" cy="1414.3" r="2" fill="#4a3b2c"/>
+<circle cx="1150.0" cy="1385.0" r="2" fill="#4a3b2c"/>
+<text x="1155.5" y="1391.0" font-size="15" text-anchor="start" font-style="italic">Wine</text>
+<circle cx="475.6" cy="453.7" r="2" fill="#4a3b2c"/>
+<text x="470.1" y="459.7" font-size="15" text-anchor="end" font-style="italic">Wine</text>
+<circle cx="1632.3" cy="1049.0" r="2" fill="#4a3b2c"/>
+<text x="1632.3" y="1068.0" font-size="15" text-anchor="middle" font-style="italic">Wine</text>
+<circle cx="2112.9" cy="1313.9" r="2" fill="#4a3b2c"/>
+<text x="2118.4" y="1319.9" font-size="15" text-anchor="start" font-style="italic">Wine</text>
+<circle cx="1622.5" cy="110.3" r="2" fill="#4a3b2c"/>
+<circle cx="661.7" cy="387.3" r="2" fill="#4a3b2c"/>
+<circle cx="1922.3" cy="454.1" r="2" fill="#4a3b2c"/>
+<text x="1916.8" y="460.1" font-size="15" text-anchor="end" font-style="italic">Books</text>
+<circle cx="1991.9" cy="356.0" r="2" fill="#4a3b2c"/>
+<text x="1997.4" y="362.0" font-size="15" text-anchor="start" font-style="italic">Flowers</text>
+<circle cx="1325.6" cy="422.1" r="2" fill="#4a3b2c"/>
+<circle cx="2004.6" cy="683.1" r="2" fill="#4a3b2c"/>
+<circle cx="1289.7" cy="1503.4" r="2" fill="#4a3b2c"/>
+<text x="1289.7" y="1522.4" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
+<circle cx="1009.0" cy="1197.4" r="2" fill="#4a3b2c"/>
+<circle cx="676.0" cy="1167.9" r="2" fill="#4a3b2c"/>
+<text x="676" y="1186.9" font-size="15" text-anchor="middle" font-style="italic">Grocer</text>
+<circle cx="1456.8" cy="1502.3" r="2" fill="#4a3b2c"/>
+<text x="1456.8" y="1521.3" font-size="15" text-anchor="middle" font-style="italic">Fried food</text>
+<circle cx="668.9" cy="1441.3" r="2" fill="#4a3b2c"/>
+<circle cx="621.1" cy="1138.5" r="2" fill="#4a3b2c"/>
+<text x="621.1" y="1157.6" font-size="15" text-anchor="middle" font-style="italic">Carpenter</text>
+<circle cx="1206.5" cy="1218.5" r="2" fill="#4a3b2c"/>
+<circle cx="1201.7" cy="1423.5" r="2" fill="#4a3b2c"/>
+<text x="1201.7" y="1422.5" font-size="15" text-anchor="middle" font-style="italic">Smith</text>
 <text x="670.0" y="590.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Church hill</text>
 <text x="1710.0" y="235.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Upper town</text>
 <text x="1660.0" y="1200.0" font-size="40" text-anchor="middle" font-weight="bold" fill="#fff6df" stroke="#8d6440" stroke-width="7" paint-order="stroke" stroke-linejoin="round">Market</text>

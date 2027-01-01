@@ -3,7 +3,13 @@
 
 import { WEATHER } from '../js/driving/cars.js';
 import { makeCity, SCENARIOS } from '../js/town/city.js';
-import { BARBERS, listBarredWindows, listWindowsBeforeBarbers } from '../js/town/barred-windows.js';
+import {
+  BARBERS,
+  listBarredWindows,
+  listWindowsBeforeBarbers,
+  listWindowsBeforeNewShops,
+} from '../js/town/barred-windows.js';
+import { newShops } from '../js/town/new-shops.js';
 import { blocksDoor, listDoors, LOOSE } from '../js/town/doors.js';
 import { groundFloor, listHouses } from '../js/town/house-fronts.js';
 
@@ -64,7 +70,9 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
     `${later.map((shop) => shop.kind).join(', ')} use the doors of their houses`,
   );
   // and those that only took windows left the house door beside them alone
-  const beside = SCENARIOS[0].city.shops.filter((shop) => shop.isLater && !shop.houseDoor);
+  const beside = SCENARIOS[0].city.shops.filter(
+    (shop) => shop.isLater && !shop.houseDoor && !shop.isNew,
+  );
   const hasHouseDoor = ({ w, x, z }) =>
     doors.some((d) => d.kind === 'door' && Math.hypot(d.x - x, d.z - z) < w / 2 + 3.2);
   check(
@@ -77,8 +85,10 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   // the barbers came later: replays of older drives need the same house doors and, for those, all
   // windows that people could hold on to
   const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
-  const shops = city.def.shops.filter(({ kind }) => !BARBERS.has(kind));
+  const older = city.def.shops.filter(({ isNew }) => !isNew);
+  const shops = older.filter(({ kind }) => !BARBERS.has(kind));
   const before = Object.create(city, { def: { value: { ...city.def, shops } } });
+  const withBarbers = Object.create(city, { def: { value: { ...city.def, shops: older } } });
   const houseDoors = (town) =>
     JSON.stringify(
       listDoors(town)
@@ -86,7 +96,7 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
         .map(({ kind, x, z }) => [kind, x, z]),
     );
   check(
-    city.def.shops.length - shops.length === 4 && houseDoors(city) === houseDoors(before),
+    older.length - shops.length === 4 && houseDoors(withBarbers) === houseDoors(before),
     'four barbers moved in, and every house door is where it was',
   );
   const [now, then] = [listBarredWindows(city), listWindowsBeforeBarbers(city)];
@@ -94,6 +104,38 @@ check(new Set(Object.values(all)).size === 1, 'the doors are the same in every w
   check(
     now.length < then.length && now.every((window) => isAmong(then, window)),
     `${then.length - now.length} windows with bars made room, and older drives still have them`,
+  );
+}
+
+{
+  // the many small shops of tools/shops.js: each found a wall, and took no door from anybody
+  const city = makeCity(SCENARIOS[0].city, WEATHER.clear);
+  const shops = city.def.shops.filter(({ isNew }) => !isNew);
+  const before = Object.create(city, { def: { value: { ...city.def, shops } } });
+  const doorsOf = (town) =>
+    JSON.stringify(
+      listDoors(town)
+        .filter(({ kind }) => kind === 'door')
+        .map(({ x, z }) => [x, z]),
+    );
+  check(doorsOf(city) === doorsOf(before), 'every house kept its door when the new shops moved in');
+  const housesWith = listHouses(city).flatMap(({ own }) => own.filter(({ isNew }) => isNew));
+  check(
+    newShops.length === 192 && housesWith.length === newShops.length,
+    `${newShops.length} new shops, each in a house of its own`,
+  );
+  const apart = ({ kind, x, z }) =>
+    Math.min(
+      ...city.def.shops
+        .filter((shop) => shop.kind === kind && Math.hypot(shop.x - x, shop.z - z) > 0.01)
+        .map((shop) => Math.hypot(shop.x - x, shop.z - z)),
+    );
+  const close = newShops.filter((shop) => apart(shop) < 20);
+  check(!close.length, `no two of a trade stand side by side ${close.map(({ kind }) => kind)}`);
+  const [now, then] = [listBarredWindows(city), listWindowsBeforeNewShops(city)];
+  check(
+    now.length > 200 && now.length < then.length,
+    `${now.length} of ${then.length} windows with bars are left`,
   );
 }
 

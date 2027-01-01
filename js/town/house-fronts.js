@@ -63,8 +63,9 @@ function cutIntoHouses(city, wall, isShacks, chance, lamp) {
   while (end - from > 0.4) {
     let width = isShacks ? 3.3 + chance() * chance() * 6 : 4.6 + chance() * 3.4;
     for (const thing of things) {
-      if (thing.a - 0.35 < from + width && thing.b + 0.35 > from + width) {
-        width = thing.b + 0.4 - from; // no shop is cut in two
+      const isCut = thing.a - 0.35 < from + width && thing.b + 0.35 > from + width;
+      if (isCut && !thing.isNew) {
+        width = thing.b + 0.4 - from; // no shop is cut in two; new ones fit the houses as they are
       }
     }
 

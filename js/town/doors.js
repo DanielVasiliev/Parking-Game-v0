@@ -10,7 +10,7 @@ import { HALF_SIZE } from './obstacles.js';
 
 const CLEAR = 1.25; // metres to keep free in front of a door
 
-// Workshops, the winery and the barbers of the poor quarter, open over their whole width.
+// Workshops, the winery and others without a shop window, open over their whole width.
 const WORKSHOPS = new Set([
   'officina',
   'gommista',
@@ -19,6 +19,9 @@ const WORKSHOPS = new Set([
   'garage',
   'cantina',
   'barbiere',
+  'biciclette',
+  'calzolaio',
+  'tappezziere',
 ]);
 
 // The ways into the big buildings: metres to the right of the middle, and half the width.
@@ -95,8 +98,8 @@ function doorsOfLandmark({ kind, n, x, z }) {
   }));
 }
 
-function listDoors(city) {
-  const { landmarks = [], shops = [] } = city.def;
+function listDoors(city, shops = city.def.shops ?? []) {
+  const { landmarks = [] } = city.def;
   return [
     ...listHouses(city).flatMap((house) => doorsOfHouse(city, house)),
     ...shops.flatMap((shop) => doorsOfShop(city, shop)),
@@ -213,7 +216,7 @@ function placeFinder(city, thing, door, doors, driven) {
       !driven.some((line) => distanceToLine(line, x, z) < 1.75) &&
       !neighbours.some((other) => overlap(box, other)) &&
       (mayHideShop ||
-        !(def.shops || []).some((shop) => Math.hypot(shop.x - x, shop.z - z) < shop.w / 2 + 0.3))
+        !shopsBeforeNew(def).some((shop) => Math.hypot(shop.x - x, shop.z - z) < shop.w / 2 + 0.3))
     );
   };
 }
@@ -233,6 +236,9 @@ function freePlaceAlong(door, thing, isFree) {
   return null;
 }
 
+/** Nothing moves for the shops of new-shops.js: they stand where nothing was in the way. */
+const shopsBeforeNew = ({ shops = [] }) => shops.filter(({ isNew }) => !isNew);
+
 const cleared = new WeakSet();
 
 /**
@@ -246,7 +252,7 @@ function clearDoors(city) {
   }
 
   cleared.add(def);
-  const doors = listDoors(city);
+  const doors = listDoors(city, shopsBeforeNew(def));
   const driven = [...Object.values(def.traffic.lines), def.home, def.delivery];
   for (let i = def.props.length - 1; i >= 0; i--) {
     const thing = def.props[i];

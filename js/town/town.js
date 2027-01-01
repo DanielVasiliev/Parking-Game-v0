@@ -11,6 +11,7 @@ import { solidPoles } from './cables.js';
 import { gasStation, stationWorkers } from './gas-station.js';
 import { liftTruck } from './lift-truck.js';
 import { blocks, shops, walks } from './house-blocks.js';
+import { newShops } from './new-shops.js';
 import { parked } from './parked-cars.js';
 import { closurePeople, closures, closureThings } from './road-closures.js';
 import { mailRounds } from './mail-rounds.js';
@@ -101,7 +102,7 @@ export const Town = {
   blocks,
   landmarks,
   station,
-  shops: [...shops, ...laterShops],
+  shops: [...shops, ...laterShops, ...newShops],
   publicBuildings,
   gasStation,
   stationPlot,

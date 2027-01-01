@@ -23,7 +23,8 @@ const FIRMER_RAIN = 12; // tyres hold better on wet roads
 // The gas station with its workers on a plot of its own. With formats 10 to 13 it stood on two squares.
 const STATION_PLOT = 14;
 const TRAM_LOOP = 15; // the tram between the station and the market
-const FORMAT = TRAM_LOOP;
+const NEW_SHOPS = 16; // in place of many windows with bars
+const FORMAT = NEW_SHOPS;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
 // What can happen between two samples, with the numbers they are saved as.
@@ -264,6 +265,7 @@ function fromText(text) {
     hasStreetServices: format >= STREET_SERVICES,
     hasBarbers: format >= BARBERS,
     hasStationPlot: format >= STATION_PLOT,
+    hasNewShops: format >= NEW_SHOPS,
     hasMail: format >= MAIL_VANS,
     hasTramLoop: format >= TRAM_LOOP,
     hasFirmerRain: format >= FIRMER_RAIN,

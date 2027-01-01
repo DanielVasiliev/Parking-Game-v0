@@ -3,6 +3,18 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 211 · Four times as many shops, and 14 new kinds
+
+- The town has 256 shops instead of 64, and 40 trades instead of 26.
+- New are the gelateria, the post office, the pharmacy, the tobacconist, the dry goods store, the hardware store, appliances with radio and TV repair, the cobbler, the suit shop, the watchmaker, the bicycle workshop, the upholsterer, the stationery shop and the toy shop.
+- Each has its own room, things in the window, and somebody at work: scooping ice cream, stamping letters, resoling a shoe, looking into a watch through a loupe.
+- A boot, a key, a clock, a cone, a green cross, a wheel or a T hangs over many of the doors.
+- There are also more cafés, bakers, grocers, butchers, tailors, shoe shops, bookshops and others, spread over all quarters. No two of one trade are neighbors.
+- At night the gelaterias stay open, like the cafés. All the others are shut.
+- The shops took the place of ground floor windows and gates. Every house kept its door, nobody in the streets walks differently, and the scored routes are the same.
+- Driving, points, the top 10 and your best runs stay. Older drives are replayed with the windows of their time, because people can hold on to the bars.
+- The town map and the town in numbers show the new shops.
+
 ## 210 · Tram from the station to the market
 
 - A tram now runs between the railway station and the market. It goes in a loop: from a new stop on the station square up the street to a stop at the market, on past the eastern traffic lights, and back down the street beside the railway.

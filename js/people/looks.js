@@ -39,6 +39,7 @@ const UNIFORMS = [
 // the street looks like whom depends on it. "jacket" brightens the cloth above the hips.
 const STAFF_LOOKS = {
   barber: { figure: 5, dye: '#77757c', jacket: [2.5, 2.9, 3.5] },
+  clerk: { figure: 5, dye: '#8a93a8' }, // at the post office
 };
 // The women at the windows, see window-life-view.js. Each has a face and a hairstyle of her own.
 const AT_WINDOWS = [
