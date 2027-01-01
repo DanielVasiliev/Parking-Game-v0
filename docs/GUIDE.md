@@ -73,7 +73,7 @@ changes how a drive goes.
 | change where the mail vans go and stop | `ROUNDS` in `js/town/mail-rounds.js`; how they drive is in `js/traffic/mail-van.js`, the postmen are in `js/people/postman.js`, the look of the van is in `js/picture/cars/mail-van-parts.js` |
 | change which shops are open at night | `js/town/opening-hours.js` |
 | change the police, the fire station or the medical center | `js/scenery/public-buildings/`, one file for each; where they stand is `publicBuildings` in `js/town/street-plan.js` |
-| move or change the gas station | `js/town/gas-station.js` for where it stands, its lanes, what stops a car and what the workers do, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
+| move or change the gas station | `stationPlot` in `js/town/street-plan.js` for its plot, `js/town/gas-station.js` for where it stands, its lanes, what stops a car and what the workers do, `js/scenery/gas-station/` for its look; the prices are in `petrol-pumps.js` |
 | hang electric cables somewhere, or move a pole | `js/town/cables.js`; the look is in `js/scenery/cables.js` |
 | move the electricians' lift truck | `js/town/lift-truck.js`: where it stands, and where along which cables the basket hangs; the look and what they do are in `js/scenery/lift-truck.js` |
 | give somebody a day's work at one place | a list of stops as in `stationWorkers` in `js/town/gas-station.js`; `js/people/routine.js` walks them through it, and work clothes are `UNIFORMS` in `js/people/looks.js` |

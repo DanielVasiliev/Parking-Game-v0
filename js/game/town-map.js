@@ -284,7 +284,7 @@ function cutOut(context, { stairs }) {
     pen.stroke();
   }
 
-  for (const square of Object.values(Plan.squares)) {
+  for (const square of [...Object.values(Plan.squares), Plan.stationPlot]) {
     trace(pen, square, true);
     pen.lineWidth = 30;
     pen.stroke();

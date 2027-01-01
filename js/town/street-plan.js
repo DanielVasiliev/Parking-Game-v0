@@ -2,7 +2,7 @@
 // they are, and the squares they meet on. Whatever is left between them is houses: tools/blocks.js
 // cuts those out and writes js/town/house-blocks.js. Run it after a change here.
 
-import { beside, distancesAlong, lengthOf, partOf, softCurve } from './curves.js';
+import { beside, distancesAlong, lengthOf, partOf, softCurve, withPointEvery } from './curves.js';
 
 // Corners where ways meet.
 const junctions = {
@@ -279,6 +279,17 @@ const yard = [
   [-15.6, 146.4],
   [6, 146.9],
 ];
+// The plot of the gas station, on the south side of the main street west of the small square. It was
+// cut out of the houses later, see town-before-station.js. The first corner and the last lie in the
+// street.
+const stationPlot = [
+  [-8.2, 189],
+  [-7.3, 207.7],
+  [12.2, 206.5],
+  [11.1, 189],
+];
+/** Places along the back walls of the houses round it. They have windows there, but no doors. */
+const wallsOfPlot = withPointEvery(stationPlot, 1);
 // Big buildings: the middle of the front, its width, which way it looks and how far its steps
 // come out.
 const building = (x, z, width, heading, steps, kind) => ({
@@ -605,6 +616,8 @@ export {
   squares,
   strip,
   yard,
+  stationPlot,
+  wallsOfPlot,
   dents,
   landmarks,
   trades,

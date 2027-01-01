@@ -298,7 +298,7 @@ for (const { a, hx, hz, x, z } of c.gasStation.solids.slice(0, 2)) {
 out.push(
   text(
     X(c.gasStation.x + 1),
-    +Z(c.gasStation.z) + 43,
+    +Z(c.gasStation.z) + 50,
     'Gas station',
     15,
     `text-anchor="middle" font-weight="bold" fill="${ink}"`,
@@ -482,7 +482,7 @@ mark(T.x0, (T.z0 + T.z1) / 2, 160, 70, 'Road works', '', 'end');
   const at = (k) => c.shut.find((q) => q.type === k);
   const r = at('roller');
   const b = at('bus');
-  mark(r.x, r.z, -22, 226, 'Closed', 'road works', 'middle');
+  mark(r.x, r.z, -22, 268, 'Closed', 'road works', 'middle');
   mark(b.x, b.z, 384, 226, 'Closed', 'bus accident', 'middle');
 }
 
@@ -548,7 +548,7 @@ out.push(
   `<path d="M${W - 240} ${H + 96}v10h${(50 * K) / 2}v-10" fill="none" stroke="${ink}" stroke-width="2.5"/>`,
   text(W - 240 + (50 * K) / 4, H + 90, '25 m', 18, 'text-anchor="middle"'),
 );
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + foot}" width="${W}" height="${H + foot}" font-family="Georgia, 'Liberation Serif', serif" fill="${ink}"><defs><mask id="near" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${[...Object.entries(Plan.path).map(([k, p]) => (Plan.ways[k].out ? p.slice(0, 7) : p)), Plan.yard, Plan.squares.largo, Plan.squares.stazione, Plan.squares.officine].map((p) => line(p, `stroke="#fff" stroke-width="${34 * K}"`)).join('')}${Object.values(
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + foot}" width="${W}" height="${H + foot}" font-family="Georgia, 'Liberation Serif', serif" fill="${ink}"><defs><mask id="near" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${[...Object.entries(Plan.path).map(([k, p]) => (Plan.ways[k].out ? p.slice(0, 7) : p)), Plan.yard, Plan.stationPlot, Plan.squares.largo, Plan.squares.stazione, Plan.squares.officine].map((p) => line(p, `stroke="#fff" stroke-width="${34 * K}"`)).join('')}${Object.values(
   Plan.squares,
 )
   .map((p) => poly(p, `fill="#fff" stroke="#fff" stroke-width="${30 * K}" stroke-linejoin="round"`))

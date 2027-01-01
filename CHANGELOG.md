@@ -3,6 +3,13 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 207 · A plot of its own for the gas station
+
+- The gas station has left the small western square, where all traffic had to drive round it. It now has a plot of its own beside the main street, just west of that square. Houses made room for it, and nobody passes there who does not want to.
+- There is more space than before: a lane in and a lane out again, room on both sides of the pumps, and a wide roof. The two workers, the man at the counter and the electric cables have moved along.
+- The oak in its flower bed is back on the small square.
+- Neither job leads past it: driving, points, the top 10, your best runs and all replays stay. Drives from before this version are replayed with the houses still standing there.
+
 ## 206 · Gas station on the western square
 
 - The gas station has moved from the square in front of the bank to the small square west of it. It stands in the middle, where the oak was, and all traffic drives round it.

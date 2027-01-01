@@ -26,7 +26,9 @@ import {
   path,
   placeOn,
   publicBuildings,
+  stationPlot,
   steps,
+  wallsOfPlot,
   ways,
 } from './street-plan.js';
 import * as Terrain from './terrain.js';
@@ -101,6 +103,7 @@ export const Town = {
   shops: [...shops, ...laterShops],
   publicBuildings,
   gasStation,
+  stationPlot,
   mailRounds,
   poles: solidPoles,
   tramLine,
@@ -210,6 +213,7 @@ export const Town = {
     [165.9, 184.1],
     [121.1, 183],
     [87.1, 245.2],
+    ...wallsOfPlot,
   ],
 
   // Courtyards: roughly where, and what stands in the archway.

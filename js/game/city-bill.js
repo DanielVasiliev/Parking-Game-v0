@@ -41,7 +41,6 @@ const REPAIRS = {
   tree: ['tree', 'trees', 3000],
   bed: ['flower bed', 'flower beds', 3000],
   basin: ['water basin', 'water basins', 6000],
-  kiosk: ['kiosk', 'kiosks', 12000],
   pump: ['petrol pump', 'petrol pumps', 20000],
   hydrant: ['fire hydrant', 'fire hydrants', 9000],
   mailbox: ['mailbox', 'mailboxes', 4000],
