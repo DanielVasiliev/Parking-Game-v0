@@ -3,6 +3,8 @@
 
 import { hearHorn } from '../people/making-room.js';
 
+const BELLS = { tap: 1, double: 2, long: 4 }; // what the tram does instead of each kind of horn
+
 /** Everything said a little later: "traffic.later" holds { time, ... }, this sends what is due. */
 function sendWhatIsDue(traffic) {
   traffic.later = traffic.later.filter((entry) => {
@@ -34,6 +36,11 @@ function sendWhatIsDue(traffic) {
 
 function soundHorn(traffic, rider, style) {
   const { x, z } = rider.obstacle;
+  if (rider.onRails) {
+    traffic.events.push({ type: 'trambell', x, z, times: BELLS[style] });
+    return;
+  }
+
   traffic.events.push({ type: 'horn', x, z, kind: rider.type, style });
 }
 

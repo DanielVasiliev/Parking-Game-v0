@@ -33,6 +33,7 @@ import {
 } from './street-plan.js';
 import * as Terrain from './terrain.js';
 import { tramLine } from './tram-line.js';
+import { tramLoop } from './tram-loop.js';
 import { crossings, laterSignals } from './town-lights.js';
 import { clearOfWalls, leavesMouthsFree, leavesRoadFree } from './tidy-up.js';
 import { people, rally } from './town-people.js';
@@ -107,6 +108,7 @@ export const Town = {
   mailRounds,
   poles: solidPoles,
   tramLine,
+  tramLoop,
   trainingGround,
   liftTruck,
   parked,

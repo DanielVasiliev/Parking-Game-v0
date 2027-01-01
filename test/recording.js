@@ -101,6 +101,10 @@ function testFormerRain(scenario) {
   check(fromText(text).hasFirmerRain, 'a new drive is replayed with the grip of today');
   const former = fromText(btoa(String.fromCharCode(11 * 2) + atob(text).slice(1)));
   check(!former.hasFirmerRain && former.hasMail, 'one from before the firmer rain without it');
+  check(
+    fromText(text).hasTramLoop && !former.hasTramLoop,
+    'the tram to the market only runs in drives from after it came',
+  );
   const replay = (firmerRain) => drive(scenario, 'rain', { recorded: former, firmerRain });
   const again = replay(former.hasFirmerRain);
   const isSame = JSON.stringify(again.place) === JSON.stringify(place);

@@ -16,6 +16,7 @@ import { watchForCrashes } from '../people/disbelief.js';
 import { Errands } from '../people/errands.js';
 import { HouseVisits } from '../people/house-visits.js';
 import { newPerson } from '../people/person.js';
+import { placeTravellers } from '../people/travellers.js';
 import { placeOnLine, Rally } from '../people/rally.js';
 import { stepPeople } from '../people/reactions.js';
 import { startRoutine } from '../people/routine.js';
@@ -24,6 +25,7 @@ import { listBarredWindows, listWindowsBeforeBarbers } from '../town/barred-wind
 import { findPlace, followLine } from './detour.js';
 import { hearPlayersHorn, sendWhatIsDue } from './horns.js';
 import { Line } from './line.js';
+import { LINE as TRAM_LINE, LoopTram, newLoopTram } from './loop-tram.js';
 import { newMailVan } from './mail-van.js';
 import { newOfficer } from './officer.js';
 import { Railway } from './railway.js';
@@ -188,6 +190,25 @@ class Traffic {
     });
   }
 
+  /**
+   * The tram between the station and the market, and the people who take it. They come after
+   * everybody else and have dice of their own. Call it before the first step. Not for replays of
+   * drives from before there was one.
+   */
+  addLoopTram() {
+    const { tramLoop } = this.city.def;
+    if (!tramLoop) {
+      return;
+    }
+
+    this.addLine(TRAM_LINE, tramLoop.track.points, tramLoop.lights);
+    const rider = newLoopTram(this, tramLoop);
+    this.addRider(rider);
+    this.errands.places.push(...rider.stops.flatMap(({ waiting }) => waiting));
+    placeTravellers(this, rider);
+    this.loopTram = new LoopTram(rider);
+  }
+
   addRider(rider) {
     followLine(rider);
     this.city.obstacles.push(rider.obstacle);
@@ -315,7 +336,7 @@ class Traffic {
     const everybody = [
       ...this.people,
       ...this.riders,
-      ...this.riders.map(({ person, postman }) => person ?? postman),
+      ...this.riders.flatMap(({ person, postman, travellers }) => travellers ?? person ?? postman),
     ];
     for (const somebody of everybody) {
       if (somebody && !somebody.rail) {

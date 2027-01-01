@@ -16,6 +16,7 @@ import { isOpenAtNight } from '../js/town/opening-hours.js';
 import { groups as backgroundTrees } from '../js/town/background-trees.js';
 import { services } from '../js/town/street-services.js';
 import { bow, path, squares, ways } from '../js/town/street-plan.js';
+import { TRAVELLERS } from '../js/traffic/loop-tram.js';
 import { Traffic } from '../js/traffic/traffic.js';
 
 globalThis.THREE = THREE;
@@ -254,7 +255,8 @@ const onWheels = traffic.riders.length;
 const people = [
   ...groups,
   ['Passengers at the tram stop', traffic.tram.passengers.length],
-  ['Driver, conductor and passengers in the tram', PEOPLE_IN_TRAM],
+  ['Drivers, conductors and passengers in both trams', 2 * PEOPLE_IN_TRAM],
+  ['People who take the tram between the station and the market', TRAVELLERS],
   ['Shopkeepers, waiters and craftsmen', town.shops.length],
   ['Customers at the barbers', sum(town.shops, ({ kind, w }) => customersOf(kind, w).length)],
   ['Electricians on the lift truck', town.liftTruck.crew],
@@ -267,7 +269,8 @@ const everybody = sum(people, ([, amount]) => amount);
 const everybodyAtNight =
   night.people.length +
   traffic.tram.passengers.length +
-  PEOPLE_IN_TRAM +
+  2 * PEOPLE_IN_TRAM +
+  TRAVELLERS +
   onWheels +
   count(town.shops, ({ kind }) => isOpenAtNight(kind));
 const loops = Object.entries(town.traffic.lines).filter(([name]) =>
@@ -418,7 +421,7 @@ ${table(
     ['Buses, crashed', ofType(town.shut, 'bus')],
     ['Cars, crashed', ofType(town.shut, 'wreck')],
     ['Railcars', town.station ? 1 : 0],
-    ['Trams', town.tramLine ? 1 : 0],
+    ['Trams', 2],
     ['Loops that the traffic drives', loops.length],
     ['Length of all loops', kilometres(sum(loops, ([, line]) => lengthOf(line)))],
   ],

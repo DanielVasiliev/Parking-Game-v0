@@ -220,6 +220,10 @@ function addTrafficAndPeople() {
     game.traffic.addMail();
   }
 
+  if (luck.hasTramLoop !== false) {
+    game.traffic.addLoopTram();
+  }
+
   game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);
   scene.add(game.crowd.root);
 }

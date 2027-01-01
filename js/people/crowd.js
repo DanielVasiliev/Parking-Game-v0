@@ -52,9 +52,10 @@ class Crowd {
       'plain',
     );
     this.enamel = makeEnamel();
-    this.vehicles = traffic.riders.map((rider) =>
-      rider.spec ? this.addCar(rider, isDark) : this.addTwoWheels(rider),
-    );
+    this.vehicles = traffic.riders
+      .filter(({ onRails }) => !onRails) // see scenery/tram/tram-car.js
+      .map((rider) => (rider.spec ? this.addCar(rider, isDark) : this.addTwoWheels(rider)));
+    this.travellers = traffic.riders.flatMap(({ travellers = [] }) => travellers);
     this.figures = new Map(); // these four by person
     this.shovels = new Map();
     this.brooms = new Map();
@@ -114,6 +115,12 @@ class Crowd {
       if (person.holds && figure) {
         const isSeen = !this.isHidden(person.x, person.z);
         rallyThings.update(person, pose, figure.lift, dt, isSeen);
+      }
+    }
+
+    for (const person of this.travellers) {
+      if (person.state === 'ride') {
+        this.figures.get(person)?.hide(); // in the tram
       }
     }
 

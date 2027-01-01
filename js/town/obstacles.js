@@ -142,6 +142,7 @@ function listObstacles(town, walls, sites) {
     ...(town.signals || []).filter(({ isLater }) => isLater).map(laterPost),
     ...(town.gasStation?.solids || []).map(laterThing),
     ...(town.poles || []).map(laterThing),
+    ...(town.tramLoop?.solids || []).map(laterThing),
     ...(town.liftTruck ? [laterThing(town.liftTruck.solid)] : []),
   ];
 }

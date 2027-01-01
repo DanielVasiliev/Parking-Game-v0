@@ -93,10 +93,11 @@ const partsOf = (parts) => ({
 const all = (names, kind) => Object.fromEntries(names.split(' ').map((name) => [name, kind]));
 const spot = listOf(number, 2, 3);
 const place = memberOf(({ places }) => places);
-const TYPES = 'shop window home seat bench fountain ticket beat ride letterbox van'.split(' ');
+const TYPES =
+  'shop window home seat bench fountain ticket beat ride letterbox van tramstop tram'.split(' ');
 
-/** The officer's scooter and a mail van are places that are made up on the spot, see errands.js. */
-const VEHICLES = ['ride', 'van'];
+/** The officer's scooter, a mail van and the tram are places that are made up on the spot, see errands.js. */
+const VEHICLES = ['ride', 'van', 'tram'];
 const placeOrRide = {
   write: (value, town) =>
     VEHICLES.includes(value.type)

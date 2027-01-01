@@ -15,11 +15,11 @@ Latest updates:
 
 <!-- latest: written by tools/version.sh from CHANGELOG.md -->
 
+- Tram from the station to the market
 - Schools and daycares
 - Lists and map up to date
 - A plot of its own for the gas station
 - Gas station on the western square
-- New grip in the trailer
 
 <!-- /latest -->
 
@@ -53,7 +53,7 @@ and one street is a staircase that you can drive.
 - **Church hill:** a winding alley under an arch leads up to the church and its square with two cypresses
 - **Upper town:** quiet streets behind the church, a kindergarten, the fountain with a restaurant and its terrace, and the small square with the
   medical center where the run ends
-- **Market:** rows of stalls with food shops and the fire station around them, the main street in a bow round it, and a wide street down to the station
+- **Market:** rows of stalls with food shops and the fire station around them, the main street in a bow round it, a wide street down to the station, and a tram that runs round between the two
 - **Workshops:** garages, a tire shop, a carpenter and a blacksmith
 - **The poor south:** shacks and tenements, two barbers open to the street, and a small football ground where youths practice
 
@@ -131,6 +131,7 @@ something is wrong. Each takes from a few seconds to a few minutes.
     node test/market.js       # stalls hold against a nudge, tip over in a hard hit and lose their goods
     node test/station.js      # people board the railcar, the guard whistles, it leaves and comes back
     node test/tram.js         # the tram waits until somebody comes by, backs away out of sight and comes back
+    node test/tram-loop.js    # the tram between the station and the market keeps to its stops and lights and jams nobody
     node test/gas-station.js  # cars fit through on both sides of the pumps, and older drives find the houses that stood there
     node test/cables.js       # electric cables hang high over the street and go through no house
     node test/lift-truck.js   # the electricians' truck is in nobody's way, and its basket hangs beside the cables

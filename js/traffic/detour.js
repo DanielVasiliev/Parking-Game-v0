@@ -395,8 +395,7 @@ function rejoinLine(rider, atEnd) {
 
 /** Puts a rider exactly on its line: both axles are on it, so long cars cut corners a little. */
 function putOnLine(rider) {
-  const { along, line, obstacle } = rider;
-  const toAxle = obstacle.hz * 0.62;
+  const { along, line, obstacle, toAxle = obstacle.hz * 0.62 } = rider;
   const [frontX, frontZ] = line.at(along + toAxle);
   const [backX, backZ] = line.at(along - toAxle);
   obstacle.x = (frontX + backX) / 2;

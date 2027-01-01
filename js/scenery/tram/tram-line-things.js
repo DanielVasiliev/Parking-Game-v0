@@ -1,8 +1,9 @@
-// What belongs to the tram line besides the tram: rails, the wire with the cables that hold it,
-// poles on the square, and the sign at the stop. Where it all is: js/town/tram-line.js.
+// What belongs to a tram line besides the tram: rails, the wire with the cables that hold it, poles
+// where there is no house, and the signs at the stops. Where it all is: js/town/tram-line.js and
+// js/town/tram-loop.js. A "line" here is the tramLine or the tramLoop from there.
 
 import { Shapes, placeAt } from '../../picture/shapes.js';
-import { GAUGE, HANGERS, STOP_SIGN, WIRE, atTrack, tramLine } from '../../town/tram-line.js';
+import { GAUGE, WIRE, placeAlong } from '../../town/tram-line.js';
 import { sign, write } from '../gas-station/station-parts.js';
 
 const T = THREE;
@@ -15,17 +16,16 @@ const POLE = '#4d5a4c'; // the grey-green of all iron in the street
 const RAIL = { head: 0.06, groove: 0.04, height: 0.034 }; // metres
 const PIECE = 1; // metres of rail
 const ON_WALL = 6.7; // the height of a hook, and of the top of a pole
-const FARTHEST_WALL = 12; // metres
 const SIGN = { width: 0.42, height: 0.5, up: 2.55 };
 
 /** A flat strip along the track, between two distances from its middle. */
-function strip(city, from, to, height) {
+function strip(city, { track }, from, to, height) {
   const positions = [];
   const corners = [];
-  const count = Math.ceil(tramLine.track.len / PIECE);
+  const count = Math.ceil(track.len / PIECE);
   for (let i = 0; i <= count; i++) {
     for (const o of [from, to]) {
-      const [x, z] = atTrack(i * PIECE, o);
+      const [x, z] = placeAlong(track, Math.min(track.len, i * PIECE), o);
       positions.push(x, city.smooth(x, z) + height, z);
     }
 
@@ -43,13 +43,13 @@ function strip(city, from, to, height) {
   return shape;
 }
 
-function addRails(shapes, city) {
+function addRails(shapes, city, line) {
   for (const side of [-1, 1]) {
     const inner = (side * GAUGE) / 2;
     const outer = inner + side * RAIL.head;
     const groove = inner - side * RAIL.groove;
-    shapes.madeOf('none').add(strip(city, inner, outer, RAIL.height), STEEL);
-    shapes.add(strip(city, groove, inner, RAIL.height - 0.002), GROOVE);
+    shapes.madeOf('none').add(strip(city, line, inner, outer, RAIL.height), STEEL);
+    shapes.add(strip(city, line, groove, inner, RAIL.height - 0.002), GROOVE);
   }
 }
 
@@ -69,14 +69,14 @@ function bar(shapes, from, to, radius, color, sides = 5) {
   shapes.add(new T.CylinderGeometry(radius, radius, way.length(), sides), color, matrix);
 }
 
-/** Metres from the middle of the track to the house on that side (1: the side of the stop). */
-function wallAt(city, s, side) {
+/** Metres from the middle of the track to the house on that side, 1 or -1. Null if none is near. */
+function wallAt(city, { farthestWall, track }, s, side) {
   let distance = 1;
-  while (distance < FARTHEST_WALL && !city.inside(...atTrack(s, distance * side))) {
+  while (distance < farthestWall && !city.inside(...placeAlong(track, s, distance * side))) {
     distance += 0.02;
   }
 
-  return distance * side;
+  return distance < farthestWall ? distance * side : null;
 }
 
 /** Its foot in a collar, a ball on top, and the hook for the cable. */
@@ -91,13 +91,17 @@ function addPole(shapes, [x, ground, z]) {
 }
 
 /** The cable across the street, from the house (or pole) on one side to that on the other. */
-function addHanger(shapes, city, { pole, s }) {
-  const [x, z] = atTrack(s);
+function addHanger(shapes, city, line, { pole, s }) {
+  const [x, z] = line.track.at(s);
   const ground = city.smooth(x, z);
   const clamped = [x, ground + WIRE + 0.12, z];
   for (const side of [-1, 1]) {
-    const o = side < 0 && pole ? pole : wallAt(city, s, side);
-    const [endX, endZ] = atTrack(s, o);
+    const o = side < 0 && pole ? pole : wallAt(city, line, s, side);
+    if (o === null) {
+      continue; // the house on the other side holds it alone
+    }
+
+    const [endX, endZ] = placeAlong(line.track, s, o);
     const end = [endX, city.smooth(endX, endZ) + ON_WALL, endZ];
     if (side < 0 && pole) {
       addPole(shapes, [endX, end[1] - ON_WALL, endZ]);
@@ -115,9 +119,9 @@ function addHanger(shapes, city, { pole, s }) {
   bar(shapes, clamped, [x, ground + WIRE, z], 0.02, CABLE);
 }
 
-function addWire(shapes, city) {
-  const spots = [...HANGERS.map(({ s }) => s), tramLine.track.len + 8].map((s) => {
-    const [x, z] = atTrack(s);
+function addWire(shapes, city, { hangers, track, wireEnds = track.len }) {
+  const spots = [...hangers.map(({ s }) => s), wireEnds].map((s) => {
+    const [x, z] = track.at(s);
     return [x, city.smooth(x, z) + WIRE, z];
   });
   shapes.madeOf('none');
@@ -126,23 +130,21 @@ function addWire(shapes, city) {
   }
 }
 
-/** "FERMATA" in white on green, with the line below. */
-function drawStop(context, width, height) {
+/** "FERMATA" in white on green, with the line and the name of the stop below. */
+const drawStop = (name) => (context, width, height) => {
   context.fillStyle = '#e8e2cf';
   context.fillRect(0, 0, width, height);
   context.fillStyle = '#2f5a45';
   context.fillRect(width * 0.05, height * 0.04, width * 0.9, height * 0.36);
   write(context, 'FERMATA', [width / 2, height * 0.22], height * 0.17, '#f1ecda', width * 0.8);
   write(context, '14', [width / 2, height * 0.58], height * 0.3, '#221f1a');
-  write(context, 'CAPOLINEA', [width / 2, height * 0.86], height * 0.12, '#221f1a', width * 0.8);
-}
+  write(context, name, [width / 2, height * 0.86], height * 0.12, '#221f1a', width * 0.8);
+};
 
-function makeStopSign(city, shapes, isDark) {
-  const [x, z] = atTrack(...STOP_SIGN);
+function makeStopSign(city, shapes, { heading, name, place: [x, z] }, isDark) {
   const ground = city.ground(x, z);
   const { height, up, width } = SIGN;
-  const [aheadX, aheadZ] = atTrack(STOP_SIGN[0] - 1, STOP_SIGN[1]);
-  const turn = Math.atan2(aheadX - x, aheadZ - z); // it looks along the street, both ways
+  const turn = Math.PI - heading; // it looks along the street, both ways
   shapes
     .madeOf('metal')
     .disc(x, ground + 1.45, z, 0.028, 2.9, POLE, 'y', 10)
@@ -155,14 +157,14 @@ function makeStopSign(city, shapes, isDark) {
   return [0, Math.PI].map((round) => {
     const face = turn + round;
     const place = [x + Math.sin(face) * 0.03, ground + up, z + Math.cos(face) * 0.03];
-    return sign(place, [width, height], drawStop, { isDark, turn: face });
+    return sign(place, [width, height], drawStop(name), { isDark, turn: face });
   });
 }
 
-/** Everything of the line that stands still, as a list of objects. */
-function makeTramLine(city, { isDark, material }) {
+/** Everything of a line that stands still, as a list of objects. */
+function makeTramLine(city, line, { isDark, material }) {
   const rails = new Shapes();
-  addRails(rails, city);
+  addRails(rails, city, line);
   const metal = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.34,
@@ -172,12 +174,12 @@ function makeTramLine(city, { isDark, material }) {
   track.receiveShadow = true;
 
   const shapes = new Shapes();
-  for (const hanger of HANGERS) {
-    addHanger(shapes, city, hanger);
+  for (const hanger of line.hangers) {
+    addHanger(shapes, city, line, hanger);
   }
 
-  addWire(shapes, city);
-  const signs = makeStopSign(city, shapes, isDark);
+  addWire(shapes, city, line);
+  const signs = line.signs.flatMap((sign) => makeStopSign(city, shapes, sign, isDark));
   const things = new T.Mesh(shapes.geometry(), material);
   things.castShadow = things.receiveShadow = true;
   return [track, things, ...signs];

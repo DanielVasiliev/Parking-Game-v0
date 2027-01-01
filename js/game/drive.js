@@ -272,6 +272,15 @@ function bumpWheels() {
   });
 }
 
+/** One is enough to hear: the nearest of those that move. */
+function loudestTram({ loopTram, tram }, { x, z }) {
+  const distance = (one) => Math.hypot(one.x - x, one.z - z);
+  return [tram, loopTram]
+    .map((one) => one?.heard())
+    .filter((one) => one?.speed)
+    .sort((a, b) => distance(a) - distance(b))[0];
+}
+
 function updateSounds(dt) {
   const { car, city, hourBell, town, traffic } = game;
   const { weather } = game.pick;
@@ -282,7 +291,7 @@ function updateSounds(dt) {
   Sound.listen(camera, city, cabin, game.pick, at);
   Sound.update(car, weather === 'rain', atTheWheel);
   Sound.train(traffic.railway?.heard());
-  Sound.tramRuns(traffic.tram?.heard());
+  Sound.tramRuns(loudestTram(traffic, at));
   const struckBell = hourBell.step(dt, car.position[0], car.position[2]);
   const bellDistance = hourBell.distance(car.position[0], car.position[2]);
   Sound.followBell(bellDistance);

@@ -12,6 +12,7 @@ import * as Plan from '../js/town/street-plan.js';
 import { PLAN as P, stationFrame } from '../js/town/station-plan.js';
 import { BACK, PITCH, placeOnGround } from '../js/town/training-ground.js';
 import { GAUGE, STOP, TRAM, atTrack, tramPose } from '../js/town/tram-line.js';
+import { atLoop, tramLoop } from '../js/town/tram-loop.js';
 
 const sc = SCENARIOS[0];
 const c = sc.city;
@@ -271,6 +272,17 @@ const RAILS = 40; // metres
 for (const side of [-GAUGE / 2, GAUGE / 2]) {
   const rail = Array.from({ length: RAILS }, (_, s) => atTrack(s, side));
   out.push(line(rail, `fill="none" stroke-width="${0.25 * K}" stroke="${ink}"`));
+}
+
+// the loop between the station and the market, with its stops
+for (const side of [-GAUGE / 2, GAUGE / 2]) {
+  const { len } = tramLoop.track;
+  const rail = Array.from({ length: Math.ceil(len) + 1 }, (_, s) => atLoop(Math.min(s, len), side));
+  out.push(line(rail, `fill="none" stroke-width="${0.25 * K}" stroke="${ink}"`));
+}
+
+for (const { place } of tramLoop.signs) {
+  out.push(dot(...place, 1.3, `fill="#fff" stroke="${ink}" stroke-width="2.5"`));
 }
 
 const tram = tramPose(STOP);
