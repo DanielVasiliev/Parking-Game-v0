@@ -65,6 +65,28 @@ const THINGS = {
       .box(0, HAND - 0.06, 0, 0.004, 0.12, 0.004, '#a3492f');
   },
 
+  briefcase(parts) {
+    parts
+      .madeOf('cloth')
+      .box(0, HAND - 0.22, 0, 0.09, 0.27, 0.4, '#4a3020')
+      .box(0, HAND - 0.14, 0, 0.096, 0.12, 0.404, '#3b2618')
+      .madeOf('metal')
+      .box(0.05, HAND - 0.2, 0, 0.006, 0.03, 0.04, '#a8904e');
+    const handle = new T.TorusGeometry(0.05, 0.009, 5, 12, Math.PI).rotateY(HALF);
+    parts.add(handle, '#3b2618', at(0, HAND - 0.085, 0)).madeOf();
+  },
+
+  // what a worker eats at noon: a tin bowl with its lid, tied up in a checked cloth
+  lunch(parts) {
+    const bowl = new T.CylinderGeometry(0.095, 0.08, 0.1, 14);
+    parts
+      .madeOf('cloth')
+      .add(bowl, '#a8b0a4', at(0, HAND - 0.19, 0))
+      .add(new T.ConeGeometry(0.096, 0.09, 14), '#8c5a50', at(0, HAND - 0.095, 0))
+      .box(0, HAND - 0.045, 0, 0.03, 0.05, 0.11, '#8c5a50', 0.4)
+      .madeOf();
+  },
+
   suitcase(parts) {
     parts
       .madeOf('cloth')

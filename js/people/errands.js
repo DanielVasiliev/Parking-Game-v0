@@ -44,6 +44,7 @@ class Errands {
     }
 
     this.map = known.get(city.def);
+    this.map.forgetCircles();
     this.places = makePlaces(city, this.map);
     this.isWet = city.weather === 'Rain' || city.weather === 'Snow';
     this.queue = []; // who waits for their way to be found
@@ -335,9 +336,9 @@ class Errands {
   }
 
   /** What stands around, as circles [x, z, reach] with room to pass. */
-  circlesFor(person) {
+  circlesFor(person, obstacles = this.city.obstacles) {
     const circles = [];
-    for (const obstacle of this.city.obstacles) {
+    for (const obstacle of obstacles) {
       const { a, body, driven, gone, hx, hz, kind, x, z } = obstacle;
       const isInTraffic = driven && !gone && !body?.awake && kind;
       if (kind === 'wall' || isInTraffic) {
@@ -494,6 +495,11 @@ class Errands {
         hasStraightWay(this, person, this.spotFor(place))
       ) {
         this.setOut(person, [[person.x, person.z], this.spotFor(place)]);
+      }
+
+      const way = person.guest?.knownWay?.(person);
+      if (way) {
+        this.setOut(person, way);
       }
     } else {
       plan.time = 1.5;

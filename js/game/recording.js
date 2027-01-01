@@ -24,7 +24,8 @@ const FIRMER_RAIN = 12; // tyres hold better on wet roads
 const STATION_PLOT = 14;
 const TRAM_LOOP = 15; // the tram between the station and the market
 const NEW_SHOPS = 16; // in place of many windows with bars
-const MORE_CARS = 17; // one in every street at the start
+const COMMUTERS = 17; // at sunrise and sunset
+const MORE_CARS = 18; // one in every street at the start
 const FORMAT = MORE_CARS;
 const LONGEST_TEXT = 100000; // characters; the score service refuses more
 
@@ -267,6 +268,7 @@ function fromText(text) {
     hasBarbers: format >= BARBERS,
     hasStationPlot: format >= STATION_PLOT,
     hasNewShops: format >= NEW_SHOPS,
+    hasCommuters: format >= COMMUTERS,
     hasMail: format >= MAIL_VANS,
     hasTramLoop: format >= TRAM_LOOP,
     hasMoreCars: format >= MORE_CARS,

@@ -124,7 +124,7 @@ function* buildScenery(conditions) {
   game.town = null;
   builtFor = '';
   yield 0;
-  const view = new TownView(city, WEATHER[pick.weather], TIMES[pick.time], pick.weather);
+  const view = new TownView(city, WEATHER[pick.weather], TIMES[pick.time], pick.weather, pick.time);
   const town = yield* view.build();
   game.town = town;
   builtFor = conditions;
@@ -228,6 +228,12 @@ function addTrafficAndPeople() {
 
   if (luck.hasTramLoop !== false) {
     game.traffic.addLoopTram();
+  }
+
+  // They are not in a match: the two phones would have to agree on every one of them.
+  const isRushHour = ['sunrise', 'sunset'].includes(game.pick.time);
+  if (isRushHour && !game.match && luck.hasCommuters !== false) {
+    game.traffic.addCommuters(game.pick.time);
   }
 
   game.crowd = new Crowd(game.traffic, city, town.isDark, town.movingDoors);

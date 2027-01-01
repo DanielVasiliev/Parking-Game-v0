@@ -373,6 +373,11 @@ class WalkingMap {
     return yield* this.straighten(cells);
   }
 
+  /** What stood around in the last search no longer counts, so every drive begins with the same map. */
+  forgetCircles() {
+    this.search++;
+  }
+
   markTaken(circles) {
     for (const [x, z, radius] of circles) {
       const reach = Math.ceil(radius / CELL);

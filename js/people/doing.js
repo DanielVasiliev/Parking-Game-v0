@@ -35,6 +35,7 @@ const DOING = {
   bench: sitForAWhile,
   shop: visitThroughDoor,
   home: visitThroughDoor,
+  station: walkThroughHall,
   ride: walkUpToScooter,
   beat: watchTheStreet,
   ticket: writeTicket,
@@ -363,16 +364,36 @@ const VISIT = {
 
 function visitThroughDoor(errands, person, dt) {
   const { plan } = person;
-  const { floor, n, x, z } = plan.place;
-  const depth = -((person.x - x) * n[0] + (person.z - z) * n[1]); // behind the door
+  const depth = depthBehind(plan.place, person);
   if (plan.stage !== 'arrives') {
-    // up the step
-    const part = clamp((depth + 0.55) / 0.5, 0, 1);
-    const street = errands.city.ground(x + n[0] * 0.5, z + n[1] * 0.5);
-    person.floor = street * (1 - part) + floor * part;
+    climbDoorstep(errands, person, depth);
   }
 
   VISIT[plan.stage](errands, person, dt, depth);
+}
+
+const depthBehind = ({ n, x, z }, person) => -((person.x - x) * n[0] + (person.z - z) * n[1]);
+
+function climbDoorstep({ city }, person, depth) {
+  const { floor, n, x, z } = person.plan.place;
+  const part = clamp((depth + 0.55) / 0.5, 0, 1);
+  const street = city.ground(x + n[0] * 0.5, z + n[1] * 0.5);
+  person.floor = street * (1 - part) + floor * part;
+}
+
+/** The door of the station stands open: in from the square and out of sight, or out of it. */
+function walkThroughHall(errands, person, dt) {
+  const { plan } = person;
+  const { place } = plan;
+  climbDoorstep(errands, person, depthBehind(place, person));
+  if (plan.stage === 'arrives') {
+    if (walkStraight(person, spotBehind(place, 0.9), dt, 1.1)) {
+      person.guest.retire(person);
+    }
+  } else if (walkStraight(person, spotBehind(place, -0.75), dt, 1.1)) {
+    person.floor = null;
+    errands.finish(person, 0);
+  }
 }
 
 /** Behind the door, or in front of it if below 0. */
@@ -522,6 +543,8 @@ const isStage = (type, stage) => {
     case 'shop':
     case 'home':
       return Object.hasOwn(VISIT, stage) && (type === 'shop' || !/counter|back/.test(stage));
+    case 'station':
+      return false; // not in a match, see commuters.js
     case 'seat':
     case 'bench':
       return ['arrives', 'sits down', 'sits', 'gets up'].includes(stage);

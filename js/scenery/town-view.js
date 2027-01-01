@@ -61,11 +61,15 @@ const uneven = (color, random, range = 0) =>
   new T.Color(color).offsetHSL((random() - 0.5) * 0.012, 0, (random() - 0.5) * range);
 
 class TownView {
-  /** "weather" is one of WEATHER and "time" one of TIMES in js/driving/cars.js. */
-  constructor(city, weather, time, weatherName) {
+  /**
+   * "weather" is one of WEATHER and "time" one of TIMES in js/driving/cars.js, and these are their
+   * names.
+   */
+  constructor(city, weather, time, weatherName, timeName) {
     this.city = city;
     this.weather = weather;
     this.weatherName = weatherName;
+    this.timeName = timeName;
     this.isDark = !!time.dark;
     this.conditions = {
       isDark: this.isDark,
@@ -246,7 +250,8 @@ class TownView {
     });
     this.bell = null;
     for (const place of def.landmarks || []) {
-      const options = { city, isDark, isSnowy: conditions.isSnowy, lights, materials };
+      const { isSnowy } = conditions;
+      const options = { city, isDark, isSnowy, lights, materials, timeName: this.timeName };
       const landmark = makeLandmark(options, place);
       this.bell = landmark.getObjectByName('bell') || this.bell;
       root.add(...landmark.children);
