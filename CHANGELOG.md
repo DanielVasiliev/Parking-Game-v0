@@ -3,6 +3,16 @@
 One section per version, newest first. The number is the one in Settings, on the start screen. When a change reaches `main`, `tools/release.sh`
 turns its section into a [GitHub release](https://github.com/DanielVasiliev/Parking-Game-v0/releases).
 
+## 222 · A tram all the way across town
+
+- The tram in the west drives through the whole town now. It comes in past the road works, along the main street and past the traffic lights, down to the station, up to the market, and back along the main street. One round takes about five minutes.
+- It stops at the road works, at the station, halfway up the street and at the market. Six people take it.
+- The road works have a way through for it: the rails lie on bare sleepers there, and the roller, the pipes and the barriers stand beside them. Cars still can't pass.
+- There is a new switch at the market. The tram between the station and the market keeps driving, and at the switch one waits for the other.
+- Cars, vans and scooters keep more to the sides of the main street, so that the tram gets by. A driver who stands in its way backs off.
+- The tram is there on both marked routes, but you will hardly meet it in the first minute of a run. In test drives on both, times and scores were about the same as before.
+- Points, the top 10 and your best runs stay. Drives from before this version are replayed with the road works and the traffic as they were.
+
 ## 221 · Smoother around the tram
 
 - The game needs about half the computing time for each picture in the busy streets round the station and the market, where the tram drives. Measured beside the moving tram on a computer without a graphics card: 11 to 14 milliseconds instead of 24 to 27.

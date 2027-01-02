@@ -13,6 +13,7 @@ import { CARS, WEATHER } from '../js/driving/cars.js';
 import { Vehicle } from '../js/driving/vehicle.js';
 import { score } from '../js/game/score.js';
 import { SCENARIOS, makeCity } from '../js/town/city.js';
+import { townBeforeTramway } from '../js/town/town-before-tramway.js';
 import { Traffic } from '../js/traffic/traffic.js';
 import { dice } from '../js/numbers.js';
 import { Pilot } from './support/pilot.js';
@@ -40,7 +41,7 @@ function drive(scenarioId, carId, weatherId) {
   const scenario = SCENARIOS.find((candidate) => candidate.id === scenarioId);
   const weather = WEATHER[weatherId];
   const { start } = scenario;
-  const city = makeCity(scenario.city, weather);
+  const city = makeCity(townBeforeTramway, weather); // recorded before the tram drove across town
   const car = new Vehicle(CARS[carId], city, start.x, start.z, start.heading);
   const traffic = new Traffic(city, CARS, dice(DICE));
   const pilot = new Pilot(scenario);

@@ -14,6 +14,7 @@ import { BACK, PITCH, placeOnGround } from '../js/town/training-ground.js';
 import { GAUGE, STOP, TRAM, atTrack, placeAlong, tramPose } from '../js/town/tram-line.js';
 import { tramLink } from '../js/town/tram-link.js';
 import { tramLoop } from '../js/town/tram-loop.js';
+import { tramTurn } from '../js/town/tram-route.js';
 
 const sc = SCENARIOS[0];
 const c = sc.city;
@@ -290,7 +291,7 @@ for (const side of [-GAUGE / 2, GAUGE / 2]) {
 }
 
 // the loop between the station and the market with its stops, and the tracks along the main street
-for (const { track } of [tramLoop, tramLink]) {
+for (const { track } of [tramLoop, tramLink, tramTurn]) {
   for (const side of [-GAUGE / 2, GAUGE / 2]) {
     const rail = Array.from({ length: Math.ceil(track.len) + 1 }, (_, s) =>
       placeAlong(track, Math.min(s, track.len), side),

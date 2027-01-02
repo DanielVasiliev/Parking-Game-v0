@@ -1,6 +1,6 @@
-// The last piece of a tram line. It comes into town along the main street from the west and ends
-// where the street is dug up. No car gets there, so nobody in town has to mind it. What it looks
-// like is in js/scenery/tram/, what the tram does in js/traffic/tram.js.
+// The western piece of the tram line. It comes into town along the main street and goes on through the
+// road works as tram-link.js. No car gets there. What it looks like is in js/scenery/tram/, where the
+// tram goes in tram-route.js, and what it did in replays of older drives in js/traffic/tram.js.
 //
 // Places are (s, o): metres along the track from its end at the road works, on out of town, and
 // metres from the middle of the track towards the stop.
@@ -84,7 +84,7 @@ const tramLine = {
   hangers: HANGERS,
   farthestWall: 12, // metres to a house that holds the wire
   wireEnds: track.len + 8,
-  signs: [{ place: atTrack(...STOP_SIGN), heading: headingAtSign, name: 'CAPOLINEA' }],
+  signs: [{ place: atTrack(...STOP_SIGN), heading: headingAtSign, name: 'CONVENTO' }],
 };
 
 export {

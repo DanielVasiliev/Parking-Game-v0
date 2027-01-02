@@ -6,12 +6,15 @@ import { placeAlong } from '../town/tram-line.js';
 import { waves } from '../town/unevenness.js';
 import { spilledEarth } from './broken-kerbs.js';
 import { Skin } from './skin.js';
+import { lineOfBed } from './tram/track-bed.js';
 
 const T = THREE;
 const PIECE = 40; // metres
 const TEXTURE_SIZE = { cobble: 2.7, asphalt: 3.2, gravel: 1.6 }; // metres covered by one texture
 const ABOVE_COBBLES = { asphalt: 0.012, gravel: 0.018 };
 const ABOVE_TAR = 0.024;
+const BETWEEN_RAILS = 0.7; // metres from the middle
+const EARTH = [0.78, 0.66, 0.52];
 const COBBLED = 1.1; // metres to either side of the middle of a tram track
 const TREAD_JOINT = 0.2; // metres; how wide the stone edge of a step is
 const SQUARE = [
@@ -261,7 +264,8 @@ class Paving {
     const PIECES = 3; // across
     const width = (2 * COBBLED) / PIECES;
     for (let s = 0; s < track.len; s++) {
-      if (!this.city.isTarred(...track.at(s)) && !this.city.isTarred(...track.at(s + 1))) {
+      const isOnTar = [s, s + 1].some((place) => this.city.isTarred(...track.at(place)));
+      if (!isOnTar || this.isOnTrackBed(...track.at(s + 0.5))) {
         continue;
       }
 
@@ -275,6 +279,50 @@ class Paving {
           placeAlong(track, next, right),
         ];
         this.addPatch(this.skinFor('cobble', ...corners[0]), corners, 'cobble', ABOVE_TAR);
+      }
+    }
+  }
+
+  isOnTrackBed(x, z) {
+    const { trackBed } = this.city.def;
+    if (!trackBed) {
+      return false;
+    }
+
+    const { a, hz, x: middleX, z: middleZ } = trackBed.solid;
+    const along = (x - middleX) * Math.sin(a) - (z - middleZ) * Math.cos(a);
+    return Math.abs(along) < hz && Math.hypot(x - middleX, z - middleZ) < hz + 1;
+  }
+
+  /** At the road works the paving is gone between the rails and beside them. */
+  addTrackBed() {
+    const { trackBed } = this.city.def;
+    if (!trackBed) {
+      return;
+    }
+
+    const line = lineOfBed(trackBed);
+    const ragged = (s) => trackBed.halfWidth + 0.12 * Math.sin(s * 2.7) + 0.08 * Math.sin(s * 5.9);
+    for (let s = 0; s < line.len - 0.01; s += 0.5) {
+      const next = Math.min(s + 0.5, line.len);
+      const edges = [
+        [-ragged(s), -ragged(next)],
+        [-BETWEEN_RAILS, -BETWEEN_RAILS],
+        [0, 0],
+        [BETWEEN_RAILS, BETWEEN_RAILS],
+        [ragged(s), ragged(next)],
+      ];
+      for (let i = 1; i < edges.length; i++) {
+        const [left, nextLeft] = edges[i - 1];
+        const [right, nextRight] = edges[i];
+        const corners = [
+          placeAlong(line, s, left),
+          placeAlong(line, next, nextLeft),
+          placeAlong(line, next, nextRight),
+          placeAlong(line, s, right),
+        ];
+        const skin = this.skinFor('gravel', ...corners[0]);
+        this.addPatch(skin, corners, 'gravel', ABOVE_TAR, EARTH);
       }
     }
   }

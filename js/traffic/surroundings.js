@@ -4,6 +4,9 @@
 
 const isVehicle = (obstacle) => ['car', 'scooter', 'bike'].includes(obstacle.kind);
 
+const PARTS = [-1, -0.5, 0, 0.5, 1]; // where the circles of a vehicle are, from end to end
+const MANY_PARTS = Array.from({ length: 11 }, (_, i) => i / 5 - 1); // without gaps between them
+
 /** How far along its length the circles of a vehicle reach from its middle. */
 const circlesReach = (halfWidth, halfLength) => halfLength - halfWidth * 0.9;
 
@@ -21,7 +24,8 @@ function circlesNear(traffic, [middleX, middleZ], reach, { self, player, props, 
     const far = Math.max(0, circlesReach(halfWidth, halfLength));
     const sin = Math.sin(heading);
     const cos = Math.cos(heading);
-    for (const along of far ? [-far, -far / 2, 0, far / 2, far] : [0]) {
+    for (const part of far ? (who.isLong ? MANY_PARTS : PARTS) : [0]) {
+      const along = far * part;
       found.push({ x: x + sin * along, z: z - cos * along, radius: halfWidth, who, soon });
     }
   };

@@ -297,6 +297,7 @@ const check = (ok, text) => {
     const shut = city.obstacles.filter((o) =>
       ['bus', 'wreck', 'roller', 'pipes', 'heap', 'tools'].includes(o.kind),
     );
+    shut.push(city.def.trackBed.solid); // the rails on bare sleepers
     const R = Math.min(...Object.values(CARS).map((c) => c.width)) / 2 - 0.03;
     const S = 0.2;
     const free = (x, z) => {

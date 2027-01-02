@@ -25,6 +25,7 @@ const TOO_FAR = 0.6; // metres past the stop that still count as there
 const HANDBRAKE = 0.8; // seconds until the postman gets out
 const PATIENCE = 12; // seconds it waits for a gap
 const GAP = 16; // metres behind it that must be free
+const TRAM_NEAR = 26; // metres
 const MOVED = 0.12; // metres: farther than that, somebody has pushed it
 
 function newMailVan(traffic, round, index) {
@@ -104,6 +105,10 @@ function waitAtStop(traffic, rider, dt) {
     return false;
   }
 
+  if (traffic.trams?.some((tram) => isTramBeside(rider, tram))) {
+    return false; // that one can't go round it
+  }
+
   rider.readyFor += dt;
   if (rider.readyFor < PATIENCE && isSomeoneComing(traffic, rider)) {
     return false;
@@ -122,6 +127,20 @@ function waitAtStop(traffic, rider, dt) {
   }
 
   return true;
+}
+
+/** Whether a tram comes by, or stands so that whoever pulls out now gets in front of it. */
+function isTramBeside({ obstacle }, { obstacle: tram, pace, parked }) {
+  const [dx, dz] = [tram.x - obstacle.x, tram.z - obstacle.z];
+  const ahead = dx * Math.sin(obstacle.a) - dz * Math.cos(obstacle.a);
+  const isSameWay = Math.cos(tram.a - obstacle.a) > 0;
+  const comesFrom = isSameWay ? -ahead : ahead; // metres that it still has to go until it is here
+  return (
+    Math.hypot(dx, dz) < TRAM_NEAR &&
+    comesFrom > -tram.hz - 2 &&
+    (!parked || Math.abs(ahead) < tram.hz + 6) &&
+    (pace > 0.5 || Math.abs(ahead) < tram.hz + 6)
+  );
 }
 
 /** Whether somebody comes up the lane beside it from behind. */

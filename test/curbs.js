@@ -103,6 +103,14 @@ const farthest = Math.max(
 );
 check(farthest < 0.6, `everybody starts on their line, at most ${farthest.toFixed(2)} m beside it`);
 
+// The lines make room for the tram across town.
+now.addTownTram();
+const besideTrack = placesOnKerbs(now);
+check(
+  besideTrack.length === 0,
+  `nor does one that makes room for the tram ${besideTrack.join('; ')}`,
+);
+
 // ---------- four minutes with everybody, while the player waits
 
 const { bay } = now.city.def;

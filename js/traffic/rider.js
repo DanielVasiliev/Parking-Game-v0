@@ -30,7 +30,7 @@ import { newPerson } from '../people/person.js';
 import { knockDown, resume } from '../people/reactions.js';
 import { findPlace, followLine, startDetour, stepDetour } from './detour.js';
 import { loseTemper } from './horns.js';
-import { waitAtTramStop } from './loop-tram.js';
+import { gapAtSwitch, gapToTrams, isInWayOf, waitAtTramStop } from './loop-tram.js';
 import { pullUp, waitAtStop } from './mail-van.js';
 import { arrive, rideOn } from './officer.js';
 import { circlesNear, distanceToCrossingPlayer, gapAhead, reachInto } from './surroundings.js';
@@ -43,6 +43,7 @@ const TWO_WHEELS = {
 const LOOK_EVERY = 6; // steps
 const ROOM_TO_REVERSE = 4.5; // metres behind a car that is stuck
 const BACKS_OFF = 0.8; // metres per second
+const LONGEST_WAIT = 20; // seconds, for a tram to get past
 
 /** How the drivers look, one after the other, see crowd.js. */
 const DRIVER_LOOKS = [5, 7, 4, 0, 1, 8, 6, 9, 3, 2, 7];
@@ -238,6 +239,11 @@ function lookAhead(traffic, rider, dt, player, run) {
 
   rider.gap = Math.min(distance, distanceToCrossingPlayer(rider, player));
   waitForLight(traffic, rider, dt, player);
+  if (rider.switch) {
+    rider.gap = Math.min(rider.gap, gapAtSwitch(rider));
+  } else if (traffic.trams) {
+    rider.gap = Math.min(rider.gap, gapToTrams(traffic, rider));
+  }
 
   if (isJammed(traffic, rider, dt, player, run, distance, who)) {
     startDetour(rider);
@@ -259,6 +265,15 @@ function lookAhead(traffic, rider, dt, player, run) {
     rider.wanted = -BACKS_OFF;
   }
 
+  if (rider.onRails) {
+    const facing = distance < 1.5 && rider.pace < 0.1 ? who : null;
+    rider.facesFor = facing && facing === rider.facing ? rider.facesFor + dt : 0;
+    rider.facing = facing;
+  } else if (traffic.trams && letsTramPass(traffic, rider, who)) {
+    const isInWay = isInWayOf(rider.letsPass, rider) && hasRoomBehind(traffic, rider, player);
+    rider.wanted = isInWay ? -BACKS_OFF : 0;
+  }
+
   let blocker = distance < 4 || rider.pace > 2.2 ? who : null;
   if (rider.held && traffic.isGreen(rider)) {
     const { cross, crossings } = traffic.city.def;
@@ -274,13 +289,41 @@ function lookAhead(traffic, rider, dt, player, run) {
 
 /** Whether the one in front is stuck and needs room to reverse, and there is some behind this one. */
 function mustBackOff(traffic, rider, who, distance, player) {
-  const { along, line, obstacle } = rider;
   const inFront =
     who && distance < ROOM_TO_REVERSE && traffic.riders.find((other) => other.obstacle === who);
   if (!inFront?.detour || inFront.stuck < 5 || inFront.detour.room > 1.4) {
     return false;
   }
 
+  return hasRoomBehind(traffic, rider, player);
+}
+
+/**
+ * Once this one and a tram stand nose to nose, it backs off and waits until the tram is past, but not
+ * for ever. "letsPass" is that tram.
+ */
+function letsTramPass(traffic, rider, who) {
+  const { obstacle } = rider;
+  if (!rider.letsPass) {
+    const tram = who && traffic.trams.find((tram) => tram.obstacle === who);
+    if (tram?.facing !== obstacle || tram.facesFor < 1.5) {
+      return false;
+    }
+
+    rider.letsPass = tram;
+    rider.letsPassUntil = traffic.time + LONGEST_WAIT;
+  }
+
+  const { a, x, z } = rider.letsPass.obstacle;
+  const ahead = (obstacle.x - x) * Math.sin(a) - (obstacle.z - z) * Math.cos(a);
+  if (ahead < 0 || rider.letsPass.parked || traffic.time > rider.letsPassUntil) {
+    rider.letsPass = null;
+  }
+
+  return !!rider.letsPass;
+}
+
+function hasRoomBehind(traffic, { along, line, obstacle }, player) {
   const [x, z] = line.at(along - obstacle.hz - 0.5);
   return circlesNear(traffic, [x, z], 1, { self: obstacle, player }).every(
     (circle) => Math.hypot(circle.x - x, circle.z - z) > circle.radius + obstacle.hx + 0.5,
